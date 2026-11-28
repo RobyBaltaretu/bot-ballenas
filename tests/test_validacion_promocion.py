@@ -55,8 +55,8 @@ class SinFugas(unittest.TestCase):
         ts = [dict(t, t=(i % 3) * 86400 + i, cierre_ts=(i % 3) * 86400 + i + 60) for i, t in enumerate(trades(200))]
         ho = [dict(t, t=t["t"] + 10 * 86400, cierre_ts=t["cierre_ts"] + 10 * 86400) for t in trades(40)]
         v = vd.veredicto(ts, ho, 1, lab)
-        regla = next(c for c in v["comprobaciones"] if c["regla"].startswith("t por días"))
-        self.assertFalse(regla["cumple"])
+        # CP-A02: con 3 fechas distintas ni se juzga (antes llegaba a la regla del t por días y la suspendía).
+        self.assertEqual((v["estado"], v["n_efectivo"]), ("no_evaluable", 3))
         self.assertNotEqual(v["estado"], "supera")
 
     def test_pocas_operaciones_no_evaluable(self):

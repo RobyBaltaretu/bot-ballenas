@@ -534,12 +534,18 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
       'no_supera'     falla alguna regla
       'no_evaluable'  muestra insuficiente, línea base vacía/insuficiente u holdout corto: no se puede juzgar
     holdout: operaciones del holdout completo (ya purgadas). holdout_fresco: solo las que no se habían mirado
-    antes (None = no se lleva registro: se trata TODO el holdout como fresco)."""
+    antes (None = no se lleva registro: se trata TODO el holdout como fresco).
+    Fase 2 de la auditoría: el fuera de muestra necesita ≥ MIN_N_EFECTIVO fechas distintas (CP-A02)."""
     r_oos = [t["r"] for t in oos]
     r_ho = [t["r"] for t in holdout]
     if len(r_oos) < min_ops:
         return {"estado": "no_evaluable", "motivo": f"solo {len(r_oos)} operaciones fuera de muestra (mínimo {min_ops})",
                 "comprobaciones": []}
+    ne = n_efectivo(oos)
+    if ne < MIN_N_EFECTIVO:
+        return {"estado": "no_evaluable", "n_efectivo": ne,
+                "motivo": f"solo {ne} fechas distintas fuera de muestra (mínimo {MIN_N_EFECTIVO}): las operaciones del "
+                          f"mismo día o rebalanceo no son independientes", "comprobaciones": []}
     min_ho = max(10, min_ops // 3)
     if len(r_ho) < min_ho:
         return {"estado": "no_evaluable", "motivo": f"holdout con {len(r_ho)} operaciones (mínimo {min_ho})",
@@ -611,7 +617,7 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
         ok = mf > 0
     estado = "supera" if ok and independiente else ("exploratorio" if ok else "no_supera")
     out = {"estado": estado, "t": round(t_oos, 2), "t_requerido": round(req, 2), "t_dias": round(t_dias, 2),
-           "ic_bootstrap": ic,
+           "ic_bootstrap": ic, "n_efectivo": ne,
            "holdout_independiente": independiente, "n_holdout_fresco": len(fresco),
            "comprobaciones": [{"regla": c[0], "cumple": c[1], "valor": c[2]} for c in comp]}
     if estado == "exploratorio":
@@ -787,3 +793,12 @@ def hash_datos(mercados):
         ctx = m.ctx
         h.update(json.dumps([m.moneda, m.intervalo, len(ctx), ctx.t[0], ctx.t[-1], ctx.c[-1]]).encode())
     return h.hexdigest()[:16]
+
+# ============================================================ fase 2 de la auditoría (26/11/2026)
+MIN_N_EFECTIVO = 30          # CP-A02: fechas independientes mínimas para cualquier juicio
+
+
+def n_efectivo(trades):
+    """CP-A02: tamaño EFECTIVO de la muestra = fechas independientes, no operaciones. Las operaciones del mismo
+    rebalanceo (campo «rebalanceo») o del mismo día UTC de entrada cuentan una vez: 60 operaciones de 4 fechas = 4."""
+    return len({t.get("rebalanceo") or int(t["t"] // 86400) for t in trades})

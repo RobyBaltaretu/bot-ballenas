@@ -1441,6 +1441,7 @@ def main():
                 "exposicion": vd.exposicion_lados(oos),
                 "estabilidad": vd.estabilidad(oos),
                 "meseta": mes,
+                "n_efectivo": vd.n_efectivo(oos),
                 "probabilidades": vd.probabilidades(oos, lab),
                 "curva": vd.curva_estrategia(oos),
                 "holdout_independiente": {"n": len(fresco), "estadisticas": estadisticas(fresco)},

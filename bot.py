@@ -47,6 +47,7 @@ import vigilancia
 from aprendizaje import Memoria
 from ballenas import FlujoBallenas, moneda_valida
 import archivo as archivo_mod
+import conciliacion_pnl
 from archivo import Archivo
 from cerebro_vivo import CerebroVivo
 from contexto_externo import ContextoExterno
@@ -757,6 +758,7 @@ class Bot:
             except Exception as e:  # noqa: BLE001
                 log_op.exception("Error al ampliar ganadoras: %s", e)
         self._cerrar_huerfanas()
+        self._conciliar_pnl()
         self.actualizar_shadow()
         self.vigilar_estrategias()
         for r in self.memoria.actualizar_sombras(self.mids, velas=self._velas_1h_sombras):
@@ -1941,6 +1943,7 @@ class Bot:
                                     alcista=self._regimen_btc({"intervalo": "4h"})),
                 "metricas": self.metricas, "datos_frescos": self.datos_frescos(), "precios_ts": self.mids_ts,
                 "gestion": dict(zip(("factor", "motivos", "filtros_relajados"), self.factor_capital(eq))),
+                "conciliacion_pnl": getattr(self, "conciliacion_pnl", None),      # CP-A14 (solo informa)
                 "aviso_stops": "Un stop se activa con el precio de marca (mark) y se ejecuta a mercado: el precio real "
                                "de salida puede ser peor que el del stop (deslizamiento), sobre todo con movimientos bruscos.",
             }
@@ -2045,6 +2048,43 @@ class Bot:
                 vs = None
         self._velas_sombras[moneda] = (ahora, vs)
         return vs
+
+    def _conciliar_pnl(self, cada_seg=3600, ahora=None):
+        """CP-A14: cada hora, foto del valor de la cuenta y del PnL no realizado; con la de hace ~24 h se compara el
+        cambio del valor con lo que el ledger atribuye (fills, funding y no realizado). Si no cuadra: incidente y aviso
+        (una vez al día). Nunca pausa ni bloquea entradas (conciliacion_pnl.py)."""
+        ahora = ahora or time.time()
+        if self.modo == "shadow" or not self.gestor or ahora - getattr(self, "_pnl_foto_ts", 0) < cada_seg:
+            return
+        cta = self.gestor.ultima_cuenta
+        if not cta:
+            return
+        self._pnl_foto_ts = ahora
+        try:
+            fotos = self.estado.setdefault("pnl_fotos", [])
+            fotos.append({"ts": ahora, "valor": cta["equity"],
+                          "upnl": sum(p.get("pnl") or 0.0 for p in (cta.get("posiciones") or {}).values())})
+            del fotos[:-60]
+            f0 = conciliacion_pnl.elegir_foto(fotos[:-1], ahora)
+            if not f0:
+                return
+            eventos, _ = self.ledger.leer(desde_iso=datetime.fromtimestamp(f0["ts"] - 3600, timezone.utc).isoformat())
+            ajustes = [a.get("ts") or 0 for a in ((getattr(self.ej, "ex", None) and getattr(self.ej.ex, "d", {}) or {})
+                                                   .get("ajustes_capital") or [])]
+            res = conciliacion_pnl.comprobar(f0, fotos[-1], eventos, ajustes)
+        except Exception as e:  # noqa: BLE001  (solo informa: un fallo aquí no puede tocar la operativa)
+            log_sis.warning("No pude conciliar el PnL de 24 h: %s", e)
+            return
+        self.conciliacion_pnl = res
+        if res["estado"] == "diferencia":
+            self.sistema.incidente("conciliacion", "pnl_24h", "aviso", "El PnL atribuido no cuadra con la cuenta: " + res["texto"],
+                                   "Algo movió la cuenta sin quedar en el ledger (un fill sin atribuir, una operación a "
+                                   "mano, un ajuste...).", "Solo es un aviso: el bot sigue operando. Revisa el ledger.")
+            if ahora - self.estado.get("pnl_aviso_ts", 0) >= 86400:
+                self.estado["pnl_aviso_ts"] = ahora
+                self.avisar("⚠️ Conciliación de 24 h: " + res["texto"] + ". Sigue operando igual (solo aviso).", "aviso")
+        elif res["estado"] == "ok":
+            self.sistema.resolver("conciliacion", "pnl_24h")
 
     def _cerrar_huerfanas(self, cada_seg=6 * 3600):
         """Cierra en el ledger las operaciones que ya no existen en el bot (gestor.cerrar_huerfanas_ledger): al arrancar

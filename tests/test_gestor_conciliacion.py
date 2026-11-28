@@ -92,10 +92,15 @@ class StopDinamico(Base):
         plan["salida"] = dict(self.c["salida"])
         op = self.gestor.abrir(plan)
         self.assertFalse(op["parcial"])
-        for r in (1.2, 2.5):
+        # CP-M04: el stop dinámico se mueve al cerrar una vela del intervalo (1 h aquí) con su extremo favorable.
+        c0 = -(-(op["abierta_ts"] - 900) // 3600) * 3600
+        e, rd = op["entrada"], op["r_dist"]
+        self.m.candles_snapshot = lambda m, iv, d, h: [{"t": int(c0 * 1000), "o": str(e), "h": str(e + 2.6 * rd),
+                                                        "l": str(e), "c": str(e + 2.5 * rd)}] if iv == "1h" else []
+        for r, ahora in ((1.2, None), (2.5, c0 + 3605)):
             px = op["entrada"] + r * op["r_dist"]
             mover(self.papel, self.m, "ETH", px)
-            self.gestor.gestionar(op, px)
+            self.gestor.gestionar(op, px, ahora=ahora)
         return op
 
     def test_sin_parcial_y_sin_trailing_se_queda_en_sin_perdidas(self):

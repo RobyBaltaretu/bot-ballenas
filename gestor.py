@@ -65,6 +65,15 @@ def intervalos_funding(op, fin_ms, ventana_incierta_ms):
     return out
 
 
+SEG_INTERVALO = {"15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+
+
+def intervalo_op(op):
+    """Intervalo de velas de la estrategia de la operación (sufijo de la clave: momentum_4h -> 4h); por defecto 4h."""
+    iv = op.get("intervalo") or str(op.get("estrategia") or "").rsplit("_", 1)[-1]
+    return iv if iv in SEG_INTERVALO else "4h"
+
+
 def trailing_activo(op, cs):
     """¿Persigue ya el stop al precio? Estado EXPLÍCITO, independiente de cómo se llegó:
       - con objetivo parcial: tras cobrarlo (tp1_hecho) y con el stop en sin pérdidas;
@@ -1219,15 +1228,60 @@ class Gestor:
         cs, s = op["salida"], 1 if op["lado"] == "L" else -1
         if s * (px - op["mejor"]) > 0:
             op["mejor"] = px
-        avance_r = s * (op["mejor"] - op["entrada"]) / op["r_dist"] if op.get("r_dist") else 0
+        # CP-M04: el stop dinámico se mueve como en el laboratorio (SimSalida): solo al CERRAR una vela del intervalo de
+        # la estrategia, con el extremo favorable de las velas cerradas desde la entrada («mejor_vela»), y vale desde la
+        # vela siguiente. Antes se movía cada ~15 s con el precio medio.
+        vela_nueva = self._velas_trailing(op, ahora) if (cs.get("parcial_activo") or cs.get("trailing_sin_parcial")) else False
+        mejor = op["mejor"]
+        if op.get("mejor_vela") is not None and s * (op["mejor_vela"] - mejor) > 0:
+            mejor = op["mejor_vela"]
+        avance_r = s * (mejor - op["entrada"]) / op["r_dist"] if op.get("r_dist") else 0
         if (op.get("tp1_hecho") or avance_r >= cs["breakeven_tras_r"]) and not op.get("en_breakeven"):
             if self.reemplazar_stop(op, self.precio_breakeven(op), op["tam"], "sin pérdidas"):
                 op["en_breakeven"] = True
         if trailing_activo(op, cs):
             op["trailing_activo"] = True
-            nuevo = op["mejor"] - s * cs["trailing_r"] * op["r_dist"]
-            if s * (nuevo - op["sl"]) >= cs.get("mover_stop_min_r", 0.25) * op["r_dist"]:
-                self.reemplazar_stop(op, nuevo, op["tam"], "stop dinámico")
+            if vela_nueva and op.get("mejor_vela") is not None:
+                nuevo = op["mejor_vela"] - s * cs["trailing_r"] * op["r_dist"]
+                if s * (nuevo - op["sl"]) >= cs.get("mover_stop_min_r", 0.25) * op["r_dist"]:
+                    self.reemplazar_stop(op, nuevo, op["tam"], "stop dinámico")
+
+    def _velas_trailing(self, op, ahora):
+        """CP-M04: lee las velas CERRADAS del intervalo de la estrategia que aún no se han visto y actualiza
+        op["mejor_vela"] (máximo en largos, mínimo en cortos). Una petición por operación y cierre de vela; si falla, se
+        reintenta como mucho cada minuto (el stop puesto sigue vivo). Devuelve True si entró alguna vela nueva.
+        La primera vela que cuenta es la que empezó como mucho un cuarto de vela (≤ 15 min) antes de la entrada: en el
+        laboratorio se entra a la apertura de la vela siguiente a la señal."""
+        iv = intervalo_op(op)
+        seg = SEG_INTERVALO[iv]
+        ultima = (ahora // seg - 1) * seg                     # inicio de la última vela ya cerrada
+        hasta = op.get("trailing_vela")
+        if hasta is None:
+            ab = op.get("abierta_ts") or ahora
+            hasta = -(-(ab - min(900, seg / 4)) // seg) * seg - seg   # la anterior a la primera que cuenta
+        if hasta >= ultima or ahora - (op.get("trailing_intento") or 0) < 60:
+            return False
+        op["trailing_intento"] = ahora
+        try:
+            velas = self.info.candles_snapshot(op["moneda"], iv, int((hasta + seg) * 1000), int(ahora * 1000)) or []
+        except Exception as e:  # noqa: BLE001
+            self.log.warning("Stop dinámico de %s: no pude leer las velas de %s (%s); se reintenta.", op["moneda"], iv, e)
+            return False
+        s = 1 if op["lado"] == "L" else -1
+        nueva = False
+        for v in sorted(velas, key=lambda x: int(x.get("t", 0))):
+            try:
+                t, fav = int(v["t"]) / 1000, float(v["h"] if s == 1 else v["l"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if t <= hasta or t + seg > ahora:
+                continue
+            base = op.get("mejor_vela", op["entrada"])
+            op["mejor_vela"] = fav if s * (fav - base) > 0 else base
+            op["trailing_vela"], nueva = t, True
+        if not nueva and op.get("trailing_vela") is None:
+            op["trailing_vela"] = hasta
+        return nueva
 
     # ------------------------------------------------------------ ampliación de ganadoras (piramidar)
     @staticmethod

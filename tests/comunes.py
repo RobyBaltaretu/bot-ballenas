@@ -101,9 +101,12 @@ def evidencia_para_apta(reg, clave, huella, n=30, r=0.3):
     """Evidencia que cumple TODOS los requisitos de 'apta_revision' (laboratorio superado reciente + 30
     operaciones paper válidas repartidas en más de 14 días). Solo para pruebas."""
     import time
-    reg.registrar_evidencia(clave, "laboratorio", huella, "lab-1", {"estado": "supera"})
+    reg.registrar_evidencia(clave, "laboratorio", huella, "lab-1", {"estado": "supera",
+                                                                    "ic": {"inferior": 0.05, "superior": 0.6},
+                                                                    "exceso_mercado_pct": 0.4})
     for i in range(n):
         reg.registrar_evidencia(clave, "paper", huella, f"t{i}", {"r_neto": r + (0.2 if i % 2 else -0.2),
                                                                   "r_bruto": r + 0.25, "pnl_neto": 1.0})
     a = reg.d["estrategias"][clave]["acumulado"][f"paper:{huella}"]
     a["primera_ts"] = time.time() - 20 * 86400
+    a["dias"] = [f"2026-10-{d:02d}" for d in range(1, 31)]          # CP-M21: 30 fechas distintas

@@ -100,6 +100,9 @@ REQUISITOS_APTA = {
     "pnl_neto_min": 0.0,            # resultado neto acumulado (USD o R modelado) > 0
     "caida_max_r": 10.0,            # caída máxima de la curva de R ≤ 10 R
     "coste_medio_max_r": 0.35,      # costes medios (R bruto − R neto) ≤ 0,35 R por operación
+    # CP-M21 (auditoría 26/11/2026): requisitos más informativos.
+    "min_fechas_distintas": 30,     # muestra EFECTIVA: días UTC distintos con evidencia (CP-A02), no operaciones
+    "exceso_mercado_min_pct": 0.0,  # el laboratorio debe dar exceso medio ≥ 0 frente al universo del mismo lado (CP-A01)
 }
 
 
@@ -330,7 +333,7 @@ class Registro:
             a = e.setdefault("acumulado", {}).setdefault(f"{tipo}:{huella_actual}", {"n": 0, "suma_r": 0.0, "suma_r2": 0.0,
                                                                                      "ganadoras": 0})
             for k, v in (("invalidas", 0), ("suma_pnl", 0.0), ("suma_coste_r", 0.0), ("n_coste", 0), ("curva_r", 0.0),
-                         ("pico_r", 0.0), ("caida_max_r", 0.0), ("primera_ts", None), ("ultima_ts", None)):
+                         ("pico_r", 0.0), ("caida_max_r", 0.0), ("primera_ts", None), ("ultima_ts", None), ("dias", [])):
                 a.setdefault(k, v)
             if not valida:
                 a["invalidas"] += 1
@@ -350,12 +353,15 @@ class Registro:
             a["caida_max_r"] = max(a["caida_max_r"], a["pico_r"] - a["curva_r"])
             a["primera_ts"] = a["primera_ts"] or ahora
             a["ultima_ts"] = ahora
+            dia = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y-%m-%d")      # CP-M21: fechas distintas
+            if dia not in a["dias"]:
+                a["dias"] = (a["dias"] + [dia])[-5000:]
         return True
 
     def _acumulado(self, clave, huella_actual):
         """Shadow + paper juntos, con la huella actual."""
         e = self.d["estrategias"].get(clave) or {}
-        tot = {"n": 0, "suma_r": 0.0, "suma_pnl": 0.0, "suma_coste_r": 0.0, "n_coste": 0, "caida_max_r": 0.0,
+        tot = {"n": 0, "suma_r": 0.0, "suma_pnl": 0.0, "suma_coste_r": 0.0, "n_coste": 0, "caida_max_r": 0.0, "dias": set(),
                "primera_ts": None, "ultima_ts": None, "invalidas": 0}
         for tipo in ("shadow", "paper"):
             a = (e.get("acumulado") or {}).get(f"{tipo}:{huella_actual}")
@@ -365,6 +371,7 @@ class Registro:
                 tot[k] += a.get(k, 0)
             tot["suma_pnl"] += a.get("suma_pnl", a.get("suma_r", 0.0))
             tot["caida_max_r"] = max(tot["caida_max_r"], a.get("caida_max_r", 0.0))
+            tot["dias"].update(a.get("dias") or [])
             for k, f in (("primera_ts", min), ("ultima_ts", max)):
                 if a.get(k):
                     tot[k] = a[k] if tot[k] is None else f(tot[k], a[k])
@@ -408,6 +415,19 @@ class Registro:
         out.append({"regla": f"costes medios ≤ {q['coste_medio_max_r']} R por operación (medidos en paper)",
                     "cumple": coste is None or coste <= q["coste_medio_max_r"],
                     "valor": "sin datos de costes (solo shadow)" if coste is None else round(coste, 3)})
+        # CP-M21: muestra efectiva, coherencia con el laboratorio y referencia de mercado.
+        out.append({"regla": f"≥ {q['min_fechas_distintas']} fechas distintas con evidencia (muestra efectiva)",
+                    "cumple": len(a["dias"]) >= q["min_fechas_distintas"], "valor": len(a["dias"])})
+        res_lab = (lab or {}).get("resumen") or {}
+        ic = res_lab.get("ic") or {}
+        dentro = (media is not None and ic.get("inferior") is not None and ic.get("superior") is not None
+                  and ic["inferior"] <= media <= ic["superior"])
+        out.append({"regla": "R medio en vivo dentro del intervalo de confianza del laboratorio",
+                    "cumple": bool(dentro), "valor": {"r_vivo": None if media is None else round(media, 3),
+                                                      "ic_laboratorio": [ic.get("inferior"), ic.get("superior")]}})
+        ex = res_lab.get("exceso_mercado_pct")
+        out.append({"regla": f"exceso de mercado del laboratorio ≥ {q['exceso_mercado_min_pct']} % (frente al universo "
+                             f"del mismo lado)", "cumple": ex is not None and ex >= q["exceso_mercado_min_pct"], "valor": ex})
         out.append({"regla": "evidencia inválida descartada (informativo)", "cumple": True, "valor": a["invalidas"]})
         return out
 

@@ -151,6 +151,32 @@ class Promocion(ConCarpeta):
         self.assertNotEqual(huella(self.e, self.c, codigo="otro-codigo"), self.h)
         self.assertFalse(self.reg.autorizada_real("ruptura_1h", None))      # huella no calculable: nunca
 
+    def test_requisitos_informativos_cp_m21(self):
+        """CP-M21: fechas distintas, R en vivo dentro del IC del laboratorio y exceso de mercado ≥ 0."""
+        def falta(reg, texto):
+            return any(texto in f for f in reg.progreso("ruptura_1h", self.h)["requisitos_apta"]["faltan"])
+        evidencia_para_apta(self.reg, "ruptura_1h", self.h)
+        self.assertEqual(self.reg.progreso("ruptura_1h", self.h)["requisitos_apta"]["faltan"], [])
+        a = self.reg.d["estrategias"]["ruptura_1h"]["acumulado"][f"paper:{self.h}"]
+        a["dias"] = a["dias"][:4]                                   # 30 operaciones pero de 4 fechas
+        self.assertTrue(falta(self.reg, "fechas distintas"))
+        with self.assertRaises(ValueError):
+            self.reg.aprobar("ruptura_1h", "apta_revision", "R", self.h)
+        for nombre, resumen, texto in (
+                ("fuera_ic", {"estado": "supera", "ic": {"inferior": 0.8, "superior": 1.5}, "exceso_mercado_pct": 0.4},
+                 "intervalo de confianza"),
+                ("sin_exceso", {"estado": "supera", "ic": {"inferior": 0.05, "superior": 0.6}, "exceso_mercado_pct": -0.1},
+                 "exceso de mercado")):
+            reg = Registro(os.path.join(self.dir, f"{nombre}.json"))
+            evidencia_para_apta(reg, "ruptura_1h", self.h)
+            reg.registrar_evidencia("ruptura_1h", "laboratorio", self.h, "lab-2", resumen)
+            self.assertTrue(falta(reg, texto), nombre)
+
+    def test_las_fechas_se_acumulan_al_registrar(self):
+        self.reg.registrar_evidencia("ruptura_1h", "paper", self.h, "t1", {"r_neto": 1.0})
+        self.reg.registrar_evidencia("ruptura_1h", "paper", self.h, "t2", {"r_neto": 1.0})
+        self.assertEqual(len(self.reg._acumulado("ruptura_1h", self.h)["dias"]), 1)     # el mismo día cuenta una vez
+
     def test_aprobar_exige_quien(self):
         with self.assertRaises(ValueError):
             self.reg.aprobar("ruptura_1h", "laboratorio", "  ", self.h)

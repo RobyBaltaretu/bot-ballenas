@@ -1152,7 +1152,11 @@ def registrar_evidencias(c, resultados, run_id):
         reg.registrar_evidencia(d["clave"], "laboratorio", h, run_id, {
             "estado": r.get("estado_evaluacion", "supera" if r.get("supera") else "no_supera"),
             "n": fm.get("n"), "r_medio": fm.get("r_medio"), "t": fm.get("t"),
-            "holdout": (r.get("holdout") or {}).get("r_medio")})
+            "holdout": (r.get("holdout") or {}).get("r_medio"),
+            # CP-M21: lo que promocion.requisitos_apta contrasta con lo visto en vivo.
+            "ic": (r.get("veredicto") or {}).get("ic_bootstrap"),
+            "exceso_mercado_pct": ((r.get("exceso_mercado") or {}).get("universo_mismo_lado") or {}).get("media_pct"),
+            "n_efectivo": r.get("n_efectivo")})
     reg.guardar()
     print("Evidencia añadida a promociones.json (no cambia ninguna etapa; ver: python promocion.py estado).")
 

@@ -410,7 +410,7 @@ def toca(raiz, ahora=None, periodo=None):
     ultimo = ultimo_informe(raiz)
     if not ultimo or ultimo.get("dia") != _dia(ahora):
         return True
-    if periodo is not None and ultimo.get("periodo_clave", ultimo.get("periodo")) != periodo:
+    if periodo is not None and ultimo.get("periodo_id", ultimo.get("periodo_clave", ultimo.get("periodo"))) != periodo:
         return True
     if ultimo["ia"]["estado"] == "error":
         return ahora - ultimo["ts"] >= REINTENTO_TRAS_ERROR and bool(leer_clave(raiz)[0])
@@ -434,7 +434,7 @@ def ejecutar(raiz, bot, cerradas, veredicto, ahora=None, post=requests.post, ext
     except Exception as e:  # noqa: BLE001  (sin IA el informe fijo sigue saliendo)
         ia.update(estado="error", modelo=leer_clave(raiz)[1], error=_error_limpio(raiz, e))
     informe = {"ts": ahora, "dia": _dia(ahora), "periodo": (veredicto or {}).get("periodo"),
-               "periodo_clave": clave_periodo(veredicto),
+               "periodo_id": clave_periodo(veredicto),
                "hallazgos": hallazgos_fijos(bot, cerradas, veredicto, ahora), "ia": ia}
     _guardar_json(raiz, f"{informe['dia']}.json", informe)
     return informe

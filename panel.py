@@ -840,6 +840,12 @@ def bucle_analista():
         time.sleep(600)
 
 
+def tunel_sin_clave_efectivo(cfg_panel, clave):
+    """CP-E14: panel.tunel_sin_clave (temporal) deja de valer en cuanto hay PANEL_PASSWORD: con contraseña, por el túnel
+    siempre se pide (401), aunque la opción siga en config.json. Así poner la contraseña basta para cerrarlo."""
+    return bool((cfg_panel or {}).get("tunel_sin_clave", False)) and not (clave or "").strip()
+
+
 def todos_los_datos():
     bot = leer_json("panel_datos.json", {})
     sistema = leer_json("estado_sistema.json", {})
@@ -1360,7 +1366,7 @@ def main():
     Manejador.clave = os.getenv("PANEL_PASSWORD", "").strip()
     Manejador.comandos_habilitados = bool(cfg.get("comandos_habilitados", True))
     Manejador.comandos_remotos = bool(cfg.get("comandos_remotos", False))
-    Manejador.tunel_sin_clave = bool(cfg.get("tunel_sin_clave", False)) and not Manejador.clave
+    Manejador.tunel_sin_clave = tunel_sin_clave_efectivo(cfg, Manejador.clave)
     if Manejador.tunel_sin_clave:
         print("AVISO: panel.tunel_sin_clave = true -> por el túnel se entra SIN contraseña (solo lectura). "
               "Pon PANEL_PASSWORD en .env y quita esa opción en cuanto puedas.")

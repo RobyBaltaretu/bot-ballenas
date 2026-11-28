@@ -43,6 +43,15 @@ class PanelTrasProxy(Panel):
             panel.Manejador.tunel_sin_clave = False
             panel.Manejador.comandos_remotos = False
 
+    def test_con_clave_la_opcion_del_tunel_deja_de_valer(self):
+        """CP-A16/CP-E14: con PANEL_PASSWORD puesta, una petición por el túnel (Cf-Connecting-Ip) sin credenciales recibe
+        401 aunque config.json siga diciendo tunel_sin_clave: true."""
+        self.assertTrue(panel.tunel_sin_clave_efectivo({"tunel_sin_clave": True}, ""))
+        self.assertFalse(panel.tunel_sin_clave_efectivo({"tunel_sin_clave": True}, "secreta"))
+        panel.Manejador.clave = "secreta"
+        panel.Manejador.tunel_sin_clave = panel.tunel_sin_clave_efectivo({"tunel_sin_clave": True}, "secreta")
+        self.assertEqual(self.get("/api/datos", {"Cf-Connecting-Ip": "1.2.3.4"})[0], 401)
+
     def test_fuerza_bruta_se_frena(self):
         panel.Manejador.clave = "secreta"
         panel.Manejador.fallos_auth = {}

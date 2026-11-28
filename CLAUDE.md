@@ -348,7 +348,8 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Prueba de dos semanas (04/11/2026 a 18/11/2026)
 
-- **Veredicto** (`veredicto.py`, panel → Más → Objetivo y analista): adelante / cambiar de rumbo / no vale, con criterios
+- **Veredicto** (`veredicto.py`, panel → Más → Objetivo y analista; desde el 28/11 por periodos de dos semanas, ver
+  fase 2): adelante / cambiar de rumbo / no vale, con criterios
   fijados de antemano y calculados por código. No lo decide ninguna IA y no los cambies a mitad de prueba.
 - **Código congelado hasta el 18/11** (ya terminó): en los archivos de `promocion.ARCHIVOS_CODIGO` y en la config que entra en la huella,
   solo fallos claros. Cada cambio reinicia la evidencia de las estrategias. Ideas al azar de investigación en pausa
@@ -476,6 +477,50 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 - Ninguna tarea cambia cuántas operaciones se abren: sin cambios en estrategias, vías, riesgo ni límites. Cambia la
   huella (esperado). 852 pruebas.
 
+## Auditoría independiente: fase 2 (28/11/2026, rama `desarrollo/fase-2`, pedida por Roberto)
+
+- **CP-M02** sombras (`aprendizaje.sim_sombra` / `avanzar_ohlc`): entrada al mid empeorado 0,05 % con comisión tomadora,
+  deslizamiento en salidas a mercado, y avance con las velas de 1 h CERRADAS que el bot ya archiva
+  (`bot._velas_1h_sombras`, sin peticiones nuevas). `muestreo`: `ohlc_1h` / `mixto` (sin velas, el precio de ahora).
+  Comprobado con el script de la auditoría sobre 767 sombras: mismo resultado fila a fila.
+- **CP-M03** `papel._stop_por_mecha` (MODELO 5): un stop también salta si una vela real de 1 min posterior a la orden
+  llegó al disparo entre comprobaciones; se llena al disparo (o apertura si hubo hueco) − `DESL_STOP_MECHA` 0,05 %.
+  Las órdenes guardan `visto_ms` (solo se piden velas nuevas).
+- **CP-M04** stop dinámico como el laboratorio: `gestor.gestionar` solo lo mueve al CERRAR una vela del intervalo de la
+  estrategia (`gestor.intervalo_op`), con el extremo favorable de las velas cerradas (`op.mejor_vela`,
+  `gestor._velas_trailing`, una petición por operación y cierre). El paso a sin pérdidas sigue siendo inmediato.
+- **CP-M12** velas de cada cierre en un hilo (`motor._leer_velas`, hilo `velas-<iv>`, `motor.bloqueo_ctx`): la gestión no
+  espera 45–90 s. El lote se evalúa entero al terminar (la fuerza relativa compara todo el cierre). Config
+  `motor.descarga_en_segundo_plano` (true; las pruebas lo desactivan en `tests/comunes.config`).
+- **CP-M13 hecha de otra forma**: el simulado NO rechaza ni achica por margen (reduciría la operativa). `papel._anotar_margen`
+  anota cada apertura que Hyperliquid rechazaría: nota en el fill, `margen_excedido` y `margen_excedido_n` en `papel.json`.
+- **CP-M14** `senales.funding_contra` (media de 8 h hasta el cierre de la vela de la señal) en laboratorio y vivo
+  (`motor.funding_contra_vivo`; sin historia, la tasa de ahora). En las 1 866 señales desde la puesta a cero, el filtro
+  `funding_max_en_contra_pct` vetaba 166 y ahora 92 (26 nuevas, 100 menos).
+- **CP-M22** `SimSalida`: objetivos solo por CRUCE (no por toque), como el simulado en vivo.
+- **CP-A01** `validacion.exceso_mercado`: exceso por operación frente al universo del mismo lado y frente a «BTC > EMA200»,
+  con IC; `veredicto(exceso=)` exige IC inferior > 0 para «supera». Solo en el laboratorio (en el simulado sigue
+  «¿Bot o mercado?»).
+- **CP-A02** `validacion.n_efectivo` (fechas distintas): el laboratorio no juzga con < 30. `preregistro.py` no se toca
+  (su muestra está fijada de antemano).
+- **CP-A04** `validacion.cartera_tendencia_btc` → `estrategia_elegida.json → lineas_base_cartera.btc_ema200` (informa).
+- **CP-A03** `validacion.deflated_sharpe` (con el número REAL de pruebas, todas las variantes) y `validacion.pbo` (CSCV):
+  «supera» exige DSR ≥ 0,95; el PBO informa.
+- **CP-M20** `validacion.familia_idea_fina` (disparador × filtros × salida × intervalo) SOLO para el listón de la
+  investigación (`efectivas(fina=True)`: 503 familias, t ≥ 3,97); el laboratorio sigue con 27 familias (t ≥ 3,02).
+- **CP-M21** `promocion.requisitos_apta`: ≥ 30 fechas distintas (`acumulado.dias`), R en vivo dentro del IC del
+  laboratorio y exceso de mercado del laboratorio ≥ 0.
+- **Objetivo y analista por periodos** (pedido por Roberto el 28/11, fuera del plan): `veredicto.periodo(n)` /
+  `periodo_de`: el periodo 1 es la prueba del 04/11–18/11; desde el 19/11, uno nuevo cada dos semanas, con los mismos
+  criterios (laboratorio desde 8 días antes del inicio, nunca uno posterior al final; sin él, `sin_laboratorio`). El
+  panel archiva solo el veredicto final de cada periodo en `registro/veredictos.jsonl` (`veredicto.archivar`, pestaña
+  «Periodos») y el analista rehace su informe al empezar un periodo (`analista_ia.toca(periodo=)`).
+- Ninguna tarea reduce las entradas del simulado. Cambia la huella (esperado). 892 pruebas.
+- El panel es otro proceso: `/aplicarconfig` reinicia el bot, no el panel. Para cargar código del panel hay que
+  reiniciarlo (o `INICIAR.bat`).
+- Ojo: el feed (`registro/feed-*.jsonl`) borra sus archivados de más de `feed.dias_retencion` (14) días; es derivado del
+  ledger (la verdad contable), no se ha tocado.
+
 ## Arquitectura (archivos clave)
 
 | Archivo | Qué hace |
@@ -512,7 +557,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 852; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 892; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

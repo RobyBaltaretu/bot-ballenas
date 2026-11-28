@@ -527,10 +527,11 @@ def suelo_emergencia(estado, equity, cfg):
 
 APALANCAMIENTO_MAX_PILOTO = 3
 # Techos DUROS del dinero real (idea de los «desk ceilings» de HyperGrok): ni config.json ni el panel pueden pasarlos;
-# subirlos exige cambiar este archivo (cambia la huella y anula aprobaciones). Fijados el 22/11/2026 en los valores que
-# ya regían en real (no cambian nada hoy). Roberto decidió mantenerlos (no los 2 % / 6 % de HyperGrok).
-TECHOS_REAL = {"riesgo_por_operacion_pct": 3.0, "riesgo_abierto_max_pct": 9.0, "apalancamiento_max": 5,
-               "perdida_diaria_max_pct": 10.0, "max_posiciones_abiertas": 6}
+# subirlos exige cambiar este archivo (cambia la huella y anula aprobaciones). 22/11/2026: fijados en lo que regía
+# (3 % / 9 % / 5× / −10 % / 6). CP-M09 (auditoría 26/11, preaprobado por Roberto al encargar el plan): bajados para el
+# primer piloto real a 1 % / 3 % / 2× / −3 % día / 3 posiciones. SOLO modo real: el simulado no cambia en nada.
+TECHOS_REAL = {"riesgo_por_operacion_pct": 1.0, "riesgo_abierto_max_pct": 3.0, "apalancamiento_max": 2,
+               "perdida_diaria_max_pct": 3.0, "max_posiciones_abiertas": 3}
 
 
 def limites_efectivos(cfg, equity=None):

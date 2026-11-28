@@ -414,17 +414,18 @@ class SeriesExternas(unittest.TestCase):
 
 class Limites(unittest.TestCase):
     def test_el_apalancamiento_de_simulado_no_llega_al_piloto_real(self):
-        from riesgo import APALANCAMIENTO_MAX_PILOTO, limites_efectivos
+        from riesgo import APALANCAMIENTO_MAX_PILOTO, TECHOS_REAL, limites_efectivos
         from tests.comunes import config
+        techo = TECHOS_REAL["apalancamiento_max"]                 # CP-M09: el techo duro del real (2×) manda siempre
         c = config()
         c["riesgo"]["apalancamiento_max"] = 5
         self.assertEqual(limites_efectivos(c)["apalancamiento_max"], 5)
         c["modo"] = "real"
-        self.assertEqual(limites_efectivos(c)["apalancamiento_max"], APALANCAMIENTO_MAX_PILOTO)
-        c["piloto_real"]["apalancamiento_max"] = 5                 # solo si el piloto lo permite expresamente
-        self.assertEqual(limites_efectivos(c)["apalancamiento_max"], 5)
-        c["piloto_real"]["apalancamiento_max"] = 10                # y nunca más que el general
-        self.assertEqual(limites_efectivos(c)["apalancamiento_max"], 5)
+        self.assertEqual(limites_efectivos(c)["apalancamiento_max"], min(APALANCAMIENTO_MAX_PILOTO, techo))
+        c["piloto_real"]["apalancamiento_max"] = 5                 # solo si el piloto lo permite expresamente...
+        self.assertEqual(limites_efectivos(c)["apalancamiento_max"], min(5, techo))   # ...y nunca por encima del techo
+        c["piloto_real"]["apalancamiento_max"] = 10                # y nunca más que el general (ni que el techo)
+        self.assertEqual(limites_efectivos(c)["apalancamiento_max"], min(5, techo))
 
     def test_mercados_del_piloto_admite_todo_el_universo(self):
         from bot import mercado_en_piloto

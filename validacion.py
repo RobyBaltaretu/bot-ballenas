@@ -526,7 +526,7 @@ def curva_estrategia(trades, max_puntos=160):
 
 # ============================================================ veredicto
 def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, veteranas=None, min_ops=30,
-              holdout_fresco=None, escenarios=None, cartera=None, meseta_params=None):
+              holdout_fresco=None, escenarios=None, cartera=None, meseta_params=None, exceso=None):
     """Aplica las reglas para poder decir 'hay ventaja' (sin prometer nada). Devuelve dict con 'estado':
       'supera'        cumple TODO, incluido un holdout de un solo uso (no consultado antes)
       'exploratorio'  cumple todo pero el holdout independiente no basta (ya se había mirado): NO es evidencia
@@ -535,7 +535,7 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
       'no_evaluable'  muestra insuficiente, línea base vacía/insuficiente u holdout corto: no se puede juzgar
     holdout: operaciones del holdout completo (ya purgadas). holdout_fresco: solo las que no se habían mirado
     antes (None = no se lleva registro: se trata TODO el holdout como fresco).
-    Fase 2 de la auditoría: el fuera de muestra necesita ≥ MIN_N_EFECTIVO fechas distintas (CP-A02)."""
+    Fase 2 de la auditoría: el fuera de muestra necesita ≥ MIN_N_EFECTIVO fechas distintas (CP-A02); exceso (exceso_mercado: debe ser significativo, CP-A01)."""
     r_oos = [t["r"] for t in oos]
     r_ho = [t["r"] for t in holdout]
     if len(r_oos) < min_ops:
@@ -603,6 +603,10 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
     if veteranas is not None and len(veteranas) >= 10:
         mv = media([t["r"] for t in veteranas])
         comp.append(("positiva en monedas con historia completa", mv > 0, round(mv, 4)))
+    if exceso is not None:
+        u = exceso.get("universo_mismo_lado") or {}
+        comp.append((f"exceso frente al universo en el mismo lado con IC inferior > 0 ({u.get('n', 0)} operaciones)",
+                     bool(u.get("ic") and u["ic"]["inferior"] > 0), {"media_pct": u.get("media_pct"), "ic": u.get("ic")}))
     if meseta_params is not None and meseta_params.get("estado") in ("meseta", "pendiente", "pico"):
         # Un pico aislado (ningún vecino de la rejilla rinde parecido) es la firma del sobreajuste.
         comp.append(("parámetros en meseta, no un pico aislado (vecinos de la rejilla parecidos fuera de muestra)",
@@ -617,7 +621,7 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
         ok = mf > 0
     estado = "supera" if ok and independiente else ("exploratorio" if ok else "no_supera")
     out = {"estado": estado, "t": round(t_oos, 2), "t_requerido": round(req, 2), "t_dias": round(t_dias, 2),
-           "ic_bootstrap": ic, "n_efectivo": ne,
+           "ic_bootstrap": ic, "n_efectivo": ne, "exceso_mercado": exceso,
            "holdout_independiente": independiente, "n_holdout_fresco": len(fresco),
            "comprobaciones": [{"regla": c[0], "cumple": c[1], "valor": c[2]} for c in comp]}
     if estado == "exploratorio":
@@ -802,3 +806,45 @@ def n_efectivo(trades):
     """CP-A02: tamaño EFECTIVO de la muestra = fechas independientes, no operaciones. Las operaciones del mismo
     rebalanceo (campo «rebalanceo») o del mismo día UTC de entrada cuentan una vez: 60 operaciones de 4 fechas = 4."""
     return len({t.get("rebalanceo") or int(t["t"] // 86400) for t in trades})
+
+
+def exceso_mercado(trades, precio, monedas, alcista=None, cfg_lab=None):
+    """CP-A01: referencia de mercado de cada operación. Para la ventana entrada → cierre:
+      exceso frente al universo = lado × (movimiento de su moneda − movimiento medio de TODAS las monedas con datos),
+        en % de precio: lo que aporta elegir ESA moneda frente a operar el mercado entero en el mismo lado;
+      exceso frente a BTC > EMA200 = lado × movimiento de su moneda − lo que hizo la regla «largo en BTC si está sobre
+        su media de 200 velas, fuera si no» en la misma ventana.
+    precio(moneda, ts) -> precio o None; alcista(ts) -> True/False/None (régimen de BTC al entrar).
+    Devuelve medias e IC bootstrap por bloques. Una evidencia sin exceso significativo no cuenta (ver veredicto)."""
+    cfg_lab = cfg_lab or {}
+    ex_u, ex_b = [], []
+    for t in trades:
+        t0, t1 = t.get("t"), t.get("cierre_ts")
+        if t0 is None or t1 is None or t1 <= t0:
+            continue
+        p0, p1 = precio(t["moneda"], t0), precio(t["moneda"], t1)
+        if not p0 or not p1:
+            continue
+        s = 1 if t["lado"] == "L" else -1
+        propio = p1 / p0 - 1
+        rets = []
+        for m in monedas:
+            a, b = precio(m, t0), precio(m, t1)
+            if a and b:
+                rets.append(b / a - 1)
+        if rets:
+            ex_u.append(s * (propio - media(rets)) * 100)
+        if alcista is not None:
+            pb0, pb1 = precio("BTC", t0), precio("BTC", t1)
+            reg = alcista(t0)
+            if pb0 and pb1 and reg is not None:
+                ex_b.append((s * propio - ((pb1 / pb0 - 1) if reg else 0.0)) * 100)
+
+    def resumen(xs):
+        if not xs:
+            return {"n": 0, "media_pct": None, "ic": None}
+        ic = bootstrap_bloques(xs, cfg_lab.get("bloque_bootstrap", 10), cfg_lab.get("bootstrap_iteraciones", 1000),
+                               cfg_lab.get("semilla", 12345)) if len(xs) >= 2 else None
+        return {"n": len(xs), "media_pct": round(media(xs), 4), "ic": ic}
+    return {"universo_mismo_lado": resumen(ex_u), "btc_ema200": resumen(ex_b),
+            "definicion": "en % de precio, por operación, de la entrada al cierre; IC bootstrap por bloques"}

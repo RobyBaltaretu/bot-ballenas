@@ -67,6 +67,7 @@ from senales import (
     MODULOS,
     Contexto,
     SerieFunding,
+    btc_alcista_en,
     funding_contra,
     barras_max,
     combinaciones,
@@ -413,6 +414,29 @@ def walk_forward(combos_trades, particion, embargo_seg):
     ini_h, fin_h = particion["holdout"]
     params_finales, trades_finales = elegir(ini_h)
     return params_finales, oos, vd.en_tramo_purgado(trades_finales, ini_h, float("inf")), elecciones, trades_finales
+
+
+def precios_de(mercados):
+    """CP-A01: precio(moneda, ts) = cierre de la última vela CERRADA hasta ts (None si no hay datos)."""
+    import bisect
+    idx = {m.moneda: (m.ctx.t, m.ctx.c, m.min * 60) for m in mercados}
+
+    def precio(moneda, ts):
+        d = idx.get(moneda)
+        if not d:
+            return None
+        t, c, tf = d
+        j = bisect.bisect_right(t, ts - tf) - 1
+        return c[j] if j >= 0 and ts - (t[j] + tf) < 3 * tf else None
+    return precio
+
+
+def alcista_btc(btc):
+    """CP-A01: régimen de BTC al entrar en ts (vela de la señal = la anterior a la de entrada)."""
+    if btc is None:
+        return None
+    tf = btc.min * 60
+    return lambda ts: btc_alcista_en(btc.ctx, ts - tf, 200)
 
 
 def regimen_btc(btc):
@@ -1370,6 +1394,8 @@ def main():
         print(f"\n================ VELAS DE {iv.upper()} · {fecha(t0)} → {fecha(t1)} · {lab['pliegues']} tramos de "
               f"prueba desde {fecha(inicio_pruebas)} · holdout {fecha(part['holdout'][0])} → {fecha(t1)} ================")
         f_reg = regimen_btc(btc[iv])
+        precio_iv, alcista_iv = precios_de(ms), alcista_btc(btc[iv])          # CP-A01: referencia de mercado
+        monedas_iv = [m.moneda for m in ms]
         t_sim = time.time()
         simulados = simular_todos([n for n in MODULOS if usa_intervalo(n, iv)], ms, c, fees, args.rapido,
                                   inicio_pruebas, filtro_universo[iv], int(lab.get("procesos", 0)))
@@ -1398,9 +1424,11 @@ def main():
                 corte = reg_ho.visto_hasta(clave, iv) or part["holdout"][0]
                 trades_finales = [t for t in trades_finales if t["t"] < corte]
             mes = vd.meseta(combos, params, MODULOS[nombre]["rejilla"], inicio_pruebas, fin_oos)
+            # Fase 2 de la auditoría: exceso de mercado (CP-A01).
+            exceso = vd.exceso_mercado(oos, precio_iv, monedas_iv, alcista_iv, lab)
             ver = vd.veredicto(oos, holdout, n_variantes, lab, baselines, None, vet, holdout_fresco=fresco,
                                escenarios=escenarios, cartera=vd.cartera_produccion(oos, c["riesgo"]),
-                               meseta_params=mes)
+                               meseta_params=mes, exceso=exceso)
             if sello["abierto"]:
                 reg_ho.marcar(clave, part["holdout"][1])      # mirado: deja de ser independiente
             elif ver["estado"] == "exploratorio":
@@ -1441,7 +1469,7 @@ def main():
                 "exposicion": vd.exposicion_lados(oos),
                 "estabilidad": vd.estabilidad(oos),
                 "meseta": mes,
-                "n_efectivo": vd.n_efectivo(oos),
+                "n_efectivo": vd.n_efectivo(oos), "exceso_mercado": exceso,
                 "probabilidades": vd.probabilidades(oos, lab),
                 "curva": vd.curva_estrategia(oos),
                 "holdout_independiente": {"n": len(fresco), "estadisticas": estadisticas(fresco)},
@@ -1464,6 +1492,13 @@ def main():
             print(f"  {'meseta de parámetros':<22} {mes['estado']}"
                   + (f" ({mes['fraccion']:.0%} de vecinos parecidos; R elegido {mes['r_elegido']:+.3f})"
                      if mes.get("fraccion") is not None else f" · {mes.get('motivo', '')}"))
+            u, b = exceso["universo_mismo_lado"], exceso["btc_ema200"]
+
+            def _ex(x):
+                ic = x.get("ic") or {}
+                return (f"{x['media_pct']:+.3f} % (IC {ic.get('inferior', 0):+.3f} a {ic.get('superior', 0):+.3f}, "
+                        f"{x['n']} ops)") if x.get("media_pct") is not None else "sin datos"
+            print(f"  {'exceso de mercado':<22} frente al universo del mismo lado {_ex(u)} · frente a BTC > EMA200 {_ex(b)}")
             for k, v in escenarios.items():
                 print(linea(f"estrés: {v['descripcion']}", estadisticas(v["trades"])))
             for k, v in baselines.items():

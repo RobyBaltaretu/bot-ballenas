@@ -178,8 +178,10 @@ class Analista(unittest.TestCase):
     def test_un_periodo_nuevo_rehace_el_informe_del_dia(self):
         inf = self.correr()
         self.assertEqual(inf["periodo"], 1)
-        self.assertFalse(analista_ia.toca(self.dir, DENTRO, periodo=1))
-        self.assertTrue(analista_ia.toca(self.dir, DENTRO, periodo=2))     # mismo día, pero ya habla de otro periodo
+        clave = analista_ia.clave_periodo(self.ver)
+        self.assertFalse(analista_ia.toca(self.dir, DENTRO, periodo=clave))
+        self.assertTrue(analista_ia.toca(self.dir, DENTRO, periodo="2@0"))   # mismo día, pero ya habla de otro periodo
+        self.assertTrue(analista_ia.toca(self.dir, DENTRO, periodo="1@123"))  # mismo número, otras fechas
         self.assertIn("en este periodo", " ".join(analista_ia.hallazgos_fijos(
             self.bot, [], {"en_vivo": {"x_4h": {"n": 5, "r_medio": -0.5}}}, DENTRO)))
 

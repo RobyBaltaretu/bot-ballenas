@@ -397,6 +397,12 @@ def ultimo_informe(raiz):
         return None
 
 
+def clave_periodo(veredicto):
+    """Número e inicio del periodo («2@1794787200»): si cambia cómo se cuentan los periodos, el informe se rehace."""
+    v = veredicto or {}
+    return None if v.get("periodo") is None else f"{v['periodo']}@{int(v.get('inicio') or 0)}"
+
+
 def toca(raiz, ahora=None, periodo=None):
     """Una vez al día; otra más si el informe de hoy se hizo sin clave y ya está puesta; tras un error, cada hora; y en
     cuanto empieza un periodo nuevo del veredicto (el informe de ese día aún hablaba del anterior)."""
@@ -404,7 +410,7 @@ def toca(raiz, ahora=None, periodo=None):
     ultimo = ultimo_informe(raiz)
     if not ultimo or ultimo.get("dia") != _dia(ahora):
         return True
-    if periodo is not None and ultimo.get("periodo") != periodo:
+    if periodo is not None and ultimo.get("periodo_clave", ultimo.get("periodo")) != periodo:
         return True
     if ultimo["ia"]["estado"] == "error":
         return ahora - ultimo["ts"] >= REINTENTO_TRAS_ERROR and bool(leer_clave(raiz)[0])
@@ -428,6 +434,7 @@ def ejecutar(raiz, bot, cerradas, veredicto, ahora=None, post=requests.post, ext
     except Exception as e:  # noqa: BLE001  (sin IA el informe fijo sigue saliendo)
         ia.update(estado="error", modelo=leer_clave(raiz)[1], error=_error_limpio(raiz, e))
     informe = {"ts": ahora, "dia": _dia(ahora), "periodo": (veredicto or {}).get("periodo"),
+               "periodo_clave": clave_periodo(veredicto),
                "hallazgos": hallazgos_fijos(bot, cerradas, veredicto, ahora), "ia": ia}
     _guardar_json(raiz, f"{informe['dia']}.json", informe)
     return informe
@@ -733,7 +740,7 @@ def pasada(raiz, bot, cerradas, veredicto, ops, sistema, incidentes, extra=None,
     for nombre, tarea in (("revisor", lambda: revisar_operaciones(raiz, ops, ahora, post)),
                           ("vigilante", lambda: vigilar(raiz, detectar_alarmas(bot, sistema, incidentes,
                                                                                _leer_jsonl(raiz, ARCHIVO_REVISIONES), ahora), ahora, post, avisar)),
-                          ("informe", lambda: toca(raiz, ahora, (veredicto or {}).get("periodo"))
+                          ("informe", lambda: toca(raiz, ahora, clave_periodo(veredicto))
                            and ejecutar(raiz, bot, cerradas, veredicto, ahora, post, extra)),
                           ("esceptico", lambda: revisar_aperturas(raiz, abiertas, ahora, post))):
         try:

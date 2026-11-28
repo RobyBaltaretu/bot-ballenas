@@ -1413,7 +1413,33 @@ class Bot:
             elif a == "normal":
                 self.avisar(f"📈 {clave}: recuperada del todo: vuelve a su tamaño normal (nunca por encima del autorizado).",
                             "info")
+        self._desviacion_laboratorio()
         self.guardar()
+
+    def _desviacion_laboratorio(self):
+        """CP-A07: si las últimas 30 operaciones de una estrategia quedan por debajo del IC del laboratorio, incidente y
+        aviso (una vez). Sin pausa ni reducción de tamaño: solo informa. Se resuelve solo cuando deja de estarlo."""
+        try:
+            ic = vigilancia.ic_laboratorio(cargar_json(RUTA_ELEGIDA, {}))
+            res = vigilancia.desviacion_laboratorio(self.memoria.datos["registros"], ic)
+        except Exception as e:  # noqa: BLE001  (solo informa: un fallo aquí no puede tocar la operativa)
+            log_sis.warning("No pude comparar las estrategias con el laboratorio: %s", e)
+            return
+        avisadas = self.estado.setdefault("desviaciones_lab", {})
+        self.desviaciones_lab = res
+        for clave, d in res.items():
+            if d["desviada"]:
+                texto = (f"{clave}: sus últimas {d['n']} operaciones van {d['r_medio']:+.2f} R de media, por debajo del "
+                         f"límite inferior del IC del laboratorio ({d['ic_inferior']:+.2f} R).")
+                self.sistema.incidente("estrategias", f"desviacion_lab:{clave}", "aviso", texto,
+                                       "En vivo rinde peor de lo que el laboratorio daba como plausible.",
+                                       "Solo es un aviso: el bot sigue operándola igual. Revisa la estrategia.")
+                if clave not in avisadas:
+                    avisadas[clave] = time.time()
+                    self.avisar("⚠️ " + texto + " Sigue operando igual (solo aviso).", "aviso")
+            elif clave in avisadas:
+                avisadas.pop(clave)
+                self.sistema.resolver("estrategias", f"desviacion_lab:{clave}")
 
     def _seguir_aspirante(self, cand):
         """Idea del departamento de investigación: se sigue en papel con precios reales, SIN órdenes ni dinero.

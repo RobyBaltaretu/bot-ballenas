@@ -307,6 +307,30 @@ class BotShadowYSimulado(ConCarpeta):
         b.c["piramide"] = {"activa": True, "fraccion": 0.5, "riesgo_max_frac_original": 1.0}
         return b, op, llamadas
 
+    def test_desviacion_del_laboratorio_avisa_sin_bloquear(self):
+        """CP-A07: las últimas 30 operaciones por debajo del IC del laboratorio -> incidente y aviso; nada se bloquea."""
+        import json as _json
+        b, _ = self.nuevo("simulado")
+        with open(self.bot.RUTA_ELEGIDA, "w", encoding="utf-8") as fh:
+            _json.dump({"resultados": {"x_4h": {"veredicto": {"ic_bootstrap": {"inferior": 0.2, "superior": 0.9}}}}}, fh)
+        b.memoria.datos["registros"] = [{"tipo": "real", "modulo": "x_4h", "resultado_r": -0.5, "cierre_ts": 1000 + k}
+                                        for k in range(30)]
+        b.estado["factor_estrategia"] = {}
+        antes = b.bloqueos_entrada(b.equity()[0] or 1000)
+        b._desviacion_laboratorio()
+        inc = [i for i in b.sistema.incidentes if i["clave"] == "desviacion_lab:x_4h"]
+        self.assertEqual(len(inc), 1)
+        self.assertEqual(inc[0]["estado"], "activo")
+        self.assertTrue(any("x_4h" in a[2] and "solo aviso" in a[2] for a in b.alertas))
+        self.assertEqual(b.estado["factor_estrategia"], {})                  # no reduce el tamaño
+        self.assertEqual(b.bloqueos_entrada(b.equity()[0] or 1000), antes)  # ni añade bloqueos de entrada
+        n = len(b.alertas)
+        b._desviacion_laboratorio()
+        self.assertEqual(len(b.alertas), n)                                 # avisa una sola vez
+        b.memoria.datos["registros"] = [dict(r, resultado_r=0.5) for r in b.memoria.datos["registros"]]
+        b._desviacion_laboratorio()
+        self.assertEqual([i["estado"] for i in b.sistema.incidentes if i["clave"] == "desviacion_lab:x_4h"], ["resuelto"])
+
     def test_curva_de_valor_diaria(self):
         # CP-M17 (auditoría 26/11, T-13): un punto por día UTC en registro/curva_valor.jsonl, sin recortar.
         import curva_valor

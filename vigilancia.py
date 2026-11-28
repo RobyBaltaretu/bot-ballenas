@@ -114,3 +114,33 @@ def fases(previas, evaluacion, ahora=None, dias_persistencia=7):
         if fase != "normal":
             nuevas[clave] = {"fase": fase, "desde": desde, "factor": FACTOR_FASE[fase]}
     return nuevas, cambios
+
+
+def ic_laboratorio(lab):
+    """{clave: límite inferior del IC bootstrap del R fuera de muestra} del último laboratorio (estrategia_elegida.json)."""
+    out = {}
+    for clave, r in ((lab or {}).get("resultados") or {}).items():
+        ic = ((r or {}).get("veredicto") or {}).get("ic_bootstrap") or {}
+        if isinstance(ic.get("inferior"), (int, float)):
+            out[clave] = ic["inferior"]
+    return out
+
+
+def desviacion_laboratorio(registros, ic_inferior, n=30):
+    """CP-A07 (auditoría 26/11/2026): ¿el R medio de las ÚLTIMAS n operaciones operadas de una estrategia queda por
+    debajo del límite inferior del IC que dio el laboratorio? Solo informa: el bot abre un incidente y avisa, sin pausar
+    ni reducir nada. Devuelve {clave: {"n", "r_medio", "ic_inferior", "desviada"}} de las que tienen n operaciones."""
+    por_clave = {}
+    for r in registros:
+        if r.get("tipo") == "real" and r.get("resultado_r") is not None and r.get("modulo") in ic_inferior:
+            por_clave.setdefault(r["modulo"], []).append((r.get("cierre_ts") or 0, r["resultado_r"]))
+    out = {}
+    for clave, pares in por_clave.items():
+        if len(pares) < n:
+            continue
+        ultimas = [x for _, x in sorted(pares)[-n:]]
+        media = sum(ultimas) / n
+        out[clave] = {"n": n, "r_medio": round(media, 3), "ic_inferior": ic_inferior[clave],
+                      "desviada": media < ic_inferior[clave]}
+    return out
+

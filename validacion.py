@@ -685,6 +685,19 @@ def familia_idea(definicion):
         return "inv:?"
 
 
+def familia_idea_fina(definicion):
+    """CP-M20 (auditoría 26/11): familia FINA de una idea de investigación: disparador × filtros × tipo de salida ×
+    intervalo. Dos ideas que solo difieren en el filtro ya no se cuentan como la misma prueba. Solo corrige el listón
+    de la investigación (efectivas(fina=True)); el del laboratorio sigue con las familias gruesas (Roberto, 19/11)."""
+    try:
+        filtros = ",".join(sorted(str(f.get("tipo", "?")) for f in definicion.get("filtros") or [])) or "sin_filtro"
+        salida = definicion.get("salida")
+        salida = salida if isinstance(salida, str) else (salida or {}).get("tipo", "?")
+        return f"inv:{definicion['disparador']['tipo']}|{filtros}|{salida}@{definicion.get('intervalo', '?')}"
+    except (KeyError, TypeError, AttributeError):
+        return "inv:?"
+
+
 class RegistroVariantes:
     """Todas las variantes probadas DESDE SIEMPRE (laboratorio e investigación), cada una con su FAMILIA.
 
@@ -699,19 +712,24 @@ class RegistroVariantes:
         self.d = leer_registro(ruta, {"version": 1, "variantes": {}})
         self.d.setdefault("variantes", {})
         self.d.setdefault("familias", {})
+        self.d.setdefault("familias_finas", {})            # CP-M20: solo ideas de investigación
 
     @staticmethod
     def id_variante(origen, definicion):
         return origen + ":" + hashlib.sha256(json.dumps(definicion, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
-    def añadir(self, ids, ts=None, familias=None):
-        """familias: {id: familia} opcional (también rellena la familia de ids ya registrados que no la tenían)."""
+    def añadir(self, ids, ts=None, familias=None, familias_finas=None):
+        """familias: {id: familia} opcional (también rellena la familia de ids ya registrados que no la tenían).
+        familias_finas: {id: familia fina} de las ideas de investigación (CP-M20)."""
         import time
         for i in ids:
             self.d["variantes"].setdefault(i, int(ts or time.time()))
         for i, f in (familias or {}).items():
             if i in self.d["variantes"] and f:
                 self.d["familias"].setdefault(i, f)
+        for i, f in (familias_finas or {}).items():
+            if i in self.d["variantes"] and f:
+                self.d.setdefault("familias_finas", {}).setdefault(i, f)
         return self.total()
 
     def familia(self, i):
@@ -727,9 +745,11 @@ class RegistroVariantes:
     def total(self, extra=0):
         return len(self.d["variantes"]) + extra
 
-    def efectivas(self, extra=0):
-        """Número de familias distintas: es el que corrige el umbral de t."""
-        return max(1, len({self.familia(i) for i in self.d["variantes"]}) + extra)
+    def efectivas(self, extra=0, fina=False):
+        """Número de familias distintas: es el que corrige el umbral de t. fina=True (CP-M20, listón de la
+        investigación): las ideas de investigación cuentan por disparador × filtros × salida × intervalo."""
+        finas = (self.d.get("familias_finas") or {}) if fina else {}
+        return max(1, len({finas.get(i) or self.familia(i) for i in self.d["variantes"]}) + extra)
 
     def guardar(self):
         guardar_registro(self.ruta, self.d)

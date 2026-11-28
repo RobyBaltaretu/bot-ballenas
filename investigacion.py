@@ -436,7 +436,8 @@ def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=30
     # Variantes probadas desde siempre (compartido con el laboratorio) y holdout ya mirado.
     reg_var = vd.RegistroVariantes(os.path.join(AQUI, "laboratorio_variantes.json"))
     fam = {"inv:" + k: vd.familia_idea(v.get("def")) for k, v in reg["ideas"].items()}
-    reg_var.añadir(list(fam), familias=fam)
+    finas = {"inv:" + k: vd.familia_idea_fina(v.get("def")) for k, v in reg["ideas"].items()}
+    reg_var.añadir(list(fam), familias=fam, familias_finas=finas)
     reg_ho = vd.RegistroHoldout(os.path.join(AQUI, "laboratorio_holdout.json"))
     api = Api(usar_cache=True, presupuesto=presupuesto)
     datos = lab.preparar_datos(c, api, int(time.time() // 3600 * 3600) * 1000, rapido) if ideas else None
@@ -447,8 +448,11 @@ def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=30
             break
         reg["probadas_total"] += 1                 # cuenta ANTES de examinar: el listón sube con cada idea
         probadas += 1
-        reg_var.añadir(["inv:" + idea["id"]], familias={"inv:" + idea["id"]: vd.familia_idea(idea["def"])})
-        n_total = reg_var.efectivas()          # 19/11/2026: el listón se corrige por familias, no por variantes
+        reg_var.añadir(["inv:" + idea["id"]], familias={"inv:" + idea["id"]: vd.familia_idea(idea["def"])},
+                       familias_finas={"inv:" + idea["id"]: vd.familia_idea_fina(idea["def"])})
+        # 19/11/2026: el listón se corrige por familias, no por variantes. CP-M20: las de investigación, por familias
+        # FINAS (disparador × filtros × salida × intervalo); el laboratorio sigue con las gruesas.
+        n_total = reg_var.efectivas(fina=True)
         try:
             estado, met = examinar(idea["def"], datos, c, fees, n_total, c["laboratorio"], reg_ho)
         except Exception as e:  # noqa: BLE001
@@ -477,8 +481,10 @@ def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=30
         memoria = []
     cambios = juzgar_aspirantes(reg, memoria)
     resumen = {"fecha": hoy, "probadas_hoy": probadas, "probadas_total": reg["probadas_total"],
-               "variantes_totales": reg_var.total(), "familias": reg_var.efectivas(),
-               "t_requerido": round(vd.t_requerido(reg_var.efectivas(), n_ops=60), 2),
+               "variantes_totales": reg_var.total(), "familias": reg_var.efectivas(fina=True),
+               "t_requerido": round(vd.t_requerido(reg_var.efectivas(fina=True), n_ops=60), 2),
+               "familias_laboratorio": reg_var.efectivas(),
+               "t_requerido_laboratorio": round(vd.t_requerido(reg_var.efectivas(), n_ops=60), 2),
                "nuevas_aspirantes": nuevas_asp, "cambios": cambios, "minutos": round((time.time() - inicio) / 60, 1),
                "aspirantes": {k: {"descripcion": v["descripcion"], "estado": v["estado"], "shadow": v.get("shadow"),
                                   "t_lab": v["metricas"].get("t"), "r_lab": v["metricas"].get("r_medio")}

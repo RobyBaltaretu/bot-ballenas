@@ -40,7 +40,7 @@ function pintar() {
         Object.entries(a.por_filtro || {}).sort((x, y) => y[1].n - x[1].n))) : null]],
     ["investigacion", "Ideas nuevas", () => [
     seccion(h("span", {}, "Departamento de investigación ", info("investigacion", "investigación")),
-      h("p", {}, `${inv.probadas_total ?? "—"} ideas probadas · ${inv.en_cementerio ?? "—"} descartadas · t exigida ahora ${num(inv.t_requerido, 2)} (sube con el total probado: ${inv.variantes_totales ?? "—"} variantes).`),
+      h("p", {}, `${inv.probadas_total ?? "—"} ideas probadas · ${inv.en_cementerio ?? "—"} descartadas · t exigida a una idea ahora ${num(inv.t_requerido_investigacion ?? inv.t_requerido, 2)} (${inv.familias_investigacion ?? "—"} familias de disparador, filtros, salida e intervalo; ${inv.variantes_totales ?? "—"} variantes en total).`),
       inv.ultimo_informe ? h("p", {clase: "tenue"}, `Última sesión ${inv.ultimo_informe.fecha}: ${inv.ultimo_informe.probadas_hoy} ideas en ${num(inv.ultimo_informe.minutos, 0)} min.`) : null,
       (inv.aspirantes || []).length ? tabla([{t: "Aspirante", v: (x) => x.nombre || x.id || "—"}, {t: "Estado", v: (x) => x.estado || "—"}], inv.aspirantes)
         : vacio("Ninguna idea está en observación ahora mismo (ninguna ha superado el examen)."),

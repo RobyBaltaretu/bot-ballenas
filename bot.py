@@ -1973,6 +1973,9 @@ class Bot:
         n_var = max(1, rv.total(), reg["probadas_total"])
         return {"probadas_total": reg["probadas_total"], "variantes_totales": n_var, "familias": rv.efectivas(),
                 "t_requerido": round(vd.t_requerido(rv.efectivas(), n_ops=60), 2),
+                # CP-M20: el listón propio de las ideas de investigación (familias finas).
+                "familias_investigacion": rv.efectivas(fina=True),
+                "t_requerido_investigacion": round(vd.t_requerido(rv.efectivas(fina=True), n_ops=60), 2),
                 "aspirantes": asp, "en_cementerio": sum(1 for v in reg["ideas"].values() if v["estado"] == "cementerio"),
                 "ultimo_informe": {k: informe.get(k) for k in ("fecha", "probadas_hoy", "minutos", "cambios")},
                 "cementerio_reciente": [{"fecha": f, "descripcion": dsc, "motivo": m} for f, dsc, m in cementerio],

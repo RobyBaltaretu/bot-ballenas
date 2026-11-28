@@ -422,6 +422,30 @@ class ListonPorFamilias(unittest.TestCase):
             self.assertLess(vd.t_requerido(rv.efectivas(), n_ops=60), vd.t_requerido(rv.total(), n_ops=60))
 
 
+class FamiliasFinas(unittest.TestCase):
+    """CP-M20 (auditoría 26/11/2026): dos ideas que solo difieren en el filtro son familias distintas para el listón de
+    la investigación; el del laboratorio sigue por familias gruesas (decisión de Roberto del 19/11)."""
+
+    def test_ideas_que_difieren_solo_en_filtro(self):
+        import validacion as vd
+        a = dict(IDEA, filtros=[{"tipo": "a_favor_btc"}])
+        b = dict(IDEA, filtros=[{"tipo": "eficiencia_alta", "min": 0.4}])
+        c = dict(IDEA, filtros=[{"tipo": "a_favor_btc"}], sl_atr=3.0)            # solo cambia un umbral
+        self.assertEqual(vd.familia_idea(a), vd.familia_idea(b))                   # gruesa: la misma
+        self.assertNotEqual(vd.familia_idea_fina(a), vd.familia_idea_fina(b))      # fina: distintas
+        self.assertEqual(vd.familia_idea_fina(a), vd.familia_idea_fina(c))
+        with tempfile.TemporaryDirectory() as d:
+            rv = vd.RegistroVariantes(os.path.join(d, "v.json"))
+            ideas = {"inv:a": a, "inv:b": b, "inv:c": c}
+            rv.añadir(list(ideas), familias={i: vd.familia_idea(x) for i, x in ideas.items()},
+                      familias_finas={i: vd.familia_idea_fina(x) for i, x in ideas.items()})
+            rv.añadir(["lab:1", "lab:2"], familias={"lab:1": "lab:ruptura@4h", "lab:2": "lab:ruptura@4h"})
+            self.assertEqual(rv.efectivas(), 2)                    # laboratorio: ruptura@4h + inv:ruptura@4h
+            self.assertEqual(rv.efectivas(fina=True), 3)           # investigación: dos familias finas + la del lab
+            rv.guardar()
+            self.assertEqual(vd.RegistroVariantes(os.path.join(d, "v.json")).efectivas(fina=True), 3)
+
+
 class PresupuestoGroq(unittest.TestCase):
     """El 19/11/2026 Groq respondió 413: petición 9485 tokens frente a un límite de 8000 por minuto."""
 

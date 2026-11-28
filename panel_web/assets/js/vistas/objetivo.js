@@ -1,4 +1,5 @@
-// OBJETIVO: la prueba de dos semanas (criterios fijados de antemano, calculados por código) y el informe del analista.
+// OBJETIVO: veredicto por periodos de dos semanas que se renuevan solos (criterios fijados de antemano, calculados por
+// código; el periodo 1 fue la prueba del 04/11 al 18/11), los periodos ya cerrados y el informe del analista.
 // El veredicto no lo decide ninguna IA. Lo que proponga el analista son textos: esta vista no permite aplicar nada.
 
 import {obtener} from "../api.js";
@@ -7,7 +8,8 @@ import {fecha, num, resultado} from "../formato.js";
 import {ceto} from "../ceto.js";
 
 const RESULTADOS = {
-  pendiente: ["Aún sin resultado", null, "Falta el primer laboratorio de la prueba (domingo 08/11)."],
+  pendiente: ["Aún sin resultado", null, "Falta un laboratorio de este periodo (se ejecuta los domingos)."],
+  sin_laboratorio: ["Sin laboratorio", null, "El periodo acabó sin un laboratorio que lo juzgara."],
   adelante: ["Adelante", "ok", "Hay una estrategia validada y en vivo no la contradice."],
   cambiar_de_rumbo: ["Cambiar de rumbo", "aviso", "Ninguna estrategia de dirección vale, pero el carry de funding aguanta (provisional: faltan costes por medir)."],
   no_vale: ["No vale", "mal", "Nada ha superado los criterios: no se pone dinero real."],
@@ -16,27 +18,35 @@ const ESTADOS = {cumple: ["Cumple", "ok"], no_cumple: ["No cumple", "mal"], pend
 const RECOMENDACION = {mantener: "ok", vigilar: "aviso", retirar: "mal"};
 const FECHA = new Intl.DateTimeFormat("es-ES", {day: "2-digit", month: "2-digit"});
 
-const HUMOR = {pendiente: "pendiente", adelante: "adelante", cambiar_de_rumbo: "rumbo", no_vale: "no_vale"};
+const HUMOR = {pendiente: "pendiente", sin_laboratorio: "pendiente", adelante: "adelante", cambiar_de_rumbo: "rumbo", no_vale: "no_vale"};
+
+/** «Periodo 2 · 19/11–02/12» (el fin es exclusivo: se enseña el último día que cuenta). */
+function nombrePeriodo(v) {
+  if (!v.inicio || !v.fin) return "Periodo";
+  return `Periodo ${v.periodo ?? "—"} · ${FECHA.format(new Date(v.inicio * 1000))}–${FECHA.format(new Date((v.fin - 1) * 1000))}`;
+}
 const ECO = {cumple: "ok", no_cumple: "mal", pendiente: null};
 
 /** Ceto da el veredicto. Solo pronuncia lo que calculó el código: criterios, alarmas y días que quedan. */
 function cabecera(v, alarmasActivas) {
-  const [titulo, clase, texto] = RESULTADOS[v.resultado];
+  const [titulo, clase, texto] = RESULTADOS[v.resultado] || RESULTADOS.pendiente;
   const cr = v.criterios || [];
   const cumplen = cr.filter((c) => c.estado === "cumple").length, fallan = cr.filter((c) => c.estado === "no_cumple").length;
   const pend = cr.length - cumplen - fallan;
   const nAl = (alarmasActivas || []).length;
   const frases = [
-    v.terminada ? "Soy Ceto. La prueba ha terminado; este es mi veredicto final." : `Soy Ceto. Faltan ${num(v.dias_restantes, 0)} días de prueba; esto es lo que veo hoy.`,
+    v.terminada ? `Soy Ceto. El ${nombrePeriodo(v).toLowerCase()} ha terminado; este es mi veredicto final.`
+      : `Soy Ceto. ${nombrePeriodo(v)}: faltan ${num(v.dias_restantes, 0)} días; esto es lo que veo hoy.`,
     `${titulo}. ${texto}`,
     `Criterios: ${cumplen} cumplen, ${fallan} no cumplen y ${pend} pendientes de ${cr.length}.`,
     nAl ? `Tengo ${nAl} ${nAl === 1 ? "alarma activa" : "alarmas activas"} en el vigilante.` : "El vigilante no tiene alarmas activas.",
-    "Ojo: hablo yo, pero el veredicto lo calcula el código con criterios fijados el 04/11. No soy una IA decidiendo.",
+    "Ojo: hablo yo, pero el veredicto lo calcula el código con criterios fijados el 04/11, iguales en cada periodo. No soy una IA decidiendo.",
+    "Cada dos semanas empieza un periodo nuevo solo; el veredicto final del anterior queda en «Periodos».",
   ];
   const contactos = cr.map((c) => ({etq: c.texto, estado: ECO[c.estado] ?? null,
     dice: [c.texto, c.detalle, `Estado: ${ESTADOS[c.estado]?.[0] || c.estado}.`].filter(Boolean)}));
   return ceto({humor: HUMOR[v.resultado] || "pendiente", frases, contactos,
-    cabecera: [h("div", {clase: "ceto-etq"}, v.terminada ? "Veredicto final" : `Si terminara hoy · quedan ${num(v.dias_restantes, 0)} días`),
+    cabecera: [h("div", {clase: "ceto-etq"}, v.terminada ? `Veredicto final · ${nombrePeriodo(v)}` : `${nombrePeriodo(v)} · si terminara hoy · quedan ${num(v.dias_restantes, 0)} días`),
       h("div", {clase: "ceto-veredicto"}, titulo), h("div", {}, chip(v.terminada ? "Final" : "Provisional", clase))]});
 }
 
@@ -59,6 +69,22 @@ function semanas(v) {
   h("p", {clase: "muy-tenue"}, `Objetivo: ${o.eur_semana[0]}–${o.eur_semana[1]} € por semana`,
     pct ? ` (${num(pct[0], 0)}–${num(pct[1], 0)} % semanal). ` : ". ",
     "Solo informa: en dos semanas pesa mucho la suerte."));
+}
+
+/** Periodos ya cerrados, archivados solos al terminar (registro/veredictos.jsonl). */
+function periodos(lista) {
+  if (!(lista || []).length) return seccion("Periodos cerrados", vacio("Aún no hay periodos cerrados archivados."));
+  return seccion("Periodos cerrados", h("ul", {clase: "lista"}, lista.map((p) => {
+    const [titulo, clase] = RESULTADOS[p.resultado] || RESULTADOS.pendiente;
+    const total = (p.semanas || []).reduce((a, s) => a + (s.total_eur || 0), 0);
+    const n = (p.semanas || []).reduce((a, s) => a + (s.n || 0), 0);
+    return h("li", {}, h("div", {clase: "fila"},
+      h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombrePeriodo(p)),
+        h("div", {clase: "sub"}, `${n} cerradas · laboratorio ${p.lab_generado ? `del ${FECHA.format(new Date(p.lab_generado))}` : "ninguno"}`
+          + (p.archivado_tarde ? " · archivado con retraso" : ""))),
+      h("div", {clase: "derecha"}, h("div", {clase: "titulo"}, resultado(total, 2, " €")), chip(titulo, clase))));
+  })), h("p", {clase: "muy-tenue"}, "Cada periodo se archiva solo al terminar y no se reescribe. El periodo 1 fue la prueba de dos semanas; "
+    + "su veredicto se calculó con su regla de entonces (valía cualquier laboratorio desde el 04/11)."));
 }
 
 function contraMercado(v) {
@@ -89,7 +115,7 @@ function alarmas(lista) {
 }
 
 function revisiones(lista) {
-  if (!(lista || []).length) return seccion("Revisor de operaciones", vacio("Aún no hay operaciones revisadas de la prueba."));
+  if (!(lista || []).length) return seccion("Revisor de operaciones", vacio("Aún no hay operaciones revisadas."));
   return seccion("Revisor de operaciones", h("ul", {clase: "lista"}, lista.map((r) => {
     const fijas = r.comprobaciones?.anomalias || [];
     const ia = r.ia || {};
@@ -188,6 +214,7 @@ export const vista = {
       pestanasVista("objetivo", [
         ["veredicto", "Veredicto", () => [cabecera(d.veredicto, d.alarmas_activas), criterios(d.veredicto)]],
         ["semanas", "Semanas", () => [semanas(d.veredicto), contraMercado(d.veredicto)]],
+        ["periodos", "Periodos", () => periodos(d.periodos)],
         ["analista", "Analista", () => [d.analista ? cetoAnalista(d.analista) : null, alarmas(d.alarmas_activas), analista(d.analista), marcador(d.marcador, d.consumo, d.max_consultas_dia)]],
         ["revisiones", "Operaciones revisadas", () => revisiones(d.revisiones)],
         ["esceptico", "Escéptico", () => esceptico(d.esceptico)],

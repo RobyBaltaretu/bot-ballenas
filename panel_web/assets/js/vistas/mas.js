@@ -42,9 +42,9 @@ function pintar(raiz) {
     onChange: (e) => { preferencias.tema = e.currentTarget.checked ? "claro" : "terminal"; aplicarTema(preferencias.tema); }});
   reemplazar(raiz,
     h("div", {clase: "titulo-vista"}, h("h1", {}, "Más")),
-    h("section", {clase: "seccion"}, h("h2", {}, "Prueba de dos semanas"),
+    h("section", {clase: "seccion"}, h("h2", {}, "Objetivo"),
       h("ul", {clase: "lista menu-mas"},
-        enlace("#/objetivo", "objetivo", "Objetivo y analista", "Veredicto, objetivo semanal e informe diario"))),
+        enlace("#/objetivo", "objetivo", "Objetivo y analista", "Veredicto del periodo en curso, periodos cerrados e informe diario"))),
     h("section", {clase: "seccion"}, h("h2", {}, "Investigación"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/ballenas", "ballenas", "Ballenas y datos externos", "Cuentas seguidas, flujo inferido y fuentes"),

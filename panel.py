@@ -816,6 +816,8 @@ def bucle_analista():
             if bot:
                 ops, _ = CACHE.obtener()
                 modo = bot.get("modo")
+                # Al terminar un periodo del veredicto, su resultado final queda archivado (solo; nunca se reescribe).
+                veredicto.archivar(AQUI, leer_json("estrategia_elegida.json", {}), filas_cerradas(modo))
                 # Solo las de la prueba: revisar el historial entero gastaría consultas en lo que ya no se puede arreglar.
                 cerradas = [o for o in ops.values() if o.get("estado") == "cerrada" and o.get("origen") == modo
                             and (a_epoch(o.get("cerrada_ts")) or 0) >= veredicto.INICIO_TS]
@@ -1056,7 +1058,8 @@ class Manejador(BaseHTTPRequestHandler):
             elif url.path == "/api/objetivo":
                 bot, ver = datos_veredicto()
                 resumen = analista_ia.resumen_panel(AQUI, filas_cerradas(bot.get("modo")))
-                self._json(200, limpio(dict(resumen, veredicto=ver, analista=resumen["informe"])))
+                self._json(200, limpio(dict(resumen, veredicto=ver, analista=resumen["informe"],
+                                            periodos=veredicto.historial(AQUI))))
             elif url.path == "/api/ampliaciones":
                 self._json(200, limpio(resumen_ampliaciones()))
             elif url.path == "/api/macro":

@@ -1,5 +1,9 @@
 """
-Veredicto de la prueba de dos semanas (04/11/2026 a 18/11/2026): ¿el bot va adelante o no vale?
+Veredicto por periodos de dos semanas: ¿el bot va adelante o no vale?
+
+El primer periodo fue la prueba del 04/11/2026 al 18/11/2026. Desde el 19/11 los periodos se encadenan solos, de dos en
+dos semanas (19/11-02/12, 03/12-16/12...): el panel siempre muestra el periodo en curso y, al terminar uno, su veredicto
+final queda archivado en registro/veredictos.jsonl (archivar()). Los criterios son los mismos en todos los periodos.
 
 Los criterios se fijaron ANTES de ver los resultados y no los decide ninguna IA: es este código y nada más. Solo lee y
 calcula: no cambia ningún límite, no toca el modo y no acerca nada a dinero real (eso sigue exigiendo promocion.py y la
@@ -13,12 +17,17 @@ El objetivo de 20-50 € por semana se informa aparte: en dos semanas el saldo d
 estrategias que se operan para aprender, así que no decide el veredicto.
 """
 
+import json
+import os
 from datetime import datetime, timezone
 from math import sqrt
 
-INICIO_TS = datetime(2026, 11, 4, tzinfo=timezone.utc).timestamp()
+INICIO_TS = datetime(2026, 11, 4, tzinfo=timezone.utc).timestamp()    # periodo 1: la prueba de dos semanas
 FIN_TS = datetime(2026, 11, 19, tzinfo=timezone.utc).timestamp()      # incluye todo el día 18
 SEMANA = 7 * 86400
+PERIODO_S = 2 * SEMANA          # desde el periodo 2, cada uno dura dos semanas y empieza donde acaba el anterior
+MARGEN_LAB_S = 8 * 86400        # cuenta el laboratorio de la semana anterior al inicio (se ejecuta los domingos)
+ARCHIVO = os.path.join("registro", "veredictos.jsonl")
 EUR_USD = 1.16                  # referencia del proyecto: 232 USD ≈ 200 €
 OBJETIVO_EUR_SEMANA = (20, 50)
 OBJETIVO_EUR_MES = (300, 400)
@@ -54,10 +63,25 @@ def _contraste(previsto, vivo):
     return vivo["r_medio"] < previsto - SIGMAS_PEOR / sqrt(vivo["n"])
 
 
-def _laboratorio(lab, vivo):
-    """Estrategias que superan un laboratorio ejecutado durante la prueba (los anteriores no cuentan)."""
+def periodo(n):
+    """Periodo n. El 1 es la prueba (04/11-18/11) y conserva su regla: vale cualquier laboratorio desde su inicio. Desde el 2,
+    vale el laboratorio hecho entre 8 días antes del inicio y el final del periodo (uno posterior no lo juzga)."""
+    if n <= 1:
+        return {"n": 1, "inicio": INICIO_TS, "fin": FIN_TS, "lab_desde": INICIO_TS, "lab_hasta": None}
+    inicio = FIN_TS + (n - 2) * PERIODO_S
+    return {"n": n, "inicio": inicio, "fin": inicio + PERIODO_S, "lab_desde": inicio - MARGEN_LAB_S, "lab_hasta": inicio + PERIODO_S}
+
+
+def periodo_de(ahora):
+    """El periodo que contiene ese instante (se renueva solo cada dos semanas)."""
+    return periodo(1 if ahora < FIN_TS else int((ahora - FIN_TS) // PERIODO_S) + 2)
+
+
+def _laboratorio(lab, vivo, per):
+    """Estrategias que superan un laboratorio que cuenta para el periodo (los de antes del margen no cuentan)."""
     generado = _ts(lab.get("generado"))
-    vigente = generado is not None and generado >= INICIO_TS
+    vigente = (generado is not None and generado >= per["lab_desde"]
+               and (per["lab_hasta"] is None or generado < per["lab_hasta"]))
     pasan = []
     for clave, r in (lab.get("resultados") or {}).items() if vigente else ():
         holdout = (r.get("holdout") or {}).get("r_medio")
@@ -79,11 +103,11 @@ def _carry(lab, vigente):
                      "desajuste entre patas), así que aun aguantando es provisional."}
 
 
-def _semanas(cerradas, latente, ahora):
+def _semanas(cerradas, latente, ahora, per):
     out = []
     for i in range(2):
-        desde = INICIO_TS + i * SEMANA
-        hasta = desde + SEMANA if i == 0 else FIN_TS
+        desde = per["inicio"] + i * SEMANA
+        hasta = desde + SEMANA if i == 0 else per["fin"]
         filas = [f for f in cerradas if desde <= f["cerrada_ts"] < hasta]
         conocidas = [f["pnl_neto"] for f in filas if f.get("pnl_neto") is not None]
         en_curso = desde <= ahora < hasta
@@ -127,12 +151,14 @@ def _capital_necesario(rentab_anual_pct):
     return [round(m * 12 / (rentab_anual_pct / 100)) for m in OBJETIVO_EUR_MES]
 
 
-def evaluar(lab, cerradas, latente=None, saldo=None, ahora=None):
-    """lab: estrategia_elegida.json. cerradas: [{estrategia, cerrada_ts, pnl_neto, r_neto}] de la cuenta simulada."""
+def evaluar(lab, cerradas, latente=None, saldo=None, ahora=None, per=None):
+    """lab: estrategia_elegida.json. cerradas: [{estrategia, cerrada_ts, pnl_neto, r_neto}] de la cuenta simulada.
+    per: el periodo a juzgar (periodo(n)); por defecto, el que contiene «ahora»."""
     ahora = ahora if ahora is not None else datetime.now(timezone.utc).timestamp()
-    cerradas = [f for f in cerradas if f.get("cerrada_ts") and INICIO_TS <= f["cerrada_ts"] < FIN_TS]
+    per = per or periodo_de(ahora)
+    cerradas = [f for f in cerradas if f.get("cerrada_ts") and per["inicio"] <= f["cerrada_ts"] < per["fin"]]
     vivo = en_vivo(cerradas)
-    vigente, pasan = _laboratorio(lab, vivo)
+    vigente, pasan = _laboratorio(lab, vivo, per)
     carry = _carry(lab, vigente)
     confirmadas = [p for p in pasan if p["contradice"] is not True]
     if confirmadas:
@@ -141,9 +167,11 @@ def evaluar(lab, cerradas, latente=None, saldo=None, ahora=None):
         resultado = "cambiar_de_rumbo"
     else:
         resultado = "no_vale"
-    terminada = ahora >= FIN_TS
-    if not vigente and not terminada:
-        resultado = "pendiente"          # sin ningún laboratorio de la prueba, aún no se puede decir nada
+    terminada = ahora >= per["fin"]
+    if not vigente:
+        # Sin laboratorio que cuente para el periodo no se puede juzgar: «pendiente» mientras dura y, si acaba así,
+        # «sin_laboratorio» (antes de los periodos, la prueba lo daba por «no vale»; se conserva para el periodo 1).
+        resultado = "pendiente" if not terminada else ("no_vale" if per["n"] == 1 else "sin_laboratorio")
     criterios = [
         {"clave": "laboratorio", "texto": "Alguna estrategia supera un laboratorio de estas dos semanas, holdout incluido",
          "estado": "cumple" if pasan else ("no_cumple" if vigente else "pendiente"),
@@ -157,11 +185,43 @@ def evaluar(lab, cerradas, latente=None, saldo=None, ahora=None):
          "estado": "cumple" if carry["aguanta"] else ("no_cumple" if vigente else "pendiente"),
          "detalle": carry["aviso"] if carry["medido"] else "Aún no hay laboratorio de estas semanas."},
     ]
-    return {"inicio": INICIO_TS, "fin": FIN_TS, "terminada": terminada, "resultado": resultado,
-            "provisional": not terminada, "dias_restantes": max(0, round((FIN_TS - ahora) / 86400, 1)),
+    return {"periodo": per["n"], "inicio": per["inicio"], "fin": per["fin"], "terminada": terminada, "resultado": resultado,
+            "provisional": not terminada, "dias_restantes": max(0, round((per["fin"] - ahora) / 86400, 1)),
             "lab_generado": lab.get("generado"), "lab_vigente": vigente, "criterios": criterios, "estrategias_superan": pasan,
             "carry": carry, "en_vivo": vivo, "contra_mercado": contra_mercado(cerradas),
-            "semanas": _semanas(cerradas, latente, ahora),
+            "semanas": _semanas(cerradas, latente, ahora, per),
             "objetivo": {"eur_semana": OBJETIVO_EUR_SEMANA, "eur_mes": OBJETIVO_EUR_MES,
                          "pct_semana_sobre_saldo": [round(e * EUR_USD / saldo * 100, 1) for e in OBJETIVO_EUR_SEMANA] if saldo else None,
                          "capital_eur_con_carry": _capital_necesario(carry["rentab_anual_pct"])}}
+
+
+# ---------------------------------------------------------------- archivo de periodos cerrados (automático)
+def historial(raiz):
+    """Veredictos finales de los periodos ya terminados, del más reciente al más antiguo."""
+    try:
+        with open(os.path.join(raiz, ARCHIVO), encoding="utf-8") as fh:
+            filas = [json.loads(l) for l in fh if l.strip()]
+    except (OSError, ValueError):
+        return []
+    return sorted(filas, key=lambda f: f.get("periodo") or 0, reverse=True)
+
+
+def archivar(raiz, lab, cerradas, ahora=None):
+    """Guarda el veredicto final de los periodos terminados que aún no estén archivados: la prueba (periodo 1) y el
+    último periodo cerrado. Lo llama el panel en cada vuelta del analista, así que ocurre solo, minutos después del cierre.
+    Nunca reescribe una línea ya guardada. Devuelve los periodos archivados en esta llamada."""
+    ahora = ahora if ahora is not None else datetime.now(timezone.utc).timestamp()
+    hechos = {f.get("periodo") for f in historial(raiz)}
+    actual = periodo_de(ahora)["n"]
+    nuevos = []
+    for n in sorted({1, actual - 1}):
+        per = periodo(n)
+        if n < 1 or n in hechos or ahora < per["fin"]:
+            continue
+        v = evaluar(lab, cerradas, None, None, ahora=per["fin"], per=per)
+        v.update(archivado_ts=ahora, archivado_tarde=ahora - per["fin"] > 86400)
+        os.makedirs(os.path.dirname(os.path.join(raiz, ARCHIVO)), exist_ok=True)
+        with open(os.path.join(raiz, ARCHIVO), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(v, ensure_ascii=False, sort_keys=True) + "\n")
+        nuevos.append(n)
+    return nuevos

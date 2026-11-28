@@ -36,7 +36,8 @@ class Veredicto(unittest.TestCase):
         self.assertEqual(v["resultado"], "pendiente")
         self.assertEqual(v["criterios"][0]["estado"], "pendiente")
         # Si la prueba acaba sin un laboratorio válido, no hay nada que avale seguir.
-        self.assertEqual(vd.evaluar(lab("supera", generado="2026-11-01T07:00:00+00:00"), [], ahora=vd.FIN_TS)["resultado"], "no_vale")
+        self.assertEqual(vd.evaluar(lab("supera", generado="2026-11-01T07:00:00+00:00"), [], ahora=vd.FIN_TS,
+                                    per=vd.periodo(1))["resultado"], "no_vale")
 
     def test_en_vivo_claramente_peor_lo_contradice(self):
         self.assertEqual(vd.evaluar(lab("supera"), [op(-1.0)] * 20, ahora=DENTRO)["resultado"], "no_vale")
@@ -52,7 +53,7 @@ class Veredicto(unittest.TestCase):
 
     def test_provisional_hasta_el_final(self):
         self.assertTrue(vd.evaluar(lab(), [], ahora=DENTRO)["provisional"])
-        self.assertFalse(vd.evaluar(lab(), [], ahora=vd.FIN_TS)["provisional"])
+        self.assertFalse(vd.evaluar(lab(), [], ahora=vd.FIN_TS, per=vd.periodo(1))["provisional"])
 
     def test_semanas_y_objetivo(self):
         s = vd.evaluar(lab(), [op(30.0)], latente=-5.0, saldo=230, ahora=DENTRO)["semanas"]
@@ -64,6 +65,50 @@ class Veredicto(unittest.TestCase):
     def test_operaciones_de_antes_no_cuentan(self):
         v = vd.evaluar(lab(), [op(5.0, ts=vd.INICIO_TS - 1)], ahora=DENTRO)
         self.assertEqual(v["en_vivo"], {})
+
+
+class Periodos(unittest.TestCase):
+    """El veredicto ya no se queda en la prueba del 04/11: cada dos semanas empieza un periodo nuevo solo."""
+    P2 = vd.FIN_TS + 3 * 86400                       # domingo 22/11/2026: periodo 2 (19/11-02/12)
+
+    def test_los_periodos_se_encadenan_solos(self):
+        self.assertEqual(vd.periodo_de(DENTRO)["n"], 1)
+        self.assertEqual(vd.periodo_de(vd.FIN_TS)["n"], 2)
+        self.assertEqual(vd.periodo(2)["fin"], vd.periodo(3)["inicio"])
+        self.assertEqual(vd.periodo_de(vd.periodo(3)["inicio"] + 1)["n"], 3)
+        v = vd.evaluar(lab(), [], ahora=self.P2)
+        self.assertEqual((v["periodo"], v["inicio"], v["terminada"]), (2, vd.FIN_TS, False))
+        self.assertEqual(v["dias_restantes"], 11.0)
+
+    def test_cada_periodo_cuenta_sus_operaciones_y_su_laboratorio(self):
+        lab22 = lab("supera", generado="2026-11-22T08:00:00+00:00")
+        v = vd.evaluar(lab22, [op(1.0, ts=DENTRO), op(2.0, ts=self.P2)], ahora=self.P2)
+        self.assertEqual(v["en_vivo"]["a_4h"]["n"], 1)            # la del periodo 1 ya no cuenta
+        self.assertEqual(v["resultado"], "adelante")
+        self.assertEqual(v["semanas"][0]["desde"], vd.FIN_TS)
+        # El laboratorio de la semana antes del inicio cuenta; uno de antes, no.
+        self.assertTrue(vd.evaluar(lab("supera", generado="2026-11-15T08:00:00+00:00"), [], ahora=self.P2)["lab_vigente"])
+        self.assertFalse(vd.evaluar(lab("supera", generado="2026-11-08T08:00:00+00:00"), [], ahora=self.P2)["lab_vigente"])
+
+    def test_un_laboratorio_posterior_no_juzga_un_periodo_cerrado(self):
+        per = vd.periodo(2)
+        tarde = lab("supera", generado="2026-12-06T08:00:00+00:00")
+        self.assertEqual(vd.evaluar(tarde, [], ahora=per["fin"], per=per)["resultado"], "sin_laboratorio")
+
+    def test_archiva_solo_y_una_vez(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(vd.archivar(d, lab(), [], ahora=DENTRO), [])             # la prueba aún no acabó
+            self.assertEqual(vd.archivar(d, lab(), [op(1.0)], ahora=self.P2), [1])     # acabó la prueba: se guarda
+            self.assertEqual(vd.archivar(d, lab(), [], ahora=self.P2), [])             # no se repite
+            fin2 = vd.periodo(2)["fin"]
+            lab29 = lab(generado="2026-11-29T08:00:00+00:00")
+            self.assertEqual(vd.archivar(d, lab29, [op(-1.0, ts=self.P2)], ahora=fin2 + 600), [2])
+            h = vd.historial(d)
+            self.assertEqual([p["periodo"] for p in h], [2, 1])
+            self.assertTrue(h[0]["terminada"])
+            self.assertFalse(h[0]["archivado_tarde"])
+            self.assertEqual(h[0]["en_vivo"]["a_4h"]["n"], 1)
+            self.assertEqual(h[1]["en_vivo"]["a_4h"]["n"], 1)
 
 
 class Respuesta:
@@ -96,6 +141,14 @@ class Analista(unittest.TestCase):
         self.assertEqual(inf["ia"]["estado"], "sin_clave")
         self.assertTrue(inf["hallazgos"])
         self.assertEqual(analista_ia.ultimo_informe(self.dir)["dia"], inf["dia"])
+
+    def test_un_periodo_nuevo_rehace_el_informe_del_dia(self):
+        inf = self.correr()
+        self.assertEqual(inf["periodo"], 1)
+        self.assertFalse(analista_ia.toca(self.dir, DENTRO, periodo=1))
+        self.assertTrue(analista_ia.toca(self.dir, DENTRO, periodo=2))     # mismo día, pero ya habla de otro periodo
+        self.assertIn("en este periodo", " ".join(analista_ia.hallazgos_fijos(
+            self.bot, [], {"en_vivo": {"x_4h": {"n": 5, "r_medio": -0.5}}}, DENTRO)))
 
     def test_al_poner_la_clave_vuelve_a_tocar_sin_reiniciar(self):
         self.correr()

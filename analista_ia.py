@@ -178,10 +178,10 @@ def hallazgos_fijos(bot, cerradas, veredicto, ahora):
                    f"La peor fue {peor.get('moneda')} ({peor.get('estrategia')}): {peor['pnl_neto']:+.2f} $.")
     for clave, r in sorted((veredicto.get("en_vivo") or {}).items()):
         if r["n"] >= 5 and (r["r_medio"] or 0) < 0:
-            out.append(f"{clave}: {r['r_medio']:+.2f} R de media en {r['n']} operaciones durante la prueba (aún poco para concluir).")
+            out.append(f"{clave}: {r['r_medio']:+.2f} R de media en {r['n']} operaciones en este periodo (aún poco para concluir).")
     n = len(veredicto.get("estrategias_superan") or [])
-    out.append(f"Estrategias que superan el laboratorio de estas semanas: {n}." if veredicto.get("lab_vigente")
-               else "Todavía no hay laboratorio de estas semanas (se ejecuta los domingos).")
+    out.append(f"Estrategias que superan el laboratorio de este periodo: {n}." if veredicto.get("lab_vigente")
+               else "Todavía no hay laboratorio de este periodo (se ejecuta los domingos).")
     return out
 
 
@@ -397,11 +397,14 @@ def ultimo_informe(raiz):
         return None
 
 
-def toca(raiz, ahora=None):
-    """Una vez al día; otra más si el informe de hoy se hizo sin clave y ya está puesta; y tras un error, cada hora."""
+def toca(raiz, ahora=None, periodo=None):
+    """Una vez al día; otra más si el informe de hoy se hizo sin clave y ya está puesta; tras un error, cada hora; y en
+    cuanto empieza un periodo nuevo del veredicto (el informe de ese día aún hablaba del anterior)."""
     ahora = ahora or time.time()
     ultimo = ultimo_informe(raiz)
     if not ultimo or ultimo.get("dia") != _dia(ahora):
+        return True
+    if periodo is not None and ultimo.get("periodo") != periodo:
         return True
     if ultimo["ia"]["estado"] == "error":
         return ahora - ultimo["ts"] >= REINTENTO_TRAS_ERROR and bool(leer_clave(raiz)[0])
@@ -424,7 +427,8 @@ def ejecutar(raiz, bot, cerradas, veredicto, ahora=None, post=requests.post, ext
         ia["estado"] = str(e)
     except Exception as e:  # noqa: BLE001  (sin IA el informe fijo sigue saliendo)
         ia.update(estado="error", modelo=leer_clave(raiz)[1], error=_error_limpio(raiz, e))
-    informe = {"ts": ahora, "dia": _dia(ahora), "hallazgos": hallazgos_fijos(bot, cerradas, veredicto, ahora), "ia": ia}
+    informe = {"ts": ahora, "dia": _dia(ahora), "periodo": (veredicto or {}).get("periodo"),
+               "hallazgos": hallazgos_fijos(bot, cerradas, veredicto, ahora), "ia": ia}
     _guardar_json(raiz, f"{informe['dia']}.json", informe)
     return informe
 
@@ -729,7 +733,8 @@ def pasada(raiz, bot, cerradas, veredicto, ops, sistema, incidentes, extra=None,
     for nombre, tarea in (("revisor", lambda: revisar_operaciones(raiz, ops, ahora, post)),
                           ("vigilante", lambda: vigilar(raiz, detectar_alarmas(bot, sistema, incidentes,
                                                                                _leer_jsonl(raiz, ARCHIVO_REVISIONES), ahora), ahora, post, avisar)),
-                          ("informe", lambda: toca(raiz, ahora) and ejecutar(raiz, bot, cerradas, veredicto, ahora, post, extra)),
+                          ("informe", lambda: toca(raiz, ahora, (veredicto or {}).get("periodo"))
+                           and ejecutar(raiz, bot, cerradas, veredicto, ahora, post, extra)),
                           ("esceptico", lambda: revisar_aperturas(raiz, abiertas, ahora, post))):
         try:
             tarea()

@@ -597,11 +597,22 @@ def carry_realista(mercados_4h, spot, fees, particion, embargo_seg, inicio_hl, c
                       rentab_anual_capital_pct=round(sum(x["r"] for x in ts) / 2 / dias * 365, 2))
         return st
     hl = [x for x in oos if x["moneda"] in SPOT_EN_HYPERLIQUID]
+
+    def con_ic(ts):
+        # CP-A06: IC bootstrap por bloques del resultado por operación (en % del tamaño de una pata).
+        st = resumen(ts)
+        if len(ts) >= 2:
+            st["ic"] = vd.bootstrap_bloques([x["r"] for x in ts], 10, 1000, 12345)
+        return st
     return {"_trades_por_params": {json.dumps(p, sort_keys=True): ts for p, ts in resultados},   # preregistro (no se guarda)
             "params_finales": params, "elecciones": elecciones, "coste_ida_vuelta_pct": round(coste, 3),
             "fuera_de_muestra": resumen(oos), "holdout": resumen(ho),
             "solo_monedas_con_contado_en_hyperliquid": resumen(hl),
             "solo_funding_de_hyperliquid": resumen([x for x in oos if x["solo_hl"]]),
+            # CP-A06 (auditoría 26/11): el carry SOLO con funding de Hyperliquid (desde que hay historia de HL), fuera de
+            # muestra y en el holdout, con IC. Las 4 comisiones (2 patas × entrada y salida) y la base ya van dentro.
+            "estudio_funding_hyperliquid": {"fuera_de_muestra": con_ic([x for x in oos if x["solo_hl"]]),
+                                            "holdout": con_ic([x for x in ho if x["solo_hl"]])},
             "unidad": "r en % del tamaño de una pata; rentabilidad anual sobre el capital de las dos patas",
             "solo_investigacion": True,
             # A-07: hipótesis de laboratorio, NO estrategia implementable. Se dice explícitamente qué no se modela.
@@ -1619,8 +1630,10 @@ def main():
             carry_por_params = r.pop("_trades_por_params", {})
             investigacion["carry_realista"] = r
             print("\n================ INVESTIGACIÓN: carry de funding REALISTA (con base y contado) ================")
-            for k in ("fuera_de_muestra", "holdout", "solo_monedas_con_contado_en_hyperliquid", "solo_funding_de_hyperliquid"):
-                x = r[k]
+            filas_carry = [(k, r[k]) for k in ("fuera_de_muestra", "holdout", "solo_monedas_con_contado_en_hyperliquid",
+                                               "solo_funding_de_hyperliquid")]
+            filas_carry += [(f"funding HL {k}", v) for k, v in (r.get("estudio_funding_hyperliquid") or {}).items()]
+            for k, x in filas_carry:
                 print(linea(k.replace("_", " ")[:22], x).replace(" R", " %") +
                       (f" · funding {x['funding_medio_pct']} % · base {x['base_media_pct']} % · peor base "
                        f"{x['peor_base_pct']} % · {x['rentab_anual_capital_pct']} %/año s/capital" if x.get("n") else ""))

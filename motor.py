@@ -523,6 +523,9 @@ class Motor:
             s = flujo.senal(moneda, ahora, cfg, self.predictivas)
             if not s:
                 continue
+            # CP-A15: cuánto de ese flujo ABRE posición (cubrir un corto es una compra, pero no una apuesta larga).
+            s["aperturas_usd"] = flujo.flujo(moneda, s["lado"], ahora, cfg["ventana_min"] * 60, self.predictivas,
+                                             aperturas=True)
             clave = (moneda, s["lado"])
             if ahora - self.ultima_senal_ballenas.get(clave, 0) < cfg["ventana_min"] * 60:
                 continue
@@ -544,12 +547,50 @@ class Motor:
                 "solo_investigacion": cfg.get("modo_senal") != "simulado" or not estrategia_activa(self.c, "ballenas_1h"),
                 "evidencia_ballenas": {"ballenas": s["ballenas"], "total_usd": round(s["total_usd"]),
                                        "contra_usd": round(s["contra_usd"]), "ventana_min": cfg["ventana_min"],
+                                       "aperturas_usd": round(s["aperturas_usd"]),
                                        "etiqueta": "observación (flujo neto de posiciones; no es intención declarada)"},
                 "intervalo": "1h", "sl_pct": cfg["sl_atr"] * ctx.atr[i] / ctx.c[i] * 100, "fuerza": fuerza,
                 "motivo": f"{len(s['ballenas'])} ballenas cargando {s['total_usd'] / 1000:.0f}k USD en la última hora",
                 "salida": salida, "duracion_min": cfg["barras_max"] * 60,
                 "validada": self.info_lab["ballenas_validada"],
                 "precio_senal": ctx.c[i], "ballenas": s["ballenas"],
+                "rasgos": dict(self.rasgos(ctx, i, s["lado"], moneda, fuerza, flujo, None, ahora),
+                               flujo_aperturas=round(s["aperturas_usd"] / 1e5, 5)),
+            })
+        return out + self._senales_ballenas_aperturas(info, flujo, cfg, ahora)
+
+    def _senales_ballenas_aperturas(self, info, flujo, cfg, ahora):
+        """CP-A15 hecha sin reducir la operativa: la señal de ballenas que se OPERA sigue igual; esta otra, con el flujo
+        que abre posición (cubrir un corto no genera señal larga), va SOLO en sombra («ballenas_aperturas_1h») para que
+        el estudio compare las dos con los mismos casos. Nunca opera."""
+        out = []
+        for moneda in self.monedas:
+            s = flujo.senal(moneda, ahora, cfg, self.predictivas, aperturas=True)
+            if not s:
+                continue
+            clave = (moneda, s["lado"], "aperturas")
+            if ahora - self.ultima_senal_ballenas.get(clave, 0) < cfg["ventana_min"] * 60:
+                continue
+            self.ultima_senal_ballenas[clave] = ahora
+            try:
+                ctx = self.contexto(info, moneda, "1h")
+            except Exception:  # noqa: BLE001
+                continue
+            if ctx is None:
+                continue
+            i = len(ctx) - 1
+            fuerza = round(s["total_usd"] / 1e5, 3)
+            out.append({
+                "moneda": moneda, "lado": s["lado"], "estrategia": "ballenas_aperturas_1h", "modulo": "ballenas",
+                "version": VERSION_BALLENAS, "solo_investigacion": True,
+                "parametros": {k: cfg[k] for k in ("ventana_min", "aumento_min_usd", "flujo_min_usd")},
+                "evidencia_ballenas": {"ballenas": s["ballenas"], "total_usd": round(s["total_usd"]),
+                                       "contra_usd": round(s["contra_usd"]), "ventana_min": cfg["ventana_min"],
+                                       "etiqueta": "observación: solo aperturas de posición (CP-A15)"},
+                "intervalo": "1h", "sl_pct": cfg["sl_atr"] * ctx.atr[i] / ctx.c[i] * 100, "fuerza": fuerza,
+                "motivo": f"{len(s['ballenas'])} ballenas ABRIENDO {s['total_usd'] / 1000:.0f}k USD en la última hora",
+                "salida": dict(self.c["salida"], **cfg["salida"]), "duracion_min": cfg["barras_max"] * 60,
+                "validada": False, "precio_senal": ctx.c[i], "ballenas": s["ballenas"],
                 "rasgos": self.rasgos(ctx, i, s["lado"], moneda, fuerza, flujo, None, ahora),
             })
         return out

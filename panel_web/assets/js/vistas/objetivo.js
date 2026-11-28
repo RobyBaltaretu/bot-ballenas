@@ -16,7 +16,7 @@ const RESULTADOS = {
 };
 const ESTADOS = {cumple: ["Cumple", "ok"], no_cumple: ["No cumple", "mal"], pendiente: ["Pendiente", null]};
 const RECOMENDACION = {mantener: "ok", vigilar: "aviso", retirar: "mal"};
-const FECHA = new Intl.DateTimeFormat("es-ES", {day: "2-digit", month: "2-digit"});
+const FECHA = new Intl.DateTimeFormat("es-ES", {day: "2-digit", month: "2-digit", timeZone: "UTC"});   // periodos en UTC
 
 const HUMOR = {pendiente: "pendiente", sin_laboratorio: "pendiente", adelante: "adelante", cambiar_de_rumbo: "rumbo", no_vale: "no_vale"};
 

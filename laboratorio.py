@@ -416,6 +416,40 @@ def walk_forward(combos_trades, particion, embargo_seg):
     return params_finales, oos, vd.en_tramo_purgado(trades_finales, ini_h, float("inf")), elecciones, trades_finales
 
 
+SALIDA_SOLO_TIEMPO = {"parcial_activo": False, "tp1_r": 1000.0, "tp_final_r": 1000.0, "breakeven_tras_r": 1000.0,
+                      "trailing_sin_parcial": False}
+
+
+def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_param, desde, hasta, embargo_seg, cfg_lab):
+    """CP-V04 (auditoría 26/11): con las MISMAS entradas (parámetros elegidos), la salida de la estrategia (objetivos,
+    sin pérdidas y stop dinámico) frente a «solo tiempo máximo + stop inicial». Solo en el tramo fuera de muestra (el
+    holdout no se toca) y emparejado operación a operación. Es un estudio: no cuenta para ningún veredicto ni cambia
+    nada; si algún día se quisiera cambiar la salida, sería una variante más que tendría que pasar el laboratorio."""
+    extras = extras_modulo(nombre, params, ms, umbrales_por_param)
+    pares = {}
+    for etiqueta, s in (("actual", salida), ("solo_tiempo", dict(salida, **SALIDA_SOLO_TIEMPO))):
+        for m in ms:
+            fn = extras.get(m.moneda)
+            if fn is None:
+                continue
+            for t in vd.en_tramo_purgado(simular(m, nombre, params, s, bm, fees, fn, btc), desde, hasta, embargo_seg):
+                pares.setdefault((m.moneda, t["t"], t["lado"]), {})[etiqueta] = t["r"]
+    ambos = [p for p in pares.values() if len(p) == 2]
+    if not ambos:
+        return {"n": 0}
+    dif = [p["actual"] - p["solo_tiempo"] for p in ambos]
+    out = {"n": len(ambos), "r_actual": round(vd.media([p["actual"] for p in ambos]), 4),
+           "r_solo_tiempo": round(vd.media([p["solo_tiempo"] for p in ambos]), 4),
+           "diferencia_media": round(vd.media(dif), 4),
+           "ic_diferencia": vd.bootstrap_bloques(dif, cfg_lab["bloque_bootstrap"], cfg_lab["bootstrap_iteraciones"],
+                                                 cfg_lab["semilla"]) if len(dif) >= 2 else None,
+           "nota": "diferencia = salida actual − solo tiempo + stop (> 0: la salida actual ayuda); fuera de muestra, "
+                   "emparejado por entrada"}
+    print(f"  {'estudio de salidas':<22} actual {out['r_actual']:+.3f} R · solo tiempo+stop {out['r_solo_tiempo']:+.3f} R"
+          f" · diferencia {out['diferencia_media']:+.3f} R en {out['n']} entradas")
+    return out
+
+
 def precios_de(mercados):
     """CP-A01: precio(moneda, ts) = cierre de la última vela CERRADA hasta ts (None si no hay datos)."""
     import bisect
@@ -1538,6 +1572,12 @@ def main():
                 "experimento_regimen": experimento_regimen(trades_finales, oos, inicio_pruebas, embargo[iv], f_reg),
                 "veredicto": ver, "supera": ok, "estado_evaluacion": ver["estado"],
             }
+            try:
+                resultados[clave]["estudio_salidas"] = estudio_salidas(nombre, params, salida, bm, ms, fees, btc[iv],
+                                                                       umbrales_por_param, inicio_pruebas, fin_oos,
+                                                                       embargo[iv], lab)
+            except Exception as e:  # noqa: BLE001  (un estudio nunca puede parar el laboratorio)
+                resultados[clave]["estudio_salidas"] = {"error": f"{type(e).__name__}: {e}"}
             marca = {"supera": "✅", "no_supera": "❌", "no_evaluable": "⚪", "exploratorio": "🔎"}[ver["estado"]]
             print(f"\n{marca} {nombre.upper()} ({iv})  parámetros finales: {params}  · {ver['estado'].replace('_', ' ')}")
             print(linea("fuera de muestra", st_oos))

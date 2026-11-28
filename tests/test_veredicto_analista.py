@@ -32,12 +32,12 @@ class Veredicto(unittest.TestCase):
         self.assertEqual(vd.evaluar(lab("supera"), [], ahora=DENTRO)["resultado"], "adelante")
 
     def test_un_laboratorio_anterior_a_la_prueba_no_cuenta(self):
-        v = vd.evaluar(lab("supera", generado="2026-11-01T07:00:00+00:00"), [], ahora=DENTRO)
+        v = vd.evaluar(lab("supera", generado="2026-11-01T07:00:00+00:00"), [], ahora=DENTRO, per=vd.periodo(0))
         self.assertEqual(v["resultado"], "pendiente")
         self.assertEqual(v["criterios"][0]["estado"], "pendiente")
         # Si la prueba acaba sin un laboratorio válido, no hay nada que avale seguir.
         self.assertEqual(vd.evaluar(lab("supera", generado="2026-11-01T07:00:00+00:00"), [], ahora=vd.FIN_TS,
-                                    per=vd.periodo(1))["resultado"], "no_vale")
+                                    per=vd.periodo(0))["resultado"], "no_vale")
 
     def test_en_vivo_claramente_peor_lo_contradice(self):
         self.assertEqual(vd.evaluar(lab("supera"), [op(-1.0)] * 20, ahora=DENTRO)["resultado"], "no_vale")
@@ -53,7 +53,7 @@ class Veredicto(unittest.TestCase):
 
     def test_provisional_hasta_el_final(self):
         self.assertTrue(vd.evaluar(lab(), [], ahora=DENTRO)["provisional"])
-        self.assertFalse(vd.evaluar(lab(), [], ahora=vd.FIN_TS, per=vd.periodo(1))["provisional"])
+        self.assertFalse(vd.evaluar(lab(), [], ahora=vd.FIN_TS, per=vd.periodo(0))["provisional"])
 
     def test_semanas_y_objetivo(self):
         s = vd.evaluar(lab(), [op(30.0)], latente=-5.0, saldo=230, ahora=DENTRO)["semanas"]
@@ -63,52 +63,85 @@ class Veredicto(unittest.TestCase):
         self.assertFalse(s[1]["empezada"])
 
     def test_operaciones_de_antes_no_cuentan(self):
-        v = vd.evaluar(lab(), [op(5.0, ts=vd.INICIO_TS - 1)], ahora=DENTRO)
+        v = vd.evaluar(lab(), [op(5.0, ts=vd.INICIO_TS - 1)], ahora=DENTRO, per=vd.periodo(0))
         self.assertEqual(v["en_vivo"], {})
 
 
 class Periodos(unittest.TestCase):
-    """El veredicto ya no se queda en la prueba del 04/11: cada dos semanas empieza un periodo nuevo solo."""
-    P2 = vd.FIN_TS + 3 * 86400                       # domingo 22/11/2026: periodo 2 (19/11-02/12)
+    """Semanas de lunes a domingo desde el 02/11 y periodos de dos semanas que se renuevan solos (Roberto, 28/11). La
+    prueba original (04/11-18/11) es el periodo 0."""
+    P2 = vd.ANCLA_TS + 20 * 86400                    # domingo 22/11/2026: periodo 2 (16/11-29/11)
 
-    def test_los_periodos_se_encadenan_solos(self):
+    def test_semanas_y_periodos_empiezan_en_lunes(self):
+        from datetime import datetime, timezone
+        for n in (1, 2, 3, 7):
+            p = vd.periodo(n)
+            self.assertEqual(datetime.fromtimestamp(p["inicio"], timezone.utc).weekday(), 0)      # lunes
+            self.assertEqual(p["fin"] - p["inicio"], 14 * 86400)
+        self.assertEqual(datetime.fromtimestamp(vd.periodo(1)["inicio"], timezone.utc).strftime("%d/%m"), "02/11")
+        self.assertEqual(datetime.fromtimestamp(vd.periodo(2)["inicio"], timezone.utc).strftime("%d/%m"), "16/11")
+        self.assertEqual(datetime.fromtimestamp(vd.periodo(3)["inicio"], timezone.utc).strftime("%d/%m"), "30/11")
         self.assertEqual(vd.periodo_de(DENTRO)["n"], 1)
-        self.assertEqual(vd.periodo_de(vd.FIN_TS)["n"], 2)
-        self.assertEqual(vd.periodo(2)["fin"], vd.periodo(3)["inicio"])
-        self.assertEqual(vd.periodo_de(vd.periodo(3)["inicio"] + 1)["n"], 3)
+        self.assertEqual(vd.periodo_de(self.P2)["n"], 2)
+        self.assertEqual(vd.periodo_de(vd.periodo(3)["inicio"])["n"], 3)
+        domingo = datetime(2026, 11, 29, 23, 59, tzinfo=timezone.utc).timestamp()
+        lunes = datetime(2026, 11, 30, 0, 0, tzinfo=timezone.utc).timestamp()
+        self.assertEqual((vd.semana_de(domingo)[0], vd.semana_de(lunes)[0]), (4, 5))
         v = vd.evaluar(lab(), [], ahora=self.P2)
-        self.assertEqual((v["periodo"], v["inicio"], v["terminada"]), (2, vd.FIN_TS, False))
-        self.assertEqual(v["dias_restantes"], 11.0)
+        self.assertEqual((v["periodo"], v["inicio"], v["terminada"], v["dias_restantes"]), (2, vd.periodo(2)["inicio"], False, 8.0))
+        self.assertEqual([s["semana"] for s in v["semanas"]], [3, 4])
+        self.assertTrue(vd.periodo(0)["prueba"])
+
+    def test_todas_las_semanas_desde_el_2_11(self):
+        lunes_23 = vd.ANCLA_TS + 21 * 86400
+        ops = [op(10.0, ts=vd.ANCLA_TS + 3600), op(-2.0, ts=lunes_23 - 1), op(5.0, ts=lunes_23 + 1)]   # dom 22 / lun 23
+        ss = vd.semanas_desde(ops, latente=1.0, ahora=lunes_23 + 86400)
+        self.assertEqual([s["semana"] for s in ss], [4, 3, 2, 1])
+        self.assertEqual((ss[0]["cerradas_usd"], ss[0]["total_usd"], ss[0]["en_curso"]), (5.0, 6.0, True))
+        self.assertEqual(ss[1]["cerradas_usd"], -2.0)                  # el domingo cuenta en la semana que acaba
+        self.assertEqual(ss[3]["cerradas_usd"], 10.0)
 
     def test_cada_periodo_cuenta_sus_operaciones_y_su_laboratorio(self):
         lab22 = lab("supera", generado="2026-11-22T08:00:00+00:00")
         v = vd.evaluar(lab22, [op(1.0, ts=DENTRO), op(2.0, ts=self.P2)], ahora=self.P2)
         self.assertEqual(v["en_vivo"]["a_4h"]["n"], 1)            # la del periodo 1 ya no cuenta
         self.assertEqual(v["resultado"], "adelante")
-        self.assertEqual(v["semanas"][0]["desde"], vd.FIN_TS)
+        self.assertEqual(v["semanas"][0]["desde"], vd.periodo(2)["inicio"])
         # El laboratorio de la semana antes del inicio cuenta; uno de antes, no.
-        self.assertTrue(vd.evaluar(lab("supera", generado="2026-11-15T08:00:00+00:00"), [], ahora=self.P2)["lab_vigente"])
-        self.assertFalse(vd.evaluar(lab("supera", generado="2026-11-08T08:00:00+00:00"), [], ahora=self.P2)["lab_vigente"])
+        self.assertTrue(vd.evaluar(lab("supera", generado="2026-11-08T08:00:00+00:00"), [], ahora=self.P2)["lab_vigente"])
+        self.assertFalse(vd.evaluar(lab("supera", generado="2026-11-01T08:00:00+00:00"), [], ahora=self.P2)["lab_vigente"])
+
+    def test_cada_periodo_elige_su_laboratorio(self):
+        viejos = [lab(generado="2026-11-08T08:00:00+00:00"), lab(generado="2026-11-15T09:00:00+00:00")]
+        actual = lab(generado="2026-11-22T08:00:00+00:00")
+        self.assertEqual(vd.elegir_lab(vd.periodo(1), actual, viejos)["generado"], "2026-11-15T09:00:00+00:00")
+        self.assertEqual(vd.elegir_lab(vd.periodo(2), actual, viejos)["generado"], "2026-11-22T08:00:00+00:00")
+        self.assertEqual(vd.elegir_lab(vd.periodo(5), actual, viejos), actual)       # ninguno vale: el vigente
+        self.assertFalse(vd.evaluar(actual, [], ahora=vd.periodo(5)["inicio"] + 99, per=vd.periodo(5))["lab_vigente"])
 
     def test_un_laboratorio_posterior_no_juzga_un_periodo_cerrado(self):
         per = vd.periodo(2)
         tarde = lab("supera", generado="2026-12-06T08:00:00+00:00")
         self.assertEqual(vd.evaluar(tarde, [], ahora=per["fin"], per=per)["resultado"], "sin_laboratorio")
 
-    def test_archiva_solo_y_una_vez(self):
+    def test_archiva_solo_una_vez_y_con_su_laboratorio(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(vd.archivar(d, lab(), [], ahora=DENTRO), [])             # la prueba aún no acabó
-            self.assertEqual(vd.archivar(d, lab(), [op(1.0)], ahora=self.P2), [1])     # acabó la prueba: se guarda
-            self.assertEqual(vd.archivar(d, lab(), [], ahora=self.P2), [])             # no se repite
+            lab15 = lab(generado="2026-11-15T09:00:00+00:00", carry={"rentab_anual_capital_pct": 7.0, "t": 9.0, "n": 99})
+            self.assertEqual(vd.archivar(d, lab15, [], ahora=DENTRO), [])               # nada terminado aún
+            self.assertTrue(vd.historial_labs(d))                                       # pero el laboratorio queda guardado
+            lab22 = lab(generado="2026-11-22T08:00:00+00:00")                            # sin carry
+            self.assertEqual(vd.archivar(d, lab22, [op(1.0)], ahora=self.P2), [0, 1])   # la prueba y el periodo 1
+            self.assertEqual(vd.archivar(d, lab22, [], ahora=self.P2), [])               # no se repite
+            h = {p["periodo"]: p for p in vd.historial(d)}
+            self.assertEqual(h[1]["lab_generado"], "2026-11-15T09:00:00+00:00")         # SU laboratorio, no el de hoy
+            self.assertEqual(h[1]["resultado"], "cambiar_de_rumbo")
+            self.assertTrue(h[0]["prueba"])
             fin2 = vd.periodo(2)["fin"]
-            lab29 = lab(generado="2026-11-29T08:00:00+00:00")
-            self.assertEqual(vd.archivar(d, lab29, [op(-1.0, ts=self.P2)], ahora=fin2 + 600), [2])
-            h = vd.historial(d)
-            self.assertEqual([p["periodo"] for p in h], [2, 1])
-            self.assertTrue(h[0]["terminada"])
-            self.assertFalse(h[0]["archivado_tarde"])
-            self.assertEqual(h[0]["en_vivo"]["a_4h"]["n"], 1)
-            self.assertEqual(h[1]["en_vivo"]["a_4h"]["n"], 1)
+            self.assertEqual(vd.archivar(d, lab22, [op(-1.0, ts=self.P2)], ahora=fin2 + 600), [2])
+            h = {p["periodo"]: p for p in vd.historial(d)}
+            self.assertFalse(h[2]["archivado_tarde"])
+            self.assertEqual(h[2]["en_vivo"]["a_4h"]["n"], 1)
+            self.assertEqual(len(vd.historial_labs(d)), 2)
 
 
 class Respuesta:

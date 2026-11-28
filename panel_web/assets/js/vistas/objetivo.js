@@ -20,10 +20,11 @@ const FECHA = new Intl.DateTimeFormat("es-ES", {day: "2-digit", month: "2-digit"
 
 const HUMOR = {pendiente: "pendiente", sin_laboratorio: "pendiente", adelante: "adelante", cambiar_de_rumbo: "rumbo", no_vale: "no_vale"};
 
-/** «Periodo 2 · 19/11–02/12» (el fin es exclusivo: se enseña el último día que cuenta). */
+/** «Periodo 2 · 16/11–29/11» (el fin es exclusivo: se enseña el último día que cuenta). El 0 es la prueba original. */
 function nombrePeriodo(v) {
   if (!v.inicio || !v.fin) return "Periodo";
-  return `Periodo ${v.periodo ?? "—"} · ${FECHA.format(new Date(v.inicio * 1000))}–${FECHA.format(new Date((v.fin - 1) * 1000))}`;
+  const fechas = `${FECHA.format(new Date(v.inicio * 1000))}–${FECHA.format(new Date((v.fin - 1) * 1000))}`;
+  return v.prueba ? `Prueba de dos semanas · ${fechas}` : `Periodo ${v.periodo ?? "—"} · ${fechas}`;
 }
 const ECO = {cumple: "ok", no_cumple: "mal", pendiente: null};
 
@@ -56,11 +57,31 @@ function criterios(v) {
     h("div", {clase: "derecha"}, chip(...ESTADOS[c.estado])))))));
 }
 
+/** «Semana 4 · 23/11–29/11» (de lunes a domingo, UTC; el fin es exclusivo). */
+const nombreSemana = (s) => `Semana ${s.semana} · ${FECHA.format(new Date(s.desde * 1000))}–${FECHA.format(new Date((s.hasta - 1) * 1000))}`;
+
+function filaSemana(s) {
+  return h("li", {}, h("div", {clase: "fila"},
+    h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombreSemana(s)),
+      h("div", {clase: "sub"}, !s.empezada ? "Aún no ha empezado"
+        : `${s.n} cerradas${s.en_curso && s.latente_usd !== null ? " + abiertas" : ""}${s.desconocidas ? ` · ${s.desconocidas} sin resultado` : ""}`)),
+    h("div", {clase: "derecha"}, s.empezada ? h("div", {clase: "titulo"}, resultado(s.total_eur, 2, " €")) : null,
+      s.empezada ? h("div", {clase: "sub"}, chip(s.llega_al_objetivo ? "En objetivo" : s.en_positivo ? "En positivo" : "En negativo",
+        s.llega_al_objetivo ? "ok" : s.en_positivo ? null : "mal")) : null)));
+}
+
+/** Todas las semanas de lunes a domingo desde el 02/11, la más reciente primero. */
+function todasLasSemanas(lista) {
+  if (!(lista || []).length) return null;
+  return seccion("Todas las semanas desde el 02/11", h("ul", {clase: "lista"}, lista.map(filaSemana)),
+    h("p", {clase: "muy-tenue"}, "De lunes a domingo (hora UTC). Cuentan las operaciones cerradas en esa semana; la semana en curso suma también lo abierto."));
+}
+
 function semanas(v) {
   const o = v.objetivo;
   const pct = o.pct_semana_sobre_saldo;
   return seccion("Objetivo semanal", h("ul", {clase: "lista"}, v.semanas.map((s) => h("li", {}, h("div", {clase: "fila"},
-    h("div", {clase: "centro"}, h("div", {clase: "titulo"}, `Semana ${s.semana} · ${FECHA.format(new Date(s.desde * 1000))}`),
+    h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombreSemana(s)),
       h("div", {clase: "sub"}, !s.empezada ? "Aún no ha empezado"
         : `${s.n} cerradas${s.en_curso && s.latente_usd !== null ? " + abiertas" : ""}${s.desconocidas ? ` · ${s.desconocidas} sin resultado` : ""}`)),
     h("div", {clase: "derecha"}, s.empezada ? h("div", {clase: "titulo"}, resultado(s.total_eur, 2, " €")) : null,
@@ -81,10 +102,12 @@ function periodos(lista) {
     return h("li", {}, h("div", {clase: "fila"},
       h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombrePeriodo(p)),
         h("div", {clase: "sub"}, `${n} cerradas · laboratorio ${p.lab_generado ? `del ${FECHA.format(new Date(p.lab_generado))}` : "ninguno"}`
+          + (p.lab_fuente && p.lab_fuente !== "estrategia_elegida.json" ? " (reconstruido)" : "")
           + (p.archivado_tarde ? " · archivado con retraso" : ""))),
       h("div", {clase: "derecha"}, h("div", {clase: "titulo"}, resultado(total, 2, " €")), chip(titulo, clase))));
-  })), h("p", {clase: "muy-tenue"}, "Cada periodo se archiva solo al terminar y no se reescribe. El periodo 1 fue la prueba de dos semanas; "
-    + "su veredicto se calculó con su regla de entonces (valía cualquier laboratorio desde el 04/11)."));
+  })), h("p", {clase: "muy-tenue"}, "Periodos de dos semanas de lunes a domingo desde el 02/11. Cada uno se archiva solo al terminar, con el "
+    + "laboratorio que le tocaba, y no se reescribe. La prueba de dos semanas (04/11–18/11) se calculó con su regla de entonces "
+    + "(valía cualquier laboratorio desde el 04/11). «Reconstruido»: laboratorio sacado de sus registros de entonces."));
 }
 
 function contraMercado(v) {
@@ -213,7 +236,7 @@ export const vista = {
     reemplazar(el, h("div", {clase: "titulo-vista"}, h("h1", {}, "Objetivo y analista")),
       pestanasVista("objetivo", [
         ["veredicto", "Veredicto", () => [cabecera(d.veredicto, d.alarmas_activas), criterios(d.veredicto)]],
-        ["semanas", "Semanas", () => [semanas(d.veredicto), contraMercado(d.veredicto)]],
+        ["semanas", "Semanas", () => [semanas(d.veredicto), todasLasSemanas(d.semanas), contraMercado(d.veredicto)]],
         ["periodos", "Periodos", () => periodos(d.periodos)],
         ["analista", "Analista", () => [d.analista ? cetoAnalista(d.analista) : null, alarmas(d.alarmas_activas), analista(d.analista), marcador(d.marcador, d.consumo, d.max_consultas_dia)]],
         ["revisiones", "Operaciones revisadas", () => revisiones(d.revisiones)],

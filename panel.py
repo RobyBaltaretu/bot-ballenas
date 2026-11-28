@@ -793,7 +793,10 @@ def datos_veredicto():
     bot = leer_json("panel_datos.json", {})
     pos = bot.get("posiciones") or []
     latente = None if any(p.get("pnl_no_realizado") is None for p in pos) else sum(p["pnl_no_realizado"] for p in pos)
-    return bot, veredicto.evaluar(leer_json("estrategia_elegida.json", {}), filas_cerradas(bot.get("modo")), latente, bot.get("saldo"))
+    # Cada periodo se juzga con SU laboratorio: el vigente o uno ya guardado (veredicto.elegir_lab).
+    lab = veredicto.elegir_lab(veredicto.periodo_de(time.time()), leer_json("estrategia_elegida.json", {}),
+                               veredicto.historial_labs(AQUI))
+    return bot, veredicto.evaluar(lab, filas_cerradas(bot.get("modo")), latente, bot.get("saldo"))
 
 
 def contexto_investigacion(bot):
@@ -1058,8 +1061,11 @@ class Manejador(BaseHTTPRequestHandler):
             elif url.path == "/api/objetivo":
                 bot, ver = datos_veredicto()
                 resumen = analista_ia.resumen_panel(AQUI, filas_cerradas(bot.get("modo")))
+                pos = bot.get("posiciones") or []
+                latente = None if any(p.get("pnl_no_realizado") is None for p in pos) else sum(p["pnl_no_realizado"] for p in pos)
                 self._json(200, limpio(dict(resumen, veredicto=ver, analista=resumen["informe"],
-                                            periodos=veredicto.historial(AQUI))))
+                                            periodos=veredicto.historial(AQUI),
+                                            semanas=veredicto.semanas_desde(filas_cerradas(bot.get("modo")), latente))))
             elif url.path == "/api/ampliaciones":
                 self._json(200, limpio(resumen_ampliaciones()))
             elif url.path == "/api/macro":

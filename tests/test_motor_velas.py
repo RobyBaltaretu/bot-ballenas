@@ -130,3 +130,31 @@ class DescargaEnSegundoPlano(ConCarpeta):
         self.assertFalse(m.estado_velas["1h"]["descarga_en_curso"])
         self.assertGreaterEqual(m.estado_velas["1h"]["duracion_lectura_s"], 0)
         self.assertEqual(m.procesado[("M0", "1h")], (t0 // H - 1) * H)
+
+    def test_dos_cierres_a_la_vez_bajan_uno_detras_de_otro(self):
+        import threading
+        import time as _t
+        c = config()
+        c["motor"]["descarga_en_segundo_plano"] = True
+        m = Motor(c, LOG, os.path.join(self.dir, "estrategia_elegida.json"))
+        m.pausa_descarga = 0.0
+        activas, maximo = [0], [0]
+
+        class Info(InfoVelas):
+            def candles_snapshot(self, moneda, iv, ini, fin):
+                activas[0] += 1
+                maximo[0] = max(maximo[0], activas[0])
+                _t.sleep(0.01)
+                activas[0] -= 1
+                return super().candles_snapshot(moneda, iv, ini, fin)
+        info = Info()
+        lotes = [{"t": 0, "hecho": False, "ctxs": {}, "inicio": _t.time(), "duracion": None} for _ in range(2)]
+        hilos = [threading.Thread(target=m._descargar, args=(info, iv, [f"M{k}" for k in range(5)], lote))
+                 for iv, lote in zip(("1h", "4h"), lotes)]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join(10)
+        self.assertTrue(all(l["hecho"] for l in lotes))
+        self.assertEqual(maximo[0], 1)                       # nunca dos peticiones de velas a la vez
+

@@ -64,6 +64,9 @@ class Motor:
         self.bloqueo_ctx = threading.Lock()
         self._lotes = {}                        # intervalo -> descarga en curso o terminada de un cierre
         self.pausa_descarga = 1.0               # repartir las peticiones: todas las monedas cierran vela a la vez
+        # Una descarga cada vez: a las 00/04/08… UTC cierran a la vez la vela de 1 h y la de 4 h; antes iban una detrás de
+        # otra en el bucle y así siguen (si no, dos hilos a la vez doblaban las peticiones por segundo).
+        self._una_descarga = threading.Lock()
         self.funding_hist = {}                 # moneda -> (ts actualización, SerieFunding, registros)
         self._hilo_funding = None
         # Copia en disco del funding histórico: tras un reinicio solo se baja lo nuevo (antes, 90 días de ~40 monedas
@@ -240,8 +243,9 @@ class Motor:
 
     def _descargar(self, info, iv, monedas, lote):
         try:
-            for m in monedas:
-                lote["ctxs"][m] = self._leer_una(info, m, iv)
+            with self._una_descarga:
+                for m in monedas:
+                    lote["ctxs"][m] = self._leer_una(info, m, iv)
         except Exception as e:  # noqa: BLE001  (un fallo del hilo no puede dejar el lote colgado)
             self.log.warning("Descarga de velas %s interrumpida: %s", iv, e)
         finally:

@@ -741,6 +741,7 @@ class Bot:
         # Gestión de las abiertas del bot
         if self.gestor:
             self.gestor.marcas = self.marks          # para validar el lado de un stop nuevo frente al mark
+            self.gestor.funding_actual = self.motor.funding_actual     # CP-A08: salida por funding extremo
             for op in list(self.estado["posiciones"].values()):
                 px = self.marks.get(op["moneda"]) if self.cs.get("precio_trailing") == "mark" else self.mids.get(op["moneda"])
                 try:

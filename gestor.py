@@ -188,6 +188,7 @@ class Gestor:
         self.origen, self.avisar, self.guardar, self.memoria = origen, avisar, guardar, memoria
         self.esperar = esperar
         self.ultima_cuenta = None
+        self.funding_actual = {}         # moneda -> % por hora (lo pone el bot en cada ciclo; CP-A08)
         self.arranque, self.ciclo = time.time(), 0          # identifican el ciclo de conciliación (CP-E06)
         self.externas_vistas = set()
         self.sin_stop = {}               # moneda -> motivo (bloquea entradas mientras no se resuelva)
@@ -1223,6 +1224,8 @@ class Gestor:
         if ahora - op["abierta_ts"] >= dur * 60:
             self.cerrar(op, f"tiempo máximo ({dur / 60:.0f} h)")
             return
+        if self._funding_extremo(op, ahora):
+            return
         if px is None or op["moneda"] in self.ej.congelados:
             return
         cs, s = op["salida"], 1 if op["lado"] == "L" else -1
@@ -1245,6 +1248,25 @@ class Gestor:
                 nuevo = op["mejor_vela"] - s * cs["trailing_r"] * op["r_dist"]
                 if s * (nuevo - op["sl"]) >= cs.get("mover_stop_min_r", 0.25) * op["r_dist"]:
                     self.reemplazar_stop(op, nuevo, op["tam"], "stop dinámico")
+
+    def _funding_extremo(self, op, ahora):
+        """CP-A08: si el funding EN CONTRA de la posición supera riesgo.salida_funding_extremo_pct_h durante
+        salida_funding_extremo_horas seguidas, se cierra (a mercado, como el tiempo máximo). Antes solo se miraba al
+        entrar. Devuelve True si la ha cerrado."""
+        r = self.c["riesgo"]
+        umbral, horas = r.get("salida_funding_extremo_pct_h", 0), r.get("salida_funding_extremo_horas", 0)
+        tasa = (getattr(self, "funding_actual", None) or {}).get(op["moneda"])
+        if not umbral or not horas or tasa is None:
+            return False
+        contra = (1 if op["lado"] == "L" else -1) * tasa          # > 0 = la posición paga
+        if contra < umbral:
+            op.pop("funding_extremo_desde", None)
+            return False
+        desde = op.setdefault("funding_extremo_desde", ahora)
+        if ahora - desde < horas * 3600:
+            return False
+        self.cerrar(op, f"funding extremo en contra ({contra:.3f} %/h durante {horas:g} h; umbral {umbral:g} %/h)")
+        return True
 
     def _velas_trailing(self, op, ahora):
         """CP-M04: lee las velas CERRADAS del intervalo de la estrategia que aún no se han visto y actualiza

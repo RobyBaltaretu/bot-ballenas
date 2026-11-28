@@ -75,6 +75,9 @@ DEFECTOS = {
         "pausa_tras_perdidas_seguidas": 0,
         "minutos_pausa_tras_racha": 120,
         "deslizamiento_estimado_pct": 0.05,     # coste estimado por ejecución a mercado (además de la comisión)
+        # CP-A08: cerrar si el funding EN CONTRA pasa de este %/h durante estas horas seguidas (0 = no se usa).
+        # 0,05 %/h son ~440 %/año: algo extremo (el tope de Hyperliquid es 4 %/h).
+        "salida_funding_extremo_pct_h": 0.05, "salida_funding_extremo_horas": 3,
         "margen_estres_pct": 0.05,              # colchón extra de coste en el cálculo del tamaño
         # Escenarios de stop (riesgo.escenarios_stop). SUPUESTOS explícitos, aún sin calibrar con fills reales:
         "stop_deslizamiento_severo_pct": 1.0,   # salto / libro sin liquidez: fill del stop 1 % peor que el trigger
@@ -439,6 +442,8 @@ def validar(c, entorno=None, modulos=None):
     _num(c, r + ("perdida_max_total_pct",), 0, 90, errores=errores, minimo_excl=True)
     _num(c, r + ("pausa_tras_perdidas_seguidas",), 0, 100, entero=True, errores=errores)
     _num(c, r + ("deslizamiento_estimado_pct",), 0, 5, errores=errores)
+    _num(c, r + ("salida_funding_extremo_pct_h",), 0, 4, errores=errores)
+    _num(c, r + ("salida_funding_extremo_horas",), 0, 168, errores=errores)
     _num(c, r + ("margen_estres_pct",), 0, 5, errores=errores)
     _num(c, r + ("stop_deslizamiento_severo_pct",), 0, 20, errores=errores)
     _num(c, r + ("riesgo_severo_max_multiplo",), 1, 10, errores=errores)

@@ -64,6 +64,8 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        "coinglass.py", "diagnostico.py",
                        # Solo leen y escriben informes; ninguna ruta de decisión los usa.
                        "veredicto.py", "analista_ia.py",
+                       # CP-A13: guarda y lee los datos de cada ejecución del laboratorio; no decide nada.
+                       "versiones_datos.py",
                        # CP-A14: conciliación del PnL atribuido frente al valor de la cuenta; solo avisa.
                        "conciliacion_pnl.py",
                        # Hipótesis prerregistradas: solo informe del laboratorio; no activa ni autoriza nada.

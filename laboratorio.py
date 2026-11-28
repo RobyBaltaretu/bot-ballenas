@@ -1238,6 +1238,14 @@ def preparar_datos(c, api, fin_ms, rapido=False):
         for m, x in amp.informe.items():
             if not x.get("fuente") and x.get("rechazos"):
                 print(f"    {m}: sin historia externa ({x['rechazos'][-1]})")
+    return completar_datos(monedas, mercados, u, inicio_hl, amp.informe if amp else {},
+                           {"series": amp.series, "funding": amp.funding_ext} if amp else {"series": {}, "funding": {}},
+                           rapido, ampliar)
+
+
+def completar_datos(monedas, mercados, u, inicio_hl, informe_ext, externo, rapido, ampliar):
+    """Lo que se deriva de los datos descargados (BTC, veteranas, universo en el tiempo). Aparte para poder rehacerlo
+    igual desde una versión guardada de los datos (CP-A13, versiones_datos.py)."""
     btc = {iv: next((x for x in mercados[iv] if x.moneda == "BTC"), None) for iv in mercados}
     # Monedas "veteranas": con historia casi completa. Las que entraron hace poco en el top de volumen suelen
     # haber subido mucho (por eso están ahí): si una estrategia solo gana con ellas, es sesgo de supervivencia.
@@ -1258,8 +1266,7 @@ def preparar_datos(c, api, fin_ms, rapido=False):
 
     return {"monedas": monedas, "mercados": mercados, "btc": btc, "veteranas": veteranas,
             "filtro_universo": filtro_universo, "u": u, "inicio_hyperliquid": inicio_hl,
-            "historia_externa": (amp.informe if amp else {}),
-            "externo": {"series": amp.series, "funding": amp.funding_ext} if amp else {"series": {}, "funding": {}}}
+            "historia_externa": informe_ext, "externo": externo, "rapido": rapido, "ampliar": ampliar}
 
 
 def configurar_globales(c):
@@ -1327,6 +1334,8 @@ def main():
     ap.add_argument("--guardar-memoria", action="store_true", help="preentrena aprendizaje.json con los casos")
     ap.add_argument("--rapido", action="store_true", help="menos monedas y parámetros")
     ap.add_argument("--sin-cache", action="store_true")
+    ap.add_argument("--desde-version", help="CP-A13: repetir con los datos guardados de una ejecución "
+                                            "(datos_lab_versiones/<run_id>.json.gz)")
     ap.add_argument("--sin-ballenas", action="store_true", help="no descarga el historial de las ballenas")
     ap.add_argument("--presupuesto", type=int, default=1000,
                     help="peso de peticiones por minuto (Hyperliquid admite 1200 en total; con el bot en marcha usa ~300)")
@@ -1343,7 +1352,21 @@ def main():
     fin = int(time.time() // 3600 * 3600)
     fin_ms = fin * 1000
 
-    d = preparar_datos(c, api, fin_ms, args.rapido)
+    if args.desde_version:
+        # CP-A13: repetir una ejecución con EXACTAMENTE sus datos (sin descargar nada de lo que entra en los veredictos).
+        import versiones_datos
+        d, fin_ms = versiones_datos.cargar(args.desde_version)
+        fin = fin_ms // 1000
+        print(f"Datos de la versión guardada {args.desde_version} (hash {versiones_datos.hash_de(d)}).")
+    else:
+        d = preparar_datos(c, api, fin_ms, args.rapido)
+        if lab.get("versionar_datos", True):
+            import versiones_datos
+            try:
+                print("Datos guardados para poder repetir esta ejecución: "
+                      + versiones_datos.guardar(run_id, d, fin_ms))
+            except OSError as e:
+                print(f"⚠️ No pude guardar la versión de los datos: {e}")
     monedas, mercados, btc, veteranas, filtro_universo = (d["monedas"], d["mercados"], d["btc"], d["veteranas"],
                                                          d["filtro_universo"])
 

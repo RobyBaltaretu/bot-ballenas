@@ -193,6 +193,7 @@ DEFECTOS = {
                     # Búsqueda CONGELADA: la investigación nocturna no prueba ideas nuevas (cada idea sube el listón
                     # de t para todas). Sigue juzgando las aspirantes en vivo. Ver preregistro.py.
                     "busqueda_congelada": True,
+                    "versionar_datos": True,      # CP-A13: guarda los datos exactos de cada ejecución
                     "historia_externa": {"activa": True, "fuentes": ["binance", "bybit"], "anos_1h": 4,
                                          "anos_4h": 6, "desviacion_max_pct": 1.0, "min_velas_solape": 100,
                                          "volumen_min_pool_usd": 2_000_000}},

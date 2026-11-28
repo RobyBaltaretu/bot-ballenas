@@ -10,3 +10,4 @@ datos_backtest/
 logs/
 bot.log*
 panel_latido.json
+datos_lab_versiones/

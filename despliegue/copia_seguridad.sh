@@ -68,6 +68,7 @@ cat > "$FILTRO" <<'EOF'
 + registro/**
 + datos_mercado/**
 + datos_archivo/**
++ datos_lab_versiones/**
 - **
 EOF
 

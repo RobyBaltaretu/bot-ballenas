@@ -779,6 +779,13 @@ def evaluar_cerebro(iv, d, ms, oos_por_clave, holdout_por_clave, part, embargo_s
             if sello["abierto"]:
                 reg_ho.marcar(clave, part["holdout"][1])
             fila.update(veredicto=ver, estado=ver["estado"], holdout_reservado=sello, cartera=cart)
+            try:
+                # CP-V03 (auditoría 26/11): cada variante del cerebro (solo Hyperliquid / con Binance-Bybit) por régimen
+                # de BTC (tendencia × volatilidad). Solo informe: retirar o no el cerebro lo decide Roberto.
+                f_reg_cb = regimen_btc((d.get("btc") or {}).get(iv))
+                fila["por_regimen"] = vd.desglose(oos, lambda x, f=f_reg_cb: f(x["t"]))
+            except Exception as e:  # noqa: BLE001
+                fila["por_regimen"] = {"error": f"{type(e).__name__}: {e}"}
         out[nombre] = fila
         print(linea(nombre.replace("_", " ")[:22], fila["fuera_de_muestra"]) + (f"  · {fila['estado']}" if "estado" in fila else ""))
         if fila.get("cartera"):

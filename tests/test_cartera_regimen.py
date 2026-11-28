@@ -263,8 +263,10 @@ class BotCarteraYRegimen(ConCarpeta):
     def test_rebalanceo_solo_toca_las_patas_de_la_cartera(self):
         b, _ = self.nuevo()
         self.preparar_cartera(b)
-        b.procesar_candidatas([self.candidata("DDD", "L")])                     # posición ajena a la cartera
-        ajena = json.loads(json.dumps(b.estado["posiciones"]["DDD"]))
+        b.procesar_candidatas([self.candidata("AAA", "L")])                     # posición ajena a la cartera
+        # (AAA: funding de 0,003 %/h; con CP-M14 el filtro de entrada lee el funding histórico, y el de DDD, 0,006 %/h
+        # en contra de un largo, ya lo veta)
+        ajena = json.loads(json.dumps(b.estado["posiciones"]["AAA"]))
         b.procesar_candidatas(b._candidatas_cartera_funding(LUNES))
         self.assertEqual(len(b._patas_cartera()), 4, b.bloqueos)
         # Semana siguiente: BTC deja de estar en el extremo bajo y ETH sigue.
@@ -279,7 +281,7 @@ class BotCarteraYRegimen(ConCarpeta):
         self.assertTrue(pos["BTC"].get("cartera_salir"))
         self.assertFalse(pos["ETH"].get("cartera_salir"))
         self.assertGreater(pos["ETH"]["duracion_min"], pos["BTC"]["duracion_min"])
-        self.assertEqual(json.loads(json.dumps(pos["DDD"])), ajena)             # la ajena no cambia en nada
+        self.assertEqual(json.loads(json.dumps(pos["AAA"])), ajena)             # la ajena no cambia en nada
 
     def test_equilibrar_descarta_la_pata_sin_pareja(self):
         b, ledger = self.nuevo()

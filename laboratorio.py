@@ -67,6 +67,7 @@ from senales import (
     MODULOS,
     Contexto,
     SerieFunding,
+    funding_contra,
     barras_max,
     combinaciones,
     detectar,
@@ -197,7 +198,7 @@ def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, bt
             if btc is not None and mercado.moneda != "BTC":
                 bi = btc.idx_t.get(ctx.t[i])
                 ra["btc_mov"] = sg * (btc.ctx.c[bi] / btc.ctx.c[bi - 4] - 1) * 100 if bi and bi >= 4 else 0.0
-            ra["funding_contra"] = sg * (mercado.funding.media(ctx.t[i] + tf, 8) or 0.0) if mercado.funding else 0.0
+            ra["funding_contra"] = funding_contra(sg, mercado.funding, ctx.t[i] + tf) or 0.0       # CP-M14
             ra["flujo_ballenas"] = flujo.flujo(mercado.moneda, lado, ctx.t[i] + tf, 3600) / 1e5 if flujo else 0.0
             h = datetime.fromtimestamp(ctx.t[j], timezone.utc)
             ra["hora_sin"], ra["hora_cos"] = math.sin(2 * math.pi * h.hour / 24), math.cos(2 * math.pi * h.hour / 24)

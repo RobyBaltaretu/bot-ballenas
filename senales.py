@@ -383,6 +383,16 @@ def umbrales_funding(valores_pct_h, percentil):
     return (alto if alto > 0 else None), (bajo if bajo < 0 else None)
 
 
+FUNDING_CONTRA_HORAS = 8
+
+
+def funding_contra(signo, serie, t, horas=FUNDING_CONTRA_HORAS):
+    """CP-M14: definición ÚNICA del rasgo «funding_contra» (laboratorio y vivo): funding medio de las últimas 8 h hasta
+    el cierre de la vela de la señal, con el signo del lado (> 0 = el lado lo paga). Sin serie o sin datos: None."""
+    m = serie.media(t, horas) if serie is not None else None
+    return None if m is None else signo * m
+
+
 class SerieFunding:
     """Funding histórico de una moneda (% por hora) con medias rápidas por ventana."""
 

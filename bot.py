@@ -833,7 +833,10 @@ class Bot:
                 continue                           # la cartera de funding solo existe en simulado
             self.metricas["senales"] += 1
             tid = nuevo_trade_id()
-            cand["rasgos"]["funding_contra"] = round((1 if lado == "L" else -1) * self.motor.funding_actual.get(moneda, 0.0), 6)
+            # CP-M14: misma definición que el laboratorio (media de 8 h hasta el cierre de la vela de la señal).
+            seg_iv = {"15m": 900, "1h": 3600, "4h": 14400}.get(cand.get("intervalo"), 3600)
+            t_senal = cand["vela_ts"] + seg_iv if cand.get("vela_ts") else time.time()
+            cand["rasgos"]["funding_contra"] = round(self.motor.funding_contra_vivo(moneda, lado, t_senal), 6)
             cand["rasgos"].update(self.mercado.rasgos(moneda, lado))
             regimen = self._regimen_btc(cand)
             contexto = {"rasgos": cand["rasgos"], "vela_ts": cand.get("vela_ts"), "intervalo": cand.get("intervalo"),

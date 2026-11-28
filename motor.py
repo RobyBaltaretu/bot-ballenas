@@ -33,6 +33,7 @@ from senales import (
     barras_max,
     btc_alcista_en,
     detectar,
+    funding_contra,
     rangos_fuerza,
     umbrales_funding,
     usa_intervalo,
@@ -360,11 +361,21 @@ class Motor:
             ra["btc_mov"] = s * (btc_ctx.c[-1] / btc_ctx.c[-5] - 1) * 100
         else:
             ra["btc_mov"] = 0.0
-        ra["funding_contra"] = s * self.funding_actual.get(moneda, 0.0)
+        tf = ctx.t[i] - ctx.t[i - 1] if i > 0 else 3600
+        ra["funding_contra"] = self.funding_contra_vivo(moneda, lado, ctx.t[i] + tf)
         ra["flujo_ballenas"] = flujo.flujo(moneda, lado, ahora, 3600, self.predictivas) / 1e5 if flujo else 0.0
         h = datetime.fromtimestamp(ahora, timezone.utc).hour
         ra["hora_sin"], ra["hora_cos"] = math.sin(2 * math.pi * h / 24), math.cos(2 * math.pi * h / 24)
         return {k: round(v, 5) if isinstance(v, float) else v for k, v in ra.items()}
+
+    def funding_contra_vivo(self, moneda, lado, t):
+        """CP-M14: «funding_contra» con la MISMA definición que el laboratorio (senales.funding_contra: media de 8 h hasta
+        el cierre de la vela de la señal) sobre el funding histórico que el bot ya mantiene. Si aún no hay historia de
+        esa moneda (p. ej. recién arrancado), la tasa de ahora, como antes."""
+        s = 1 if lado == "L" else -1
+        serie = (self.funding_hist.get(moneda) or (None, None))[1]
+        v = funding_contra(s, serie, t)
+        return v if v is not None else s * self.funding_actual.get(moneda, 0.0)
 
     def cargar_aspirantes(self):
         """Ideas del departamento de investigación que se siguen en vivo SIN dinero (solo observación)."""

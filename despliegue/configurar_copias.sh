@@ -16,13 +16,30 @@ read -r -s -p "Secret Access Key (no se muestra): " clave < /dev/tty; echo
 for v in "$cuenta" "$cubo" "$clave_id" "$clave"; do
   case "$v" in *[[:space:]\'\"\$\`]*|"") echo "Valor vacío o con caracteres no válidos."; exit 1;; esac
 done
+# CP-A12: copias cifradas. Para una máquina nueva que restaura, pega la clave que guardaste; vacío = crear una nueva.
+read -r -s -p "Clave de cifrado de las copias (vacío = crear una nueva): " cifrado < /dev/tty; echo
+nueva=0
+if [ -z "$cifrado" ]; then
+  cifrado="$(head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 32)"
+  nueva=1
+fi
+cifrado_oculto="$(rclone obscure "$cifrado")"
 umask 077
 cat > "$CONF" <<EOF
 R2_CUENTA='$cuenta'
 R2_CUBO='$cubo'
 R2_CLAVE_ID='$clave_id'
 R2_CLAVE_SECRETA='$clave'
+R2_CIFRADO_CLAVE='$cifrado_oculto'
 EOF
+if [ "$nueva" = 1 ]; then
+  echo ""
+  echo "IMPORTANTE: esta es la clave de cifrado de tus copias. Guárdala YA en tu gestor de contraseñas:"
+  echo "    $cifrado"
+  echo "Sin ella no se pueden restaurar las copias en otra máquina. No se volverá a mostrar."
+  echo ""
+fi
+unset cifrado
 chown "$USUARIO:$USUARIO" "$CONF"
 chmod 600 "$CONF"
 

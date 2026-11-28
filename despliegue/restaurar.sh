@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Restaura los DATOS del bot desde la última copia en Cloudflare R2 (por ejemplo, en una máquina nueva).
 # Requisitos: bot instalado (instalar_vps.sh) y copias configuradas (configurar_copias.sh) con los mismos datos de R2.
-# Uso:  sudo bash /opt/bot-ballenas/despliegue/restaurar.sh
+# Uso:  sudo bash /opt/bot-ballenas/despliegue/restaurar.sh            (restaura de verdad, pide confirmación)
+#       sudo bash /opt/bot-ballenas/despliegue/restaurar.sh --prueba   (CP-A12: restaura en una carpeta temporal,
+#        comprueba que es idéntica a la copia y la compara con los datos de ahora; NO toca el bot)
 set -euo pipefail
+PRUEBA=0
+[ "${1:-}" = "--prueba" ] && PRUEBA=1
 DESTINO="${DESTINO:-/opt/bot-ballenas}"
 USUARIO="${USUARIO:-botballenas}"
 CONF="$DESTINO/.copia.env"
@@ -13,6 +17,25 @@ export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONF
 export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_CLAVE_ID" RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_CLAVE_SECRETA"
 export RCLONE_CONFIG_R2_ENDPOINT="https://${R2_CUENTA}.r2.cloudflarestorage.com"
 ORIGEN="r2:${R2_CUBO}/bot-ballenas/actual"
+if [ -n "${R2_CIFRADO_CLAVE:-}" ]; then            # copias cifradas (CP-A12): mismas variables que copia_seguridad.sh
+  export RCLONE_CONFIG_CIFRADO_TYPE=crypt RCLONE_CONFIG_CIFRADO_FILENAME_ENCRYPTION=standard
+  export RCLONE_CONFIG_CIFRADO_REMOTE="r2:${R2_CUBO}/bot-ballenas-cifrado" RCLONE_CONFIG_CIFRADO_PASSWORD="$R2_CIFRADO_CLAVE"
+  ORIGEN="cifrado:actual"
+fi
+
+if [ "$PRUEBA" = 1 ]; then
+  TMP="$(mktemp -d)"
+  echo ">> Prueba de restauración en $TMP (el bot sigue en marcha y sus datos no se tocan)..."
+  rclone copy "$ORIGEN" "$TMP" --transfers 4 --retries 3 -q
+  rclone check "$ORIGEN" "$TMP" --one-way -q && echo "OK: la carpeta restaurada es idéntica a la copia."
+  for f in estado.json papel.json promociones.json registro/ledger.jsonl; do
+    if [ -f "$TMP/$f" ]; then echo "  $f: en la copia $(wc -c < "$TMP/$f") bytes · ahora $(wc -c < "$DESTINO/$f" 2>/dev/null || echo 0) bytes"
+    else echo "  FALTA en la copia: $f"; fi
+  done
+  echo "Copia hecha el: $(cat "$DESTINO/.ultima_copia" 2>/dev/null || echo desconocido)"
+  rm -rf "$TMP"
+  exit 0
+fi
 
 echo "Contenido de la última copia:"
 rclone size "$ORIGEN" || { echo "No encuentro la copia en R2."; exit 1; }

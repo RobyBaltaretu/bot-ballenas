@@ -80,3 +80,37 @@ class EntornoBloqueado(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CopiasDeSeguridad(unittest.TestCase):
+    """CP-A12 (auditoría 26/11/2026): copias cifradas que incluyen TODO el estado y restauración que se puede probar."""
+
+    def filtro(self):
+        sh = leer("copia_seguridad.sh")
+        return [l[2:] for l in sh.split("<<'EOF'\n", 1)[1].split("\nEOF", 1)[0].splitlines() if l.startswith("+ ")]
+
+    def test_el_estado_de_todos_los_procesos_va_en_la_copia(self):
+        import fnmatch
+        incluye = self.filtro()
+        # Estado que el bot, la cuenta agresiva, el carry y el preregistro escriben en la raíz (no cachés ni latidos).
+        for f in ("estado.json", "papel.json", "papel_carry.json", "papel_spot.json", "papel_agresiva.json",
+                  "carry_estado.json", "agresiva_estado.json", "preregistro_estado.json", "promociones.json",
+                  "aprendizaje.json", "laboratorio_holdout.json", "laboratorio_variantes.json", "investigacion.json",
+                  "registro/ledger.jsonl", "registro/veredictos.jsonl", "archivo_reinicios/20261028T224456Z/papel.json"):
+            self.assertTrue(any(fnmatch.fnmatch(f, p.replace("/**", "/*")) or fnmatch.fnmatch(f, p) for p in incluye), f)
+        self.assertIn("- .env", leer("copia_seguridad.sh"))                   # los secretos nunca
+
+    def test_cifrado_y_restauracion_de_prueba(self):
+        for nombre in ("copia_seguridad.sh", "restaurar.sh"):
+            sh = leer(nombre)
+            self.assertIn("RCLONE_CONFIG_CIFRADO_TYPE=crypt", sh, nombre)
+            self.assertIn('R2_CIFRADO_CLAVE', sh, nombre)
+        self.assertIn("--prueba", leer("restaurar.sh"))
+        self.assertIn("rclone obscure", leer("configurar_copias.sh"))
+        self.assertIn("rclone", leer("instalar_vps.sh"))
+
+    @unittest.skipUnless(shutil.which("bash"), "sin bash")
+    def test_sintaxis(self):
+        for nombre in ("copia_seguridad.sh", "restaurar.sh", "configurar_copias.sh"):
+            r = subprocess.run(["bash", "-n", os.path.join(RAIZ, "despliegue", nombre)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, nombre + r.stderr)

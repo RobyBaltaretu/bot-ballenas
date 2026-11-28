@@ -21,6 +21,15 @@ export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_CLAVE_SECRETA"
 export RCLONE_CONFIG_R2_ENDPOINT="https://${R2_CUENTA}.r2.cloudflarestorage.com"
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 RAIZ="${RAIZ_PRUEBA:-r2:${R2_CUBO}/bot-ballenas}"   # RAIZ_PRUEBA: solo para las pruebas
+# CP-A12: copia CIFRADA en el propio equipo antes de subir (rclone crypt) si se configuró una clave. R2 solo ve datos
+# cifrados y nombres de archivo cifrados. Sin la clave no se puede restaurar: guárdala en tu gestor de contraseñas.
+if [ -n "${R2_CIFRADO_CLAVE:-}" ] && [ -z "${RAIZ_PRUEBA:-}" ]; then
+  export RCLONE_CONFIG_CIFRADO_TYPE=crypt
+  export RCLONE_CONFIG_CIFRADO_REMOTE="r2:${R2_CUBO}/bot-ballenas-cifrado"
+  export RCLONE_CONFIG_CIFRADO_PASSWORD="$R2_CIFRADO_CLAVE"
+  export RCLONE_CONFIG_CIFRADO_FILENAME_ENCRYPTION=standard
+  RAIZ="cifrado:"
+fi
 FECHA="$(date -u +%Y-%m-%dT%H%M%SZ)"
 
 FILTRO="$(mktemp)"
@@ -50,6 +59,12 @@ cat > "$FILTRO" <<'EOF'
 + ballenas.json
 + investigacion.json
 + incidentes.json
++ papel_*.json
++ carry_*.json
++ agresiva_*.json
++ preregistro_estado.json
++ calendario_macro.json
++ archivo_reinicios/**
 + registro/**
 + datos_mercado/**
 + datos_archivo/**

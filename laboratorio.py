@@ -1289,7 +1289,7 @@ def evaluar_preregistro(combos_prereg, carry_por_params, mercados, c):
            if mercados.get(iv)}
     taker = c["comisiones"]["taker_pct"]
     out = {}
-    print("\n================ HIPÓTESIS PRERREGISTRADAS (17/11/2026; solo datos posteriores) ================")
+    print("\n================ HIPÓTESIS PRERREGISTRADAS (17/11 y 29/11/2026; solo datos posteriores) ================")
     for clave, defn in pr.HIPOTESIS.items():
         if defn["tipo"] == "modulo":
             k = f"{defn['modulo']}_{defn['intervalo']}"
@@ -1297,6 +1297,11 @@ def evaluar_preregistro(combos_prereg, carry_por_params, mercados, c):
             trades = None
             if str(version) == str(defn["version"]):
                 trades = next((ts for p, ts in combos if p == defn["params"]), None)
+            if trades is not None and defn.get("filtro") == "regimen_btc_ema200_4h":
+                # CP-A05: solo a favor del régimen de BTC en la vela de la señal (sin régimen conocido, fuera).
+                alcista = alcista_btc(next((m for m in mercados.get("4h", []) if m.moneda == "BTC"), None))
+                trades = [t for t in trades if alcista and alcista(t["t"]) is not None
+                          and alcista(t["t"]) == (t["lado"] == "L")]
 
             def estres(muestra):
                 return [t["r"] for t in vd.escenarios_estres(muestra, taker, DESLIZAMIENTO * 100)["costes_x2"]["trades"]]

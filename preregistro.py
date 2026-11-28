@@ -18,6 +18,10 @@ Reglas (fijas; cambiarlas invalida el preregistro):
     sigue > 0 con costes al doble. El veredicto queda guardado y es definitivo.
   - Si la definición cambia (huella distinta), la hipótesis queda «invalidada»: habría que registrar otra nueva.
 
+CP-A05 (29/11/2026): tercera hipótesis, «ruptura_4h_regimen». Cada hipótesis guarda SU fecha de registro y SU
+corrección (cuántas había registradas al registrarla): las dos del 17/11 siguen con α/2 y desde el 17/11 (sus reglas
+no cambian y su huella tampoco); la nueva usa α/3 y solo cuenta lo abierto desde el 29/11.
+
 Es SOLO informe: ningún resultado de aquí activa, autoriza ni cambia nada del bot. Pasar a real sigue exigiendo
 promocion.py y la aprobación de Roberto.
 """
@@ -51,7 +55,28 @@ HIPOTESIS = {
         "descripcion": "Carry de funding cubierto (corto en el perpetuo de Hyperliquid + largo en contado) cuando el "
                        "funding medio de 24 h supera el 20 % anual; modelo del laboratorio con base y 4 comisiones.",
     },
+    # CP-A05 (29/11/2026, antes de mirar datos nuevos): ruptura de 4 h con los parámetros del laboratorio del 22/11,
+    # SOLO a favor del régimen de BTC (cierre de BTC en 4 h frente a su EMA de 200, en la vela de la señal).
+    "ruptura_4h_regimen": {
+        "tipo": "modulo", "modulo": "ruptura", "intervalo": "4h", "version": "1",
+        "params": {"n": 20, "ema": 100, "vol_min": 1.1, "sl_atr": 2.5},
+        "filtro": "regimen_btc_ema200_4h", "registro": "2026-11-29T00:00:00Z", "correccion": 3,
+        "unidad": "R",
+        "descripcion": "Ruptura en 4 h con los parámetros del laboratorio del 22/11/2026, solo a favor de la tendencia de "
+                       "BTC (largos con BTC sobre su EMA200 de 4 h, cortos por debajo).",
+    },
 }
+CORRECCION_ORIGINAL = 2          # las dos hipótesis del 17/11 se registraron juntas: α/2, fijo para siempre
+
+
+def registro_ts(defn):
+    """Desde cuándo cuentan las operaciones de esa hipótesis (las del 17/11 no guardan la fecha: REGISTRO)."""
+    r = defn.get("registro")
+    return REGISTRO_TS if not r else int(datetime.fromisoformat(r.replace("Z", "+00:00")).timestamp())
+
+
+def correccion(defn):
+    return defn.get("correccion", CORRECCION_ORIGINAL)
 
 
 def huella(definicion):
@@ -68,10 +93,10 @@ def guardar_estado(estado, ruta=None):
     vd.guardar_registro(ruta or RUTA_ESTADO, estado)
 
 
-def muestra_fija(trades, fin_ts):
-    """Muestra decidida de antemano: operaciones abiertas desde REGISTRO y cerradas antes de fin_ts, por fecha de
+def muestra_fija(trades, fin_ts, desde_ts=REGISTRO_TS):
+    """Muestra decidida de antemano: operaciones abiertas desde el registro y cerradas antes de fin_ts, por fecha de
     cierre; las primeras MIN_OPS ampliadas hasta MIN_DIAS días distintos. None si aún no se llega."""
-    validas = sorted((t for t in trades if t["t"] >= REGISTRO_TS and t.get("cierre_ts") and t["cierre_ts"] < fin_ts),
+    validas = sorted((t for t in trades if t["t"] >= desde_ts and t.get("cierre_ts") and t["cierre_ts"] < fin_ts),
                      key=lambda t: (t["cierre_ts"], t["t"], t.get("moneda", "")))
     dias = set()
     for i, t in enumerate(validas):
@@ -81,23 +106,24 @@ def muestra_fija(trades, fin_ts):
     return None
 
 
-def progreso(trades, fin_ts):
-    validas = [t for t in trades if t["t"] >= REGISTRO_TS and t.get("cierre_ts") and t["cierre_ts"] < fin_ts]
+def progreso(trades, fin_ts, desde_ts=REGISTRO_TS):
+    validas = [t for t in trades if t["t"] >= desde_ts and t.get("cierre_ts") and t["cierre_ts"] < fin_ts]
     return {"operaciones": len(validas), "dias": len({int(t["t"] // 86400) for t in validas}),
             "objetivo": {"operaciones": MIN_OPS, "dias": MIN_DIAS}}
 
 
-def juzgar(muestra, estres_r):
-    """Prueba única sobre la muestra fija. estres_r: resultados de la misma muestra con costes al doble."""
+def juzgar(muestra, estres_r, n_hipotesis=CORRECCION_ORIGINAL):
+    """Prueba única sobre la muestra fija. estres_r: resultados de la misma muestra con costes al doble.
+    n_hipotesis: la corrección fijada al registrar la hipótesis (no cuántas hay ahora)."""
     rs = [t["r"] for t in muestra]
     por_dia = {}
     for t in muestra:
         por_dia[int(t["t"] // 86400)] = por_dia.get(int(t["t"] // 86400), 0.0) + t["r"]
     t_dias = vd.estadistico_t(list(por_dia.values()))
-    req = vd.t_requerido(len(HIPOTESIS), alfa=ALFA, n_ops=len(por_dia))
+    req = vd.t_requerido(n_hipotesis, alfa=ALFA, n_ops=len(por_dia))
     m, me = vd.media(rs), vd.media(estres_r) if estres_r else None
     comp = [{"regla": "media > 0", "cumple": m > 0, "valor": round(m, 4)},
-            {"regla": f"t por días ≥ {req:.2f} (una cola, α 5 %/{len(HIPOTESIS)}, {len(por_dia)} días)",
+            {"regla": f"t por días ≥ {req:.2f} (una cola, α 5 %/{n_hipotesis}, {len(por_dia)} días)",
              "cumple": t_dias >= req, "valor": round(t_dias, 2)},
             {"regla": "sigue > 0 con costes al doble", "cumple": bool(me is not None and me > 0),
              "valor": None if me is None else round(me, 4)}]
@@ -111,8 +137,9 @@ def evaluar(clave, trades, fin_ts, estres, estado, ahora=None):
     Modifica 'estado' (lo guarda quien llama). Un veredicto ya emitido no se recalcula nunca."""
     defn = HIPOTESIS[clave]
     h = huella(defn)
-    reg = estado["hipotesis"].setdefault(clave, {"huella": h, "registrada": REGISTRO})
-    base = {"clave": clave, "descripcion": defn["descripcion"], "unidad": defn["unidad"], "registrada": REGISTRO,
+    registrada = defn.get("registro", REGISTRO)
+    reg = estado["hipotesis"].setdefault(clave, {"huella": h, "registrada": registrada})
+    base = {"clave": clave, "descripcion": defn["descripcion"], "unidad": defn["unidad"], "registrada": registrada,
             "huella": h}
     if reg.get("huella") != h:
         return dict(base, estado="invalidada", motivo="la definición cambió después de registrarla: no se juzga; "
@@ -121,11 +148,12 @@ def evaluar(clave, trades, fin_ts, estres, estado, ahora=None):
         return dict(base, definitivo=True, **reg["veredicto"])
     if trades is None:
         return dict(base, estado="no_evaluable", motivo="el laboratorio no generó operaciones para esta definición")
-    muestra = muestra_fija(trades, fin_ts)
+    desde = registro_ts(defn)
+    muestra = muestra_fija(trades, fin_ts, desde)
     if muestra is None:
-        return dict(base, estado="acumulando", progreso=progreso(trades, fin_ts),
+        return dict(base, estado="acumulando", progreso=progreso(trades, fin_ts, desde),
                     motivo="se juzga una sola vez al llegar a la muestra fijada; hasta entonces no se mira el resultado")
-    ver = dict(juzgar(muestra, estres(muestra)),
+    ver = dict(juzgar(muestra, estres(muestra), correccion(defn)),
                fecha=datetime.fromtimestamp(ahora or datetime.now(timezone.utc).timestamp(), timezone.utc)
                .isoformat(timespec="seconds"))
     reg["veredicto"] = ver

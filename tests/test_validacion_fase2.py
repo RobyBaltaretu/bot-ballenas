@@ -59,5 +59,30 @@ class ExcesoMercado(unittest.TestCase):
         self.assertNotEqual(v["estado"], "supera")
 
 
+class CtxBTC:
+    def __init__(self, cierres):
+        self.c = cierres
+        self.t = [k * 3600 for k in range(len(cierres))]
+
+    def ema(self, n):
+        a, out, e = 2 / (n + 1), [], self.c[0]
+        for x in self.c:
+            e = a * x + (1 - a) * e
+            out.append(e)
+        return out
+
+
+class TendenciaBTC(unittest.TestCase):
+    def test_subida_dentro_y_bajada_fuera(self):
+        sube = CtxBTC([100 * 1.01 ** k for k in range(20)])
+        r = vd.cartera_tendencia_btc(sube, 0, 1e12, media_velas=3)
+        self.assertEqual(r["tiempo_dentro_pct"], 100.0)
+        self.assertAlmostEqual(r["rentabilidad_pct"], r["mantener_btc_pct"])
+        baja = CtxBTC([100 * 0.99 ** k for k in range(20)])
+        r = vd.cartera_tendencia_btc(baja, 0, 1e12, media_velas=3)
+        self.assertEqual((r["tiempo_dentro_pct"], r["rentabilidad_pct"]), (0.0, 0.0))
+        self.assertLess(r["mantener_btc_pct"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

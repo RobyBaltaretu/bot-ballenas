@@ -848,3 +848,30 @@ def exceso_mercado(trades, precio, monedas, alcista=None, cfg_lab=None):
         return {"n": len(xs), "media_pct": round(media(xs), 4), "ic": ic}
     return {"universo_mismo_lado": resumen(ex_u), "btc_ema200": resumen(ex_b),
             "definicion": "en % de precio, por operación, de la entrada al cierre; IC bootstrap por bloques"}
+
+
+def cartera_tendencia_btc(btc_ctx, desde, hasta, media_velas=200):
+    """CP-A04: línea base de CARTERA «BTC > EMA200»: largo en BTC en cada vela si la anterior cerró sobre su media de
+    200 velas, fuera si no. Rentabilidad compuesta y caída máxima en [desde, hasta), frente a mantener BTC."""
+    if btc_ctx is None or len(btc_ctx.c) <= media_velas + 1:
+        return None
+    ema = btc_ctx.ema(media_velas)
+    valor = pico = 1.0
+    caida = dentro = n = 0
+    mantener = 1.0
+    for k in range(media_velas + 1, len(btc_ctx.c)):
+        if not (desde <= btc_ctx.t[k] < hasta):
+            continue
+        r = btc_ctx.c[k] / btc_ctx.c[k - 1] - 1
+        mantener *= 1 + r
+        n += 1
+        if btc_ctx.c[k - 1] > ema[k - 1]:
+            valor *= 1 + r
+            dentro += 1
+        pico = max(pico, valor)
+        caida = max(caida, 1 - valor / pico)
+    if not n:
+        return None
+    return {"rentabilidad_pct": round((valor - 1) * 100, 2), "caida_max_pct": round(caida * 100, 2),
+            "tiempo_dentro_pct": round(dentro / n * 100, 1), "mantener_btc_pct": round((mantener - 1) * 100, 2),
+            "velas": n, "regla": f"largo en BTC si la vela anterior cerró sobre su EMA de {media_velas} velas; si no, fuera"}

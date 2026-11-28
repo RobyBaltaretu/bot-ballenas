@@ -1368,6 +1368,7 @@ def main():
     resultados, elegidos, casos_memoria, todos_val = {}, [], [], []
     oos_por_clave, regimen_por_iv, holdout_por_clave = {}, {}, {}
     particiones = {}
+    lineas_cartera = {}         # CP-A04: «BTC > EMA200» como cartera, por intervalo
     combos_prereg = {}          # operaciones de la definición prerregistrada (preregistro.py), por clave
     if "1h" not in ivs_estrategias:
         print("\n(Estrategias de 1 h: no se simulan; están retiradas. laboratorio.intervalos_estrategias = "
@@ -1396,6 +1397,8 @@ def main():
         f_reg = regimen_btc(btc[iv])
         precio_iv, alcista_iv = precios_de(ms), alcista_btc(btc[iv])          # CP-A01: referencia de mercado
         monedas_iv = [m.moneda for m in ms]
+        lineas_cartera[iv] = vd.cartera_tendencia_btc(btc[iv].ctx if btc[iv] else None, inicio_pruebas,
+                                                      part["holdout"][0] - embargo[iv])
         t_sim = time.time()
         simulados = simular_todos([n for n in MODULOS if usa_intervalo(n, iv)], ms, c, fees, args.rapido,
                                   inicio_pruebas, filtro_universo[iv], int(lab.get("procesos", 0)))
@@ -1733,6 +1736,7 @@ def main():
     salida_json = {"generado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "monedas": monedas,
                    "run_id": run_id, "ejecucion": ejecucion, "cartera": cart, "investigacion": investigacion,
                    "preregistro": preregistro_inf, "manifiesto_datos": manifiesto_res,
+                   "lineas_base_cartera": {"btc_ema200": lineas_cartera},
                    "estudios": estudios_lab,
                    "cerebro": {iv: {k: v for k, v in r.items() if k != "_modelo"} for iv, r in informe_cerebro.items()},
                    "criterio": {"walk_forward": True, "pliegues": lab["pliegues"], "holdout": lab["fraccion_holdout"],

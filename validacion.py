@@ -526,7 +526,7 @@ def curva_estrategia(trades, max_puntos=160):
 
 # ============================================================ veredicto
 def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, veteranas=None, min_ops=30,
-              holdout_fresco=None, escenarios=None, cartera=None, meseta_params=None, exceso=None):
+              holdout_fresco=None, escenarios=None, cartera=None, meseta_params=None, exceso=None, dsr=None, pbo_res=None):
     """Aplica las reglas para poder decir 'hay ventaja' (sin prometer nada). Devuelve dict con 'estado':
       'supera'        cumple TODO, incluido un holdout de un solo uso (no consultado antes)
       'exploratorio'  cumple todo pero el holdout independiente no basta (ya se había mirado): NO es evidencia
@@ -535,7 +535,8 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
       'no_evaluable'  muestra insuficiente, línea base vacía/insuficiente u holdout corto: no se puede juzgar
     holdout: operaciones del holdout completo (ya purgadas). holdout_fresco: solo las que no se habían mirado
     antes (None = no se lleva registro: se trata TODO el holdout como fresco).
-    Fase 2 de la auditoría: el fuera de muestra necesita ≥ MIN_N_EFECTIVO fechas distintas (CP-A02); exceso (exceso_mercado: debe ser significativo, CP-A01)."""
+    Fase 2 de la auditoría: exceso (exceso_mercado: debe ser significativo, CP-A01), dsr (deflated_sharpe ≥ DSR_MIN,
+    CP-A03) y pbo_res (pbo, solo informa); y el fuera de muestra necesita ≥ MIN_N_EFECTIVO fechas distintas (CP-A02)."""
     r_oos = [t["r"] for t in oos]
     r_ho = [t["r"] for t in holdout]
     if len(r_oos) < min_ops:
@@ -607,6 +608,9 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
         u = exceso.get("universo_mismo_lado") or {}
         comp.append((f"exceso frente al universo en el mismo lado con IC inferior > 0 ({u.get('n', 0)} operaciones)",
                      bool(u.get("ic") and u["ic"]["inferior"] > 0), {"media_pct": u.get("media_pct"), "ic": u.get("ic")}))
+    if dsr is not None:
+        comp.append((f"Deflated Sharpe ≥ {DSR_MIN} ({dsr['n_pruebas']} pruebas reales, {dsr['observaciones']} días)",
+                     dsr["dsr"] >= DSR_MIN, dsr))
     if meseta_params is not None and meseta_params.get("estado") in ("meseta", "pendiente", "pico"):
         # Un pico aislado (ningún vecino de la rejilla rinde parecido) es la firma del sobreajuste.
         comp.append(("parámetros en meseta, no un pico aislado (vecinos de la rejilla parecidos fuera de muestra)",
@@ -621,7 +625,7 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
         ok = mf > 0
     estado = "supera" if ok and independiente else ("exploratorio" if ok else "no_supera")
     out = {"estado": estado, "t": round(t_oos, 2), "t_requerido": round(req, 2), "t_dias": round(t_dias, 2),
-           "ic_bootstrap": ic, "n_efectivo": ne, "exceso_mercado": exceso,
+           "ic_bootstrap": ic, "n_efectivo": ne, "exceso_mercado": exceso, "deflated_sharpe": dsr, "pbo": pbo_res,
            "holdout_independiente": independiente, "n_holdout_fresco": len(fresco),
            "comprobaciones": [{"regla": c[0], "cumple": c[1], "valor": c[2]} for c in comp]}
     if estado == "exploratorio":
@@ -800,12 +804,119 @@ def hash_datos(mercados):
 
 # ============================================================ fase 2 de la auditoría (26/11/2026)
 MIN_N_EFECTIVO = 30          # CP-A02: fechas independientes mínimas para cualquier juicio
+DSR_MIN = 0.95               # CP-A03: Deflated Sharpe Ratio mínimo para «supera»
+EULER = 0.5772156649015329
 
 
 def n_efectivo(trades):
     """CP-A02: tamaño EFECTIVO de la muestra = fechas independientes, no operaciones. Las operaciones del mismo
     rebalanceo (campo «rebalanceo») o del mismo día UTC de entrada cuentan una vez: 60 operaciones de 4 fechas = 4."""
     return len({t.get("rebalanceo") or int(t["t"] // 86400) for t in trades})
+
+
+def _phi(x):
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
+def _phi_inv(p):
+    """Inversa de la normal estándar (bisección: lenta pero exacta de sobra y sin dependencias)."""
+    p = min(max(p, 1e-12), 1 - 1e-12)
+    lo, hi = -12.0, 12.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if _phi(mid) < p:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def sharpe(xs):
+    """Sharpe por observación (sin anualizar): media / desviación típica muestral."""
+    if len(xs) < 2:
+        return 0.0
+    m = media(xs)
+    sd = math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1))
+    return m / sd if sd > 0 else 0.0
+
+
+def _asimetria_curtosis(xs):
+    n = len(xs)
+    m = media(xs)
+    var = sum((x - m) ** 2 for x in xs) / n
+    if var <= 0:
+        return 0.0, 3.0
+    sd = math.sqrt(var)
+    return sum(((x - m) / sd) ** 3 for x in xs) / n, sum(((x - m) / sd) ** 4 for x in xs) / n
+
+
+def serie_diaria(trades, desde=None, hasta=None):
+    """{día UTC: R sumado} de las operaciones (el día es la unidad independiente, como en el t por días)."""
+    out = {}
+    for t in trades:
+        if (desde is not None and t["t"] < desde) or (hasta is not None and t["t"] >= hasta):
+            continue
+        d = int(t["t"] // 86400)
+        out[d] = out.get(d, 0.0) + t["r"]
+    return out
+
+
+def deflated_sharpe(xs, n_pruebas, var_sr=None):
+    """CP-A03: Deflated Sharpe Ratio (Bailey y López de Prado, 2014). Probabilidad de que el Sharpe verdadero sea > 0
+    teniendo en cuenta cuántas pruebas se hicieron (el mejor de N intentos tiene un Sharpe alto por azar), la longitud
+    de la serie, su asimetría y su curtosis. var_sr: varianza de los Sharpe de los intentos (si no se da, la de una
+    serie sin ventaja: 1/(T-1)). Devuelve None con menos de 3 observaciones."""
+    T = len(xs)
+    if T < 3:
+        return None
+    sr = sharpe(xs)
+    g3, g4 = _asimetria_curtosis(xs)
+    var = var_sr if var_sr is not None and var_sr > 0 else 1.0 / (T - 1)
+    N = max(1, int(n_pruebas))
+    sr0 = 0.0 if N == 1 else math.sqrt(var) * ((1 - EULER) * _phi_inv(1 - 1 / N) + EULER * _phi_inv(1 - 1 / (N * math.e)))
+    den = max(1 - g3 * sr + (g4 - 1) / 4 * sr * sr, 1e-9)
+    z = (sr - sr0) * math.sqrt(T - 1) / math.sqrt(den)
+    return {"dsr": round(_phi(z), 4), "sharpe": round(sr, 4), "sharpe_umbral": round(sr0, 4), "n_pruebas": N,
+            "observaciones": T, "asimetria": round(g3, 3), "curtosis": round(g4, 3)}
+
+
+def varianza_sharpe(series):
+    """Varianza de los Sharpe de varias series (los intentos de una rejilla) con ≥ 10 observaciones; None si < 5."""
+    srs = [sharpe(list(s.values())) for s in series if len(s) >= 10]
+    if len(srs) < 5:
+        return None
+    m = media(srs)
+    return sum((x - m) ** 2 for x in srs) / (len(srs) - 1)
+
+
+def pbo(series, n_bloques=8):
+    """CP-A03: probabilidad de sobreajuste del backtest por validación cruzada combinatoria simétrica (CSCV, Bailey et
+    al. 2015). series: una {día: R} por intento (combinación de parámetros). Se parte el periodo en n_bloques; para cada
+    forma de elegir la mitad como «dentro de muestra», se toma el mejor intento dentro y se mira su puesto fuera. PBO =
+    fracción de veces en que el elegido queda en la mitad mala fuera de muestra. None si no hay ≥ 2 intentos o días."""
+    import itertools
+    series = [s for s in series if s]
+    dias = sorted({d for s in series for d in s})
+    if len(series) < 2 or len(dias) < n_bloques * 2:
+        return None
+    tam = len(dias) / n_bloques
+    bloque_de = {d: min(int(k / tam), n_bloques - 1) for k, d in enumerate(dias)}
+    M = [[0.0] * n_bloques for _ in series]
+    for c, s in enumerate(series):
+        for d, r in s.items():
+            M[c][bloque_de[d]] += r
+    malas, total = 0, 0
+    n = len(series)
+    for dentro in itertools.combinations(range(n_bloques), n_bloques // 2):
+        fuera = [b for b in range(n_bloques) if b not in dentro]
+        is_ = [sum(M[c][b] for b in dentro) for c in range(n)]
+        oos = [sum(M[c][b] for b in fuera) for c in range(n)]
+        mejor = max(range(n), key=lambda c: is_[c])
+        puesto = sum(1 for c in range(n) if oos[c] <= oos[mejor])          # 1 = el peor, n = el mejor
+        w = puesto / (n + 1)
+        malas += int(math.log(w / (1 - w)) <= 0)
+        total += 1
+    return {"pbo": round(malas / total, 3), "intentos": n, "bloques": n_bloques, "particiones": total}
 
 
 def exceso_mercado(trades, precio, monedas, alcista=None, cfg_lab=None):

@@ -1427,11 +1427,16 @@ def main():
                 corte = reg_ho.visto_hasta(clave, iv) or part["holdout"][0]
                 trades_finales = [t for t in trades_finales if t["t"] < corte]
             mes = vd.meseta(combos, params, MODULOS[nombre]["rejilla"], inicio_pruebas, fin_oos)
-            # Fase 2 de la auditoría: exceso de mercado (CP-A01).
+            # Fase 2 de la auditoría: exceso de mercado (CP-A01), Deflated Sharpe con el número REAL de pruebas y PBO
+            # de la rejilla (CP-A03). El fuera de muestra son los días; los intentos, las combinaciones de la rejilla.
             exceso = vd.exceso_mercado(oos, precio_iv, monedas_iv, alcista_iv, lab)
+            series_rejilla = [vd.serie_diaria(tr, inicio_pruebas, fin_oos) for _, tr in combos]
+            dsr = vd.deflated_sharpe(list(vd.serie_diaria(oos).values()), reg_var.total(),
+                                     vd.varianza_sharpe(series_rejilla))
+            pbo_res = vd.pbo(series_rejilla)
             ver = vd.veredicto(oos, holdout, n_variantes, lab, baselines, None, vet, holdout_fresco=fresco,
                                escenarios=escenarios, cartera=vd.cartera_produccion(oos, c["riesgo"]),
-                               meseta_params=mes, exceso=exceso)
+                               meseta_params=mes, exceso=exceso, dsr=dsr, pbo_res=pbo_res)
             if sello["abierto"]:
                 reg_ho.marcar(clave, part["holdout"][1])      # mirado: deja de ser independiente
             elif ver["estado"] == "exploratorio":
@@ -1472,7 +1477,7 @@ def main():
                 "exposicion": vd.exposicion_lados(oos),
                 "estabilidad": vd.estabilidad(oos),
                 "meseta": mes,
-                "n_efectivo": vd.n_efectivo(oos), "exceso_mercado": exceso,
+                "n_efectivo": vd.n_efectivo(oos), "exceso_mercado": exceso, "deflated_sharpe": dsr, "pbo": pbo_res,
                 "probabilidades": vd.probabilidades(oos, lab),
                 "curva": vd.curva_estrategia(oos),
                 "holdout_independiente": {"n": len(fresco), "estadisticas": estadisticas(fresco)},
@@ -1502,6 +1507,9 @@ def main():
                 return (f"{x['media_pct']:+.3f} % (IC {ic.get('inferior', 0):+.3f} a {ic.get('superior', 0):+.3f}, "
                         f"{x['n']} ops)") if x.get("media_pct") is not None else "sin datos"
             print(f"  {'exceso de mercado':<22} frente al universo del mismo lado {_ex(u)} · frente a BTC > EMA200 {_ex(b)}")
+            print(f"  {'deflated sharpe':<22} "
+                  + (f"{dsr['dsr']:.3f} (mínimo {vd.DSR_MIN}; {dsr['n_pruebas']} pruebas)" if dsr else "sin datos")
+                  + (f" · PBO {pbo_res['pbo']:.2f}" if pbo_res else ""))
             for k, v in escenarios.items():
                 print(linea(f"estrés: {v['descripcion']}", estadisticas(v["trades"])))
             for k, v in baselines.items():

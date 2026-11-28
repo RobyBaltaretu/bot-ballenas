@@ -30,6 +30,50 @@ class MuestraEfectiva(unittest.TestCase):
         self.assertIn("4 fechas distintas", v["motivo"])
 
 
+class DeflatedSharpe(unittest.TestCase):
+    def test_formula_con_un_solo_intento(self):
+        rng = random.Random(1)
+        xs = [rng.gauss(0.2, 1.0) for _ in range(400)]
+        d = vd.deflated_sharpe(xs, 1)
+        self.assertEqual(d["sharpe_umbral"], 0.0)                      # un intento: no hay que descontar nada
+        sr, g3, g4 = d["sharpe"], d["asimetria"], d["curtosis"]
+        z = sr * math.sqrt(len(xs) - 1) / math.sqrt(1 - g3 * sr + (g4 - 1) / 4 * sr * sr)
+        self.assertAlmostEqual(d["dsr"], 0.5 * (1 + math.erf(z / math.sqrt(2))), places=3)
+        self.assertGreater(d["dsr"], 0.99)
+
+    def test_umbral_conocido(self):
+        # Con 10 intentos y varianza de Sharpe 0,01: SR0 = 0,1·((1−γ)·Φ⁻¹(0,9) + γ·Φ⁻¹(1 − 1/(10e))) ≈ 0,157.
+        d = vd.deflated_sharpe([0.1, -0.05, 0.2, 0.0, 0.05] * 20, 10, var_sr=0.01)
+        self.assertAlmostEqual(d["sharpe_umbral"], 0.157, places=2)
+
+    def test_muchos_intentos_desinflan_un_sharpe_modesto(self):
+        rng = random.Random(2)
+        xs = [rng.gauss(0.12, 1.0) for _ in range(120)]
+        self.assertLess(vd.deflated_sharpe(xs, 1000)["dsr"], vd.DSR_MIN)
+        self.assertGreater(vd.deflated_sharpe(xs, 1000)["sharpe_umbral"], vd.deflated_sharpe(xs, 10)["sharpe_umbral"])
+
+    def test_veredicto_exige_dsr(self):
+        lab = config()["laboratorio"]
+        oos, ho = trades(200, 60), [dict(t, t=t["t"] + 100 * D, cierre_ts=t["cierre_ts"] + 100 * D) for t in trades(40, 20)]
+        malo = {"dsr": 0.6, "sharpe": 0.1, "sharpe_umbral": 0.3, "n_pruebas": 1098, "observaciones": 60,
+                "asimetria": 0.0, "curtosis": 3.0}
+        v = vd.veredicto(oos, ho, 1, lab, dsr=malo)
+        regla = next(c for c in v["comprobaciones"] if c["regla"].startswith("Deflated Sharpe"))
+        self.assertFalse(regla["cumple"])
+        self.assertNotEqual(v["estado"], "supera")
+
+
+class PBO(unittest.TestCase):
+    def test_ruido_puro_da_mitad_y_un_ganador_claro_cero(self):
+        rng = random.Random(3)
+        ruido = [{d: rng.gauss(0, 1) for d in range(160)} for _ in range(20)]
+        p = vd.pbo(ruido)["pbo"]
+        self.assertTrue(0.2 <= p <= 0.8, p)
+        claro = ruido[:-1] + [{d: rng.gauss(0, 1) + 3.0 for d in range(160)}]     # gana en todos los bloques
+        self.assertEqual(vd.pbo(claro)["pbo"], 0.0)
+        self.assertIsNone(vd.pbo(ruido[:1]))
+
+
 class ExcesoMercado(unittest.TestCase):
     PRECIOS = {("A", 0): 100.0, ("A", 10): 110.0, ("B", 0): 50.0, ("B", 10): 50.0, ("C", 0): 20.0, ("C", 10): 20.0,
                ("BTC", 0): 1000.0, ("BTC", 10): 1050.0}

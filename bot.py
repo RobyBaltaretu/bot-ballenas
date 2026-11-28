@@ -759,6 +759,7 @@ class Bot:
                 log_op.exception("Error al ampliar ganadoras: %s", e)
         self._cerrar_huerfanas()
         self._conciliar_pnl()
+        self._vigilar_limite_direccion()
         self.actualizar_shadow()
         self.vigilar_estrategias()
         for r in self.memoria.actualizar_sombras(self.mids, velas=self._velas_1h_sombras):
@@ -2048,6 +2049,36 @@ class Bot:
                 vs = None
         self._velas_sombras[moneda] = (ahora, vs)
         return vs
+
+    MARGEN_LIMITE_DIRECCION = 0.15      # aviso cuando queda menos del 15 % de las peticiones que admite la dirección
+
+    def _vigilar_limite_direccion(self, cada_seg=3600, ahora=None):
+        """CP-A09: SOLO en real. Hyperliquid limita las acciones por dirección (userRateLimit: peticiones usadas frente al
+        cupo, que crece con el volumen operado). Cada hora se lee y, si queda poco margen, incidente y aviso: sin margen
+        el exchange rechazaría las órdenes, también las de proteger o cerrar. No cambia nada del simulado."""
+        ahora = ahora or time.time()
+        if self.modo != "real" or ahora - getattr(self, "_limite_dir_ts", 0) < cada_seg:
+            return
+        self._limite_dir_ts = ahora
+        try:
+            r = self.info.user_rate_limit(self.cuenta)
+            usadas, cupo = int(r.get("nRequestsUsed") or 0), int(r.get("nRequestsCap") or 0)
+        except Exception as e:  # noqa: BLE001  (solo vigila: un fallo aquí no puede tocar la operativa)
+            log_sis.warning("No pude leer el límite de peticiones de la dirección: %s", ocultar_secretos(str(e)))
+            return
+        quedan = cupo - usadas
+        self.limite_direccion = {"ts": ahora, "usadas": usadas, "cupo": cupo, "quedan": quedan}
+        if cupo and quedan < cupo * self.MARGEN_LIMITE_DIRECCION:
+            texto = (f"quedan {quedan} de {cupo} peticiones por dirección en Hyperliquid ({usadas} usadas); sin margen "
+                     f"rechazaría las órdenes, también las de proteger o cerrar")
+            self.sistema.incidente("ejecucion", "limite_direccion", "error", "Límite por dirección casi agotado: " + texto,
+                                   "El cupo crece con el volumen operado (1 petición por cada dólar).",
+                                   "Reduce la frecuencia de órdenes o espera; no hagas cancelaciones en bucle.")
+            if ahora - self.estado.get("limite_dir_aviso_ts", 0) >= 6 * 3600:
+                self.estado["limite_dir_aviso_ts"] = ahora
+                self.avisar("⚠️ Límite por dirección casi agotado: " + texto + ".", "error")
+        elif cupo:
+            self.sistema.resolver("ejecucion", "limite_direccion")
 
     def _conciliar_pnl(self, cada_seg=3600, ahora=None):
         """CP-A14: cada hora, foto del valor de la cuenta y del PnL no realizado; con la de hace ~24 h se compara el

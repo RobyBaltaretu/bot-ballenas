@@ -39,6 +39,27 @@ class TramosYTechos(unittest.TestCase):
         c["modo"] = "simulado"
         self.assertEqual(riesgo.limites_efectivos(c)["riesgo_por_operacion_pct"], 50)   # en simulado no aplica
 
+    def test_limites_del_primer_piloto_real_cp_m08_m09(self):
+        """CP-M08/M09: con el piloto de config.json, en real rigen 1 % / 3 % / 3 posiciones / 2× / −3 % día y solo BTC,
+        ETH y SOL; en simulado, lo de siempre."""
+        import json
+        import os
+        from bot import mercado_en_piloto
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.json"),
+                  encoding="utf-8") as fh:
+            piloto = json.load(fh)["piloto_real"]
+        c = config()
+        c["piloto_real"] = dict(c["piloto_real"], **piloto)
+        c["modo"] = "real"
+        r = riesgo.limites_efectivos(c)
+        self.assertEqual((r["riesgo_por_operacion_pct"], r["riesgo_abierto_max_pct"], r["max_posiciones_abiertas"],
+                          r["apalancamiento_max"], r["perdida_diaria_max_pct"]), (1.0, 3.0, 3, 2, 3.0))
+        self.assertEqual(piloto["perdida_max_usd"], 46)
+        self.assertTrue(mercado_en_piloto(c, "ETH"))
+        self.assertFalse(mercado_en_piloto(c, "DOGE"))
+        c["modo"] = "simulado"
+        self.assertEqual(riesgo.limites_efectivos(c)["riesgo_por_operacion_pct"], c["riesgo"]["riesgo_por_operacion_pct"])
+
 
 if __name__ == "__main__":
     unittest.main()

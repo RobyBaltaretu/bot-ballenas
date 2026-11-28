@@ -4,13 +4,15 @@
   "red": "mainnet",
   "piloto_real": {
     "capital_max_usd": 232,
-    "riesgo_por_operacion_pct": 3.0,
-    "riesgo_abierto_max_pct": 9.0,
-    "max_posiciones_abiertas": 6,
-    "perdida_max_usd": 116,
-    "apalancamiento_max": 5,
+    "riesgo_por_operacion_pct": 1.0,
+    "riesgo_abierto_max_pct": 3.0,
+    "max_posiciones_abiertas": 3,
+    "perdida_max_usd": 46,
+    "apalancamiento_max": 2,
     "mercados": [
-      "*"
+      "BTC",
+      "ETH",
+      "SOL"
     ]
   },
   "shadow": {

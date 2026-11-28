@@ -46,6 +46,7 @@ import curva_valor
 import vigilancia
 from aprendizaje import Memoria
 from ballenas import FlujoBallenas, moneda_valida
+import archivo as archivo_mod
 from archivo import Archivo
 from cerebro_vivo import CerebroVivo
 from contexto_externo import ContextoExterno
@@ -230,7 +231,9 @@ class Bot:
         universo = meta["universe"]
         self.meta = {a["name"]: a for a in universo if not a.get("isDelisted")}
         self.tramos = tramos_margen(meta)            # apalancamiento máximo por tamaño de posición
-        self.memoria = Memoria(RUTA_MEMORIA, c["aprendizaje"], c["salida"], costes(c))
+        self.memoria = Memoria(RUTA_MEMORIA, c["aprendizaje"], c["salida"], costes(c),
+                               desl_mercado=c["riesgo"]["deslizamiento_estimado_pct"] / 100)
+        self._velas_sombras = {}                 # CP-M02: velas de 1 h archivadas, releídas una vez por hora y moneda
         self.estado = self._cargar_estado()
         papel = getattr(ejecutor, "ex", None)
         if self.modo == "simulado" and isinstance(getattr(papel, "d", None), dict):
@@ -755,7 +758,7 @@ class Bot:
         self._cerrar_huerfanas()
         self.actualizar_shadow()
         self.vigilar_estrategias()
-        for r in self.memoria.actualizar_sombras(self.mids):
+        for r in self.memoria.actualizar_sombras(self.mids, velas=self._velas_1h_sombras):
             if r["tipo"] == "shadow":
                 self._cerrar_intencion_shadow(r)
             elif r["tipo"] == "aspirante":
@@ -1986,6 +1989,30 @@ class Bot:
         return out
 
     # ------------------------------------------------------------ bucle
+    def _velas_1h_sombras(self, moneda):
+        """CP-M02: velas de 1 h CERRADAS de la moneda para simular las sombras con OHLC. Son las que el bot ya archiva
+        (datos_archivo/velas/1h): no añade peticiones. Se releen cuando falta la última vela cerrada (como mucho una vez por
+        minuto y moneda). Si el archivo no está al día (la última vela acabó hace más de 2 h, p. ej. la moneda salió del
+        universo), None: la sombra sigue con el precio."""
+        ahora = time.time()
+        guardado = self._velas_sombras.get(moneda)
+        if guardado:
+            leido, vs = guardado
+            al_dia = vs and vs[-1][0] + 3600 >= (ahora // 3600) * 3600
+            if al_dia or ahora - leido < 60:
+                return vs
+        vs = None
+        if self.archivo:
+            try:
+                filas = archivo_mod.leer_velas(DIR_ARCHIVO, moneda, "1h")[-400:]
+                vs = [(int(v["t"]) / 1000, float(v["o"]), float(v["h"]), float(v["l"]), float(v["c"])) for v in filas]
+            except (OSError, ValueError, KeyError, TypeError):
+                vs = None
+            if not vs or vs[-1][0] + 3 * 3600 < ahora:
+                vs = None
+        self._velas_sombras[moneda] = (ahora, vs)
+        return vs
+
     def _cerrar_huerfanas(self, cada_seg=6 * 3600):
         """Cierra en el ledger las operaciones que ya no existen en el bot (gestor.cerrar_huerfanas_ledger): al arrancar
         y después cada 6 h (leer el ledger entero no es gratis)."""

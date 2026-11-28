@@ -67,13 +67,45 @@ def ruta_lab(ruta):
     return base + "_lab" + ext
 
 
+# CP-M02 (auditoría 26/11): las sombras se simulan como una operación de verdad. Entrada: el mid de la señal empeorado
+# media horquilla típica y comisión TOMADORA (como una IOC); salidas a mercado con deslizamiento; y el precio avanza con
+# las velas CERRADAS de 1 h (alto, bajo y cierre, política «peor»), no con un precio suelto cada ~15 s.
+MEDIA_HORQUILLA = 0.0005
+SEG_VELA = 3600
+
+
+def sim_sombra(lado, precio, sl_pct, salida, limite_ts, costes, desl=0.0):
+    """La simulación con la que nace una sombra (función pura: la usa también la comprobación contra la auditoría)."""
+    s = 1 if lado == "L" else -1
+    _, taker, maker = costes
+    return SimSalida(lado, precio * (1 + s * MEDIA_HORQUILLA), sl_pct, salida, limite_ts, taker, taker, maker,
+                     desl_mercado=desl)
+
+
+def avanzar_ohlc(sim, velas, desde, ahora):
+    """Pasa por la simulación las velas de 1 h CERRADAS que empiezan después de «desde». velas: [(t_inicio_s, o, h, l, c)]
+    ordenadas. Devuelve (cerrada, hora_de_cierre, t_inicio de la última vela usada)."""
+    ultima = desde
+    for t, o, h, l, c in velas:
+        if t <= desde:
+            continue
+        if t + SEG_VELA > ahora:
+            break                                         # vela aún abierta: se verá cuando cierre
+        ultima = t
+        if sim.paso(h, l, c, t + SEG_VELA, apertura=o):
+            return True, t + SEG_VELA, ultima
+    return False, None, ultima
+
+
 class Memoria:
-    def __init__(self, ruta, cfg_aprendizaje, cfg_salida, costes):
-        """costes = (fee_entrada, fee_taker, fee_maker) en fracción."""
+    def __init__(self, ruta, cfg_aprendizaje, cfg_salida, costes, desl_mercado=0.0):
+        """costes = (fee_entrada, fee_taker, fee_maker) en fracción. desl_mercado: deslizamiento de las salidas a mercado
+        de las sombras (fracción; riesgo.deslizamiento_estimado_pct)."""
         self.ruta = ruta
         self.cfg = cfg_aprendizaje
         self.cfg_salida = cfg_salida
         self.costes = costes
+        self.desl_mercado = desl_mercado
         self.datos = _cargar(ruta) if ruta else {"registros": []}
         # Versiones antiguas guardaban los casos de backtest aquí mismo: ya no sirven (otra estrategia).
         self.datos["registros"] = [r for r in self.datos["registros"] if r["tipo"] != "backtest"]
@@ -168,26 +200,42 @@ class Memoria:
             return None
         ts = ts or time.time()
         r = self._nuevo(tipo, moneda, lado, rasgos, ballenas, plan, motivos, ts)
-        sim = SimSalida(lado, plan["precio"], plan["sl_pct"], plan.get("salida") or self.cfg_salida,
-                        ts + plan["duracion_min"] * 60, *self.costes)
+        sim = sim_sombra(lado, plan["precio"], plan["sl_pct"], plan.get("salida") or self.cfg_salida,
+                         ts + plan["duracion_min"] * 60, self.costes, self.desl_mercado)
         r["sim"] = sim.a_dict()
+        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts
         return r
 
-    def actualizar_sombras(self, mids, ahora=None):
-        """Avanza las operaciones en papel con el precio actual. Devuelve las que se cerraron en este paso.
-        OJO: es MUESTREO PUNTUAL (un precio por ciclo como alto = bajo = cierre): no ve los extremos entre ciclos, así
-        que no equivale al simulador OHLC del laboratorio (puede no ver un stop o un objetivo tocados entre medias).
-        Cada registro lo indica con muestreo = "puntual"."""
+    def actualizar_sombras(self, mids, ahora=None, velas=None):
+        """Avanza las operaciones en papel. Devuelve las que se cerraron en este paso.
+        velas(moneda) -> [(t_inicio_s, o, h, l, c)] de 1 h cerradas (las que el bot ya archiva): con ellas se simula con
+        OHLC (muestreo «ohlc_1h»). Sin velas de esa moneda se usa el precio de ahora (muestreo «puntual», que no ve los
+        extremos entre ciclos). Las sombras abiertas antes de CP-M02 siguen con OHLC desde la última vela cerrada
+        («mixto»)."""
         ahora = ahora or time.time()
         cerradas = []
         for r in self.datos["registros"]:
-            if r["tipo"] not in ("sombra", "shadow", "aspirante") or r["resultado_r"] is not None or r["moneda"] not in mids:
+            if r["tipo"] not in ("sombra", "shadow", "aspirante") or r["resultado_r"] is not None:
                 continue
-            px = float(mids[r["moneda"]])
+            m = r["moneda"]
+            vs = velas(m) if velas else None
             sim = SimSalida.desde_dict(r["sim"])
-            r.setdefault("muestreo", "puntual")
-            if sim.paso(px, px, px, ahora):
-                r["resultado_r"], r["cierre"], r["cierre_ts"] = sim.resultado_r(), sim.motivo, ahora
+            if vs:
+                if "ohlc_hasta" not in r:                  # sombra antigua: OHLC desde la última vela cerrada
+                    r["ohlc_hasta"], r["muestreo"] = (ahora // SEG_VELA - 2) * SEG_VELA, "mixto"
+                cerrada, cuando, r["ohlc_hasta"] = avanzar_ohlc(sim, vs, r["ohlc_hasta"], ahora)
+            elif m in mids:
+                if r.get("muestreo") == "ohlc_1h":
+                    r["muestreo"] = "mixto"
+                r.setdefault("muestreo", "puntual")
+                px = float(mids[m])
+                cerrada, cuando = sim.paso(px, px, px, ahora), ahora
+                if "ohlc_hasta" in r:
+                    r["ohlc_hasta"] = max(r["ohlc_hasta"], (ahora // SEG_VELA - 1) * SEG_VELA)
+            else:
+                continue
+            if cerrada:
+                r["resultado_r"], r["cierre"], r["cierre_ts"] = sim.resultado_r(), sim.motivo, cuando
                 r["sim"] = None
                 cerradas.append(r)
             else:

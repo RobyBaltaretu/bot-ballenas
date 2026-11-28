@@ -547,6 +547,44 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   - **CP-E09** apagar `mercado.liquidaciones` (solo sombra, nunca opera): Roberto pidió no apagar estrategias.
 - Cambia la huella (esperado). 909 pruebas.
 
+## Auditoría independiente: revisión y fases 4 y 5 (29/11/2026, ramas `desarrollo/fase-4` y `desarrollo/fase-5`)
+
+- **Revisión del código de las fases 1–3** (pedida por Roberto): (1) CP-M12 lanzaba dos hilos de descarga a la vez en los
+  cierres de 00/04/08… UTC (1 h y 4 h): ahora `motor._una_descarga` los pone en fila; (2) el analista no rehacía el
+  informe al cambiar las fechas del periodo con el mismo número: `analista_ia.clave_periodo` (campo `periodo_id`: el
+  panel oculta cualquier campo cuyo nombre contenga «clave»).
+- **CP-A09** `bot._vigilar_limite_direccion`: SOLO en real, cada hora `userRateLimit`; < 15 % de margen → incidente
+  `ejecucion / limite_direccion` y aviso. En simulado ni se consulta.
+- **CP-A16 / CP-E14**: con `PANEL_PASSWORD` en `.env`, el túnel pide contraseña (401) aunque `panel.tunel_sin_clave` siga
+  en true (`panel.tunel_sin_clave_efectivo`). Quitar la opción de `config.json` y del código: cuando Roberto lo pida, tras
+  poner la contraseña. Guía: `ACCIONES_ROBERTO.md`.
+- **CP-A11** `herramientas\probar-avisos.bat` (aviso de prueba por Telegram). Claves y simulacro: Roberto.
+- **CP-A12** `copia_seguridad.sh` ahora copia también `papel_*.json`, `carry_*.json`, `agresiva_*.json`,
+  `preregistro_estado.json`, `calendario_macro.json`, `archivo_reinicios/` y `datos_lab_versiones/`; cifrado con rclone
+  crypt si `.copia.env` tiene `R2_CIFRADO_CLAVE` (la crea `configurar_copias.sh` y se enseña una vez);
+  `restaurar.sh --prueba` restaura en una carpeta temporal y comprueba, sin tocar el bot.
+- **CP-A10** `despliegue/campana_testnet.py` (`--simulado` / `--testnet`): 10 escenarios con el Ejecutor y el Gestor del
+  bot. Solo usa `HL_TESTNET_DIRECCION` y `HL_TESTNET_API_WALLET_KEY` y se niega a otra URL. Pasa los 10 en la cuenta
+  simulada (prueba). En la testnet lo lanza Roberto.
+- **CP-A13** `versiones_datos.py` («sin efecto»): cada laboratorio guarda sus datos exactos en
+  `datos_lab_versiones/<run_id>.json.gz` (~20-40 MB, nunca se borran) y `laboratorio.py --desde-version <archivo>` repite
+  con ellos (`laboratorio.completar_datos`). Fills de ballenas y contado del carry no quedan versionados.
+- **CP-M08 / CP-M09** (solo real; preaprobados al encargar el plan): `piloto_real` 1 % / 3 % / 3 posiciones / 2× /
+  46 $ / BTC, ETH, SOL y `riesgo.TECHOS_REAL` 1 % / 3 % / 2× / −3 % día / 3 posiciones. **Pendiente del arranque manual
+  de Roberto con `INICIAR.bat`**: hasta entonces `/aplicarconfig` rechaza los cambios (el bot en marcha aún tiene el
+  piloto anterior, que solo importa en real).
+- **CP-A05** `preregistro.HIPOTESIS["ruptura_4h_regimen"]` (registrada el 29/11 00:00 UTC): ruptura 4 h con los
+  parámetros del 22/11, solo a favor del régimen de BTC. Cada hipótesis guarda su fecha (`registro_ts`) y su corrección
+  (`correccion`): las dos del 17/11 siguen con α/2 y sus huellas no cambian; la nueva, α/3.
+- **CP-A06** `carry_realista → estudio_funding_hyperliquid` (solo funding de HL, fuera de muestra y holdout, con IC);
+  **CP-V03** cerebro por régimen (`por_regimen` en cada variante); **CP-V04** `laboratorio.estudio_salidas` (mismas
+  entradas: salida actual frente a solo tiempo + stop, fuera de muestra y emparejado). Todos solo informan y se ven en
+  cada laboratorio (`estrategia_elegida.json`).
+- **Sin hacer en la fase 5**: CP-V01 (cartera neutral de fuerza: el prerregistro de fuerza_4h sigue tal cual), CP-V02
+  (cartera de funding simulada en el laboratorio) y CP-V05 (ablación regla a regla): necesitan simuladores nuevos.
+- **Fase 3 sin hacer** (decisión de Roberto pendiente): CP-E04, CP-E05, CP-E12, CP-E09 (ver la sección de la fase 3).
+- 929 pruebas.
+
 ## Arquitectura (archivos clave)
 
 | Archivo | Qué hace |
@@ -559,6 +597,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 | `papel.py` | Cuenta simulada (`papel.json`), registra `ajustes_capital` |
 | `curva_valor.py` | Curva de valor diaria completa (`registro/curva_valor.jsonl`), solo informa |
 | `conciliacion_pnl.py` | PnL atribuido frente al valor de la cuenta en 24 h (CP-A14), solo avisa |
+| `versiones_datos.py` | Datos exactos de cada laboratorio para repetirlo (CP-A13) |
 | `laboratorio.py` / `validacion.py` / `historia_externa.py` | Walk-forward, holdout sellado, t por días, cartera, historia Binance/Bybit |
 | `investigacion.py` | Ideas nuevas con el rigor del laboratorio |
 | `contexto_externo.py` | Datos públicos de Binance/Bybit en vivo (solo velas cerradas) |
@@ -584,7 +623,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 909; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 929; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

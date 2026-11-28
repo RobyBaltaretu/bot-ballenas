@@ -89,3 +89,44 @@ class MarcarProcesado(ConCarpeta):
         self.assertEqual(self.m.procesado[("ETH", "1h")], (self.t0 // H - 1) * H)
         self.assertEqual(self.m.estado_velas["1h"]["perdidas_tras_reintentos"], 1)
         self.assertIn("duracion_lectura_s", self.m.estado_velas["1h"])
+
+
+class InfoLenta(InfoVelas):
+    """Cada petición de velas tarda: con 45 monedas, la descarga de un cierre dura segundos."""
+
+    def candles_snapshot(self, moneda, iv, ini, fin):
+        import time as _t
+        _t.sleep(0.02)
+        return super().candles_snapshot(moneda, iv, ini, fin)
+
+
+class DescargaEnSegundoPlano(ConCarpeta):
+    """CP-M12 (auditoría 26/11/2026): bajar las velas de un cierre (antes 1 s por moneda en el bucle principal, 45-90 s
+    sin gestionar posiciones) va en un hilo; el ciclo no espera y la evaluación sale entera cuando termina."""
+
+    def test_el_ciclo_no_espera_a_la_descarga(self):
+        import threading
+        import time as _t
+        c = config()
+        c["motor"]["descarga_en_segundo_plano"] = True
+        m = Motor(c, LOG, os.path.join(self.dir, "estrategia_elegida.json"))
+        m.estrategias = [e for e in m.estrategias if e["intervalo"] == "1h"][:1]
+        m.monedas = ["BTC"] + [f"M{k}" for k in range(44)]                  # 45 monedas
+        m.pausa_descarga = 0.02
+        info = InfoLenta()
+        t0 = 1_800_000_000 // H * H + MARGEN_CIERRE_SEG + 30
+        señal = {"lado": "L", "sl_pct": 1.0, "fuerza": 1.0, "motivo": "prueba"}
+        with mock.patch("motor.detectar", return_value=señal), mock.patch("motor.time.time", return_value=t0):
+            inicio = _t.perf_counter()
+            self.assertEqual(m.nuevas_senales(info), [])                    # lanza la descarga y vuelve
+            self.assertLess(_t.perf_counter() - inicio, 0.5)                # la descarga entera tarda ≥ 1,8 s
+            self.assertTrue(m.estado_velas["1h"]["descarga_en_curso"])
+            self.assertEqual(m.nuevas_senales(info), [])                    # aún bajando: tampoco espera
+            hilo = next(h for h in threading.enumerate() if h.name == "velas-1h")
+            hilo.join(10)
+            cands = m.nuevas_senales(info)
+        self.assertEqual(len({c["moneda"] for c in cands}), 45)             # todo el cierre, de una vez
+        self.assertEqual(info.llamadas, 45)                                 # cada moneda una sola vez
+        self.assertFalse(m.estado_velas["1h"]["descarga_en_curso"])
+        self.assertGreaterEqual(m.estado_velas["1h"]["duracion_lectura_s"], 0)
+        self.assertEqual(m.procesado[("M0", "1h")], (t0 // H - 1) * H)

@@ -25,6 +25,7 @@ def config(**cambios):
     c["modo"] = "simulado"
     c["agenda"] = {"activa": False}          # las pruebas nunca lanzan procesos de laboratorio
     c["exploracion_amplia"] = dict(c["exploracion_amplia"], activa=False)   # cada prueba la activa si la necesita
+    c["motor"] = dict(c["motor"], descarga_en_segundo_plano=False)           # síncrona salvo en su prueba (CP-M12)
     for ruta, valor in cambios.items():
         d = c
         partes = ruta.split("__")

@@ -164,7 +164,9 @@ DEFECTOS = {
              "min_cambio_ballena_usd": 25000},
     "tiempo_real": {"websocket": True, "max_ballenas_ws": 10, "silencio_max_seg": 300},
     "universo": {"volumen_min_24h_usd": 20_000_000, "max_monedas": 20, "excluir": [], "incluir_siempre": ["BTC", "ETH"]},
-    "motor": {"intervalos": ["1h", "4h"], "persecucion_max_r": 0.3, "dias_funding_vivo": 90},
+    # descarga_en_segundo_plano (CP-M12): las velas de cada cierre se bajan en un hilo y la gestión no espera.
+    "motor": {"intervalos": ["1h", "4h"], "persecucion_max_r": 0.3, "dias_funding_vivo": 90,
+              "descarga_en_segundo_plano": True},
     "ballenas": {"activo": True, "requerido": False,
                  "modo_senal": "investigacion",   # "investigacion" (solo registra) | "simulado" (opera en papel)
                  "usar_como_veto": False,

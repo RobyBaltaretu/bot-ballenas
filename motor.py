@@ -58,6 +58,11 @@ class Motor:
         self.ultimo_universo = 0.0
         self.procesado = {}                    # (moneda, intervalo) -> t de la última vela estudiada
         self.contextos = {}                    # (moneda, intervalo) -> (t última vela, Contexto)
+        # CP-M12: las velas de cada cierre se bajan en un hilo aparte (con el limitador compartido) para que el bucle
+        # de gestión nunca se quede 45-90 s sin gestionar posiciones. bloqueo_ctx protege contextos y lotes.
+        self.bloqueo_ctx = threading.Lock()
+        self._lotes = {}                        # intervalo -> descarga en curso o terminada de un cierre
+        self.pausa_descarga = 1.0               # repartir las peticiones: todas las monedas cierran vela a la vez
         self.funding_hist = {}                 # moneda -> (ts actualización, SerieFunding, registros)
         self._hilo_funding = None
         # Copia en disco del funding histórico: tras un reinicio solo se baja lo nuevo (antes, 90 días de ~40 monedas
@@ -208,7 +213,8 @@ class Motor:
         min_v = INTERVALOS[iv]
         ahora = time.time()
         ultima_cerrada = (int(ahora // (min_v * 60)) - 1) * min_v * 60
-        guardado = self.contextos.get((moneda, iv))
+        with self.bloqueo_ctx:
+            guardado = self.contextos.get((moneda, iv))
         if guardado and guardado[0] >= ultima_cerrada and not forzar:
             return guardado[1]
         fin = int(ahora * 1000)
@@ -217,8 +223,56 @@ class Motor:
         if len(cerradas) < 120:
             return None
         ctx = Contexto(cerradas)
-        self.contextos[(moneda, iv)] = (ctx.t[-1], ctx)
+        with self.bloqueo_ctx:
+            self.contextos[(moneda, iv)] = (ctx.t[-1], ctx)
         return ctx
+
+    # ------------------------------------------------------------ descarga de velas de un cierre (CP-M12)
+    def _leer_una(self, info, moneda, iv):
+        try:
+            return self.contexto(info, moneda, iv)
+        except Exception as e:  # noqa: BLE001
+            self.log.warning("Velas de %s %s no disponibles: %s (se reintenta en el próximo ciclo)", moneda, iv, e)
+            return None
+        finally:
+            time.sleep(self.pausa_descarga)
+
+    def _descargar(self, info, iv, monedas, lote):
+        try:
+            for m in monedas:
+                lote["ctxs"][m] = self._leer_una(info, m, iv)
+        except Exception as e:  # noqa: BLE001  (un fallo del hilo no puede dejar el lote colgado)
+            self.log.warning("Descarga de velas %s interrumpida: %s", iv, e)
+        finally:
+            lote["duracion"] = round(time.time() - lote["inicio"], 2)
+            lote["hecho"] = True
+
+    def _leer_velas(self, info, iv, t_ultima, monedas, ev):
+        """Contextos de las monedas pendientes del cierre (más BTC, para el régimen). En segundo plano
+        (motor.descarga_en_segundo_plano, por defecto): la primera llamada lanza la descarga y devuelve None; las
+        siguientes devuelven None mientras dure y, al terminar, TODO el lote de una vez (la fuerza relativa compara todas
+        las monedas del cierre, así que no se evalúa a trozos). Sin segundo plano, como antes: en este hilo."""
+        lista = list(monedas) + (["BTC"] if "BTC" in self.monedas and "BTC" not in monedas else [])
+        if not self.cm.get("descarga_en_segundo_plano", True):
+            inicio = time.time()
+            out = {m: self._leer_una(info, m, iv) for m in lista}
+            ev["duracion_lectura_s"] = round(time.time() - inicio, 2)
+            return out
+        with self.bloqueo_ctx:
+            lote = self._lotes.get(iv)
+            if lote and not lote["hecho"]:
+                ev["descarga_en_curso"] = True
+                return None
+            if lote and lote["t"] == t_ultima and set(monedas) <= set(lote["ctxs"]):
+                del self._lotes[iv]
+                ev.update(duracion_lectura_s=lote["duracion"], descarga_en_curso=False)
+                return lote["ctxs"]
+            lote = {"t": t_ultima, "hecho": False, "ctxs": {}, "inicio": time.time(), "duracion": None}
+            self._lotes[iv] = lote
+        ev["descarga_en_curso"] = True
+        threading.Thread(target=self._descargar, args=(info, iv, lista, lote), daemon=True,
+                         name=f"velas-{iv}").start()
+        return None
 
     # ------------------------------------------------------------ funding histórico
     def _umbrales(self, moneda, params):
@@ -352,10 +406,9 @@ class Motor:
             # También las APAGADAS: sus señales se siguen en sombra («solo investigación», nunca operan) para que el
             # probador y la memoria sigan aprendiendo y se puedan reactivar si mejoran (p. ej. las de 1 h).
             estr = [e for e in self.estrategias if e["intervalo"] == iv]
-            btc_ctx = None
             nuevos = {}
             reintentos = ev.setdefault("reintentos", {})
-            inicio_iv = time.time()
+            pendientes = []
             for moneda in self.monedas:
                 clave = (moneda, iv)
                 if self.procesado.get(clave, 0) >= t_ultima:
@@ -366,15 +419,16 @@ class Motor:
                     if reintentos.pop(moneda, None):
                         ev["perdidas_tras_reintentos"] = ev.get("perdidas_tras_reintentos", 0) + 1
                     continue
-                try:
-                    ctx = self.contexto(info, moneda, iv)
-                    if btc_ctx is None and "BTC" in self.monedas:
-                        btc_ctx = self.contexto(info, "BTC", iv)
-                except Exception as e:  # noqa: BLE001
-                    self.log.warning("Velas de %s %s no disponibles: %s (se reintenta en el próximo ciclo)", moneda, iv, e)
-                    ctx = None
-                finally:
-                    time.sleep(1.0)   # repartir las peticiones (límite de Hyperliquid): todas cierran vela a la vez
+                pendientes.append(moneda)
+            if not pendientes:
+                continue
+            lecturas = self._leer_velas(info, iv, t_ultima, pendientes, ev)
+            if lecturas is None:
+                continue                                  # bajando en segundo plano: se evalúa en un ciclo próximo
+            btc_ctx = lecturas.get("BTC") if "BTC" in self.monedas else None
+            for moneda in pendientes:
+                clave = (moneda, iv)
+                ctx = lecturas.get(moneda)
                 if ctx is None or ctx.t[-1] < t_ultima:
                     # Lectura fallida, vacía o con la vela aún sin publicar: NO se marca como procesada; el siguiente
                     # ciclo la reintenta mientras siga siendo reciente (ventana limitada y visible en estado_velas).
@@ -384,7 +438,6 @@ class Motor:
                 reintentos.pop(moneda, None)
                 self.velas_estudiadas += 1
                 nuevos[moneda] = ctx
-            ev["duracion_lectura_s"] = round(time.time() - inicio_iv, 2)
             if not nuevos:
                 continue
             ev.update(evaluada_ts=time.time(), vela_evaluada_abre_ts=t_ultima, monedas_evaluadas=len(nuevos))

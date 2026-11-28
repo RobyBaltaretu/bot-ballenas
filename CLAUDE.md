@@ -521,6 +521,32 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 - Ojo: el feed (`registro/feed-*.jsonl`) borra sus archivados de más de `feed.dias_retencion` (14) días; es derivado del
   ledger (la verdad contable), no se ha tocado.
 
+## Auditoría independiente: fase 3 (28/11/2026, rama `desarrollo/fase-3`, pedida por Roberto)
+
+- **Semanas de lunes a domingo** (Roberto, 28/11): `veredicto.semana_de` / `periodo(n)`: semana 1 = lunes 02/11 (UTC) y
+  periodos de dos semanas (02/11–15/11, 16/11–29/11, 30/11–13/12…). La prueba original (04/11–18/11) es el periodo 0.
+  Cada periodo se juzga con SU laboratorio (`veredicto.elegir_lab`): como cada laboratorio sobrescribe
+  `estrategia_elegida.json`, el panel guarda un resumen de cada uno en `registro/laboratorios_veredicto.jsonl`
+  (`guardar_lab`); los anteriores se reconstruyeron una vez con `laboratorio_ejecuciones.jsonl` y los registros del
+  laboratorio («reconstruido»). Pestaña Semanas: todas las semanas desde el 02/11 (`/api/objetivo → semanas`).
+- **CP-A08** `gestor._funding_extremo`: cierra si el funding EN CONTRA pasa de `riesgo.salida_funding_extremo_pct_h`
+  (0,05 %/h) durante `salida_funding_extremo_horas` (3) seguidas (el bot pasa `motor.funding_actual` al gestor).
+- **CP-A07** `vigilancia.desviacion_laboratorio` + `bot._desviacion_laboratorio`: últimas 30 operaciones bajo el límite
+  inferior del IC del laboratorio → incidente `estrategias / desviacion_lab:<clave>` y un aviso. Sin pausa ni reducción.
+- **CP-A14** `conciliacion_pnl.py` («sin efecto») + `bot._conciliar_pnl`: cada hora una foto (`estado.pnl_fotos`); a
+  24 h, cambio del valor de la cuenta frente a fills + funding + no realizado del ledger. Si no cuadra (máx(1 $, 0,5 %)),
+  incidente `conciliacion / pnl_24h` y un aviso al día. `panel_datos.conciliacion_pnl`. Nunca bloquea.
+- **CP-A15 hecha de otra forma**: `ballenas.parte_apertura` y `FlujoBallenas.aperturas` (lo que ABRE posición). La señal
+  operada `ballenas_1h` no cambia (guarda `aperturas_usd` y el rasgo `flujo_aperturas`); una paralela
+  `ballenas_aperturas_1h` (solo aperturas: cubrir un corto no da señal larga) va SIEMPRE en sombra.
+- **Sin hacer, pendientes de Roberto** (cada una reduciría la operativa o apaga algo):
+  - **CP-E04** quitar la memoria por vecinos de la decisión: en simulado no veta, solo reduce el tamaño (×0,5 sin casos
+    parecidos, 0,5–1 con ellos). Quitarla hace las operaciones más grandes y caben menos bajo el 9 % de riesgo abierto.
+  - **CP-E05** quitar la relajación tras 24 h sin operar (×0,5 y R mínimo −0,1): mismo efecto (tamaños mayores).
+  - **CP-E12** `objetivo_diario_pct` 0 (el plan dice «decide el propietario»): mismo efecto.
+  - **CP-E09** apagar `mercado.liquidaciones` (solo sombra, nunca opera): Roberto pidió no apagar estrategias.
+- Cambia la huella (esperado). 909 pruebas.
+
 ## Arquitectura (archivos clave)
 
 | Archivo | Qué hace |
@@ -532,6 +558,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 | `gestor.py` / `ejecucion.py` | Una operación por moneda, stops verificados, conciliación, órdenes huérfanas |
 | `papel.py` | Cuenta simulada (`papel.json`), registra `ajustes_capital` |
 | `curva_valor.py` | Curva de valor diaria completa (`registro/curva_valor.jsonl`), solo informa |
+| `conciliacion_pnl.py` | PnL atribuido frente al valor de la cuenta en 24 h (CP-A14), solo avisa |
 | `laboratorio.py` / `validacion.py` / `historia_externa.py` | Walk-forward, holdout sellado, t por días, cartera, historia Binance/Bybit |
 | `investigacion.py` | Ideas nuevas con el rigor del laboratorio |
 | `contexto_externo.py` | Datos públicos de Binance/Bybit en vivo (solo velas cerradas) |
@@ -557,7 +584,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 892; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 909; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

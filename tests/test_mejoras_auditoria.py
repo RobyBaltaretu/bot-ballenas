@@ -170,11 +170,13 @@ class StopsConElBotParado(ConCarpeta):
         self.assertNotIn("ETH", self.papel.d["posiciones"])
 
     def test_sin_hueco_no_se_repasa_nada(self):
-        self.vela(1, 4000, 4010, 3880)          # una mecha con el bot en marcha la sigue viendo la marca, no esto
+        self.vela(1, 4000, 4010, 3880)          # una mecha con el bot en marcha: no es un hueco que repasar...
         mover(self.papel, self.m, "ETH", 4000.0)
         self.papel.procesar()
-        self.assertIn("ETH", self.papel.d["posiciones"])
         self.assertNotIn("huecos_recuperados", self.papel.d)
+        # ...pero desde CP-M03 (MODELO 5) el stop la ve igual que un objetivo y salta.
+        self.assertNotIn("ETH", self.papel.d["posiciones"])
+        self.assertIn("mecha de 1 min", self.papel.d["fills"][-1].get("nota", ""))
 
 
 class RelojDeBajaResolucion(ConCarpeta):

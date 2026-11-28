@@ -22,6 +22,9 @@ Cómo se ejecutan las órdenes (se comprueba en cada ciclo del bot, ~15 s). Mode
   - Stop (trigger, de mercado): se ACTIVA con el precio de MARCA (mark), como en Hyperliquid, y se ejecuta
     contra el libro real (bid para vender, ask para comprar, recorriendo niveles) con la tolerancia del 10 % de
     las órdenes de mercado: el precio de salida puede ser bastante peor que el del stop; taker.
+    MODELO 5 (CP-M03): también se activa si una vela REAL de 1 min posterior a la orden llegó al disparo entre dos
+    comprobaciones (la misma regla de mechas que los objetivos). Entonces se llena al disparo (o a la apertura de la
+    vela si abrió peor) empeorado DESL_STOP_MECHA; las velas son de operaciones, no de marca (aproximación).
   - Liquidación (ESTIMADA): margen aislado con la fórmula de Hyperliquid (margen de mantenimiento = mitad del
     margen inicial al apalancamiento máximo del mercado). Si la marca la cruza, la posición se cierra a ese
     precio y queda registrado. Es una estimación: en real manda el liquidationPx del exchange.
@@ -38,8 +41,10 @@ import time
 
 from compat import reemplazar
 
-MODELO = 4                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
+MODELO = 5                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
                                # 4 (26/11/2026): funding de las horas perdidas tras un parón (CP-M15)
+                               # 5 (28/11/2026): stops disparados por mechas de 1 min, como los objetivos (CP-M03)
+DESL_STOP_MECHA = 0.0005       # deslizamiento de un stop disparado por una mecha (riesgo.deslizamiento_estimado_pct)
 HUECO_MIN_S = 180              # sin procesar más de 3 min = el bot estuvo parado: se repasan las velas del hueco
 TOLERANCIA_MERCADO = 0.10     # las órdenes trigger de mercado de Hyperliquid admiten un 10 % de deslizamiento
 MAX_HORAS_FUNDING_PERDIDAS = 24 * 7   # tras un parón, se recupera el funding de hasta 7 días (CP-M15)
@@ -328,6 +333,33 @@ class CuentaPapel:
             cache[moneda] = (time.time(), desde_ms, lista)
         return lista
 
+    def _desde_velas(self, o):
+        """Primera vela de 1 min que hay que mirar para esta orden: las que empiezan DESPUÉS de ponerla y, de esas, desde
+        la última ya revisada (se vuelve a mirar la última porque aún podía estar en formación). Lo ya revisado no
+        cambia, así que no hace falta pedirlo otra vez (y la petición es más pequeña)."""
+        puesta = (int(o.get("ts") or time.time() * 1000) // 60_000 + 1) * 60_000
+        return max(puesta, int(o.get("visto_ms") or 0))
+
+    def _stop_por_mecha(self, o):
+        """(t, precio) si una vela REAL de 1 min posterior a la orden llegó al disparo del stop (CP-M03), o None. Se llena
+        al disparo, o a la apertura si la vela ya abrió peor (hueco), empeorado DESL_STOP_MECHA y nunca más allá de la
+        tolerancia del 10 % de las órdenes de mercado."""
+        desde = self._desde_velas(o)
+        velas = sorted(self._velas_1m(o["coin"], desde), key=lambda v: int(v.get("t", 0)))
+        toque = self._primer_toque(o, velas, desde)
+        if velas:
+            try:
+                o["visto_ms"] = max(desde, int(velas[-1]["t"]))
+            except (KeyError, TypeError, ValueError):
+                pass
+        if not toque:
+            return None
+        t, px = toque
+        trig = o["trigger"]
+        if o["compra"]:
+            return t, min(px * (1 + DESL_STOP_MECHA), trig * (1 + TOLERANCIA_MERCADO))
+        return t, max(px * (1 - DESL_STOP_MECHA), trig * (1 - TOLERANCIA_MERCADO))
+
     def _limite_llena(self, o):
         """¿Se habría llenado ENTERA esta orden límite en reposo? (MODELO 3). Nuestra orden no está en el libro real,
         así que se mira lo que la habría ejecutado de verdad:
@@ -472,6 +504,14 @@ class CuentaPapel:
                         resto = sz - hecho
                         self._historial(o["oid"], status="filled" if resto <= 1e-12 else "canceled",
                                         sz=str(max(resto, 0.0)), avgPx=str(pmedio) if pmedio else None)
+                        cambio = True
+                        continue
+                    mecha = self._stop_por_mecha(o)
+                    if mecha:
+                        t, pmecha = mecha
+                        self._ejecutar(m, o["compra"], sz, pmecha, self.taker, o["oid"], o.get("cloid"),
+                                       f"stop activado por una mecha de 1 min ({t}); precio de ahora {marca}")
+                        self._historial(o["oid"], status="filled", sz="0.0", avgPx=str(pmecha))
                         cambio = True
                         continue
                 else:

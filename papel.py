@@ -28,6 +28,9 @@ Cómo se ejecutan las órdenes (se comprueba en cada ciclo del bot, ~15 s). Mode
   - Liquidación (ESTIMADA): margen aislado con la fórmula de Hyperliquid (margen de mantenimiento = mitad del
     margen inicial al apalancamiento máximo del mercado). Si la marca la cruza, la posición se cierra a ese
     precio y queda registrado. Es una estimación: en real manda el liquidationPx del exchange.
+  - Margen (CP-M13): una apertura que en Hyperliquid se rechazaría por falta de margen (margen inicial > valor de la
+    cuenta − margen ya usado) NO se rechaza aquí, para no reducir la operativa del simulado: se ejecuta y queda
+    anotada (fill con «margen_excedido», lista «margen_excedido» y contador en papel.json, aviso en el log).
   - Funding: cada hora en punto con la tasa real vigente, sobre el nocional al precio del ORÁCULO (como en
     Hyperliquid; si no hay oráculo, la marca).
 Limitaciones (explícitas): mira el precio cada pocos segundos (no cada tick); no simula la cola ni la
@@ -360,6 +363,36 @@ class CuentaPapel:
             return t, min(px * (1 + DESL_STOP_MECHA), trig * (1 + TOLERANCIA_MERCADO))
         return t, max(px * (1 - DESL_STOP_MECHA), trig * (1 - TOLERANCIA_MERCADO))
 
+    def _margen_libre(self):
+        """(valor de la cuenta, margen libre) como los calcula user_state (margen aislado al precio de entrada)."""
+        mids = self._mids()
+        valor, margen = self.d["efectivo"], 0.0
+        for m, p in self.d["posiciones"].items():
+            valor += p["szi"] * (mids.get(m, p["entrada"]) - p["entrada"])
+            margen += abs(p["szi"]) * p["entrada"] / self.d["apalancamiento"].get(m, 1)
+        return valor, valor - margen
+
+    def _anotar_margen(self, moneda, compra, sz, px):
+        """CP-M13: ¿esta apertura cabría en el margen libre? Si no, se anota (Hyperliquid la rechazaría) y se devuelve la
+        nota para el fill. No se rechaza: el simulado no reduce su operativa por esto (decisión de Roberto)."""
+        pos = self.d["posiciones"].get(moneda)
+        if pos and (pos["szi"] > 0) != compra:
+            return None                                   # reduce (o da la vuelta): no pide margen nuevo
+        apal = max(float(self.d["apalancamiento"].get(moneda, 1) or 1), 1.0)
+        necesario = sz * px / apal
+        valor, libre = self._margen_libre()
+        if necesario <= libre + 1e-9:
+            return None
+        self.d["margen_excedido_n"] = self.d.get("margen_excedido_n", 0) + 1
+        self.d.setdefault("margen_excedido", []).append({"moneda": moneda, "ts": int(time.time() * 1000),
+                                                         "margen_necesario": round(necesario, 4),
+                                                         "margen_libre": round(libre, 4), "valor": round(valor, 4)})
+        self.d["margen_excedido"] = self.d["margen_excedido"][-200:]
+        if self.log:
+            self.log.warning("Simulado: la apertura de %s necesita %.2f $ de margen y solo hay %.2f libres; en real se "
+                             "rechazaría (se ejecuta igual y queda anotada).", moneda, necesario, libre)
+        return f"margen insuficiente en real: necesita {necesario:.2f} $ y hay {libre:.2f} $ libres (CP-M13)"
+
     def _limite_llena(self, o):
         """¿Se habría llenado ENTERA esta orden límite en reposo? (MODELO 3). Nuestra orden no está en el libro real,
         así que se mira lo que la habría ejecutado de verdad:
@@ -517,7 +550,8 @@ class CuentaPapel:
                 else:
                     llena = self._limite_llena(o)
                     if llena:
-                        self._ejecutar(m, o["compra"], sz, o["px"], self.maker, o["oid"], o.get("cloid"))
+                        nota = None if o["reduce_only"] else self._anotar_margen(m, o["compra"], sz, o["px"])
+                        self._ejecutar(m, o["compra"], sz, o["px"], self.maker, o["oid"], o.get("cloid"), nota)
                         self._historial(o["oid"], status="filled", sz="0.0", avgPx=str(o["px"]))
                         cambio = True
                         continue
@@ -645,7 +679,8 @@ class CuentaPapel:
                     self._historial(oid, coin=name, cloid=cloid, origSz=str(sz), sz=str(sz), status="canceled")
                     self._guardar()
                     return self._ok({"error": "Order could not immediately match against any resting orders."})
-                self._ejecutar(name, is_buy, hecho, precio, self.taker, oid, cloid)
+                nota = None if reduce_only else self._anotar_margen(name, is_buy, hecho, precio)
+                self._ejecutar(name, is_buy, hecho, precio, self.taker, oid, cloid, nota)
                 resto = sz - hecho
                 if resto > 1e-12 and tif == "Gtc":
                     self.d["ordenes"].append({"oid": oid, "coin": name, "compra": is_buy, "sz": resto, "tipo": "limite",

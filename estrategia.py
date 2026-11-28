@@ -212,12 +212,14 @@ class SimSalida:
         peor = getattr(self, "politica_intrabar", "peor") == "peor"
         if self._toca_stop(adverso):
             # Stop y objetivo en la misma vela: no se sabe el orden; la base cuenta el stop.
-            if s * (favorable - (self.tp1 if cfg["parcial_activo"] and not self.tp1_hecho else self.tpf)) >= 0:
+            if s * (favorable - (self.tp1 if cfg["parcial_activo"] and not self.tp1_hecho else self.tpf)) > 0:
                 self.ambiguas += 1
             self._cerrar_en_stop(apertura, ts)
             return True
 
-        if cfg["parcial_activo"] and not self.tp1_hecho and s * (favorable - self.tp1) >= 0:
+        # CP-M22 (auditoría 26/11): un objetivo (orden límite en reposo) solo se llena si el precio lo CRUZA; tocarlo
+        # justo no basta (la cola no se conoce). Es la misma regla que el simulador en vivo (papel._limite_llena).
+        if cfg["parcial_activo"] and not self.tp1_hecho and s * (favorable - self.tp1) > 0:
             self._realizar(cfg["parcial_pct"] / 100, self.tp1, self.fee_maker)
             self.tp1_hecho = self.en_breakeven = True
             self.sl = self.precio_breakeven()
@@ -227,7 +229,7 @@ class SimSalida:
                     self._cerrar_en_stop(None, ts)
                     return True
 
-        if s * (favorable - self.tpf) >= 0:
+        if s * (favorable - self.tpf) > 0:
             self._cerrar(self.tpf, self.fee_maker, "objetivo final", ts)
             return True
 

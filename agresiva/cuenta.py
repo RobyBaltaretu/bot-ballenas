@@ -20,7 +20,7 @@ from agresiva import logica
 MAX_CERRADAS = 5000
 MAX_CURVA = 3000
 VERSION = 4
-CAMBIOS_V4 = ("Estudio del 30/11/2026 (2021-2026, 241 165 señales): solo se opera con stop ≥ 2 % (monedas que se mueven "
+CAMBIOS_V4 = ("Estudio del 29/11/2026 (2021-2026, 241 165 señales): solo se opera con stop ≥ 2 % (monedas que se mueven "
               "mucho: con stops cortos las comisiones se comen el resultado), solo largos de ruptura_15m y cortos de "
               "retroceso_15m (giro_15m fuera). En la historia pierde −0,01 a −0,03 R por operación (antes −0,12): pierde "
               "poco, pero no gana.")

@@ -65,9 +65,9 @@ CFG_DEFECTO = {
     "objetivos_r": [0.5, 1.0, 1.5, 2.0, 3.0],
     "reparto_objetivos": [0.2, 0.2, 0.2, 0.2, 0.2],
     "horas_max": 48,
-    # v4 (30/11/2026): giro_15m fuera (con stop ≥ 2 % pierde en los dos lados, −0,07 / −0,06 R en 2021-2026).
+    # v4 (29/11/2026): giro_15m fuera (con stop ≥ 2 % pierde en los dos lados, −0,07 / −0,06 R en 2021-2026).
     "reglas": ["ruptura_15m", "retroceso_15m"],
-    # Patrones perdedores. v3 (29/11/2026): largos de retroceso_15m y stop < 1,2 %. v4 (30/11/2026, estudio de 2021-2026,
+    # Patrones perdedores. v3 (29/11/2026): largos de retroceso_15m y stop < 1,2 %. v4 (29/11/2026, estudio de 2021-2026,
     # 21 042 operaciones): antes de costes las señales no tienen ventaja (+0,00..+0,04 R) y las comisiones y el
     # deslizamiento pesan más cuanto más corto es el stop; solo con stop ≥ 2 % (monedas que se mueven mucho) el resultado
     # queda cerca de cero. Dentro de eso, los cortos de ruptura y los largos de retroceso pierden casi todos los años.

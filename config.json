@@ -97,6 +97,18 @@
       "activa": false
     }
   },
+  "carry": {
+    "activa": true,
+    "en_bot": true,
+    "cuenta_simulada_usd": 200.0,
+    "intervalo_s": 600,
+    "funding_min_anual_pct": 20.0,
+    "capital_max_pct": 50.0,
+    "max_posiciones": 3,
+    "base_max_pct": 0.5,
+    "horas_max": 336,
+    "apalancamiento_perp": 2
+  },
   "cartera_funding": {
     "activa": true,
     "riesgo_por_operacion_pct": 1.0,

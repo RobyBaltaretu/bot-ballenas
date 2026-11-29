@@ -48,7 +48,7 @@ if [ "$PRUEBA" = "1" ]; then
 else
   (cd "$DESTINO" && sudo -u "$USUARIO" .venv/bin/python bot.py --validar-config) || {
     echo "La configuración no es válida. El bot NO se ha arrancado. Corrige config.json y ejecuta:"
-    echo "  sudo systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-carry bot-ballenas-agresiva"; exit 1; }
+    echo "  sudo systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva"; exit 1; }
 fi
 
 if [ "$PRUEBA" != "1" ]; then
@@ -56,9 +56,10 @@ if [ "$PRUEBA" != "1" ]; then
     cp "$u" /etc/systemd/system/
   done
   systemctl daemon-reload
-  systemctl enable bot-ballenas bot-ballenas-panel bot-ballenas-carry bot-ballenas-agresiva >/dev/null
+  systemctl disable bot-ballenas-carry >/dev/null 2>&1 || true       # el carry corre dentro del bot (29/11/2026)
+  systemctl enable bot-ballenas bot-ballenas-panel bot-ballenas-agresiva >/dev/null
   systemctl enable --now bot-ballenas-investigacion.timer bot-ballenas-laboratorio.timer bot-ballenas-recordatorio.timer bot-ballenas-copia.timer >/dev/null
 fi
-sistema systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-carry bot-ballenas-agresiva
+sistema systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva
 echo "Actualizado y en marcha. Ver lo que hace: journalctl -u bot-ballenas -f"
 if [ "$PRUEBA" != "1" ]; then sleep 20; (cd "$DESTINO" && sudo -u "$USUARIO" .venv/bin/python comprobar.py) || true; fi

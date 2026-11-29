@@ -25,16 +25,30 @@ class ErrorPata(RuntimeError):
     pass
 
 
-class RegistroCarry:
-    """Eventos del carry en registro/carry.jsonl (aparte del ledger: la fase 3 los lleva allí, con su tipo propio)."""
+TIPOS_LEDGER = ("carry_apertura", "carry_funding", "carry_cierre", "carry_alerta")
+_RESERVADOS_LEDGER = {"v", "id", "ts", "tipo", "trade_id", "origen"}
 
-    def __init__(self, ruta):
+
+class RegistroCarry:
+    """Eventos del carry en registro/carry.jsonl y, si corre dentro del bot (ledger asignado), también en el ledger
+    principal con su tipo propio, origen «simulado» y SIN trade_id (ledger.operaciones() los ignora). Un fallo del
+    ledger nunca rompe el carry: queda en ultimo_error_ledger."""
+
+    def __init__(self, ruta, ledger=None):
         self.ruta = ruta
+        self.ledger = ledger
+        self.ultimo_error_ledger = None
 
     def anotar(self, tipo, **datos):
         os.makedirs(os.path.dirname(self.ruta), exist_ok=True)
         with open(self.ruta, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(dict(datos, tipo=tipo, ts=time.time()), ensure_ascii=False) + "\n")
+        if self.ledger is not None and tipo in TIPOS_LEDGER:
+            try:
+                self.ledger.registrar(tipo, None, "simulado",
+                                      **{("carry_" + k if k in _RESERVADOS_LEDGER else k): v for k, v in datos.items()})
+            except Exception as e:  # noqa: BLE001
+                self.ultimo_error_ledger = f"{type(e).__name__}: {e}"
 
     def leer(self):
         try:

@@ -43,6 +43,12 @@ TIPOS = {
     "alerta": "alerta operativa ligada a la operación",
     "shadow_intencion": "lo que el bot HABRÍA hecho (modo shadow, sin órdenes)",
     "shadow_resultado": "resultado MODELADO de una intención shadow",
+    # Carry de funding (dos patas, SOLO simulado; dentro del bot desde el 29/11/2026). Van sin trade_id: no son
+    # operaciones de las estrategias y ledger.operaciones() las ignora.
+    "carry_apertura": "carry: abiertas las dos patas (corto en perpetuo + contado)",
+    "carry_funding": "carry: funding cobrado (o pagado) por el corto",
+    "carry_cierre": "carry: cerradas las dos patas, con resultado",
+    "carry_alerta": "carry: algo no salió como debía (no abrió, desequilibrio, sin datos...)",
 }
 
 ESTADOS_ORDEN = ("creada", "enviada", "abierta", "parcial", "completada", "cancelacion_solicitada", "cancelada",

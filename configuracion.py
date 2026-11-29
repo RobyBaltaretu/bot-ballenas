@@ -130,6 +130,14 @@ DEFECTOS = {
     # de funding más bajo y corto en las de más alto, mismas patas por lado. Usa los límites de riesgo de siempre.
     "cartera_funding": {"activa": False, "riesgo_por_operacion_pct": 1.0, "max_por_lado": 2, "stop_vol_diarias": 3.0,
                         "retraso_max_h": 12, "universo_max": 30},
+    # Carry de funding de dos patas (carry/, SOLO simulado): corto en perpetuo + contado comprado en Hyperliquid.
+    # Desde el 29/11/2026 corre DENTRO del bot en su propio hilo (en_bot), con su cuenta ficticia propia
+    # (cuenta_simulada_usd, papel_carry.json): no compite con el cerebro ni usa el riesgo de las estrategias.
+    # Los criterios son los de carry.logica.CFG_DEFECTO (el listón de 20 %/año es el del laboratorio). No entra en la
+    # huella de las estrategias; el carry tiene la suya (promocion.huella_carry).
+    "carry": {"activa": True, "en_bot": True, "cuenta_simulada_usd": 200.0, "intervalo_s": 600,
+              "funding_min_anual_pct": 20.0, "capital_max_pct": 50.0, "max_posiciones": 3, "base_max_pct": 0.5,
+              "horas_max": 336, "apalancamiento_perp": 2},
     # Estrategias: "activa" = genera señales en simulado/shadow. Para dinero real hace falta ADEMÁS una
     # promoción vigente (promocion.py); el laboratorio nunca la concede por sí solo.
     "estrategias": {},
@@ -548,6 +556,16 @@ def validar(c, entorno=None, modulos=None):
     _num(c, ("cartera_funding", "stop_vol_diarias"), 0.5, 10, errores=errores)
     _num(c, ("cartera_funding", "retraso_max_h"), 1, 96, errores=errores)
     _num(c, ("cartera_funding", "universo_max"), 9, 100, entero=True, errores=errores)
+    _bool(c, ("carry", "activa"), errores)
+    _bool(c, ("carry", "en_bot"), errores)
+    _num(c, ("carry", "cuenta_simulada_usd"), 10, 1_000_000, errores=errores)
+    _num(c, ("carry", "intervalo_s"), 60, 3600, entero=True, errores=errores)
+    _num(c, ("carry", "funding_min_anual_pct"), 0, 1000, errores=errores, minimo_excl=True)
+    _num(c, ("carry", "capital_max_pct"), 1, 100, errores=errores)
+    _num(c, ("carry", "max_posiciones"), 1, 10, entero=True, errores=errores)
+    _num(c, ("carry", "base_max_pct"), 0, 5, errores=errores, minimo_excl=True)
+    _num(c, ("carry", "horas_max"), 1, 2000, errores=errores)
+    _num(c, ("carry", "apalancamiento_perp"), 1, 5, entero=True, errores=errores)
     if c["ballenas"].get("modo_senal") not in ("investigacion", "simulado"):
         errores.append('ballenas.modo_senal debe ser "investigacion" o "simulado" (nunca opera en real sin promoción)')
 

@@ -582,8 +582,31 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   cada laboratorio (`estrategia_elegida.json`).
 - **Sin hacer en la fase 5**: CP-V01 (cartera neutral de fuerza: el prerregistro de fuerza_4h sigue tal cual), CP-V02
   (cartera de funding simulada en el laboratorio) y CP-V05 (ablación regla a regla): necesitan simuladores nuevos.
-- **Fase 3 sin hacer** (decisión de Roberto pendiente): CP-E04, CP-E05, CP-E12, CP-E09 (ver la sección de la fase 3).
+- **Fase 3 aplicada el 29/11** (decisión de Roberto; ver la sección siguiente): CP-E04, CP-E05, CP-E12 y CP-E09.
 - 929 pruebas.
+
+## Decisiones de Roberto del 29/11/2026: fase 3 aplicada y carry dentro del bot (fusionado en `main`)
+
+- **CP-E04** (`bot.procesar_candidatas`): la memoria por vecinos ya NO cambia el tamaño ni veta; sigue midiendo
+  (`plan["aprendizaje"]`). Sin cerebro decidiendo, la memoria solo mide y la entrada sigue con factor 1.
+- **CP-E05**: sin «relajación» tras horas sin operar (`estrategia.factor_capital` devuelve `relajar` False siempre;
+  fuera `horas_sin_operar_para_relajar`, `factor_relajado` y `aprendizaje.r_minimo_relajado`).
+- **CP-E12**: `gestion_capital.objetivo_diario_pct` 0 (sin freno por «objetivo diario conseguido»).
+- **CP-E09**: `mercado.liquidaciones.activo` false («si va perdiendo y no aporta»: sombra +0,006 R en 141,
+  laboratorio −0,039 R, auditoría OHLC −0,07 R).
+- **Carry dentro del bot** («dedícale más trabajo e intégralo»): `carry.motor.HiloCarry` corre en un hilo del bot
+  (`bot.iniciar_carry`, SOLO simulado, si `carry.activa` y `carry.en_bot`) con su cuenta ficticia propia
+  (`papel_carry.json`); no usa `papel.py`, el riesgo ni los huecos de las estrategias. Toma `carry.lock`: si sigue un
+  `python -m carry.motor` viejo, espera a que se cierre. Config en `config.json → carry` (`configuracion.DEFECTOS`,
+  validada; `carry_config.json` solo si falta el bloque). Eventos `carry_apertura` / `carry_funding` / `carry_cierre` /
+  `carry_alerta` en el ledger principal con origen simulado y SIN trade_id (`ledger.operaciones()` los ignora).
+  Promoción propia (`promocion.huella_carry`, `estado_carry`, `REQUISITOS_CARRY`: 30 cierres, 20 días, 30 días de
+  observación, neto > 0 con la MISMA huella): «paper» → «apta_revision»; nunca real (no hay código de órdenes para el
+  carry; `Registro.aprobar("carry")` y `autorizada_real("carry")` lo rechazan). `carry` está en `CONFIG_SIN_EFECTO`:
+  no cambia la huella de las estrategias. `panel_datos.carry` = resumen del hilo. `iniciar_windows.ps1` y los scripts
+  de VPS ya no lanzan el proceso aparte (`bot-ballenas-carry.service` queda sin activar).
+- Todo esto entra en vigor con el **arranque manual de Roberto (`INICIAR.bat`)**: `/aplicarconfig` sigue bloqueado por
+  el cambio de `piloto_real` (CP-M08). 952 pruebas.
 
 ## Cuenta agresiva: estudio 2021-2026 y reglas v4 (29/11/2026, pedido por Roberto)
 
@@ -646,7 +669,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 929; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 952; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

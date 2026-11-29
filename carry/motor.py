@@ -2,15 +2,19 @@
 de la API pública de Hyperliquid). No envía órdenes, no firma, no usa claves ni cuenta: no existe código de orden real en este
 paquete (una prueba lo exige) y se niega a funcionar si config.json no está en modo simulado.
 
-Corre como proceso propio (`python -m carry.motor`), aparte del bot y del panel, y no toca papel.py, el ledger, el riesgo ni
-las estrategias: la huella de código y de configuración del bot no cambia. Cada pasada (por defecto cada 10 min):
+Desde el 29/11/2026 corre DENTRO del bot, en su propio hilo (HiloCarry, lo arranca bot.py en simulado si
+config.json → carry.activa y carry.en_bot). Sigue sin tocar papel.py, el riesgo ni las estrategias: tiene su cuenta
+ficticia propia y no compite con el cerebro. Sus eventos van también al ledger principal (carry_apertura, carry_funding,
+carry_cierre, carry_alerta; sin trade_id). `python -m carry.motor` sigue funcionando como proceso aparte (por ejemplo con
+carry.en_bot=false); el bloqueo carry.lock impide que corran dos a la vez. Cada pasada (por defecto cada 10 min):
   1. acredita el funding real cobrado por los cortos abiertos,
   2. mira si alguna posición debe cerrarse (carry.logica.evaluar_salida) y la cierra (primero el corto, luego el contado),
   3. busca la mejor oportunidad (carry.logica.oportunidades), la dimensiona (tamano) y abre las dos patas (abrir_par),
   4. escribe carry_estado.json (lo lee el panel) y registro/carry.jsonl (lo que ha hecho y por qué).
 
-Ajustes opcionales en carry_config.json (no existe por defecto): cualquier clave de logica.CFG_DEFECTO y además
-cuenta_simulada_usd (por defecto 200), intervalo_s (600) y activo (true).
+Ajustes: bloque "carry" de config.json (configuracion.DEFECTOS) con cualquier clave de logica.CFG_DEFECTO y además
+cuenta_simulada_usd (por defecto 200), intervalo_s (600), activa (true) y en_bot (true). Si config.json no tiene ese
+bloque se usa carry_config.json (el formato antiguo, con «activo»).
 Con menos de 30 operaciones cerradas nada de lo que muestre es concluyente.
 """
 
@@ -18,6 +22,7 @@ import calendar
 import json
 import os
 import sys
+import threading
 import time
 
 import requests
@@ -64,14 +69,15 @@ def _leer_json(ruta, defecto):
 
 
 class MotorCarry:
-    def __init__(self, raiz=AQUI, post=requests.post, reloj=time.time, esperar=time.sleep):
+    def __init__(self, raiz=AQUI, post=requests.post, reloj=time.time, esperar=time.sleep, ledger=None, huella=None):
         self.raiz = raiz
+        self.huella = huella              # promocion.huella_carry: se guarda en cada posición y cierre
         self.post = post
         self.reloj = reloj
         self.esperar = esperar
         self.ruta_cartera = os.path.join(raiz, "papel_carry.json")
         self.ruta_estado = os.path.join(raiz, "carry_estado.json")
-        self.registro = RegistroCarry(os.path.join(raiz, "registro", "carry.jsonl"))
+        self.registro = RegistroCarry(os.path.join(raiz, "registro", "carry.jsonl"), ledger=ledger)
         self.spot = PapelSpot(os.path.join(raiz, "papel_spot.json"))
         self._cache_funding = {}          # coin -> (ts, registros)
         self._ultimas_oportunidades = {"entrar": [], "descartadas": {}}
@@ -83,10 +89,19 @@ class MotorCarry:
 
     # ------------------------------------------------------------ configuración y seguridad
     def recargar_config(self):
-        propia = _leer_json(os.path.join(self.raiz, "carry_config.json"), {}) or {}
+        """config.json → "carry" manda; sin ese bloque, carry_config.json (formato antiguo)."""
+        cfg = _leer_json(os.path.join(self.raiz, "config.json"), {}) or {}
+        bloque = cfg.get("carry") if isinstance(cfg, dict) else None
+        if isinstance(bloque, dict):
+            propia, self.origen_config = dict(bloque), "config.json"
+        else:
+            propia, self.origen_config = dict(_leer_json(os.path.join(self.raiz, "carry_config.json"), {}) or {}), "carry_config.json"
+        activa, activo = propia.pop("activa", None), propia.pop("activo", None)     # «activo» = formato antiguo
+        activo = activa if activa is not None else (activo if activo is not None else True)
+        en_bot = propia.pop("en_bot", True)
         self.extra = {"cuenta_simulada_usd": float(propia.pop("cuenta_simulada_usd", CUENTA_DEFECTO_USD)),
                       "intervalo_s": int(propia.pop("intervalo_s", INTERVALO_DEFECTO_S)),
-                      "activo": bool(propia.pop("activo", True))}
+                      "activo": bool(activo), "en_bot": bool(en_bot)}
         self.c = logica.cfg(**{k: v for k, v in propia.items() if k in logica.CFG_DEFECTO})
 
     def modo_permitido(self):
@@ -159,7 +174,7 @@ class MotorCarry:
         ahora = self.reloj()
         self.recargar_config()
         if not self.extra["activo"]:
-            return self._estado(ahora, "apagado", "carry_config.json tiene activo=false")
+            return self._estado(ahora, "apagado", f"{self.origen_config}: el carry está desactivado (activa=false)")
         if not self.modo_permitido():
             return self._estado(ahora, "parado", "el bot no está en modo simulado: el carry solo funciona con dinero ficticio")
         aptas = self._terreno(ahora)
@@ -182,6 +197,8 @@ class MotorCarry:
                 cobro = self.perp.acreditar_funding(coin, self._cache_funding.get(coin, (0, []))[1], marcas[coin])
                 if abs(cobro) > 0:
                     self.cartera["posiciones"][coin]["funding_usd"] = self.cartera["perp"][coin]["funding_usd"]
+                    self.registro.anotar("carry_funding", coin=coin, usd=round(cobro, 6),
+                                         acumulado_usd=round(self.cartera["perp"][coin]["funding_usd"], 6))
         cierres = self._salidas(ahora, aptas, hist, bases, marcas)
         apertura = self._entradas(ahora, aptas, hist, bases, marcas, mids)
         self._recoger_contado()
@@ -211,7 +228,8 @@ class MotorCarry:
                            t.get("sz_decimals", 4), ahora)
             self._recoger_contado()
             if r["estado"] == "cerrado":
-                self.cartera["cerradas"].append(dict(r["resultado"], ts=ahora, capital_usd=pos.get("capital_usd")))
+                self.cartera["cerradas"].append(dict(r["resultado"], ts=ahora, capital_usd=pos.get("capital_usd"),
+                                                     huella=pos.get("huella")))
                 del self.cartera["posiciones"][coin]
                 hechos.append(r["resultado"])
             elif r["estado"] == "desequilibrio":
@@ -248,7 +266,7 @@ class MotorCarry:
             if r["estado"] == "abierto":
                 pos = dict(r["posicion"], apalancamiento=tam["apalancamiento"], capital_usd=tam["capital_usd"],
                            funding_anual_entrada_pct=op["funding_anual_pct"], base_entrada_pct=op["base_pct"], funding_usd=0.0,
-                           abierta_ms=int(ahora * 1000))
+                           abierta_ms=int(ahora * 1000), huella=self.huella)
                 self.cartera["posiciones"][coin] = pos
                 self.cartera["perp"][coin]["abierta_ms"] = int(ahora * 1000)
                 return {"coin": coin, "notional_usd": tam["notional_usd"]}
@@ -285,6 +303,7 @@ class MotorCarry:
         cer = self.cartera["cerradas"]
         equity = self._equity(marcas, mids)
         out = {"ts": ahora, "estado": estado, "motivo": motivo, "simulado": True, "intervalo_s": self.extra["intervalo_s"],
+               "config_desde": getattr(self, "origen_config", None), "huella": self.huella,
                "cuenta": {"inicial_usd": round(self.cartera["cuenta_inicial_usd"], 2), "equity_usd": round(equity, 2),
                           "libre_usd": round(self.cartera["libre_usd"], 2),
                           "rendimiento_usd": round(equity - self.cartera["cuenta_inicial_usd"], 2)},
@@ -307,6 +326,90 @@ def _epoch(txt):
         return float(calendar.timegm(time.strptime(txt, "%Y-%m-%dT%H:%M:%SZ")))
     except (TypeError, ValueError):
         return 0.0
+
+
+class HiloCarry:
+    """El carry dentro del proceso del bot (29/11/2026): un hilo propio que toma carry.lock y hace una pasada cada
+    intervalo_s. Si el bloqueo lo tiene otro proceso (un `python -m carry.motor` que siga en marcha), no hace nada y lo
+    vuelve a intentar en la siguiente vuelta. Un fallo de una pasada nunca para el hilo ni el bot.
+    evaluar(cerradas) -> dict opcional (el bot pasa promocion.estado_carry) para la etapa de promoción."""
+
+    def __init__(self, raiz=AQUI, ledger=None, parar=None, huella=None, evaluar=None, crear=None):
+        from instancia import _Bloqueo
+        self.raiz, self.ledger, self.huella, self.evaluar = raiz, ledger, huella, evaluar
+        self.parar = parar if parar is not None else threading.Event()
+        self.crear = crear or (lambda: MotorCarry(raiz, ledger=ledger, huella=huella))
+        self.bloqueo = _Bloqueo(os.path.join(raiz, "carry.lock"))
+        self.motor = None
+        self.hilo = None
+        self.ultimo = None
+        self.promocion = None
+        self.estado = {"estado": "sin_arrancar", "motivo": None, "ts": None}
+
+    def iniciar(self):
+        self.hilo = threading.Thread(target=self._correr, name="carry", daemon=True)
+        self.hilo.start()
+        return self
+
+    def _tomar(self):
+        from instancia import InstanciaDuplicada
+        try:
+            self.bloqueo.tomar()
+            return True
+        except InstanciaDuplicada as e:
+            self.estado = {"estado": "otro_proceso", "ts": time.time(),
+                           "motivo": f"ya hay un motor de carry aparte en marcha ({e}); lo vuelvo a intentar en la siguiente vuelta"}
+            return False
+
+    def vuelta(self):
+        """Una vuelta: toma el bloqueo si aún no lo tiene y, si lo tiene, hace una pasada. Devuelve la espera."""
+        if self.motor is None:
+            if not self._tomar():
+                return INTERVALO_DEFECTO_S
+            try:
+                self.motor = self.crear()
+            except Exception as e:  # noqa: BLE001
+                self.soltar()
+                self.estado = {"estado": "fallo", "ts": time.time(), "motivo": f"no pude crear el motor: {type(e).__name__}: {e}"}
+                return INTERVALO_DEFECTO_S
+        try:
+            r = self.motor.pasada()
+            self.ultimo = r
+            self.estado = {"estado": r["estado"], "motivo": r.get("motivo"), "ts": r.get("ts")}
+        except Exception as e:  # noqa: BLE001  (un fallo de red o de datos no debe parar el carry ni el bot)
+            self.estado = {"estado": "fallo", "ts": time.time(), "motivo": f"fallo en la pasada: {type(e).__name__}: {e}"}
+            try:
+                self.motor.registro.anotar("carry_alerta", mensaje=self.estado["motivo"])
+            except Exception:  # noqa: BLE001
+                pass
+        if self.evaluar is not None:
+            try:
+                self.promocion = self.evaluar(list(self.motor.cartera.get("cerradas") or []))
+            except Exception as e:  # noqa: BLE001
+                self.promocion = {"error": f"{type(e).__name__}: {e}"}
+        return max(60, int(self.motor.extra.get("intervalo_s") or INTERVALO_DEFECTO_S))
+
+    def _correr(self):
+        while not self.parar.is_set():
+            espera = self.vuelta()
+            if self.parar.wait(espera):
+                break
+        self.soltar()
+
+    def soltar(self):
+        try:
+            self.bloqueo.soltar()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def resumen(self):
+        """Lo esencial para panel_datos.json (el detalle sigue en carry_estado.json → /api/carry)."""
+        u = self.ultimo or {}
+        return {"en_bot": True, "estado": self.estado.get("estado"), "motivo": self.estado.get("motivo"),
+                "ts": self.estado.get("ts"), "cuenta": u.get("cuenta"), "abiertas": len(u.get("posiciones") or []),
+                "resumen": u.get("resumen"), "monedas_verificadas": u.get("monedas_verificadas"),
+                "huella": self.huella, "promocion": self.promocion,
+                "error_ledger": getattr(getattr(self.motor, "registro", None), "ultimo_error_ledger", None)}
 
 
 def bucle(raiz=AQUI):

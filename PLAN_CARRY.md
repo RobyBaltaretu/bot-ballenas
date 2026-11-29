@@ -74,6 +74,11 @@ Por eso:
   resultado neto y «no apuesta a que suba o baje el precio».
 - Promoción: nueva estrategia `carry` con sus propias etapas; mismos requisitos (evidencia en vivo + aprobación humana).
 
+**Hecha el 29/11/2026** (Roberto: «dedícale más trabajo e intégralo»): hilo propio dentro del bot (`carry.motor.HiloCarry`,
+cada 10 min, solo simulado, cuenta ficticia propia), bloque `carry` en `config.json` (sin `horas_min`: la lógica no lo
+usa), eventos `carry_*` en el ledger sin trade_id, promoción propia (`promocion.huella_carry` / `estado_carry`, nunca
+real) y resumen en `panel_datos.carry`; la tarjeta del panel ya existía (Estrategias → «Carry (2 patas)»).
+
 ## Fase 4 — Evidencia y decisión
 
 - Mínimo 4–6 semanas en simulado (el funding cambia por regímenes de mercado).

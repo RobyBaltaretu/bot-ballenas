@@ -1921,6 +1921,7 @@ class Bot:
                 "cerebro": self.cerebro.resumen(),
                 "cartera_funding": dict(self.estado.get("cartera_funding") or {},
                                         activa=bool((self.c.get("cartera_funding") or {}).get("activa"))),
+                "carry": self.resumen_carry(),
                 "regimen_btc": dict(self.f.get("regimen_btc") or {},
                                     alcista=self._regimen_btc({"intervalo": "4h"})),
                 "metricas": self.metricas, "datos_frescos": self.datos_frescos(), "precios_ts": self.mids_ts,
@@ -2140,6 +2141,7 @@ class Bot:
         self.tg.enviar(f"🤖 Bot en marcha · {banner}. /ayuda para ver comandos.")
         self.ultimo_ciclo_ts = time.time()
         threading.Thread(target=self._vigilar_cuelgue, daemon=True).start()
+        self.iniciar_carry()
         while not self.parar.is_set():
             inicio = self.ultimo_ciclo_ts = time.time()
             ok = True
@@ -2181,6 +2183,38 @@ class Bot:
                 time.sleep(max(0.0, 5 - (time.time() - inicio)))
             self.despertar.clear()
         self.apagar()
+
+    def iniciar_carry(self):
+        """Carry de funding de dos patas dentro del bot (29/11/2026, decisión de Roberto: «intégralo»). SOLO en simulado,
+        en su propio hilo, con su cuenta ficticia (papel_carry.json) y su bloqueo carry.lock: no usa papel.py, el
+        riesgo ni los huecos de las estrategias, y un fallo suyo no para el ciclo. En real o shadow no arranca."""
+        cc = self.c.get("carry") or {}
+        self.carry = None
+        if self.modo != "simulado":
+            self.carry_motivo = "el carry solo funciona en simulado"
+        elif not cc.get("activa"):
+            self.carry_motivo = "carry.activa = false"
+        elif not cc.get("en_bot"):
+            self.carry_motivo = "carry.en_bot = false (si quieres, corre aparte con python -m carry.motor)"
+        else:
+            try:
+                from carry.motor import HiloCarry
+                from promocion import estado_carry, huella_carry_segura
+                huella = huella_carry_segura(self.c)
+                self.carry = HiloCarry(AQUI, ledger=self.ledger, parar=self.parar, huella=huella,
+                                       evaluar=lambda cerradas: estado_carry(huella, cerradas)).iniciar()
+                self.carry_motivo = None
+                log_sis.info("Carry de funding SIMULADO en marcha dentro del bot (hilo propio, cuenta ficticia aparte).")
+            except Exception as e:  # noqa: BLE001
+                self.carry_motivo = f"no pude arrancar el carry: {type(e).__name__}: {e}"
+                log_sis.warning("Carry: %s", self.carry_motivo)
+        return self.carry
+
+    def resumen_carry(self):
+        c = getattr(self, "carry", None)
+        if c is None:
+            return {"en_bot": False, "motivo": getattr(self, "carry_motivo", "sin arrancar")}
+        return c.resumen()
 
     def _huella(self, d):
         """Huella de la estrategia con el código que está EJECUTANDO este proceso (calculado una vez).

@@ -1,3 +1,5 @@
+# YA NO SE USA (29/11/2026): el carry corre dentro del bot (bot-ballenas.service). Se conserva para poder correrlo
+# aparte con config.json -> carry.en_bot = false. El bloqueo carry.lock impide que corran los dos a la vez.
 [Unit]
 Description=Carry de funding SIMULADO del bot de ballenas (dinero ficticio, solo lectura de la API publica)
 After=network-online.target

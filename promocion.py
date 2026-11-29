@@ -86,7 +86,8 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        "curva_valor.py")
 # Partes de config.json que NO deciden nada (no entran en la huella). Todo lo demás, sí (también
 # 'contexto_externo': fuentes, frecuencia y desviación máxima alteran los rasgos que ve el cerebro).
-CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "feed", "agenda", "avisos")
+# 'carry' tampoco: no cambia ninguna decisión de las estrategias; el carry tiene su propia huella (huella_carry).
+CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "feed", "agenda", "avisos", "carry")
 # v3: la huella incluye la identidad del modelo del cerebro (cerebro_vivo.identidad_modelo) y contexto_externo.
 VERSION_HUELLA = 3
 LARGO_HUELLA = 20
@@ -108,6 +109,24 @@ REQUISITOS_APTA = {
     "min_fechas_distintas": 30,     # muestra EFECTIVA: días UTC distintos con evidencia (CP-A02), no operaciones
     "exceso_mercado_min_pct": 0.0,  # el laboratorio debe dar exceso medio ≥ 0 frente al universo del mismo lado (CP-A01)
 }
+
+
+# ---------------------------------------------------------------- carry de funding (dos patas)
+# Desde el 29/11/2026 corre dentro del bot, SOLO en simulado, con cuenta ficticia propia. Tiene su propia huella (su
+# código en carry/ y el bloque "carry" de config.json) y sus propias etapas: «paper» mientras acumula y «apta_revision»
+# cuando cumple REQUISITOS_CARRY con la MISMA huella. NUNCA real: no existe código de órdenes reales para el carry (una
+# prueba lo exige). Pasar a real exigiría escribirlo, auditarlo y la aprobación expresa de Roberto.
+ARCHIVOS_CARRY = ("carry/__init__.py", "carry/logica.py", "carry/terreno.py", "carry/ejecucion.py",
+                  "carry/papel_perp.py", "carry/papel_spot.py", "carry/motor.py")
+ETAPAS_CARRY = ("paper", "apta_revision")
+REQUISITOS_CARRY = {
+    "min_cierres": 30,              # cierres de carry (las dos patas) con la misma huella
+    "min_fechas_distintas": 20,     # días UTC distintos con algún cierre
+    "min_dias_observacion": 30,     # entre el primer y el último cierre
+    "pnl_neto_min": 0.0,            # resultado neto acumulado (funding − comisiones − base) > 0
+}
+NO_REAL_CARRY = ("no existe código de órdenes reales para el carry: pasar a real exigiría escribirlo, auditarlo y "
+                 "la aprobación expresa de Roberto")
 
 
 class ErrorHuella(RuntimeError):
@@ -187,6 +206,50 @@ def huella(estrategia, cfg, codigo=None, modelo=None):
         "codigo": codigo if codigo is not None else hash_codigo(),
     }
     return hashlib.sha256(json.dumps(base, sort_keys=True, default=str).encode()).hexdigest()[:LARGO_HUELLA]
+
+
+def huella_carry(cfg, carpeta=AQUI):
+    """Huella del carry: su código (ARCHIVOS_CARRY) y su bloque de configuración. ErrorHuella si falta un archivo."""
+    h = hashlib.sha256(b"carry-v1|")
+    for nombre in ARCHIVOS_CARRY:
+        try:
+            with open(os.path.join(carpeta, *nombre.split("/")), "rb") as fh:
+                h.update(nombre.encode() + b"\0" + fh.read().replace(b"\r\n", b"\n") + b"\0")
+        except OSError as e:
+            raise ErrorHuella(f"falta {nombre}: {e}") from None
+    h.update(json.dumps((cfg or {}).get("carry") or {}, sort_keys=True, default=str).encode())
+    return "carry-" + h.hexdigest()[:LARGO_HUELLA]
+
+
+def huella_carry_segura(cfg, carpeta=AQUI):
+    try:
+        return huella_carry(cfg, carpeta)
+    except ErrorHuella:
+        return None
+
+
+def estado_carry(huella_actual, cerradas, ahora=None):
+    """Etapa del carry y sus requisitos, SOLO con los cierres hechos con la huella actual. No aprueba ni activa nada."""
+    import datetime as _dt
+    validas = [x for x in (cerradas or []) if huella_actual and x.get("huella") == huella_actual and x.get("ts")]
+    ts = sorted(float(x["ts"]) for x in validas)
+    fechas = {_dt.datetime.fromtimestamp(t, _dt.timezone.utc).date() for t in ts}
+    dias = (ts[-1] - ts[0]) / 86400 if len(ts) > 1 else 0.0
+    pnl = sum(float(x.get("pnl_neto_usd") or 0) for x in validas)
+    q = REQUISITOS_CARRY
+    reqs = [{"regla": f"≥ {q['min_cierres']} cierres con esta huella", "valor": len(validas),
+             "cumple": len(validas) >= q["min_cierres"]},
+            {"regla": f"≥ {q['min_fechas_distintas']} días distintos con cierres", "valor": len(fechas),
+             "cumple": len(fechas) >= q["min_fechas_distintas"]},
+            {"regla": f"≥ {q['min_dias_observacion']} días entre el primer y el último cierre", "valor": round(dias, 1),
+             "cumple": dias >= q["min_dias_observacion"]},
+            {"regla": f"resultado neto > {q['pnl_neto_min']:g} $", "valor": round(pnl, 4), "cumple": pnl > q["pnl_neto_min"]}]
+    apta = huella_actual is not None and all(r["cumple"] for r in reqs)
+    return {"estrategia": "carry", "etapa": "apta_revision" if apta else "paper", "etapas": list(ETAPAS_CARRY),
+            "huella": huella_actual, "requisitos": reqs, "cierres_validos": len(validas),
+            "cierres_otra_huella": len(cerradas or []) - len(validas), "real": NO_REAL_CARRY,
+            "nota": "con menos de 30 cierres nada es concluyente; «apta_revision» solo significa que Roberto puede revisarlo"
+            if not apta else "cumple los requisitos: le toca revisarlo a Roberto (no cambia nada por sí solo)"}
 
 
 def huella_segura(estrategia, cfg, codigo=None, modelo=None):
@@ -298,6 +361,8 @@ class Registro:
                 "aprobado_ts": e.get("aprobado_ts"), "informe": e.get("informe"), "evidencia_lab": ultima_lab}
 
     def autorizada_real(self, clave, huella_actual):
+        if clave == "carry":            # nunca: no hay código de órdenes reales para el carry
+            return False
         return not self.corrupto and huella_bien_formada(huella_actual) and \
             self.vigente(clave, huella_actual)["etapa"] == "real_habilitado"
 
@@ -463,6 +528,9 @@ class Registro:
     def aprobar(self, clave, etapa, por, huella_actual, informe=None):
         if etapa not in ETAPAS:
             raise ValueError(f"etapa desconocida: {etapa}")
+        if clave == "carry":
+            raise ValueError("el carry no se aprueba aquí: su etapa la calcula promocion.estado_carry y "
+                             + NO_REAL_CARRY)
         if not por or not str(por).strip():
             raise ValueError("hace falta indicar quién aprueba (--por)")
         e = self._e(clave)

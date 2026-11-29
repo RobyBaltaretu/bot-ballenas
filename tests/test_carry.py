@@ -4,6 +4,7 @@ falsos: ninguna prueba sale a la red ni toca un exchange."""
 import json
 import math
 import os
+import re
 import tempfile
 import unittest
 
@@ -338,13 +339,18 @@ class CuentaSpot(unittest.TestCase):
 
 
 class NoEstaConectado(unittest.TestCase):
-    def test_ningun_archivo_del_bot_importa_carry(self):
+    def test_solo_bot_py_importa_carry_y_solo_el_hilo(self):
+        """Desde el 29/11/2026 el carry corre dentro del bot: SOLO bot.py lo importa, y solo HiloCarry (en simulado)."""
         raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         for f in sorted(os.listdir(raiz)):
             if f.endswith(".py"):
                 with open(os.path.join(raiz, f), encoding="utf-8") as fh:
                     txt = fh.read()
-                self.assertNotRegex(txt, r"(?m)^\s*(from|import) carry\b", f)
+                imports = [x.strip() for x in re.findall(r"(?m)^\s*(?:from|import) carry\b.*$", txt)]
+                if f == "bot.py":
+                    self.assertEqual(imports, ["from carry.motor import HiloCarry"])
+                else:
+                    self.assertEqual(imports, [], f)
 
     def test_el_paquete_no_tiene_llamadas_de_orden_reales(self):
         raiz = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "carry")

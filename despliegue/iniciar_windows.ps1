@@ -165,14 +165,11 @@ if (-not $panelVivo) {
     }
 }
 
-# Carry de funding SIMULADO (dinero ficticio, solo lectura de la API publica): proceso aparte. Si ya hay uno en marcha,
-# el nuevo se cierra solo (bloqueo carry.lock). Se cierra tambien si el bot no esta en modo simulado.
+# Carry de funding SIMULADO: desde el 29/11/2026 corre DENTRO del bot (hilo propio, config.json -> carry). Ya no se
+# arranca como proceso aparte. Si quedara uno viejo en marcha, el bot espera a que se cierre (bloqueo carry.lock).
 $carry = $null
-try {
-    $VenvPyw2 = Join-Path $Raiz ".venv\Scripts\pythonw.exe"
-    $carryExe = if (Test-Path $VenvPyw2) { $VenvPyw2 } else { $VenvPy }
-    $carry = Start-Process -FilePath $carryExe -ArgumentList "-m carry.motor" -WorkingDirectory $Raiz -PassThru -WindowStyle Hidden
-} catch { $carry = $null }
+$VenvPyw2 = Join-Path $Raiz ".venv\Scripts\pythonw.exe"
+$carryExe = if (Test-Path $VenvPyw2) { $VenvPyw2 } else { $VenvPy }
 
 # Cuenta AGRESIVA simulada (experimento aparte, dinero ficticio, solo lectura de la API publica): proceso aparte con su
 # bloqueo agresiva.lock. Se para sola si el bot no esta en modo simulado.

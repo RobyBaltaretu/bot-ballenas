@@ -567,7 +567,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   bot. Solo usa `HL_TESTNET_DIRECCION` y `HL_TESTNET_API_WALLET_KEY` y se niega a otra URL. Pasa los 10 en la cuenta
   simulada (prueba). En la testnet lo lanza Roberto.
 - **CP-A13** `versiones_datos.py` («sin efecto»): cada laboratorio guarda sus datos exactos en
-  `datos_lab_versiones/<run_id>.json.gz` (~20-40 MB, nunca se borran) y `laboratorio.py --desde-version <archivo>` repite
+  `datos_lab_versiones/<run_id>.json.gz` (~80 MB por ejecución, ~4 GB al año; nunca se borran) y `laboratorio.py --desde-version <archivo>` repite
   con ellos (`laboratorio.completar_datos`). Fills de ballenas y contado del carry no quedan versionados.
 - **CP-M08 / CP-M09** (solo real; preaprobados al encargar el plan): `piloto_real` 1 % / 3 % / 3 posiciones / 2× /
   46 $ / BTC, ETH, SOL y `riesgo.TECHOS_REAL` 1 % / 3 % / 2× / −3 % día / 3 posiciones. **Pendiente del arranque manual
@@ -584,6 +584,18 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   (cartera de funding simulada en el laboratorio) y CP-V05 (ablación regla a regla): necesitan simuladores nuevos.
 - **Fase 3 sin hacer** (decisión de Roberto pendiente): CP-E04, CP-E05, CP-E12, CP-E09 (ver la sección de la fase 3).
 - 929 pruebas.
+
+## Cuenta agresiva: patrones perdedores fuera (29/11/2026, pedido por Roberto)
+
+- Análisis de los 66 cierres en vivo y de 120 días de historia rehecha (dos mitades): TODO pierde en la historia
+  (−0,14 / −0,17 R por señal). Lo que pierde en las tres muestras: largos de `retroceso_15m` y señales con stop < 1,2 %.
+  `agresiva/logica.py`: `excluir_regla_lado` y `stop_min_operar_pct` (1,2); la señal filtrada se anota como
+  `senal_descartada` («patrón perdedor»). Reglas versión 3. Historia con filtros: −0,08 / −0,04 R y −688 $ en vez de
+  −1 080 $: pierde menos, pero no es ganadora. Script del análisis en el scratchpad de la sesión (no en el repositorio).
+- Primer laboratorio con los estudios de la fase 5 (29/11): con las mismas entradas, «solo tiempo + stop» rinde MÁS que la
+  salida actual en ruptura_4h (+0,18 R, IC −0,23..−0,13 de la diferencia) y retroceso_4h (+0,07 R); el carry solo con
+  funding de Hyperliquid da +12,7 %/año fuera de muestra y +6,9 %/año en el holdout, con IC > 0; el cerebro gana con
+  volatilidad alta y pierde con volatilidad baja (las dos variantes). Nada de esto se ha aplicado: decide Roberto.
 
 ## Arquitectura (archivos clave)
 

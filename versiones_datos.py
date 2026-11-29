@@ -9,7 +9,7 @@ funding externos del cerebro; universo) en datos_lab_versiones/<run_id>.json.gz,
 Repetir:  python laboratorio.py --desde-version datos_lab_versiones/<run_id>.json.gz
 Los veredictos de estrategias y del cerebro salen de estos datos (y de la semilla fija), así que se reproducen. Lo que
 el laboratorio descarga APARTE (fills de ballenas, contado del carry) sigue yendo por la caché: no queda versionado.
-Disco: unos 20-40 MB por ejecución (semanal). Estos archivos no se borran nunca (y van en la copia de seguridad).
+Disco: unos 80 MB por ejecución (semanal, ~4 GB al año; medido el 29/11). Estos archivos no se borran nunca (y van en la copia de seguridad).
 """
 
 import gzip

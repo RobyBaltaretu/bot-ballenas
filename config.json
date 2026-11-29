@@ -197,7 +197,7 @@
     "operacion_grande_usd": 50000,
     "operacion_enorme_usd": 250000,
     "liquidaciones": {
-      "activo": true,
+      "activo": false,
       "ventana_min": 60,
       "caida_oi_pct": 3.0,
       "movimiento_atr": 2.0,

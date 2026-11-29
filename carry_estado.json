@@ -1,5 +1,5 @@
 {
- "ts": 1795520367.1858535,
+ "ts": 1795959175.1253848,
  "estado": "activo",
  "motivo": null,
  "simulado": true,
@@ -14,47 +14,39 @@
  "radar": [
   {
    "coin": "BTC",
-   "funding_anual_pct": 5.18,
-   "positivas_pct": 79.2,
-   "base_pct": 0.9191,
-   "horas_amortizacion": 524.5
+   "funding_anual_pct": 0.29,
+   "positivas_pct": 43.8,
+   "base_pct": -1.6256,
+   "horas_amortizacion": 9338.4
   },
   {
    "coin": "ETH",
-   "funding_anual_pct": -3.78,
-   "positivas_pct": 31.2,
-   "base_pct": 0.5595,
-   "horas_amortizacion": null
+   "funding_anual_pct": 7.56,
+   "positivas_pct": 95.8,
+   "base_pct": -1.4226,
+   "horas_amortizacion": 359.1
   },
   {
    "coin": "HYPE",
-   "funding_anual_pct": 7.77,
-   "positivas_pct": 83.3,
-   "base_pct": 2.3883,
-   "horas_amortizacion": 349.7
+   "funding_anual_pct": 7.26,
+   "positivas_pct": 77.1,
+   "base_pct": -1.3197,
+   "horas_amortizacion": 373.9
   },
   {
    "coin": "SOL",
-   "funding_anual_pct": 0.42,
-   "positivas_pct": 72.9,
-   "base_pct": 1.7309,
-   "horas_amortizacion": 6416.3
-  },
-  {
-   "coin": "ZEC",
-   "funding_anual_pct": 5.82,
-   "positivas_pct": 81.2,
-   "base_pct": 3.5122,
-   "horas_amortizacion": 466.6
+   "funding_anual_pct": 4.9,
+   "positivas_pct": 75.0,
+   "base_pct": -1.478,
+   "horas_amortizacion": 554.6
   }
  ],
  "oportunidades": [],
  "descartadas": {
-  "BTC": "funding 5.2 %/año < 20.0 %",
-  "ETH": "funding -3.8 %/año < 20.0 %",
-  "HYPE": "funding 7.8 %/año < 20.0 %",
-  "SOL": "funding 0.4 %/año < 20.0 %",
-  "ZEC": "funding 5.8 %/año < 20.0 %"
+  "BTC": "funding 0.3 %/año < 20.0 %",
+  "ETH": "funding 7.6 %/año < 20.0 %",
+  "HYPE": "funding 7.3 %/año < 20.0 %",
+  "SOL": "funding 4.9 %/año < 20.0 %"
  },
  "congeladas": {},
  "cerradas": [],
@@ -79,8 +71,7 @@
   "BTC",
   "ETH",
   "HYPE",
-  "SOL",
-  "ZEC"
+  "SOL"
  ],
  "ultima_apertura": null,
  "ultimos_cierres": []

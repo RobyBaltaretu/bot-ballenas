@@ -1,0 +1,62 @@
+{
+ "ts": 1795907223.318772,
+ "dia": "2026-11-29",
+ "periodo": 2,
+ "periodo_clave": "2@1794787200",
+ "hallazgos": [
+  "Últimos 7 días: 8 cerradas, -4.50 $ netos. La peor fue STRK (ruptura_4h): -1.94 $.",
+  "Estrategias que superan el laboratorio de este periodo: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "No hay ventaja concluyente: menos de 30 operaciones y el resultado se explica por la caída del mercado, no por selección de dirección.",
+  "hallazgos": [
+   {
+    "texto": "15 operaciones, todas cortas, hubieran dado +33.35 $ frente a +31.03 $ del bot",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "R medio negativo en \"cartera_funding_4h\" (R = ‑1.005, n = 1)",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "R medio positivo en \"momentum_4h\" (R = 1.748, n = 2)",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "Carry t = 10.33 (>‑2) y n = 114, rentabilidad anual 7.12 %",
+    "verificacion": "no_verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "cartera_funding_4h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio negativo y solo 1 operación en vivo; sin t negativo claro en laboratorio."
+   },
+   {
+    "clave": "momentum_4h",
+    "recomendacion": "mantener",
+    "motivo": "R medio positivo (1.748) con 2 operaciones en vivo; aunque pocas, no hay indicio de deterioro."
+   },
+   {
+    "clave": "retroceso_1h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio -0.347 con 4 ops; no supera criterio de retiro (t>‑2) y número insuficiente para concluir."
+   },
+   {
+    "clave": "ruptura_4h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio 0.462 con 5 ops; valor positivo pero bajo y pocas operaciones."
+   },
+   {
+    "clave": "ballenas_1h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio 1.926 con 2 ops; número muy bajo para decisión firme."
+   }
+  ],
+  "correcciones": [],
+  "ideas": []
+ }
+}

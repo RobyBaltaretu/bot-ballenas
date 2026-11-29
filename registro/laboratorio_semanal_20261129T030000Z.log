@@ -1,0 +1,349 @@
+Eligiendo las monedas más líquidas...
+  BTC, ETH, HYPE, ZEC, WLFI, XMR, SOL, TRUMP, XRP, NEAR, FARTCOIN, OP, VVV, LIT, PUMP, WCT, BNB, WIF, kPEPE, AAVE, UNI, ONDO, PNUT, XAI, ADA, SUI, ENA, LINK, ZRO, PEOPLE, WLD, DOGE, AVAX, MON, BLUR, PONS, kBONK
+Descargando velas de 1 h y 4 h y funding (la primera vez tarda unos minutos)...
+  Historia ampliada con datos públicos de binance y bybit (6 años en 4 h, 4 en 1 h; Hyperliquid manda donde tiene datos)
+  [1/37] BTC · +8149 velas 4 h y +30065 de 1 h de binance
+  [2/37] ETH · +8149 velas 4 h y +30065 de 1 h de binance
+  [3/37] HYPE · +0 velas 4 h y +8146 de 1 h de binance
+  [4/37] ZEC · +9614 velas 4 h y +30065 de 1 h de binance
+  [5/37] WLFI · +0 velas 4 h y +6108 de 1 h de binance
+  [6/37] XMR · +10243 velas 4 h y +30065 de 1 h de binance
+  [7/37] SOL · +8149 velas 4 h y +30065 de 1 h de binance
+  [8/37] TRUMP · +0 velas 4 h y +11311 de 1 h de binance
+  [9/37] XRP · +8149 velas 4 h y +30065 de 1 h de binance
+  [10/37] NEAR · +8149 velas 4 h y +30065 de 1 h de binance
+  [11/37] FARTCOIN · +0 velas 4 h y +12002 de 1 h de binance
+  [12/37] OP · +4850 velas 4 h y +30065 de 1 h de binance
+  [13/37] VVV · +0 velas 4 h y +11052 de 1 h de binance
+  [14/37] LIT · +0 velas 4 h y +3171 de 1 h de binance
+  [15/37] PUMP · +0 velas 4 h y +7165 de 1 h de binance
+  [16/37] WCT · +0 velas 4 h y +9225 de 1 h de binance
+  [17/37] BNB · +8149 velas 4 h y +30065 de 1 h de binance
+  [18/37] WIF · +1274 velas 4 h y +20094 de 1 h de binance
+  [19/37] kPEPE · +2821 velas 4 h y +26284 de 1 h de binance
+  [20/37] AAVE · +8149 velas 4 h y +30065 de 1 h de binance
+  [21/37] UNI · +8149 velas 4 h y +30065 de 1 h de binance
+  [22/37] ONDO · +1262 velas 4 h y +20047 de 1 h de binance
+  [23/37] PNUT · +0 velas 4 h y +12944 de 1 h de binance
+  [24/37] XAI · +1328 velas 4 h y +20310 de 1 h de binance
+  [25/37] ADA · +8149 velas 4 h y +30065 de 1 h de binance
+  [26/37] SUI · +2833 velas 4 h y +26332 de 1 h de binance
+  [27/37] ENA · +824 velas 4 h y +18296 de 1 h de binance
+  [28/37] LINK · +8149 velas 4 h y +30065 de 1 h de binance
+  [29/37] ZRO · +350 velas 4 h y +16398 de 1 h de binance
+  [30/37] PEOPLE · +5806 velas 4 h y +30065 de 1 h de binance
+  [31/37] WLD · +2342 velas 4 h y +24368 de 1 h de binance
+  [32/37] DOGE · +8149 velas 4 h y +30065 de 1 h de binance
+  [33/37] AVAX · +8149 velas 4 h y +30065 de 1 h de binance
+  [34/37] MON · +0 velas 4 h y +4957 de 1 h de binance
+  [35/37] BLUR · +2864 velas 4 h y +26456 de 1 h de binance
+  [36/37] PONS · +0 velas 4 h y +0 de 1 h de binance
+  [37/37] kBONK · +1617 velas 4 h y +21463 de 1 h de binance
+  Velas añadidas desde el archivo propio del bot: 4h: 0, 1h: 0
+  Historia externa aceptada en 37 de 37 monedas.
+  Monedas veteranas (historia completa): AAVE, ADA, AVAX, BNB, BTC, DOGE, ETH, LINK, NEAR, SOL, UNI, XMR, XRP, ZEC
+Datos guardados para poder repetir esta ejecución: C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\datos_lab_versiones\lab-20261129T030001Z.json.gz
+
+Variantes en esta ejecución: 128 · probadas desde siempre (lab + investigación): 1098 en 27 familias. El umbral de t se corrige por las familias (Student, una cola; con 60 operaciones: t ≥ 3.02).
+
+(Estrategias de 1 h: no se simulan; están retiradas. laboratorio.intervalos_estrategias = ['4h'].)
+
+================ VELAS DE 4H · 2020-11-28 → 2026-11-28 · 5 tramos de prueba desde 2022-12-13 · holdout 2026-01-04 → 2026-11-28 ================
+  Simulación de todas las variantes en 218 s.
+  estudio de salidas     actual +0.036 R · solo tiempo+stop +0.215 R · diferencia -0.179 R en 1552 entradas
+
+❌ RUPTURA (4h)  parámetros finales: {'n': 20, 'ema': 100, 'vol_min': 1.1, 'sl_atr': 2.5}  · no supera
+  fuera de muestra        1305 ops |   39% ganan | media +0.030 R | FB  1.07 | t  1.00 | caída  50.5 R |  35.5 ops/mes
+  holdout final            502 ops |   38% ganan | media -0.001 R | FB  1.00 | t -0.02 | caída  48.1 R |  47.2 ops/mes
+  holdout reservado      4 operaciones nuevas SELLADAS (se abrirá con 10; no se mira su resultado)
+  meseta de parámetros   pendiente (50% de vecinos parecidos; R elegido +0.023)
+  exceso de mercado      frente al universo del mismo lado +0.217 % (IC -0.060 a +0.504, 1305 ops) · frente a BTC > EMA200 +0.927 % (IC +0.325 a +1.612, 1305 ops)
+  deflated sharpe        0.000 (mínimo 0.95; 1098 pruebas) · PBO 0.00
+  estrés: comisiones y deslizamiento de ida y vuelta al doble  1305 ops |   38% ganan | media -0.031 R | FB  0.93 | t -1.03 | caída  65.0 R |  35.5 ops/mes
+  estrés: deslizamiento ×3  1305 ops |   38% ganan | media -0.063 R | FB  0.87 | t -2.10 | caída 104.8 R |  35.5 ops/mes
+  estrés: salidas por stop 0.15 R peor  1305 ops |   39% ganan | media -0.074 R | FB  0.85 | t -2.39 | caída 118.9 R |  35.5 ops/mes
+  estrés: funding pagado ×3 (y sin cobrar el favorable)  1305 ops |   38% ganan | media -0.007 R | FB  0.98 | t -0.24 | caída  53.8 R |  35.5 ops/mes
+  estrés: costes ×2 y huecos en stops  1305 ops |   38% ganan | media -0.135 R | FB  0.75 | t -4.35 | caída 195.1 R |  35.5 ops/mes
+  base: entrada aleatoria  1305 ops |   37% ganan | media -0.047 R | FB  0.91 | t -1.47 | caída  83.5 R |  35.5 ops/mes
+  base: siempre largo     1305 ops |   32% ganan | media -0.166 R | FB  0.68 | t -5.84 | caída 234.2 R |  35.5 ops/mes
+      ✗ t por días ≥ 2.92 (resultado sumado por día: 470 días, no supone operaciones independientes) (0.58)
+      ✗ t ≥ 2.91 (Student, una cola, 1304 gl, corrigiendo por 27 variantes) (1.0)
+      ✗ límite inferior del IC bootstrap > 0 ({'nivel': 0.9, 'inferior': -0.0517, 'superior': 0.1193})
+      ✗ holdout final con media > 0 (-0.0009)
+      ✗ diferencia emparejada por día frente a 'entrada aleatoria': IC bootstrap inferior > 0 (1105 días) ({'dias': 1105, 'media_dia': 0.09071, 'ic': {'nivel': 0.9, 'inferior': -0.0207, 'superior': 0.2033}})
+      ✗ cartera con los límites del bot con resultado > 0 ({'operaciones': 36, 'resultado_pct': -1.75, 'caida_max_pct': 25.38, 'descartadas': {'riesgo abierto máximo': 34, 'caída máxima': 1235}, 'abiertas_al_final_censuradas': 0, 'limites_no_modelados': ['exposición por moneda, bruta, neta y ponderada por beta', 'correlación entre posiciones', 'margen libre y apalancamiento', 'impacto en el libro y liquidez', 'tamaño por precio/stop real (se supone riesgo fijo por operación)', 'suelo de emergencia', 'gestión de capital (reducciones)', 'valoración diaria a mercado (solo resultados realizados)']})
+      ✗ sigue > 0 en el escenario 'comisiones y deslizamiento de ida y vuelta al doble' (-0.0309)
+      ✗ sigue > 0 en el escenario 'deslizamiento ×3' (-0.0628)
+      ✗ sigue > 0 en el escenario 'salidas por stop 0.15 R peor' (-0.0739)
+      ✗ sigue > 0 en el escenario 'funding pagado ×3 (y sin cobrar el favorable)' (-0.0071)
+      ✗ exceso frente al universo en el mismo lado con IC inferior > 0 (1305 operaciones) ({'media_pct': 0.2173, 'ic': {'nivel': 0.9, 'inferior': -0.0599, 'superior': 0.5041}})
+      ✗ Deflated Sharpe ≥ 0.95 (1098 pruebas reales, 470 días) ({'dsr': 0.0, 'sharpe': 0.0266, 'sharpe_umbral': 0.3748, 'n_pruebas': 1098, 'observaciones': 470, 'asimetria': 1.852, 'curtosis': 11.614})
+  estudio de salidas     actual -0.038 R · solo tiempo+stop +0.031 R · diferencia -0.069 R en 2106 entradas
+
+❌ RETROCESO (4h)  parámetros finales: {'rapida': 20, 'lenta': 100, 'er_min': 0.25, 'sl_atr': 2.0}  · no supera
+  fuera de muestra        1007 ops |   50% ganan | media -0.087 R | FB  0.82 | t -2.88 | caída  91.5 R |  27.7 ops/mes
+  holdout final            670 ops |   48% ganan | media -0.111 R | FB  0.78 | t -2.96 | caída  96.6 R |  61.6 ops/mes
+  holdout no consultado antes    69 ops |   42% ganan | media -0.288 R | FB  0.49 | t -2.78 | caída  20.6 R |  59.4 ops/mes
+  meseta de parámetros   pico (0% de vecinos parecidos; R elegido -0.038)
+  exceso de mercado      frente al universo del mismo lado +0.019 % (IC -0.199 a +0.262, 1007 ops) · frente a BTC > EMA200 +0.240 % (IC -0.311 a +0.867, 1007 ops)
+  deflated sharpe        0.000 (mínimo 0.95; 1098 pruebas) · PBO 0.01
+  estrés: comisiones y deslizamiento de ida y vuelta al doble  1007 ops |   50% ganan | media -0.166 R | FB  0.69 | t -5.48 | caída 169.6 R |  27.7 ops/mes
+  estrés: deslizamiento ×3  1007 ops |   49% ganan | media -0.205 R | FB  0.62 | t -6.78 | caída 208.6 R |  27.7 ops/mes
+  estrés: salidas por stop 0.15 R peor  1007 ops |   50% ganan | media -0.204 R | FB  0.63 | t -6.54 | caída 207.6 R |  27.7 ops/mes
+  estrés: funding pagado ×3 (y sin cobrar el favorable)  1007 ops |   50% ganan | media -0.119 R | FB  0.76 | t -3.97 | caída 123.2 R |  27.7 ops/mes
+  estrés: costes ×2 y huecos en stops  1007 ops |   50% ganan | media -0.282 R | FB  0.52 | t -9.06 | caída 285.7 R |  27.7 ops/mes
+  base: entrada aleatoria  1007 ops |   48% ganan | media -0.106 R | FB  0.79 | t -3.40 | caída 108.6 R |  27.6 ops/mes
+  base: siempre largo     1007 ops |   44% ganan | media -0.181 R | FB  0.67 | t -5.91 | caída 200.8 R |  27.7 ops/mes
+      ✗ media fuera de muestra > 0 (-0.0871)
+      ✗ t por días ≥ 2.92 (resultado sumado por día: 434 días, no supone operaciones independientes) (-2.06)
+      ✗ t ≥ 2.91 (Student, una cola, 1006 gl, corrigiendo por 27 variantes) (-2.88)
+      ✗ límite inferior del IC bootstrap > 0 ({'nivel': 0.9, 'inferior': -0.1551, 'superior': -0.0107})
+      ✗ holdout final con media > 0 (-0.1107)
+      ✗ diferencia emparejada por día frente a 'entrada aleatoria': IC bootstrap inferior > 0 (1095 días) ({'dias': 1095, 'media_dia': 0.01746, 'ic': {'nivel': 0.9, 'inferior': -0.0499, 'superior': 0.0837}})
+      ✗ diferencia emparejada por día frente a 'siempre largo': IC bootstrap inferior > 0 (1093 días) ({'dias': 1093, 'media_dia': 0.0864, 'ic': {'nivel': 0.9, 'inferior': -0.0205, 'superior': 0.2094}})
+      ✗ cartera con los límites del bot con resultado > 0 ({'operaciones': 32, 'resultado_pct': -15.48, 'caida_max_pct': 27.08, 'descartadas': {'riesgo abierto máximo': 4, 'caída máxima': 971}, 'abiertas_al_final_censuradas': 0, 'limites_no_modelados': ['exposición por moneda, bruta, neta y ponderada por beta', 'correlación entre posiciones', 'margen libre y apalancamiento', 'impacto en el libro y liquidez', 'tamaño por precio/stop real (se supone riesgo fijo por operación)', 'suelo de emergencia', 'gestión de capital (reducciones)', 'valoración diaria a mercado (solo resultados realizados)']})
+      ✗ sigue > 0 en el escenario 'comisiones y deslizamiento de ida y vuelta al doble' (-0.1655)
+      ✗ sigue > 0 en el escenario 'deslizamiento ×3' (-0.2046)
+      ✗ sigue > 0 en el escenario 'salidas por stop 0.15 R peor' (-0.2035)
+      ✗ sigue > 0 en el escenario 'funding pagado ×3 (y sin cobrar el favorable)' (-0.1192)
+      ✗ positiva en monedas con historia completa (-0.1093)
+      ✗ exceso frente al universo en el mismo lado con IC inferior > 0 (1007 operaciones) ({'media_pct': 0.0195, 'ic': {'nivel': 0.9, 'inferior': -0.1989, 'superior': 0.2624}})
+      ✗ Deflated Sharpe ≥ 0.95 (1098 pruebas reales, 434 días) ({'dsr': 0.0, 'sharpe': -0.0989, 'sharpe_umbral': 0.249, 'n_pruebas': 1098, 'observaciones': 434, 'asimetria': -1.01, 'curtosis': 8.723})
+      ✗ parámetros en meseta, no un pico aislado (vecinos de la rejilla parecidos fuera de muestra) ({'estado': 'pico', 'fraccion': 0.0, 'r_elegido': -0.038, 'tolerancia': 0.008})
+  estudio de salidas     actual -0.051 R · solo tiempo+stop -0.057 R · diferencia +0.005 R en 140 entradas
+
+❌ REVERSION (4h)  parámetros finales: {'rsi_n': 14, 'rsi_bajo': 30, 'er_max': 0.2, 'desvio_atr': 2.5, 'sl_atr': 2.0}  · no supera
+  fuera de muestra         169 ops |   53% ganan | media -0.043 R | FB  0.87 | t -0.75 | caída  13.5 R |   4.6 ops/mes
+  holdout final             45 ops |   44% ganan | media -0.236 R | FB  0.53 | t -1.90 | caída  18.2 R |   5.1 ops/mes
+  holdout reservado      8 operaciones nuevas SELLADAS (se abrirá con 10; no se mira su resultado)
+  meseta de parámetros   pendiente (25% de vecinos parecidos; R elegido -0.026)
+  exceso de mercado      frente al universo del mismo lado -0.080 % (IC -0.430 a +0.468, 169 ops) · frente a BTC > EMA200 +0.622 % (IC -0.025 a +1.403, 169 ops)
+  deflated sharpe        0.002 (mínimo 0.95; 1098 pruebas) · PBO 0.00
+  estrés: comisiones y deslizamiento de ida y vuelta al doble   169 ops |   52% ganan | media -0.120 R | FB  0.68 | t -2.11 | caída  22.7 R |   4.6 ops/mes
+  estrés: deslizamiento ×3   169 ops |   51% ganan | media -0.160 R | FB  0.60 | t -2.81 | caída  29.3 R |   4.6 ops/mes
+  estrés: salidas por stop 0.15 R peor   169 ops |   53% ganan | media -0.119 R | FB  0.69 | t -2.00 | caída  22.9 R |   4.6 ops/mes
+  estrés: funding pagado ×3 (y sin cobrar el favorable)   169 ops |   52% ganan | media -0.059 R | FB  0.83 | t -1.04 | caída  13.9 R |   4.6 ops/mes
+  estrés: costes ×2 y huecos en stops   169 ops |   52% ganan | media -0.196 R | FB  0.53 | t -3.29 | caída  35.6 R |   4.6 ops/mes
+  base: entrada aleatoria   169 ops |   49% ganan | media -0.127 R | FB  0.70 | t -2.06 | caída  29.6 R |   4.6 ops/mes
+  base: siempre largo      169 ops |   46% ganan | media -0.165 R | FB  0.59 | t -3.00 | caída  29.1 R |   4.6 ops/mes
+      ✗ media fuera de muestra > 0 (-0.0428)
+      ✗ t por días ≥ 2.98 (resultado sumado por día: 95 días, no supone operaciones independientes) (-0.59)
+      ✗ t ≥ 2.94 (Student, una cola, 168 gl, corrigiendo por 27 variantes) (-0.75)
+      ✗ límite inferior del IC bootstrap > 0 ({'nivel': 0.9, 'inferior': -0.1634, 'superior': 0.078})
+      ✗ holdout final con media > 0 (-0.2358)
+      ✗ diferencia emparejada por día frente a 'entrada aleatoria': IC bootstrap inferior > 0 (1106 días) ({'dias': 1106, 'media_dia': 0.01287, 'ic': {'nivel': 0.9, 'inferior': -0.0122, 'superior': 0.0335}})
+      ✗ cartera con los límites del bot con resultado > 0 ({'operaciones': 48, 'resultado_pct': -18.23, 'caida_max_pct': 28.65, 'descartadas': {'riesgo abierto máximo': 8, 'pérdida diaria': 5, 'caída máxima': 108}, 'abiertas_al_final_censuradas': 0, 'limites_no_modelados': ['exposición por moneda, bruta, neta y ponderada por beta', 'correlación entre posiciones', 'margen libre y apalancamiento', 'impacto en el libro y liquidez', 'tamaño por precio/stop real (se supone riesgo fijo por operación)', 'suelo de emergencia', 'gestión de capital (reducciones)', 'valoración diaria a mercado (solo resultados realizados)']})
+      ✗ sigue > 0 en el escenario 'comisiones y deslizamiento de ida y vuelta al doble' (-0.12)
+      ✗ sigue > 0 en el escenario 'deslizamiento ×3' (-0.1595)
+      ✗ sigue > 0 en el escenario 'salidas por stop 0.15 R peor' (-0.1191)
+      ✗ sigue > 0 en el escenario 'funding pagado ×3 (y sin cobrar el favorable)' (-0.0591)
+      ✗ positiva en monedas con historia completa (-0.0363)
+      ✗ exceso frente al universo en el mismo lado con IC inferior > 0 (169 operaciones) ({'media_pct': -0.0797, 'ic': {'nivel': 0.9, 'inferior': -0.4303, 'superior': 0.468}})
+      ✗ Deflated Sharpe ≥ 0.95 (1098 pruebas reales, 95 días) ({'dsr': 0.0015, 'sharpe': -0.0606, 'sharpe_umbral': 0.2487, 'n_pruebas': 1098, 'observaciones': 95, 'asimetria': 0.335, 'curtosis': 4.677})
+  estudio de salidas     actual -0.078 R · solo tiempo+stop -0.074 R · diferencia -0.004 R en 158 entradas
+
+❌ FUNDING (4h)  parámetros finales: {'rapida': 20, 'percentil': 97, 'horas': 24, 'sl_atr': 2.5}  · no supera
+  fuera de muestra         103 ops |   46% ganan | media -0.147 R | FB  0.68 | t -1.72 | caída  16.9 R |   2.8 ops/mes
+  holdout final             15 ops |   73% ganan | media +0.177 R | FB  1.77 | t  0.94 | caída   1.6 R |   1.7 ops/mes
+  holdout reservado      3 operaciones nuevas SELLADAS (se abrirá con 10; no se mira su resultado)
+  meseta de parámetros   pendiente (50% de vecinos parecidos; R elegido -0.069)
+  exceso de mercado      frente al universo del mismo lado -0.434 % (IC -1.118 a +0.475, 103 ops) · frente a BTC > EMA200 -1.243 % (IC -2.883 a -0.002, 103 ops)
+  deflated sharpe        0.000 (mínimo 0.95; 1098 pruebas) · PBO 0.40
+  estrés: comisiones y deslizamiento de ida y vuelta al doble   103 ops |   46% ganan | media -0.206 R | FB  0.58 | t -2.42 | caída  22.6 R |   2.8 ops/mes
+  estrés: deslizamiento ×3   103 ops |   45% ganan | media -0.239 R | FB  0.53 | t -2.81 | caída  25.7 R |   2.8 ops/mes
+  estrés: salidas por stop 0.15 R peor   103 ops |   46% ganan | media -0.228 R | FB  0.56 | t -2.54 | caída  25.2 R |   2.8 ops/mes
+  estrés: funding pagado ×3 (y sin cobrar el favorable)   103 ops |   46% ganan | media -0.188 R | FB  0.61 | t -2.22 | caída  20.8 R |   2.8 ops/mes
+  estrés: costes ×2 y huecos en stops   103 ops |   46% ganan | media -0.287 R | FB  0.48 | t -3.20 | caída  30.8 R |   2.8 ops/mes
+  base: entrada aleatoria   103 ops |   52% ganan | media -0.090 R | FB  0.76 | t -1.18 | caída  12.0 R |   2.8 ops/mes
+  base: siempre largo      103 ops |   41% ganan | media -0.202 R | FB  0.58 | t -2.46 | caída  20.8 R |   2.8 ops/mes
+      ✗ media fuera de muestra > 0 (-0.1467)
+      ✗ t por días ≥ 2.98 (resultado sumado por día: 97 días, no supone operaciones independientes) (-1.68)
+      ✗ t ≥ 2.97 (Student, una cola, 102 gl, corrigiendo por 27 variantes) (-1.72)
+      ✗ límite inferior del IC bootstrap > 0 ({'nivel': 0.9, 'inferior': -0.2759, 'superior': -0.0311})
+      ✗ mejor que la línea base 'entrada aleatoria' (103 operaciones comparables) (-0.0902)
+      ✗ diferencia emparejada por día frente a 'entrada aleatoria': IC bootstrap inferior > 0 (1092 días) ({'dias': 1092, 'media_dia': -0.00533, 'ic': {'nivel': 0.9, 'inferior': -0.021, 'superior': 0.0156}})
+      ✗ diferencia emparejada por día frente a 'siempre largo': IC bootstrap inferior > 0 (1092 días) ({'dias': 1092, 'media_dia': 0.0052, 'ic': {'nivel': 0.9, 'inferior': -0.0132, 'superior': 0.0252}})
+      ✗ cartera con los límites del bot con resultado > 0 ({'operaciones': 50, 'resultado_pct': -25.41, 'caida_max_pct': 25.41, 'descartadas': {'caída máxima': 53}, 'abiertas_al_final_censuradas': 0, 'limites_no_modelados': ['exposición por moneda, bruta, neta y ponderada por beta', 'correlación entre posiciones', 'margen libre y apalancamiento', 'impacto en el libro y liquidez', 'tamaño por precio/stop real (se supone riesgo fijo por operación)', 'suelo de emergencia', 'gestión de capital (reducciones)', 'valoración diaria a mercado (solo resultados realizados)']})
+      ✗ sigue > 0 en el escenario 'comisiones y deslizamiento de ida y vuelta al doble' (-0.2059)
+      ✗ sigue > 0 en el escenario 'deslizamiento ×3' (-0.2385)
+      ✗ sigue > 0 en el escenario 'salidas por stop 0.15 R peor' (-0.2282)
+      ✗ sigue > 0 en el escenario 'funding pagado ×3 (y sin cobrar el favorable)' (-0.1885)
+      ✗ positiva en monedas con historia completa (-0.2737)
+      ✗ exceso frente al universo en el mismo lado con IC inferior > 0 (103 operaciones) ({'media_pct': -0.434, 'ic': {'nivel': 0.9, 'inferior': -1.1181, 'superior': 0.4754}})
+      ✗ Deflated Sharpe ≥ 0.95 (1098 pruebas reales, 97 días) ({'dsr': 0.0004, 'sharpe': -0.1705, 'sharpe_umbral': 0.1888, 'n_pruebas': 1098, 'observaciones': 97, 'asimetria': 0.47, 'curtosis': 2.377})
+  estudio de salidas     actual +0.077 R · solo tiempo+stop +0.077 R · diferencia +0.000 R en 229 entradas
+
+❌ FUERZA (4h)  parámetros finales: {'lookback': 42, 'rebalanceo': 84, 'top': 2, 'sl_atr': 2.5}  · no supera
+  fuera de muestra         172 ops |   33% ganan | media +0.072 R | FB  1.11 | t  0.45 | caída  20.5 R |   4.8 ops/mes
+  holdout final             50 ops |   38% ganan | media +0.175 R | FB  1.30 | t  0.61 | caída   6.2 R |   5.4 ops/mes
+  holdout reservado      2 operaciones nuevas SELLADAS (se abrirá con 10; no se mira su resultado)
+  meseta de parámetros   pendiente (50% de vecinos parecidos; R elegido +0.135)
+  exceso de mercado      frente al universo del mismo lado +1.275 % (IC -0.499 a +2.781, 172 ops) · frente a BTC > EMA200 +0.743 % (IC -1.255 a +2.833, 172 ops)
+  deflated sharpe        0.041 (mínimo 0.95; 1098 pruebas) · PBO 0.56
+  estrés: comisiones y deslizamiento de ida y vuelta al doble   172 ops |   31% ganan | media +0.011 R | FB  1.02 | t  0.07 | caída  24.6 R |   4.8 ops/mes
+  estrés: deslizamiento ×3   172 ops |   31% ganan | media -0.021 R | FB  0.97 | t -0.13 | caída  26.6 R |   4.8 ops/mes
+  estrés: salidas por stop 0.15 R peor   172 ops |   33% ganan | media -0.023 R | FB  0.97 | t -0.14 | caída  26.9 R |   4.8 ops/mes
+  estrés: funding pagado ×3 (y sin cobrar el favorable)   172 ops |   30% ganan | media -0.008 R | FB  0.99 | t -0.05 | caída  24.8 R |   4.8 ops/mes
+  estrés: costes ×2 y huecos en stops   172 ops |   31% ganan | media -0.084 R | FB  0.90 | t -0.51 | caída  31.0 R |   4.8 ops/mes
+  base: entrada aleatoria   172 ops |   26% ganan | media -0.158 R | FB  0.79 | t -1.22 | caída  39.5 R |   4.8 ops/mes
+  base: siempre largo      172 ops |   24% ganan | media -0.096 R | FB  0.87 | t -0.57 | caída  39.5 R |   4.8 ops/mes
+      ✗ t por días ≥ 3.01 (resultado sumado por día: 69 días, no supone operaciones independientes) (0.48)
+      ✗ t ≥ 2.94 (Student, una cola, 171 gl, corrigiendo por 27 variantes) (0.45)
+      ✗ límite inferior del IC bootstrap > 0 ({'nivel': 0.9, 'inferior': -0.1477, 'superior': 0.3244})
+      ✗ diferencia emparejada por día frente a 'entrada aleatoria': IC bootstrap inferior > 0 (1080 días) ({'dias': 1080, 'media_dia': 0.03663, 'ic': {'nivel': 0.9, 'inferior': -0.0, 'superior': 0.0866}})
+      ✗ diferencia emparejada por día frente a 'siempre largo': IC bootstrap inferior > 0 (1079 días) ({'dias': 1079, 'media_dia': 0.02673, 'ic': {'nivel': 0.9, 'inferior': -0.0159, 'superior': 0.0719}})
+      ✗ cartera con los límites del bot con resultado > 0 ({'operaciones': 57, 'resultado_pct': -12.73, 'caida_max_pct': 28.86, 'descartadas': {'riesgo abierto máximo': 9, 'caída máxima': 106}, 'abiertas_al_final_censuradas': 0, 'limites_no_modelados': ['exposición por moneda, bruta, neta y ponderada por beta', 'correlación entre posiciones', 'margen libre y apalancamiento', 'impacto en el libro y liquidez', 'tamaño por precio/stop real (se supone riesgo fijo por operación)', 'suelo de emergencia', 'gestión de capital (reducciones)', 'valoración diaria a mercado (solo resultados realizados)']})
+      ✗ sigue > 0 en el escenario 'deslizamiento ×3' (-0.0209)
+      ✗ sigue > 0 en el escenario 'salidas por stop 0.15 R peor' (-0.0232)
+      ✗ sigue > 0 en el escenario 'funding pagado ×3 (y sin cobrar el favorable)' (-0.0081)
+      ✗ positiva en monedas con historia completa (-0.0765)
+      ✗ exceso frente al universo en el mismo lado con IC inferior > 0 (172 operaciones) ({'media_pct': 1.2747, 'ic': {'nivel': 0.9, 'inferior': -0.499, 'superior': 2.7811}})
+      ✗ Deflated Sharpe ≥ 0.95 (1098 pruebas reales, 69 días) ({'dsr': 0.0411, 'sharpe': 0.0579, 'sharpe_umbral': 0.2597, 'n_pruebas': 1098, 'observaciones': 69, 'asimetria': 1.543, 'curtosis': 7.401})
+  estudio de salidas     actual +0.018 R · solo tiempo+stop +0.038 R · diferencia -0.021 R en 1510 entradas
+
+❌ MOMENTUM (4h)  parámetros finales: {'lookback': 63, 'rebalanceo': 42, 'umbral_atr': 3.0, 'eficiencia_min': 0.1, 'sl_atr': 3.0}  · no supera
+  fuera de muestra        1077 ops |   42% ganan | media -0.018 R | FB  0.96 | t -0.48 | caída  93.3 R |  29.2 ops/mes
+  holdout final            485 ops |   48% ganan | media +0.114 R | FB  1.27 | t  2.09 | caída  53.4 R |  46.2 ops/mes
+  holdout no consultado antes    21 ops |   71% ganan | media +0.342 R | FB 58.03 | t  4.63 | caída   0.0 R | 630.0 ops/mes
+  meseta de parámetros   pico (0% de vecinos parecidos; R elegido +0.016)
+  exceso de mercado      frente al universo del mismo lado -0.017 % (IC -0.373 a +0.342, 1077 ops) · frente a BTC > EMA200 +0.145 % (IC -0.653 a +1.091, 1077 ops)
+  deflated sharpe        0.047 (mínimo 0.95; 1098 pruebas) · PBO 0.71
+  estrés: comisiones y deslizamiento de ida y vuelta al doble  1077 ops |   40% ganan | media -0.071 R | FB  0.87 | t -1.88 | caída 106.5 R |  29.2 ops/mes
+  estrés: deslizamiento ×3  1077 ops |   39% ganan | media -0.097 R | FB  0.82 | t -2.57 | caída 113.2 R |  29.2 ops/mes
+  estrés: salidas por stop 0.15 R peor  1077 ops |   41% ganan | media -0.109 R | FB  0.81 | t -2.82 | caída 117.9 R |  29.2 ops/mes
+  estrés: funding pagado ×3 (y sin cobrar el favorable)  1077 ops |   39% ganan | media -0.065 R | FB  0.88 | t -1.74 | caída 102.9 R |  29.2 ops/mes
+  estrés: costes ×2 y huecos en stops  1077 ops |   40% ganan | media -0.162 R | FB  0.73 | t -4.18 | caída 173.9 R |  29.2 ops/mes
+  base: entrada aleatoria  1075 ops |   43% ganan | media +0.030 R | FB  1.06 | t  0.76 | caída  36.4 R |  29.2 ops/mes
+  base: siempre largo     1071 ops |   36% ganan | media -0.093 R | FB  0.83 | t -2.33 | caída 121.3 R |  29.1 ops/mes
+      ✗ media fuera de muestra > 0 (-0.0183)
+      ✗ t por días ≥ 2.95 (resultado sumado por día: 147 días, no supone operaciones independientes) (-0.19)
+      ✗ t ≥ 2.91 (Student, una cola, 1076 gl, corrigiendo por 27 variantes) (-0.48)
+      ✗ límite inferior del IC bootstrap > 0 ({'nivel': 0.9, 'inferior': -0.1199, 'superior': 0.1066})
+      ✗ mejor que la línea base 'entrada aleatoria' (1075 operaciones comparables) (0.0295)
+      ✗ diferencia emparejada por día frente a 'entrada aleatoria': IC bootstrap inferior > 0 (1108 días) ({'dias': 1108, 'media_dia': -0.04645, 'ic': {'nivel': 0.9, 'inferior': -0.1864, 'superior': 0.1015}})
+      ✗ diferencia emparejada por día frente a 'siempre largo': IC bootstrap inferior > 0 (1107 días) ({'dias': 1107, 'media_dia': 0.07255, 'ic': {'nivel': 0.9, 'inferior': -0.1201, 'superior': 0.3027}})
+      ✗ cartera con los límites del bot con resultado > 0 ({'operaciones': 29, 'resultado_pct': -26.04, 'caida_max_pct': 26.04, 'descartadas': {'riesgo abierto máximo': 21, 'caída máxima': 1027}, 'abiertas_al_final_censuradas': 0, 'limites_no_modelados': ['exposición por moneda, bruta, neta y ponderada por beta', 'correlación entre posiciones', 'margen libre y apalancamiento', 'impacto en el libro y liquidez', 'tamaño por precio/stop real (se supone riesgo fijo por operación)', 'suelo de emergencia', 'gestión de capital (reducciones)', 'valoración diaria a mercado (solo resultados realizados)']})
+      ✗ sigue > 0 en el escenario 'comisiones y deslizamiento de ida y vuelta al doble' (-0.071)
+      ✗ sigue > 0 en el escenario 'deslizamiento ×3' (-0.0969)
+      ✗ sigue > 0 en el escenario 'salidas por stop 0.15 R peor' (-0.1088)
+      ✗ sigue > 0 en el escenario 'funding pagado ×3 (y sin cobrar el favorable)' (-0.065)
+      ✗ positiva en monedas con historia completa (-0.0481)
+      ✗ exceso frente al universo en el mismo lado con IC inferior > 0 (1077 operaciones) ({'media_pct': -0.0165, 'ic': {'nivel': 0.9, 'inferior': -0.3726, 'superior': 0.3415}})
+      ✗ Deflated Sharpe ≥ 0.95 (1098 pruebas reales, 147 días) ({'dsr': 0.0471, 'sharpe': -0.016, 'sharpe_umbral': 0.1255, 'n_pruebas': 1098, 'observaciones': 147, 'asimetria': 2.679, 'curtosis': 19.669})
+      ✗ parámetros en meseta, no un pico aislado (vecinos de la rejilla parecidos fuera de muestra) ({'estado': 'pico', 'fraccion': 0.0, 'r_elegido': 0.0162, 'tolerancia': 0.0054})
+
+================ CEREBRO (4h): 5600 candidatas de todas las estrategias ================
+  todas las candidatas    3833 ops |   43% ganan | media -0.020 R | FB  0.96 | t -1.10 | caída 156.1 R | 103.8 ops/mes
+  cerebro con todo        1017 ops |   45% ganan | media +0.050 R | FB  1.12 | t  1.33 | caída  61.5 R |  34.8 ops/mes  · no_supera
+      cartera con límites del bot: 52 ops · -1.63 % · caída 27.91 % · descartadas {'ya hay posición en la moneda': 8, 'riesgo abierto máximo': 21, 'caída máxima': 936}
+  todas solo historia hl  1558 ops |   42% ganan | media -0.035 R | FB  0.92 | t -1.20 | caída 155.4 R |  94.5 ops/mes
+  cerebro solo hyperliqu   761 ops |   42% ganan | media +0.036 R | FB  1.08 | t  0.81 | caída  57.2 R |  52.8 ops/mes  · no_supera
+      cartera con límites del bot: 69 ops · -6.78 % · caída 27.58 % · descartadas {'riesgo abierto máximo': 96, 'ya hay posición en la moneda': 16, 'caída máxima': 580}
+  modelo para el bot: cerebro con todo (no_supera)
+  pesos (R por desviación típica): tendencia -0.038, impulso6 +0.087, volatilidad +0.013, funding8h +0.105, dif_funding8h -0.058, flujo1 +0.053, flujo6 +0.045, base_pct +0.001
+  5592 de 5600 candidatas tienen datos de Binance/Bybit. Solo evidencia: no activa nada.
+
+================ APORTACIÓN Y SOLAPAMIENTO (fuera de muestra; solo informe) ================
+  fuerza_4h         172 ops · +12.4 R · caída 19.0 R · corr. BTC 0.08 · aporta 12.35 R a la combinación · solapamiento {'momentum_4h': 0.529}
+  momentum_4h      1077 ops · -19.7 R · caída 94.0 R · corr. BTC -0.09 · aporta -19.72 R a la combinación · solapamiento {'fuerza_4h': 0.1}
+  reversion_4h por régimen de BTC: alcista · vol alta: 61 ops -0.179 R, alcista · vol baja: 29 ops +0.216 R, bajista · vol alta: 54 ops +0.129 R, bajista · vol baja: 25 ops -0.384 R
+
+================ INVESTIGACIÓN: carry de funding cubierto (modelado, % del tamaño) ================
+  fuera de muestra        1083 ops |   40% ganan | media +0.364 % | FB  4.52 | t  8.46 | caída   5.9 % |  29.3 ops/mes
+  holdout                  524 ops |   38% ganan | media +0.276 % | FB  3.58 | t  4.40 | caída   2.8 % |  48.5 ops/mes
+  umbral elegido: 20 % anual · coste por operación 0.23 % · modelo simplificado: sin riesgo de base, sin comprobar que exista spot ni coste de préstamo
+
+================ INVESTIGACIÓN: carry de funding REALISTA (con base y contado) ================
+  fuera de muestra         264 ops |   79% ganan | media +0.884 % | FB 39.86 | t  8.86 | caída   0.6 % |   7.4 ops/mes · funding 0.9867 % · base 0.1277 % · peor base -0.72 % · 10.81 %/año s/capital
+  holdout                   84 ops |   84% ganan | media +0.419 % | FB 31.36 | t  7.44 | caída   0.2 % |   8.4 ops/mes · funding 0.5208 % · base 0.1286 % · peor base -2.574 % · 6.93 %/año s/capital
+  solo monedas con conta    41 ops |   76% ganan | media +0.713 % | FB 50.71 | t  3.40 | caída   0.2 % |   1.2 ops/mes · funding 0.8276 % · base 0.1159 % · peor base -0.185 % · 8.69 %/año s/capital
+  solo funding de hyperl   184 ops |   81% ganan | media +0.879 % | FB 46.94 | t  7.23 | caída   0.6 % |  11.3 ops/mes · funding 0.9757 % · base 0.1332 % · peor base -0.72 % · 12.69 %/año s/capital
+  funding HL fuera de mu   184 ops |   81% ganan | media +0.879 % | FB 46.94 | t  7.23 | caída   0.6 % |  11.3 ops/mes · funding 0.9757 % · base 0.1332 % · peor base -0.72 % · 12.69 %/año s/capital
+  funding HL holdout        84 ops |   84% ganan | media +0.419 % | FB 31.36 | t  7.44 | caída   0.2 % |   8.4 ops/mes · funding 0.5208 % · base 0.1286 % · peor base -2.574 % · 6.93 %/año s/capital
+  contado de BINANCE como referencia de la pata spot: es una estrategia CROSS-VENUE hipotética, no un «carry HL». Operarlo exige contado en Hyperliquid (supuesto: BTC, ETH, SOL, HYPE), fills sincronizados y vigilar el margen del corto
+
+================ INVESTIGACIÓN: desequilibrio del libro de órdenes ================
+  correlación 0.018 · tras desequilibrio comprador -0.86 pb, vendedor -9.14 pb · coste ida y vuelta 9.0 pb
+
+================ INVESTIGACIÓN: datos de Binance y Bybit (funding e interés abierto) ================
+  dif_funding_h_pct: correlación 0.0105 · quintil alto -6.63 pb, bajo -6.83 pb
+  oi_externo_cambio_1h_pct: correlación -0.0298 · quintil alto -3.69 pb, bajo 5.28 pb
+  coste ida y vuelta 9.0 pb
+
+================ HIPÓTESIS PRERREGISTRADAS (17/11 y 29/11/2026; solo datos posteriores) ================
+  fuerza_4h        acumulando: 1/30 operaciones y 1/20 días (el resultado no se mira hasta llegar)
+  carry_realista   acumulando: 0/30 operaciones y 0/20 días (el resultado no se mira hasta llegar)
+  ruptura_4h_regimen acumulando: 0/30 operaciones y 0/20 días (el resultado no se mira hasta llegar)
+  Solo informe: confirmar una hipótesis no activa ni autoriza nada (promocion.py y Roberto deciden).
+Buscando hasta 60 ballenas candidatas (tarda unos minutos)...
+Descargando el historial de 24 ballenas...
+  [1/24] 0x0b8aa35c  872 órdenes
+  [2/24] 0xf818fa41  5973 órdenes
+  [3/24] 0xacb66d19  50 órdenes
+  [4/24] 0x28bbaaa5  841 órdenes
+  [5/24] 0xa20fb0c9  6925 órdenes
+  [6/24] 0x10e14ba2  3558 órdenes
+  [7/24] 0x72774e2f  10686 órdenes
+  [8/24] 0x8e096995  7376 órdenes
+  [9/24] 0x837686cf  376 órdenes
+  [10/24] 0x5bc43f38  10288 órdenes
+  [11/24] 0x6ea486a3  123 órdenes
+  [12/24] 0xcafe9392  6301 órdenes
+  [13/24] 0x541e077a  4955 órdenes
+  [14/24] 0x0514f2f3  2736 órdenes
+  [15/24] 0x0fd6f65d  2122 órdenes
+  [16/24] 0x6eb637fa  147 órdenes
+  [17/24] 0x248ee783  9871 órdenes
+  [18/24] 0x9475e4bf  1407 órdenes
+  [19/24] 0x2b3349ff  5582 órdenes
+  [20/24] 0xe886c5af  7058 órdenes
+  [21/24] 0xf220c9b7  1591 órdenes
+  [22/24] 0x6041f881  1152 órdenes
+  [23/24] 0x325edd95  10732 órdenes
+  [24/24] 0x413c2724  7325 órdenes
+
+================ BALLENAS (flujo de grandes cuentas, historial reciente) ================
+
+Puntuación (movimiento del precio en las 4 h siguientes a que carguen, en ATR):
+  0xf818fa41    10 cargas | media +0.945 ATR | t  3.84  ✓ predictiva
+  0xe886c5af    34 cargas | media +0.501 ATR | t  3.35  ✓ predictiva
+  0xacb66d19     9 cargas | media +0.496 ATR | t  2.06  ✓ predictiva
+  0xf220c9b7   175 cargas | media +0.261 ATR | t  1.91  ✓ predictiva
+  0x837686cf    26 cargas | media +0.663 ATR | t  1.75  ✓ predictiva
+  0x0514f2f3    59 cargas | media +0.228 ATR | t  1.38  ✓ predictiva
+  0x325edd95    94 cargas | media +0.190 ATR | t  1.37  ✓ predictiva
+  0x8e096995    18 cargas | media +0.433 ATR | t  1.06  ✓ predictiva
+  0x10e14ba2    21 cargas | media +0.275 ATR | t  0.98
+  0x28bbaaa5    31 cargas | media +0.103 ATR | t  0.52
+  0x9475e4bf    15 cargas | media +0.127 ATR | t  0.52
+  0x413c2724   243 cargas | media +0.055 ATR | t  0.52
+  ... 8 de 24 ballenas anticipan el precio (media ≥ +0,05 ATR, t ≥ 1, ≥ 8 cargas)
+
+Copiar su flujo · periodo de validación desde 2026-08-31:
+  todas las ballenas       661 ops |   51% ganan | media -0.050 R | FB  0.87 | t -1.52 | caída  46.5 R | 221.4 ops/mes
+  solo predictivas (1)      81 ops |   48% ganan | media -0.093 R | FB  0.79 | t -0.93 | caída  18.9 R |  28.9 ops/mes
+❌ Seguir solo a las ballenas predictivas: no supera la validación (sigue en investigación).
+
+================ MERCADO (grabado por el bot: interés abierto y operaciones grandes) ================
+  38 días grabados.
+  liquidaciones, 1ª mitad    54 ops |   68% ganan | media +0.048 R | FB  1.15 | t  0.44 | caída  13.1 R |  99.4 ops/mes
+  liquidaciones, 2ª mitad    71 ops |   59% ganan | media -0.039 R | FB  0.90 | t -0.41 | caída  14.9 R | 120.3 ops/mes
+  Operaciones grandes (≥ 500k netos en 1 h): 2866 casos, el precio se movió -0.014 ATR a su favor en las 4 h siguientes.
+
+================ RESUMEN ================
+Ningún módulo ha superado la validación. Nada cambia: el bot sigue en simulado/shadow acumulando datos.
+El más prometedor: fuerza (4h), +0.072 R de media fuera de muestra (no basta para afirmar ventaja).
+
+Datos: 74 series · 0 con huecos > 1 % · 0 con funding < 90 % · 0 con historia cambiada
+Modelo del cerebro guardado (cerebro_modelo.json · cerebro-lab-20261129T030001Z · huella 8d838ffcd197b874).
+
+Guardado en estrategia_elegida.json (el bot en marcha lo recarga solo en unos minutos).
+Evidencia añadida a promociones.json (no cambia ninguna etapa; ver: python promocion.py estado).
+Memoria preentrenada con 4000 casos históricos (aprendizaje_lab.json; el bot la recarga solo).
+
+AVISOS:
+ - Universo 'en el momento' dentro de las monedas que existen hoy: las retiradas (delisted) no tienen datos,
+   así que queda algo de sesgo de supervivencia: el pasado puede parecer mejor de lo que fue.
+ - Dentro de una vela no se sabe el orden de los precios; si tocó stop y objetivo, se cuenta el stop.
+ - Solo cuenta lo que funciona FUERA DE MUESTRA y en el holdout. Aun así, el futuro puede ser distinto,
+   y superar el laboratorio no autoriza nada: el paso a real lo aprueba una persona con promocion.py.

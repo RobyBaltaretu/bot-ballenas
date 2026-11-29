@@ -1,6 +1,6 @@
-# Investigación — 2026-11-24
+# Investigación — 2026-11-29
 
-- Ideas examinadas hoy: **0** · en total: **840** (listón actual: t ≥ 3.02)
+- Ideas examinadas hoy: **0** · en total: **840** (listón actual: t ≥ 3.97)
 - En el cementerio: 840
 
 ## Aspirantes (se siguen en vivo, sin dinero)

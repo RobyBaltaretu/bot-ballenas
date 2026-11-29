@@ -6,8 +6,8 @@
    "consultas": 3
   },
   "retroceso_4h": {
-   "visto_hasta": 1792684800.0,
-   "consultas": 1
+   "visto_hasta": 1795896000.0,
+   "consultas": 2
   },
   "reversion_4h": {
    "visto_hasta": 1792684800.0,
@@ -22,8 +22,8 @@
    "consultas": 1
   },
   "momentum_4h": {
-   "visto_hasta": 1794686400.0,
-   "consultas": 2
+   "visto_hasta": 1795896000.0,
+   "consultas": 3
   },
   "ruptura_1h": {
    "visto_hasta": 1794708000.0,
@@ -46,12 +46,12 @@
    "consultas": 2
   },
   "investigacion:1h": {
-   "visto_hasta": 1795397400.9714658,
-   "consultas": 34
+   "visto_hasta": 1795829403.0686162,
+   "consultas": 39
   },
   "investigacion:4h": {
-   "visto_hasta": 1795397400.9714658,
-   "consultas": 34
+   "visto_hasta": 1795829403.0686162,
+   "consultas": 39
   },
   "cerebro_cerebro_solo_hyperliquid_4h": {
    "visto_hasta": 1794081600.0,

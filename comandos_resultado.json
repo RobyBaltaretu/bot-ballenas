@@ -1,24 +1,4 @@
 {
-  "claude-lab-4": {
-    "ok": true,
-    "mensaje": "Laboratorio lanzado en segundo plano. Tarda horas; el resultado queda en registro/ y en el panel.",
-    "ts": 1792760272.6999125
-  },
-  "claude-reinicio-v12": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792760272.7057157
-  },
-  "claude-bloque1": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792762941.0240188
-  },
-  "claude-bloque3": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792763319.259701
-  },
   "claude-riesgo-2": {
     "ok": true,
     "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
@@ -248,5 +228,25 @@
     "ok": true,
     "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
     "ts": 1795464519.141539
+  },
+  "fase1-auditoria-20261126": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1795702679.447796
+  },
+  "fase2-auditoria-20261128": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1795897306.853127
+  },
+  "fase3-auditoria-20261128": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1795901785.9535732
+  },
+  "fase4-auditoria-20261128": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1795906586.5845354
   }
 }

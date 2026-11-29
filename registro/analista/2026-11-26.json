@@ -1,0 +1,57 @@
+{
+ "ts": 1795647682.0125527,
+ "dia": "2026-11-26",
+ "hallazgos": [
+  "Últimos 7 días: 12 cerradas, +22.95 $ netos. La peor fue STRK (ruptura_4h): -1.94 $.",
+  "ruptura_1h: -0.71 R de media en 5 operaciones durante la prueba (aún poco para concluir).",
+  "Estrategias que superan el laboratorio de estas semanas: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "No hay ventaja clara; los resultados positivos se explican por la caída del mercado y el número de operaciones es insuficiente para concluir.",
+  "hallazgos": [
+   {
+    "texto": "Todas las 18 operaciones fueron cortas y habrían dado +21.57 $ frente a +10.59 $ del bot, indicando que el resultado se explica por la caída del mercado, no por elegir bien la dirección.",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "Ruptura_4h en vivo tiene n=6 y r_medio=0.973, pero el criterio de \"vivo\" requiere al menos 10 operaciones para validar.",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "Momentum_4h en vivo tiene n=2 y r_medio=0.946, también insuficiente para validar.",
+    "verificacion": "no_verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "ruptura_4h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio positivo (0.973) pero solo 6 operaciones en vivo, por debajo del umbral de 10 para validar."
+   },
+   {
+    "clave": "momentum_4h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio positivo (0.946) pero solo 2 operaciones en vivo, insuficiente para concluir."
+   },
+   {
+    "clave": "fuerza_1h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio negativo (-1.098) con 2 operaciones en vivo. (Rebajada de «retirar»: el laboratorio no da t ≤ −2 ni hay 5 operaciones negativas en vivo.)"
+   },
+   {
+    "clave": "retroceso_4h",
+    "recomendacion": "retirar",
+    "motivo": "R medio negativo (-1.021) con 2 operaciones en vivo."
+   },
+   {
+    "clave": "ruptura_1h",
+    "recomendacion": "retirar",
+    "motivo": "R medio negativo (-0.712) con 5 operaciones en vivo."
+   }
+  ],
+  "correcciones": [],
+  "ideas": []
+ }
+}

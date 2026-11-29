@@ -1136,6 +1136,44 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "paper",
+          "huella": "5557ae72c98422e2aa9c",
+          "run_id": "op-20261125160201-d07196",
+          "ts": "2026-11-25T19:07:36Z",
+          "resumen": {
+            "r_neto": -1.029016538952745,
+            "r_bruto": -1.0095785440613019,
+            "pnl_neto": -0.32228798,
+            "datos_fills": "reales",
+            "ordenes_sin_confirmar": false,
+            "conciliacion_ok": true
+          },
+          "valida": true,
+          "motivo_invalida": null
+        },
+        {
+          "tipo": "laboratorio",
+          "huella": "6808fce7b6c6dea7d5d7",
+          "run_id": "lab-20261129T030001Z",
+          "ts": "2026-11-29T08:53:34Z",
+          "resumen": {
+            "estado": "no_supera",
+            "n": 1305,
+            "r_medio": 0.03,
+            "t": 1.0,
+            "holdout": -0.001,
+            "ic": {
+              "nivel": 0.9,
+              "inferior": -0.0517,
+              "superior": 0.1193
+            },
+            "exceso_mercado_pct": 0.2173,
+            "n_efectivo": 470
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
       "historial": [],
@@ -1259,6 +1297,21 @@
           "caida_max_r": 0.0,
           "primera_ts": 1795442193.9853454,
           "ultima_ts": 1795442193.9853454
+        },
+        "paper:5557ae72c98422e2aa9c": {
+          "n": 1,
+          "suma_r": -1.029016538952745,
+          "suma_r2": 1.0588750374382863,
+          "ganadoras": 0,
+          "invalidas": 0,
+          "suma_pnl": -0.32228798,
+          "suma_coste_r": 0.019437994891443156,
+          "n_coste": 1,
+          "curva_r": -1.029016538952745,
+          "pico_r": 0.0,
+          "caida_max_r": 1.029016538952745,
+          "primera_ts": 1795633656.2650816,
+          "ultima_ts": 1795633656.2650816
         }
       }
     },
@@ -1418,6 +1471,28 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "laboratorio",
+          "huella": "f38c6b13480575280d9a",
+          "run_id": "lab-20261129T030001Z",
+          "ts": "2026-11-29T08:53:35Z",
+          "resumen": {
+            "estado": "no_supera",
+            "n": 1007,
+            "r_medio": -0.087,
+            "t": -2.88,
+            "holdout": -0.111,
+            "ic": {
+              "nivel": 0.9,
+              "inferior": -0.1551,
+              "superior": -0.0107
+            },
+            "exceso_mercado_pct": 0.0195,
+            "n_efectivo": 434
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
       "historial": [],
@@ -1562,6 +1637,28 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "laboratorio",
+          "huella": "176c83165269abd8b6c2",
+          "run_id": "lab-20261129T030001Z",
+          "ts": "2026-11-29T08:53:35Z",
+          "resumen": {
+            "estado": "no_supera",
+            "n": 169,
+            "r_medio": -0.043,
+            "t": -0.75,
+            "holdout": -0.236,
+            "ic": {
+              "nivel": 0.9,
+              "inferior": -0.1634,
+              "superior": 0.078
+            },
+            "exceso_mercado_pct": -0.0797,
+            "n_efectivo": 95
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
       "historial": []
@@ -1674,6 +1771,28 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "laboratorio",
+          "huella": "9fcc0955a913849c8d0d",
+          "run_id": "lab-20261129T030001Z",
+          "ts": "2026-11-29T08:53:35Z",
+          "resumen": {
+            "estado": "no_supera",
+            "n": 103,
+            "r_medio": -0.147,
+            "t": -1.72,
+            "holdout": 0.177,
+            "ic": {
+              "nivel": 0.9,
+              "inferior": -0.2759,
+              "superior": -0.0311
+            },
+            "exceso_mercado_pct": -0.434,
+            "n_efectivo": 97
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
       "historial": []
@@ -1783,6 +1902,28 @@
             "r_medio": 0.072,
             "t": 0.5,
             "holdout": 0.126
+          },
+          "valida": true,
+          "motivo_invalida": null
+        },
+        {
+          "tipo": "laboratorio",
+          "huella": "9a90cedb791b40151de1",
+          "run_id": "lab-20261129T030001Z",
+          "ts": "2026-11-29T08:53:35Z",
+          "resumen": {
+            "estado": "no_supera",
+            "n": 172,
+            "r_medio": 0.072,
+            "t": 0.45,
+            "holdout": 0.175,
+            "ic": {
+              "nivel": 0.9,
+              "inferior": -0.1477,
+              "superior": 0.3244
+            },
+            "exceso_mercado_pct": 1.2747,
+            "n_efectivo": 69
           },
           "valida": true,
           "motivo_invalida": null
@@ -1959,6 +2100,28 @@
             "r_medio": -0.096,
             "t": -2.93,
             "holdout": 0.091
+          },
+          "valida": true,
+          "motivo_invalida": null
+        },
+        {
+          "tipo": "laboratorio",
+          "huella": "e8cd19162ff0a07fe3ea",
+          "run_id": "lab-20261129T030001Z",
+          "ts": "2026-11-29T08:53:35Z",
+          "resumen": {
+            "estado": "no_supera",
+            "n": 1077,
+            "r_medio": -0.018,
+            "t": -0.48,
+            "holdout": 0.114,
+            "ic": {
+              "nivel": 0.9,
+              "inferior": -0.1199,
+              "superior": 0.1066
+            },
+            "exceso_mercado_pct": -0.0165,
+            "n_efectivo": 147
           },
           "valida": true,
           "motivo_invalida": null

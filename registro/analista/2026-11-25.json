@@ -1,0 +1,85 @@
+{
+ "ts": 1795561233.0431702,
+ "dia": "2026-11-25",
+ "hallazgos": [
+  "Últimos 7 días: 11 cerradas, +23.27 $ netos. La peor fue STRK (ruptura_4h): -1.94 $.",
+  "ruptura_1h: -0.71 R de media en 5 operaciones durante la prueba (aún poco para concluir).",
+  "Estrategias que superan el laboratorio de estas semanas: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "No hay ventaja concluyente con solo 11 operaciones (menos de 30).",
+  "hallazgos": [
+   {
+    "texto": "BNB posición abierta con pnl_no_realizado 1.575734999999999",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "VVV posición abierta con pnl_no_realizado 0.6512999999999993",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "kBONK posición abierta con pnl_no_realizado 0.16655100000000023",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "HYPE cerrada con r_neto 2.4789100790513823",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "ZEC (corto) cerrada con r_neto 1.3725616597510362",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "STRK cerrada con r_neto -1.0090045666243264",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "PAXG cerrada con r_neto 1.534835018726585",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "SKY cerrada con r_neto -0.3813241196565657",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "ZEC (largo) cerrada con r_neto 1.0767740835464603",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "ZRO cerrada con r_neto -1.0707208866453428",
+    "verificacion": "verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "fuerza_1h",
+    "recomendacion": "vigilar",
+    "motivo": "n=2<5 y t del laboratorio=10.33> -2"
+   },
+   {
+    "clave": "momentum_4h",
+    "recomendacion": "vigilar",
+    "motivo": "n=2<5 y t del laboratorio=10.33> -2"
+   },
+   {
+    "clave": "retroceso_4h",
+    "recomendacion": "vigilar",
+    "motivo": "n=2<5 y t del laboratorio=10.33> -2"
+   },
+   {
+    "clave": "ruptura_1h",
+    "recomendacion": "vigilar",
+    "motivo": "n=5>=5 pero r_medio=-0.712 negativo y t> -2, sin t<=-2 no se retira"
+   },
+   {
+    "clave": "ruptura_4h",
+    "recomendacion": "vigilar",
+    "motivo": "n=6>=5 pero r_medio=0.973 positivo, t> -2, se vigila"
+   }
+  ],
+  "correcciones": [],
+  "ideas": []
+ }
+}

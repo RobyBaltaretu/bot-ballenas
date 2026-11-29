@@ -1,18 +1,22 @@
 {
- "efectivo": 261.83350570118574,
+ "efectivo": 259.94768498556334,
  "saldo_inicial": 232,
  "posiciones": {
   "BNB": {
    "szi": -0.043,
    "entrada": 586.17
   },
-  "VVV": {
-   "szi": -0.39,
-   "entrada": 26.525
-  },
   "kBONK": {
    "szi": 5047.0,
    "entrada": 0.00207
+  },
+  "PAXG": {
+   "szi": -0.023,
+   "entrada": 3572.1
+  },
+  "XMR": {
+   "szi": -0.121,
+   "entrada": 437.7327272727273
   }
  },
  "ordenes": [
@@ -26,19 +30,8 @@
    "limite": 670.93,
    "reduce_only": true,
    "cloid": "0x0b41812d672f4ff190720a9de1aa1a5d",
-   "ts": 1795061046568
-  },
-  {
-   "oid": 149,
-   "coin": "VVV",
-   "compra": true,
-   "sz": 0.39,
-   "tipo": "stop",
-   "trigger": 29.708,
-   "limite": 32.679,
-   "reduce_only": true,
-   "cloid": "0x427ea87d80114805b274df7386952f7c",
-   "ts": 1795392088842
+   "ts": 1795061046568,
+   "visto_ms": 1795959540000
   },
   {
    "oid": 152,
@@ -50,7 +43,56 @@
    "limite": 0.00164,
    "reduce_only": true,
    "cloid": "0xbe2ec6c03b9e4ca6a60a807dcb92324e",
-   "ts": 1795392116813
+   "ts": 1795392116813,
+   "visto_ms": 1795959540000
+  },
+  {
+   "oid": 190,
+   "coin": "PAXG",
+   "compra": true,
+   "sz": 0.023,
+   "tipo": "stop",
+   "trigger": 3713.4,
+   "limite": 4084.7,
+   "reduce_only": true,
+   "cloid": "0x971b93a222c746d0bb0407504a72987d",
+   "ts": 1795665846411,
+   "visto_ms": 1795959540000
+  },
+  {
+   "oid": 194,
+   "coin": "XMR",
+   "compra": true,
+   "sz": 0.04,
+   "tipo": "limite",
+   "px": 384.89,
+   "reduce_only": true,
+   "cloid": "0x83f32dc575ce412abb772dc9d2c75315",
+   "ts": 1795708972136
+  },
+  {
+   "oid": 198,
+   "coin": "XMR",
+   "compra": true,
+   "sz": 0.121,
+   "tipo": "stop",
+   "trigger": 452.86,
+   "limite": 498.15,
+   "reduce_only": true,
+   "cloid": "0x70405be32e954b17adc0b3fa539b5dea",
+   "ts": 1795790287926,
+   "visto_ms": 1795959540000
+  },
+  {
+   "oid": 199,
+   "coin": "XMR",
+   "compra": true,
+   "sz": 0.081,
+   "tipo": "limite",
+   "px": 270.78,
+   "reduce_only": true,
+   "cloid": "0x8b6738b713234d8ba38af3c458858315",
+   "ts": 1795790293133
   }
  ],
  "fills": [
@@ -1163,9 +1205,99 @@
    "crossed": true,
    "tid": "papel-74",
    "nota": "stop activado por la marca 0.002619"
+  },
+  {
+   "coin": "PAXG",
+   "time": 1795622545067,
+   "px": "3442.0",
+   "sz": "0.003",
+   "side": "A",
+   "closedPnl": "0.0",
+   "fee": "0.001549",
+   "startPosition": "0.0",
+   "oid": 185,
+   "cloid": "0xf694dda9d917455cb913c8ad2c7c0a69",
+   "crossed": false,
+   "tid": "papel-75",
+   "nota": null
+  },
+  {
+   "coin": "PAXG",
+   "time": 1795633655609,
+   "px": "3547.4",
+   "sz": "0.003",
+   "side": "B",
+   "closedPnl": "-0.3162",
+   "fee": "0.004789",
+   "startPosition": "-0.003",
+   "oid": 186,
+   "cloid": "0xbaf146eeb0df4364a23d4a4d986ec7f8",
+   "crossed": true,
+   "tid": "papel-76",
+   "nota": "stop activado por la marca 3546.7"
+  },
+  {
+   "coin": "VVV",
+   "time": 1795652985426,
+   "px": "29.732",
+   "sz": "0.39",
+   "side": "B",
+   "closedPnl": "-1.25073",
+   "fee": "0.005218",
+   "startPosition": "-0.39",
+   "oid": 149,
+   "cloid": "0x427ea87d80114805b274df7386952f7c",
+   "crossed": true,
+   "tid": "papel-77",
+   "nota": "stop activado por la marca 29.724"
+  },
+  {
+   "coin": "PAXG",
+   "time": 1795665846341,
+   "px": "3572.1",
+   "sz": "0.023",
+   "side": "A",
+   "closedPnl": "0.0",
+   "fee": "0.036971",
+   "startPosition": "0.0",
+   "oid": 189,
+   "cloid": "0x2f2b5bdd87e043749d842bc6066f1b5d",
+   "crossed": true,
+   "tid": "papel-78",
+   "nota": null
+  },
+  {
+   "coin": "XMR",
+   "time": 1795708972022,
+   "px": "453.35382716049384",
+   "sz": "0.081",
+   "side": "A",
+   "closedPnl": "0.0",
+   "fee": "0.016525",
+   "startPosition": "0.0",
+   "oid": 192,
+   "cloid": "0xebfb41c6b44a4815899eff383ccf0bb4",
+   "crossed": true,
+   "tid": "papel-79",
+   "nota": null
+  },
+  {
+   "coin": "XMR",
+   "time": 1795790287627,
+   "px": "406.09999999999997",
+   "sz": "0.04",
+   "side": "A",
+   "closedPnl": "0.0",
+   "fee": "0.00731",
+   "startPosition": "-0.081",
+   "oid": 197,
+   "cloid": "0x74525ad90d2d48bdba8634d7ac08ed81",
+   "crossed": true,
+   "tid": "papel-80",
+   "nota": null
   }
  ],
- "oid": 184,
+ "oid": 199,
  "apalancamiento": {
   "SOL": 1,
   "HYPE": 1,
@@ -2584,9 +2716,10 @@
    "coin": "VVV",
    "cloid": "0x427ea87d80114805b274df7386952f7c",
    "origSz": "0.39",
-   "sz": "0.39",
-   "status": "open",
-   "statusTimestamp": 1795392088842
+   "sz": "0.0",
+   "status": "filled",
+   "statusTimestamp": 1795652985426,
+   "avgPx": "29.732"
   },
   "150": {
    "oid": 150,
@@ -2915,6 +3048,146 @@
    "sz": "16.4",
    "status": "reduceOnlyCanceled",
    "statusTimestamp": 1795449834445
+  },
+  "185": {
+   "oid": 185,
+   "coin": "PAXG",
+   "cloid": "0xf694dda9d917455cb913c8ad2c7c0a69",
+   "origSz": "0.003",
+   "sz": "0.0",
+   "status": "filled",
+   "statusTimestamp": 1795622545067,
+   "avgPx": "3442.0"
+  },
+  "186": {
+   "oid": 186,
+   "coin": "PAXG",
+   "cloid": "0xbaf146eeb0df4364a23d4a4d986ec7f8",
+   "origSz": "0.003",
+   "sz": "0.0",
+   "status": "filled",
+   "statusTimestamp": 1795633655609,
+   "avgPx": "3547.4"
+  },
+  "187": {
+   "oid": 187,
+   "coin": "PAXG",
+   "cloid": "0xfc2399adedfd4888aa679ef5793a2023",
+   "origSz": "0.003",
+   "sz": "0.003",
+   "status": "reduceOnlyCanceled",
+   "statusTimestamp": 1795633655609
+  },
+  "188": {
+   "oid": 188,
+   "coin": "PAXG",
+   "cloid": "0x403c49074eb34e4eb238df1dfebad207",
+   "origSz": "0.023",
+   "sz": "0.023",
+   "status": "canceled",
+   "statusTimestamp": 1795665845607
+  },
+  "189": {
+   "oid": 189,
+   "coin": "PAXG",
+   "cloid": "0x2f2b5bdd87e043749d842bc6066f1b5d",
+   "origSz": "0.023",
+   "sz": "0.0",
+   "avgPx": "3572.1",
+   "status": "filled",
+   "statusTimestamp": 1795665846341
+  },
+  "190": {
+   "oid": 190,
+   "coin": "PAXG",
+   "cloid": "0x971b93a222c746d0bb0407504a72987d",
+   "origSz": "0.023",
+   "sz": "0.023",
+   "status": "open",
+   "statusTimestamp": 1795665846411
+  },
+  "191": {
+   "oid": 191,
+   "coin": "XMR",
+   "cloid": "0x54d266fc4f164e63be1e269dd1917585",
+   "origSz": "0.081",
+   "sz": "0.081",
+   "status": "canceled",
+   "statusTimestamp": 1795708971290
+  },
+  "192": {
+   "oid": 192,
+   "coin": "XMR",
+   "cloid": "0xebfb41c6b44a4815899eff383ccf0bb4",
+   "origSz": "0.081",
+   "sz": "0.0",
+   "avgPx": "453.35382716049384",
+   "status": "filled",
+   "statusTimestamp": 1795708972022
+  },
+  "193": {
+   "oid": 193,
+   "coin": "XMR",
+   "cloid": "0x834842ca5e04466793fce58de3ccba47",
+   "origSz": "0.081",
+   "sz": "0.081",
+   "status": "canceled",
+   "statusTimestamp": 1795790286588
+  },
+  "194": {
+   "oid": 194,
+   "coin": "XMR",
+   "cloid": "0x83f32dc575ce412abb772dc9d2c75315",
+   "origSz": "0.04",
+   "sz": "0.04",
+   "status": "open",
+   "statusTimestamp": 1795708972136
+  },
+  "195": {
+   "oid": 195,
+   "coin": "XMR",
+   "cloid": "0x0709355342d641998e81016a9d2be1a6",
+   "origSz": "0.041",
+   "sz": "0.041",
+   "status": "canceled",
+   "statusTimestamp": 1795790288069
+  },
+  "196": {
+   "oid": 196,
+   "coin": "XMR",
+   "cloid": "0x82445ddd52ea40f487644d6171679b96",
+   "origSz": "0.081",
+   "sz": "0.081",
+   "status": "canceled",
+   "statusTimestamp": 1795790287988
+  },
+  "197": {
+   "oid": 197,
+   "coin": "XMR",
+   "cloid": "0x74525ad90d2d48bdba8634d7ac08ed81",
+   "origSz": "0.04",
+   "sz": "0.0",
+   "avgPx": "406.09999999999997",
+   "status": "filled",
+   "statusTimestamp": 1795790287627
+  },
+  "198": {
+   "oid": 198,
+   "coin": "XMR",
+   "cloid": "0x70405be32e954b17adc0b3fa539b5dea",
+   "origSz": "0.121",
+   "sz": "0.121",
+   "status": "open",
+   "statusTimestamp": 1795790287926
+  },
+  "199": {
+   "oid": 199,
+   "coin": "XMR",
+   "cloid": "0x8b6738b713234d8ba38af3c458858315",
+   "origSz": "0.081",
+   "sz": "0.081",
+   "status": "open",
+   "statusTimestamp": 1795790293133
   }
  },
  "funding": [
@@ -26377,9 +26650,5217 @@
     "szi": "5047.0",
     "fundingRate": "4.9228e-06"
    }
+  },
+  {
+   "time": 1795521600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "9.017e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.8021e-06"
+   }
+  },
+  {
+   "time": 1795521600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012671",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795521600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00025805",
+    "szi": "5047.0",
+    "fundingRate": "-2.34435e-05"
+   }
+  },
+  {
+   "time": 1795525200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029623",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795525200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012646",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795525200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013564",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795528800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "6.262e-05",
+    "szi": "-0.043",
+    "fundingRate": "2.6565e-06"
+   }
+  },
+  {
+   "time": 1795528800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012386",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795528800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-4.336e-05",
+    "szi": "5047.0",
+    "fundingRate": "4.0205e-06"
+   }
+  },
+  {
+   "time": 1795532400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-6.981e-05",
+    "szi": "-0.043",
+    "fundingRate": "-2.9414e-06"
+   }
+  },
+  {
+   "time": 1795532400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012437",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795532400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00015982",
+    "szi": "5047.0",
+    "fundingRate": "-1.46605e-05"
+   }
+  },
+  {
+   "time": 1795536000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00016094",
+    "szi": "-0.043",
+    "fundingRate": "6.8574e-06"
+   }
+  },
+  {
+   "time": 1795536000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00011896",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795536000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013337",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795539600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.0001104",
+    "szi": "-0.043",
+    "fundingRate": "4.7158e-06"
+   }
+  },
+  {
+   "time": 1795539600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012012",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795539600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-3.33e-05",
+    "szi": "5047.0",
+    "fundingRate": "3.1345e-06"
+   }
+  },
+  {
+   "time": 1795543200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029564",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795543200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012289",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795543200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013532",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795546800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029535",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795546800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012192",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795546800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-3.974e-05",
+    "szi": "5047.0",
+    "fundingRate": "3.7041e-06"
+   }
+  },
+  {
+   "time": 1795550400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029449",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795550400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00011816",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795550400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-3.501e-05",
+    "szi": "5047.0",
+    "fundingRate": "3.2864e-06"
+   }
+  },
+  {
+   "time": 1795554000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029512",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795554000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.0001186",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795554000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013293",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795557600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.0002402",
+    "szi": "-0.043",
+    "fundingRate": "1.01678e-05"
+   }
+  },
+  {
+   "time": 1795557600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00011874",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795557600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013286",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795561200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029539",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795561200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012116",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795561200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00059765",
+    "szi": "5047.0",
+    "fundingRate": "-5.62818e-05"
+   }
+  },
+  {
+   "time": 1795564800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00025161",
+    "szi": "-0.043",
+    "fundingRate": "1.06659e-05"
+   }
+  },
+  {
+   "time": 1795564800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012003",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795564800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00028263",
+    "szi": "5047.0",
+    "fundingRate": "-2.6616e-05"
+   }
+  },
+  {
+   "time": 1795568400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029388",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795568400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012014",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795568400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013204",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795572000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "6.39e-05",
+    "szi": "-0.043",
+    "fundingRate": "2.7367e-06"
+   }
+  },
+  {
+   "time": 1795572000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012014",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795572000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.0001834",
+    "szi": "5047.0",
+    "fundingRate": "-1.74456e-05"
+   }
+  },
+  {
+   "time": 1795575600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00019866",
+    "szi": "-0.043",
+    "fundingRate": "-8.5348e-06"
+   }
+  },
+  {
+   "time": 1795575600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012036",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795575600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013091",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795579200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "9.018e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.8583e-06"
+   }
+  },
+  {
+   "time": 1795579200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012053",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795579200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013135",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795582800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00018597",
+    "szi": "-0.043",
+    "fundingRate": "7.976e-06"
+   }
+  },
+  {
+   "time": 1795582800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012225",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795582800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-2.618e-05",
+    "szi": "5047.0",
+    "fundingRate": "2.4904e-06"
+   }
+  },
+  {
+   "time": 1795586400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00017049",
+    "szi": "-0.043",
+    "fundingRate": "-7.3074e-06"
+   }
+  },
+  {
+   "time": 1795586400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012218",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795586400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-2.997e-05",
+    "szi": "5047.0",
+    "fundingRate": "2.8341e-06"
+   }
+  },
+  {
+   "time": 1795590000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00025367",
+    "szi": "-0.043",
+    "fundingRate": "-1.08522e-05"
+   }
+  },
+  {
+   "time": 1795590000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012206",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795590000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-2.997e-05",
+    "szi": "5047.0",
+    "fundingRate": "2.8341e-06"
+   }
+  },
+  {
+   "time": 1795593600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.0002899",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795593600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012043",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795593600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.0001332",
+    "szi": "5047.0",
+    "fundingRate": "-1.2707e-05"
+   }
+  },
+  {
+   "time": 1795597200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00010681",
+    "szi": "-0.043",
+    "fundingRate": "4.5684e-06"
+   }
+  },
+  {
+   "time": 1795597200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012092",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795597200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00123715",
+    "szi": "5047.0",
+    "fundingRate": "-0.000117962"
+   }
+  },
+  {
+   "time": 1795600800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00015851",
+    "szi": "-0.043",
+    "fundingRate": "-6.8135e-06"
+   }
+  },
+  {
+   "time": 1795600800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012051",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795600800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00061195",
+    "szi": "5047.0",
+    "fundingRate": "-5.88592e-05"
+   }
+  },
+  {
+   "time": 1795604400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00027317",
+    "szi": "-0.043",
+    "fundingRate": "1.17287e-05"
+   }
+  },
+  {
+   "time": 1795604400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012132",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795604400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-1.546e-05",
+    "szi": "5047.0",
+    "fundingRate": "1.4946e-06"
+   }
+  },
+  {
+   "time": 1795608000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00022814",
+    "szi": "-0.043",
+    "fundingRate": "9.8457e-06"
+   }
+  },
+  {
+   "time": 1795608000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012112",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795608000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-1.23e-05",
+    "szi": "5047.0",
+    "fundingRate": "1.1954e-06"
+   }
+  },
+  {
+   "time": 1795611600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "7.119e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.0629e-06"
+   }
+  },
+  {
+   "time": 1795611600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012352",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795611600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00012838",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795615200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00075684",
+    "szi": "-0.043",
+    "fundingRate": "-3.29815e-05"
+   }
+  },
+  {
+   "time": 1795615200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012009",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795615200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00100511",
+    "szi": "5047.0",
+    "fundingRate": "-9.89321e-05"
+   }
+  },
+  {
+   "time": 1795618800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00015553",
+    "szi": "-0.043",
+    "fundingRate": "-6.7469e-06"
+   }
+  },
+  {
+   "time": 1795618800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012416",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795618800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-1.072e-05",
+    "szi": "5047.0",
+    "fundingRate": "1.0447e-06"
+   }
+  },
+  {
+   "time": 1795622400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "7.811e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.3838e-06"
+   }
+  },
+  {
+   "time": 1795622400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012249",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795622400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00030779",
+    "szi": "5047.0",
+    "fundingRate": "-3.0146e-05"
+   }
+  },
+  {
+   "time": 1795626000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00010444",
+    "szi": "-0.043",
+    "fundingRate": "-4.5027e-06"
+   }
+  },
+  {
+   "time": 1795626000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012234",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795626000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00061693",
+    "szi": "5047.0",
+    "fundingRate": "-5.98032e-05"
+   }
+  },
+  {
+   "time": 1795626000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "8.524e-05",
+    "szi": "-0.003",
+    "fundingRate": "8.1907e-06"
+   }
+  },
+  {
+   "time": 1795629600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00026487",
+    "szi": "-0.043",
+    "fundingRate": "1.12294e-05"
+   }
+  },
+  {
+   "time": 1795629600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "7.074e-05",
+    "szi": "-0.39",
+    "fundingRate": "6.9487e-06"
+   }
+  },
+  {
+   "time": 1795629600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00059839",
+    "szi": "5047.0",
+    "fundingRate": "-5.63778e-05"
+   }
+  },
+  {
+   "time": 1795629600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "8.899e-05",
+    "szi": "-0.003",
+    "fundingRate": "8.4441e-06"
+   }
+  },
+  {
+   "time": 1795633200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00031342",
+    "szi": "-0.043",
+    "fundingRate": "-1.32672e-05"
+   }
+  },
+  {
+   "time": 1795633200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00012986",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795633200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.0005946",
+    "szi": "5047.0",
+    "fundingRate": "-5.57033e-05"
+   }
+  },
+  {
+   "time": 1795633200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "7.579e-05",
+    "szi": "-0.003",
+    "fundingRate": "7.144e-06"
+   }
+  },
+  {
+   "time": 1795636800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029701",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795636800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.0001366",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795636800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013457",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795640400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-2.859e-05",
+    "szi": "-0.043",
+    "fundingRate": "-1.1996e-06"
+   }
+  },
+  {
+   "time": 1795640400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00013626",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795640400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013482",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795644000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00016417",
+    "szi": "-0.043",
+    "fundingRate": "-6.9073e-06"
+   }
+  },
+  {
+   "time": 1795644000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00014167",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795644000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00027304",
+    "szi": "5047.0",
+    "fundingRate": "-2.53632e-05"
+   }
+  },
+  {
+   "time": 1795647600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00016548",
+    "szi": "-0.043",
+    "fundingRate": "6.981e-06"
+   }
+  },
+  {
+   "time": 1795647600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00014008",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795647600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.000134",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795651200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-5.66e-06",
+    "szi": "-0.043",
+    "fundingRate": "-2.377e-07"
+   }
+  },
+  {
+   "time": 1795651200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "VVV",
+    "usdc": "0.00014263",
+    "szi": "-0.39",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795651200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.0001161",
+    "szi": "5047.0",
+    "fundingRate": "-1.07949e-05"
+   }
+  },
+  {
+   "time": 1795654800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029844",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795654800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013595",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795658400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00021704",
+    "szi": "-0.043",
+    "fundingRate": "-9.0529e-06"
+   }
+  },
+  {
+   "time": 1795658400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013753",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795662000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00023497",
+    "szi": "-0.043",
+    "fundingRate": "-9.7972e-06"
+   }
+  },
+  {
+   "time": 1795662000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013804",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795665600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00020802",
+    "szi": "-0.043",
+    "fundingRate": "8.6527e-06"
+   }
+  },
+  {
+   "time": 1795665600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013829",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795669200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "2.188e-05",
+    "szi": "-0.043",
+    "fundingRate": "9.083e-07"
+   }
+  },
+  {
+   "time": 1795669200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013841",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795669200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00103205",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795672800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00034542",
+    "szi": "-0.043",
+    "fundingRate": "-1.43898e-05"
+   }
+  },
+  {
+   "time": 1795672800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013841",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795672800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102835",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795676400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "4.77e-06",
+    "szi": "-0.043",
+    "fundingRate": "1.996e-07"
+   }
+  },
+  {
+   "time": 1795676400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013734",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795676400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102505",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795680000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00028309",
+    "szi": "-0.043",
+    "fundingRate": "1.18763e-05"
+   }
+  },
+  {
+   "time": 1795680000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013886",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795680000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102384",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795683600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.0002985",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795683600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.0001386",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795683600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00096136",
+    "szi": "-0.023",
+    "fundingRate": "1.17133e-05"
+   }
+  },
+  {
+   "time": 1795687200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00088014",
+    "szi": "-0.043",
+    "fundingRate": "-3.69134e-05"
+   }
+  },
+  {
+   "time": 1795687200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013904",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795687200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102674",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795690800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029609",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795690800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-6.274e-05",
+    "szi": "5047.0",
+    "fundingRate": "5.656e-06"
+   }
+  },
+  {
+   "time": 1795690800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102111",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795694400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "5.877e-05",
+    "szi": "-0.043",
+    "fundingRate": "2.4766e-06"
+   }
+  },
+  {
+   "time": 1795694400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013892",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795694400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102436",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795698000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-8.78e-06",
+    "szi": "-0.043",
+    "fundingRate": "-3.696e-07"
+   }
+  },
+  {
+   "time": 1795698000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013772",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795698000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.001025",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795701600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.0001201",
+    "szi": "-0.043",
+    "fundingRate": "5.0485e-06"
+   }
+  },
+  {
+   "time": 1795701600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013797",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795701600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00097625",
+    "szi": "-0.023",
+    "fundingRate": "1.18952e-05"
+   }
+  },
+  {
+   "time": 1795705200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00029393",
+    "szi": "-0.043",
+    "fundingRate": "-1.23905e-05"
+   }
+  },
+  {
+   "time": 1795705200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013753",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795705200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102767",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795708800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029615",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795708800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013829",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795708800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102561",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795712400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "9.031e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.808e-06"
+   }
+  },
+  {
+   "time": 1795712400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013898",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795712400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00045971",
+    "szi": "-0.023",
+    "fundingRate": "5.6067e-06"
+   }
+  },
+  {
+   "time": 1795712400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00045509",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795716000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00023188",
+    "szi": "-0.043",
+    "fundingRate": "9.7641e-06"
+   }
+  },
+  {
+   "time": 1795716000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013936",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795716000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102359",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795716000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00123545",
+    "szi": "-0.081",
+    "fundingRate": "3.43556e-05"
+   }
+  },
+  {
+   "time": 1795719600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029741",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795719600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013955",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795719600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102401",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795719600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0004429",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795723200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00020227",
+    "szi": "-0.043",
+    "fundingRate": "8.4812e-06"
+   }
+  },
+  {
+   "time": 1795723200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-6.488e-05",
+    "szi": "5047.0",
+    "fundingRate": "5.8299e-06"
+   }
+  },
+  {
+   "time": 1795723200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00100137",
+    "szi": "-0.023",
+    "fundingRate": "1.22139e-05"
+   }
+  },
+  {
+   "time": 1795723200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00209563",
+    "szi": "-0.081",
+    "fundingRate": "5.97014e-05"
+   }
+  },
+  {
+   "time": 1795726800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00024643",
+    "szi": "-0.043",
+    "fundingRate": "1.0313e-05"
+   }
+  },
+  {
+   "time": 1795726800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013854",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795726800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00096418",
+    "szi": "-0.023",
+    "fundingRate": "1.17549e-05"
+   }
+  },
+  {
+   "time": 1795726800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00424293",
+    "szi": "-0.081",
+    "fundingRate": "0.0001175298"
+   }
+  },
+  {
+   "time": 1795730400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "8.715e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.6445e-06"
+   }
+  },
+  {
+   "time": 1795730400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013822",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795730400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102563",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795730400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00604745",
+    "szi": "-0.081",
+    "fundingRate": "0.0001648486"
+   }
+  },
+  {
+   "time": 1795734000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00013459",
+    "szi": "-0.043",
+    "fundingRate": "5.649e-06"
+   }
+  },
+  {
+   "time": 1795734000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013747",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795734000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102465",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795734000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00045871",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795737600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00022095",
+    "szi": "-0.043",
+    "fundingRate": "9.2713e-06"
+   }
+  },
+  {
+   "time": 1795737600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013728",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795737600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102393",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795737600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00146941",
+    "szi": "-0.081",
+    "fundingRate": "3.96307e-05"
+   }
+  },
+  {
+   "time": 1795741200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029872",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795741200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013785",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795741200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00102141",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795741200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00047114",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795744800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.0002993",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795744800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.0001374",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795744800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "6.21e-05",
+    "szi": "-0.023",
+    "fundingRate": "7.527e-07"
+   }
+  },
+  {
+   "time": 1795744800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00046757",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795748400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00030149",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795748400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013892",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795748400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00103934",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795748400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00265708",
+    "szi": "-0.081",
+    "fundingRate": "6.93181e-05"
+   }
+  },
+  {
+   "time": 1795752000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00030242",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795752000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013848",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795752000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104126",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795752000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00167556",
+    "szi": "-0.081",
+    "fundingRate": "4.44264e-05"
+   }
+  },
+  {
+   "time": 1795755600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00016369",
+    "szi": "-0.043",
+    "fundingRate": "6.7559e-06"
+   }
+  },
+  {
+   "time": 1795755600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013766",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795755600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104256",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795755600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00172425",
+    "szi": "-0.081",
+    "fundingRate": "4.57779e-05"
+   }
+  },
+  {
+   "time": 1795759200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00030476",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795759200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013867",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795759200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "-0.00036292",
+    "szi": "-0.023",
+    "fundingRate": "-4.3426e-06"
+   }
+  },
+  {
+   "time": 1795759200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0020896",
+    "szi": "-0.081",
+    "fundingRate": "5.56893e-05"
+   }
+  },
+  {
+   "time": 1795762800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "3.568e-05",
+    "szi": "-0.043",
+    "fundingRate": "1.4672e-06"
+   }
+  },
+  {
+   "time": 1795762800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013835",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795762800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.0010485",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795762800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00047266",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795766400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00030371",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795766400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013829",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795766400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104866",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795766400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.000471",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795770000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00030339",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795770000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013898",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795770000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105433",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795770000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00046217",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795773600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00014555",
+    "szi": "-0.043",
+    "fundingRate": "6.0106e-06"
+   }
+  },
+  {
+   "time": 1795773600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-6.596e-05",
+    "szi": "5047.0",
+    "fundingRate": "5.9133e-06"
+   }
+  },
+  {
+   "time": 1795773600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.001053",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795773600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00080648",
+    "szi": "-0.081",
+    "fundingRate": "2.19865e-05"
+   }
+  },
+  {
+   "time": 1795777200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00037145",
+    "szi": "-0.043",
+    "fundingRate": "-1.53082e-05"
+   }
+  },
+  {
+   "time": 1795777200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013974",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795777200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105461",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795777200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00125589",
+    "szi": "-0.081",
+    "fundingRate": "3.48211e-05"
+   }
+  },
+  {
+   "time": 1795780800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00045653",
+    "szi": "-0.043",
+    "fundingRate": "-1.88205e-05"
+   }
+  },
+  {
+   "time": 1795780800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013961",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795780800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105319",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795780800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00044722",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795784400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00028864",
+    "szi": "-0.043",
+    "fundingRate": "-1.19094e-05"
+   }
+  },
+  {
+   "time": 1795784400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013968",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795784400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105128",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795784400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00044313",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795788000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "8.813e-05",
+    "szi": "-0.043",
+    "fundingRate": "3.6425e-06"
+   }
+  },
+  {
+   "time": 1795788000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013892",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795788000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104489",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795788000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00044566",
+    "szi": "-0.081",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795791600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.000294",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795791600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013356",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795791600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104216",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795791600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0006362",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795795200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00012354",
+    "szi": "-0.043",
+    "fundingRate": "-5.188e-06"
+   }
+  },
+  {
+   "time": 1795795200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-4.502e-05",
+    "szi": "5047.0",
+    "fundingRate": "4.1706e-06"
+   }
+  },
+  {
+   "time": 1795795200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00103947",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795795200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00566998",
+    "szi": "-0.121",
+    "fundingRate": "-0.0001140186"
+   }
+  },
+  {
+   "time": 1795798800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "1.45e-05",
+    "szi": "-0.043",
+    "fundingRate": "6.107e-07"
+   }
+  },
+  {
+   "time": 1795798800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00010696",
+    "szi": "5047.0",
+    "fundingRate": "-9.8112e-06"
+   }
+  },
+  {
+   "time": 1795798800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104135",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795798800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.0009619",
+    "szi": "-0.121",
+    "fundingRate": "-1.9567e-05"
+   }
+  },
+  {
+   "time": 1795802400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00014145",
+    "szi": "-0.043",
+    "fundingRate": "5.9526e-06"
+   }
+  },
+  {
+   "time": 1795802400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00057788",
+    "szi": "5047.0",
+    "fundingRate": "-5.28137e-05"
+   }
+  },
+  {
+   "time": 1795802400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104564",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795802400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00060756",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795806000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00027372",
+    "szi": "-0.043",
+    "fundingRate": "1.15142e-05"
+   }
+  },
+  {
+   "time": 1795806000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00057883",
+    "szi": "5047.0",
+    "fundingRate": "-5.29734e-05"
+   }
+  },
+  {
+   "time": 1795806000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "-0.00070728",
+    "szi": "-0.023",
+    "fundingRate": "-8.4622e-06"
+   }
+  },
+  {
+   "time": 1795806000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00060636",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795809600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-2.145e-05",
+    "szi": "-0.043",
+    "fundingRate": "-9.005e-07"
+   }
+  },
+  {
+   "time": 1795809600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013671",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795809600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "9.49e-06",
+    "szi": "-0.023",
+    "fundingRate": "1.131e-07"
+   }
+  },
+  {
+   "time": 1795809600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0006026",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795813200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029754",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795813200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-5.268e-05",
+    "szi": "5047.0",
+    "fundingRate": "4.8166e-06"
+   }
+  },
+  {
+   "time": 1795813200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104892",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795813200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00061345",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795816800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00027152",
+    "szi": "-0.043",
+    "fundingRate": "1.14182e-05"
+   }
+  },
+  {
+   "time": 1795816800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-5.457e-05",
+    "szi": "5047.0",
+    "fundingRate": "4.9758e-06"
+   }
+  },
+  {
+   "time": 1795816800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104828",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795816800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00061462",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795820400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00022266",
+    "szi": "-0.043",
+    "fundingRate": "9.3652e-06"
+   }
+  },
+  {
+   "time": 1795820400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013709",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795820400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104994",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795820400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00047658",
+    "szi": "-0.121",
+    "fundingRate": "-9.6548e-06"
+   }
+  },
+  {
+   "time": 1795824000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00026699",
+    "szi": "-0.043",
+    "fundingRate": "1.11947e-05"
+   }
+  },
+  {
+   "time": 1795824000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013804",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795824000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105058",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795824000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00253834",
+    "szi": "-0.121",
+    "fundingRate": "-5.14294e-05"
+   }
+  },
+  {
+   "time": 1795827600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029816",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795827600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013734",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795827600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105019",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795827600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.0025367",
+    "szi": "-0.121",
+    "fundingRate": "-5.14282e-05"
+   }
+  },
+  {
+   "time": 1795831200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029903",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795831200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-5.583e-05",
+    "szi": "5047.0",
+    "fundingRate": "5.0815e-06"
+   }
+  },
+  {
+   "time": 1795831200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105041",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795831200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00474595",
+    "szi": "-0.121",
+    "fundingRate": "-9.55917e-05"
+   }
+  },
+  {
+   "time": 1795834800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00017026",
+    "szi": "-0.043",
+    "fundingRate": "7.1346e-06"
+   }
+  },
+  {
+   "time": 1795834800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "7.774e-05",
+    "szi": "5047.0",
+    "fundingRate": "-7.1541e-06"
+   }
+  },
+  {
+   "time": 1795834800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105137",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795834800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.02906937",
+    "szi": "-0.121",
+    "fundingRate": "-0.0005794511"
+   }
+  },
+  {
+   "time": 1795838400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00013448",
+    "szi": "-0.043",
+    "fundingRate": "5.6312e-06"
+   }
+  },
+  {
+   "time": 1795838400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.0001357",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795838400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105057",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795838400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.01811758",
+    "szi": "-0.121",
+    "fundingRate": "-0.0003553373"
+   }
+  },
+  {
+   "time": 1795842000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00010994",
+    "szi": "-0.043",
+    "fundingRate": "-4.6097e-06"
+   }
+  },
+  {
+   "time": 1795842000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00020959",
+    "szi": "5047.0",
+    "fundingRate": "-1.94508e-05"
+   }
+  },
+  {
+   "time": 1795842000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105038",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795842000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.01108551",
+    "szi": "-0.121",
+    "fundingRate": "-0.0002178113"
+   }
+  },
+  {
+   "time": 1795845600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "5.61e-06",
+    "szi": "-0.043",
+    "fundingRate": "2.363e-07"
+   }
+  },
+  {
+   "time": 1795845600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013274",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795845600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104929",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795845600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00801461",
+    "szi": "-0.121",
+    "fundingRate": "-0.0001585932"
+   }
+  },
+  {
+   "time": 1795849200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "1.969e-05",
+    "szi": "-0.043",
+    "fundingRate": "8.293e-07"
+   }
+  },
+  {
+   "time": 1795849200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013318",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795849200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104938",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795849200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0006496",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795852800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-5.291e-05",
+    "szi": "-0.043",
+    "fundingRate": "-2.2282e-06"
+   }
+  },
+  {
+   "time": 1795852800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00028139",
+    "szi": "5047.0",
+    "fundingRate": "-2.64609e-05"
+   }
+  },
+  {
+   "time": 1795852800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.0010494",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795852800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00064144",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795856400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029579",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795856400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013274",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795856400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104917",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795856400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0006581",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795860000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-3.879e-05",
+    "szi": "-0.043",
+    "fundingRate": "-1.6354e-06"
+   }
+  },
+  {
+   "time": 1795860000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00028232",
+    "szi": "5047.0",
+    "fundingRate": "-2.65736e-05"
+   }
+  },
+  {
+   "time": 1795860000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104945",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795860000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00101699",
+    "szi": "-0.121",
+    "fundingRate": "-1.91272e-05"
+   }
+  },
+  {
+   "time": 1795863600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00029523",
+    "szi": "-0.043",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795863600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.0001328",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795863600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104939",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795863600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.06651971",
+    "szi": "-0.121",
+    "fundingRate": "-0.0012617996"
+   }
+  },
+  {
+   "time": 1795867200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00027594",
+    "szi": "-0.043",
+    "fundingRate": "1.16793e-05"
+   }
+  },
+  {
+   "time": 1795867200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-3.217e-05",
+    "szi": "5047.0",
+    "fundingRate": "3.0328e-06"
+   }
+  },
+  {
+   "time": 1795867200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104931",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795867200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00065517",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795870800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-7.75e-05",
+    "szi": "-0.043",
+    "fundingRate": "-3.2722e-06"
+   }
+  },
+  {
+   "time": 1795870800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013154",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795870800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104949",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795870800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00066704",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795874400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00038386",
+    "szi": "-0.043",
+    "fundingRate": "-1.62406e-05"
+   }
+  },
+  {
+   "time": 1795874400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00029209",
+    "szi": "5047.0",
+    "fundingRate": "-2.7905e-05"
+   }
+  },
+  {
+   "time": 1795874400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104759",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795874400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00065986",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795878000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "0.00020989",
+    "szi": "-0.043",
+    "fundingRate": "8.8397e-06"
+   }
+  },
+  {
+   "time": 1795878000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-2.65e-05",
+    "szi": "5047.0",
+    "fundingRate": "2.5192e-06"
+   }
+  },
+  {
+   "time": 1795878000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104863",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795878000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00562371",
+    "szi": "-0.121",
+    "fundingRate": "-0.0001078201"
+   }
+  },
+  {
+   "time": 1795881600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.0004123",
+    "szi": "-0.043",
+    "fundingRate": "-1.7357e-05"
+   }
+  },
+  {
+   "time": 1795881600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00060724",
+    "szi": "5047.0",
+    "fundingRate": "-5.804e-05"
+   }
+  },
+  {
+   "time": 1795881600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104831",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795881600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.01182317",
+    "szi": "-0.121",
+    "fundingRate": "0.0002289552"
+   }
+  },
+  {
+   "time": 1795885200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00059496",
+    "szi": "-0.043",
+    "fundingRate": "-2.50391e-05"
+   }
+  },
+  {
+   "time": 1795885200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00123939",
+    "szi": "5047.0",
+    "fundingRate": "-0.000118747"
+   }
+  },
+  {
+   "time": 1795885200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104791",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795885200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00063301",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795888800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00036609",
+    "szi": "-0.043",
+    "fundingRate": "-1.54296e-05"
+   }
+  },
+  {
+   "time": 1795888800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00061006",
+    "szi": "5047.0",
+    "fundingRate": "-5.85068e-05"
+   }
+  },
+  {
+   "time": 1795888800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104772",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795888800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.01225129",
+    "szi": "-0.121",
+    "fundingRate": "-0.0002399325"
+   }
+  },
+  {
+   "time": 1795892400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00017342",
+    "szi": "-0.043",
+    "fundingRate": "-7.2959e-06"
+   }
+  },
+  {
+   "time": 1795892400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00102782",
+    "szi": "5047.0",
+    "fundingRate": "-9.82394e-05"
+   }
+  },
+  {
+   "time": 1795892400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104817",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795892400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.05392475",
+    "szi": "-0.121",
+    "fundingRate": "-0.0010177422"
+   }
+  },
+  {
+   "time": 1795896000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00077811",
+    "szi": "-0.043",
+    "fundingRate": "-3.28696e-05"
+   }
+  },
+  {
+   "time": 1795896000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00060816",
+    "szi": "5047.0",
+    "fundingRate": "-5.81564e-05"
+   }
+  },
+  {
+   "time": 1795896000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.0010485",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795896000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.01126535",
+    "szi": "-0.121",
+    "fundingRate": "-0.0002204273"
+   }
+  },
+  {
+   "time": 1795899600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00084075",
+    "szi": "-0.043",
+    "fundingRate": "-3.55317e-05"
+   }
+  },
+  {
+   "time": 1795899600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00040009",
+    "szi": "5047.0",
+    "fundingRate": "-3.84074e-05"
+   }
+  },
+  {
+   "time": 1795899600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104814",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795899600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.04588784",
+    "szi": "-0.121",
+    "fundingRate": "-0.0008958669"
+   }
+  },
+  {
+   "time": 1795903200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00057474",
+    "szi": "-0.043",
+    "fundingRate": "-2.42584e-05"
+   }
+  },
+  {
+   "time": 1795903200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00061026",
+    "szi": "5047.0",
+    "fundingRate": "-5.85263e-05"
+   }
+  },
+  {
+   "time": 1795903200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104813",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795903200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.0005644",
+    "szi": "-0.121",
+    "fundingRate": "-1.09544e-05"
+   }
+  },
+  {
+   "time": 1795906800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00049414",
+    "szi": "-0.043",
+    "fundingRate": "-2.0813e-05"
+   }
+  },
+  {
+   "time": 1795906800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-2.366e-05",
+    "szi": "5047.0",
+    "fundingRate": "2.259e-06"
+   }
+  },
+  {
+   "time": 1795906800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.0010493",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795906800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.03773127",
+    "szi": "-0.121",
+    "fundingRate": "-0.00071399"
+   }
+  },
+  {
+   "time": 1795910400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00066591",
+    "szi": "-0.043",
+    "fundingRate": "-2.80456e-05"
+   }
+  },
+  {
+   "time": 1795910400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00029116",
+    "szi": "5047.0",
+    "fundingRate": "-2.77889e-05"
+   }
+  },
+  {
+   "time": 1795910400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.0010501",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795910400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00988562",
+    "szi": "-0.121",
+    "fundingRate": "0.0001889321"
+   }
+  },
+  {
+   "time": 1795914000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00048188",
+    "szi": "-0.043",
+    "fundingRate": "-2.03317e-05"
+   }
+  },
+  {
+   "time": 1795914000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00013046",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795914000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105029",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795914000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.01079333",
+    "szi": "-0.121",
+    "fundingRate": "0.0002093037"
+   }
+  },
+  {
+   "time": 1795917600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00029973",
+    "szi": "-0.043",
+    "fundingRate": "-1.26323e-05"
+   }
+  },
+  {
+   "time": 1795917600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00018884",
+    "szi": "5047.0",
+    "fundingRate": "-1.80932e-05"
+   }
+  },
+  {
+   "time": 1795917600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105009",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795917600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.01248717",
+    "szi": "-0.121",
+    "fundingRate": "-0.0002409632"
+   }
+  },
+  {
+   "time": 1795921200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.000376",
+    "szi": "-0.043",
+    "fundingRate": "-1.58726e-05"
+   }
+  },
+  {
+   "time": 1795921200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00035702",
+    "szi": "5047.0",
+    "fundingRate": "-3.42235e-05"
+   }
+  },
+  {
+   "time": 1795921200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105029",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795921200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.01941961",
+    "szi": "-0.121",
+    "fundingRate": "-0.0003753827"
+   }
+  },
+  {
+   "time": 1795924800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00039261",
+    "szi": "-0.043",
+    "fundingRate": "-1.65741e-05"
+   }
+  },
+  {
+   "time": 1795924800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-1.735e-05",
+    "szi": "5047.0",
+    "fundingRate": "1.6727e-06"
+   }
+  },
+  {
+   "time": 1795924800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104956",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795924800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00744099",
+    "szi": "-0.121",
+    "fundingRate": "0.000147079"
+   }
+  },
+  {
+   "time": 1795928400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00037829",
+    "szi": "-0.043",
+    "fundingRate": "-1.59595e-05"
+   }
+  },
+  {
+   "time": 1795928400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00061228",
+    "szi": "5047.0",
+    "fundingRate": "-5.89772e-05"
+   }
+  },
+  {
+   "time": 1795928400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104975",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795928400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.00063205",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795932000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-4.349e-05",
+    "szi": "-0.043",
+    "fundingRate": "-1.8301e-06"
+   }
+  },
+  {
+   "time": 1795932000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-0.00012971",
+    "szi": "5047.0",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795932000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00105014",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795932000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00198288",
+    "szi": "-0.121",
+    "fundingRate": "-3.8788e-05"
+   }
+  },
+  {
+   "time": 1795935600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00019394",
+    "szi": "-0.043",
+    "fundingRate": "-8.1733e-06"
+   }
+  },
+  {
+   "time": 1795935600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-1.703e-05",
+    "szi": "5047.0",
+    "fundingRate": "1.6431e-06"
+   }
+  },
+  {
+   "time": 1795935600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104944",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795935600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.04127703",
+    "szi": "-0.121",
+    "fundingRate": "-0.0007972621"
+   }
+  },
+  {
+   "time": 1795939200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-8.139e-05",
+    "szi": "-0.043",
+    "fundingRate": "-3.4351e-06"
+   }
+  },
+  {
+   "time": 1795939200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-1.451e-05",
+    "szi": "5047.0",
+    "fundingRate": "1.4052e-06"
+   }
+  },
+  {
+   "time": 1795939200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104949",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795939200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.00892747",
+    "szi": "-0.121",
+    "fundingRate": "-0.0001749188"
+   }
+  },
+  {
+   "time": 1795942800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00064432",
+    "szi": "-0.043",
+    "fundingRate": "-2.74313e-05"
+   }
+  },
+  {
+   "time": 1795942800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "-8.83e-06",
+    "szi": "5047.0",
+    "fundingRate": "8.629e-07"
+   }
+  },
+  {
+   "time": 1795942800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104869",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795942800000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.01077568",
+    "szi": "-0.121",
+    "fundingRate": "0.000213637"
+   }
+  },
+  {
+   "time": 1795946400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00038209",
+    "szi": "-0.043",
+    "fundingRate": "-1.63377e-05"
+   }
+  },
+  {
+   "time": 1795946400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00024636",
+    "szi": "5047.0",
+    "fundingRate": "-2.41888e-05"
+   }
+  },
+  {
+   "time": 1795946400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104854",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795946400000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.01683086",
+    "szi": "-0.121",
+    "fundingRate": "0.0003343734"
+   }
+  },
+  {
+   "time": 1795950000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00024198",
+    "szi": "-0.043",
+    "fundingRate": "-1.03623e-05"
+   }
+  },
+  {
+   "time": 1795950000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00037638",
+    "szi": "5047.0",
+    "fundingRate": "-3.71388e-05"
+   }
+  },
+  {
+   "time": 1795950000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104794",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795950000000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.0006357",
+    "szi": "-0.121",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795953600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-0.00055706",
+    "szi": "-0.043",
+    "fundingRate": "-2.36619e-05"
+   }
+  },
+  {
+   "time": 1795953600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00062394",
+    "szi": "5047.0",
+    "fundingRate": "-6.114e-05"
+   }
+  },
+  {
+   "time": 1795953600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.00104869",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795953600000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "0.01355402",
+    "szi": "-0.121",
+    "fundingRate": "0.0002649414"
+   }
+  },
+  {
+   "time": 1795957200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "BNB",
+    "usdc": "-6.187e-05",
+    "szi": "-0.043",
+    "fundingRate": "-2.6279e-06"
+   }
+  },
+  {
+   "time": 1795957200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "kBONK",
+    "usdc": "0.00030424",
+    "szi": "5047.0",
+    "fundingRate": "-2.96074e-05"
+   }
+  },
+  {
+   "time": 1795957200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "PAXG",
+    "usdc": "0.0010492",
+    "szi": "-0.023",
+    "fundingRate": "1.25e-05"
+   }
+  },
+  {
+   "time": 1795957200000,
+   "hash": null,
+   "simulado": true,
+   "delta": {
+    "type": "funding",
+    "coin": "XMR",
+    "usdc": "-0.05666314",
+    "szi": "-0.121",
+    "fundingRate": "-0.0010821769"
+   }
   }
  ],
- "ultima_hora_funding": 498755,
- "n_fill": 74,
- "ultimo_proceso_ms": 1795520440622
+ "ultima_hora_funding": 498877,
+ "n_fill": 80,
+ "ultimo_proceso_ms": 1795959618749
 }

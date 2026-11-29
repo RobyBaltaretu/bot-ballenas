@@ -1,0 +1,56 @@
+{
+ "ts": 1795906618.998267,
+ "dia": "2026-11-28",
+ "periodo": 2,
+ "periodo_clave": "2@1794787200",
+ "hallazgos": [
+  "Últimos 7 días: 8 cerradas, -4.50 $ netos. La peor fue STRK (ruptura_4h): -1.94 $.",
+  "Estrategias que superan el laboratorio de este periodo: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "No hay ventaja clara; con menos de 30 operaciones el análisis es inconcluso y el desempeño se explica por la caída del mercado, no por selección de dirección.",
+  "hallazgos": [
+   {
+    "texto": "XMR tiene en_breakeven=true y sl 452.86 es inferior al sl_inicial 499, lo cual es correcto para proteger la posición corta",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "Todas las 15 operaciones fueron cortas y hubieran generado +33.35 $ frente a +31.03 $ del bot, indicando que el resultado se explica por la caída del mercado",
+    "verificacion": "no_verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "ruptura_4h",
+    "recomendacion": "mantener",
+    "motivo": "5 operaciones en vivo con R medio 0.462 >0, cumple criterio de mantener"
+   },
+   {
+    "clave": "momentum_4h",
+    "recomendacion": "vigilar",
+    "motivo": "Solo 2 operaciones en vivo, aunque R medio 1.748 positivo, el número es insuficiente para confirmar ventaja"
+   },
+   {
+    "clave": "retroceso_1h",
+    "recomendacion": "vigilar",
+    "motivo": "4 operaciones en vivo con R medio -0.347 negativo, pero <5 ops, se sugiere vigilar"
+   },
+   {
+    "clave": "cartera_funding_4h",
+    "recomendacion": "vigilar",
+    "motivo": "1 operación en vivo con R medio -1.005 negativo, número muy bajo"
+   },
+   {
+    "clave": "ballenas_1h",
+    "recomendacion": "vigilar",
+    "motivo": "2 operaciones en vivo con R medio 1.926 positivo, pero insuficiente cantidad para confirmar"
+   }
+  ],
+  "correcciones": [
+   "El stop-loss de XMR se ajustó correctamente a 452.86 (por debajo del sl_inicial 499) al estar en breakeven, no es un error"
+  ],
+  "ideas": []
+ }
+}

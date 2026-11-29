@@ -1,0 +1,64 @@
+{
+ "ts": 1795734173.1181505,
+ "dia": "2026-11-27",
+ "hallazgos": [
+  "Últimos 7 días: 9 cerradas, -3.84 $ netos. La peor fue STRK (ruptura_4h): -1.94 $.",
+  "ruptura_1h: -0.71 R de media en 5 operaciones durante la prueba (aún poco para concluir).",
+  "Estrategias que superan el laboratorio de estas semanas: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "Con menos de 30 operaciones en vivo no hay evidencia concluyente de ventaja; el desempeño positivo se explica mayormente por la caída del mercado.",
+  "hallazgos": [
+   {
+    "texto": "Solo 6 operaciones de ruptura_4h con R medio 0.973 y pnl_usd 16.61",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "5 operaciones de ruptura_1h con R medio -0.712 y pnl_usd -3.34",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "Contra‑mercado indica que todas las 18 operaciones fueron cortas y hubieran generado +21.57 $ frente a +10.59 $ del bot",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "Carry muestra t=10.33, n=114, rentabilidad anual 7.12 % y aguanta los costes",
+    "verificacion": "no_verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "ruptura_4h",
+    "recomendacion": "mantener",
+    "motivo": "n=6 >=5 y R medio positivo (0.973)"
+   },
+   {
+    "clave": "ruptura_1h",
+    "recomendacion": "vigilar",
+    "motivo": "n=5 pero R medio negativo (-0.712)"
+   },
+   {
+    "clave": "retroceso_4h",
+    "recomendacion": "vigilar",
+    "motivo": "n=2 <5, R medio negativo"
+   },
+   {
+    "clave": "fuerza_1h",
+    "recomendacion": "vigilar",
+    "motivo": "n=2 <5, R medio negativo"
+   },
+   {
+    "clave": "momentum_4h",
+    "recomendacion": "vigilar",
+    "motivo": "n=2 <5, R medio positivo pero insuficiente para conclusión"
+   }
+  ],
+  "correcciones": [
+   "Los stops (sl) coinciden con sl_inicial en todas las posiciones abiertas, por lo que no se consideran errores.",
+   "No se detectan inconsistencias entre pnl_no_realizado y precios de mercado actuales."
+  ],
+  "ideas": []
+ }
+}

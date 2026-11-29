@@ -1,0 +1,974 @@
+{
+ "datos": "lab-20261129T030001Z.json.gz",
+ "fuera_de_muestra": [
+  "2022-12-13",
+  "2025-12-31"
+ ],
+ "holdout": "no usado (sellado)",
+ "semilla": 20261129,
+ "V02_cartera_funding": {
+  "como_se_opera_2_por_lado": {
+   "semanas": {
+    "n": 158,
+    "r_medio": -0.1457,
+    "t": -0.85,
+    "ic95": [
+     -0.484,
+     0.2041
+    ],
+    "ganan_pct": 39.2,
+    "r_total": -23.02,
+    "dias": 158
+   },
+   "patas": {
+    "n": 632,
+    "r_medio": -0.0364,
+    "t": -0.8,
+    "ic95": [
+     -0.1204,
+     0.0544
+    ],
+    "ganan_pct": 40.8,
+    "r_total": -23.02,
+    "dias": 158
+   },
+   "largos": {
+    "n": 316,
+    "r_medio": 0.049,
+    "t": 0.68,
+    "ic95": [
+     -0.09,
+     0.1927
+    ],
+    "ganan_pct": 40.8,
+    "r_total": 15.47,
+    "dias": 158
+   },
+   "cortos": {
+    "n": 316,
+    "r_medio": -0.1218,
+    "t": -2.2,
+    "ic95": [
+     -0.2245,
+     -0.0101
+    ],
+    "ganan_pct": 40.8,
+    "r_total": -38.49,
+    "dias": 158
+   },
+   "caida_max_r": 42.3,
+   "funding_r_total": 9.79
+  },
+  "tercio_entero": {
+   "semanas": {
+    "n": 158,
+    "r_medio": -0.61,
+    "t": -1.96,
+    "ic95": [
+     -1.2122,
+     -0.0059
+    ],
+    "ganan_pct": 38.0,
+    "r_total": -96.38,
+    "dias": 158
+   },
+   "patas": {
+    "n": 2016,
+    "r_medio": -0.0478,
+    "t": -2.05,
+    "ic95": [
+     -0.0943,
+     -0.0016
+    ],
+    "ganan_pct": 43.1,
+    "r_total": -96.38,
+    "dias": 158
+   },
+   "largos": {
+    "n": 1008,
+    "r_medio": -0.0634,
+    "t": -1.83,
+    "ic95": [
+     -0.1298,
+     0.0069
+    ],
+    "ganan_pct": 40.4,
+    "r_total": -63.87,
+    "dias": 158
+   },
+   "cortos": {
+    "n": 1008,
+    "r_medio": -0.0323,
+    "t": -1.03,
+    "ic95": [
+     -0.0913,
+     0.0271
+    ],
+    "ganan_pct": 45.7,
+    "r_total": -32.51,
+    "dias": 158
+   },
+   "caida_max_r": 106.1,
+   "funding_r_total": 13.25
+  },
+  "frente_al_azar": {
+   "r_total_estrategia": -23.02,
+   "r_total_azar_medio": -12.81,
+   "azar_p5_p95": [
+    -44.13,
+    30.02
+   ],
+   "fraccion_azar_mejor_o_igual": 0.65
+  }
+ },
+ "V01_fuerza_neutral": {
+  "principal": "lookback 42 · k 2 · stop 3 ATR (fijada antes de mirar)",
+  "variantes": {
+   "lookback 42 · k 1": {
+    "semanas": {
+     "n": 158,
+     "r_medio": -0.0258,
+     "t": -0.21,
+     "ic95": [
+      -0.2511,
+      0.2303
+     ],
+     "ganan_pct": 47.5,
+     "r_total": -4.08,
+     "dias": 158
+    },
+    "patas": {
+     "n": 316,
+     "r_medio": -0.0129,
+     "t": -0.17,
+     "ic95": [
+      -0.1526,
+      0.1425
+     ],
+     "ganan_pct": 39.2,
+     "r_total": -4.08,
+     "dias": 158
+    },
+    "largos": {
+     "n": 158,
+     "r_medio": -0.0418,
+     "t": -0.36,
+     "ic95": [
+      -0.2569,
+      0.2076
+     ],
+     "ganan_pct": 36.7,
+     "r_total": -6.61,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 158,
+     "r_medio": 0.016,
+     "t": 0.16,
+     "ic95": [
+      -0.1607,
+      0.2136
+     ],
+     "ganan_pct": 41.8,
+     "r_total": 2.53,
+     "dias": 158
+    },
+    "caida_max_r": 30.7,
+    "funding_r_total": -0.62
+   },
+   "lookback 42 · k 2": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.1414,
+     "t": 0.64,
+     "ic95": [
+      -0.2738,
+      0.5775
+     ],
+     "ganan_pct": 46.2,
+     "r_total": 22.33,
+     "dias": 158
+    },
+    "patas": {
+     "n": 632,
+     "r_medio": 0.0353,
+     "t": 0.58,
+     "ic95": [
+      -0.0834,
+      0.1586
+     ],
+     "ganan_pct": 40.2,
+     "r_total": 22.33,
+     "dias": 158
+    },
+    "largos": {
+     "n": 316,
+     "r_medio": 0.0406,
+     "t": 0.45,
+     "ic95": [
+      -0.1343,
+      0.2172
+     ],
+     "ganan_pct": 37.3,
+     "r_total": 12.82,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 316,
+     "r_medio": 0.0301,
+     "t": 0.37,
+     "ic95": [
+      -0.1186,
+      0.1939
+     ],
+     "ganan_pct": 43.0,
+     "r_total": 9.52,
+     "dias": 158
+    },
+    "caida_max_r": 39.33,
+    "funding_r_total": -1.46
+   },
+   "lookback 42 · k 3": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.0829,
+     "t": 0.3,
+     "ic95": [
+      -0.4389,
+      0.6277
+     ],
+     "ganan_pct": 44.3,
+     "r_total": 13.09,
+     "dias": 158
+    },
+    "patas": {
+     "n": 948,
+     "r_medio": 0.0138,
+     "t": 0.29,
+     "ic95": [
+      -0.0736,
+      0.1078
+     ],
+     "ganan_pct": 39.6,
+     "r_total": 13.09,
+     "dias": 158
+    },
+    "largos": {
+     "n": 474,
+     "r_medio": -0.0192,
+     "t": -0.26,
+     "ic95": [
+      -0.1572,
+      0.1229
+     ],
+     "ganan_pct": 34.8,
+     "r_total": -9.11,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 474,
+     "r_medio": 0.0468,
+     "t": 0.73,
+     "ic95": [
+      -0.0683,
+      0.1737
+     ],
+     "ganan_pct": 44.3,
+     "r_total": 22.2,
+     "dias": 158
+    },
+    "caida_max_r": 41.32,
+    "funding_r_total": -1.97
+   },
+   "lookback 84 · k 1": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.0605,
+     "t": 0.48,
+     "ic95": [
+      -0.1856,
+      0.3234
+     ],
+     "ganan_pct": 50.0,
+     "r_total": 9.56,
+     "dias": 158
+    },
+    "patas": {
+     "n": 316,
+     "r_medio": 0.0303,
+     "t": 0.38,
+     "ic95": [
+      -0.1185,
+      0.1914
+     ],
+     "ganan_pct": 41.1,
+     "r_total": 9.56,
+     "dias": 158
+    },
+    "largos": {
+     "n": 158,
+     "r_medio": -0.0318,
+     "t": -0.26,
+     "ic95": [
+      -0.2704,
+      0.2028
+     ],
+     "ganan_pct": 35.4,
+     "r_total": -5.03,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 158,
+     "r_medio": 0.0924,
+     "t": 0.9,
+     "ic95": [
+      -0.0951,
+      0.3076
+     ],
+     "ganan_pct": 46.8,
+     "r_total": 14.59,
+     "dias": 158
+    },
+    "caida_max_r": 26.26,
+    "funding_r_total": -1.31
+   },
+   "lookback 84 · k 2": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.1203,
+     "t": 0.6,
+     "ic95": [
+      -0.2647,
+      0.5325
+     ],
+     "ganan_pct": 47.5,
+     "r_total": 19.0,
+     "dias": 158
+    },
+    "patas": {
+     "n": 632,
+     "r_medio": 0.0301,
+     "t": 0.53,
+     "ic95": [
+      -0.0763,
+      0.1418
+     ],
+     "ganan_pct": 41.0,
+     "r_total": 19.0,
+     "dias": 158
+    },
+    "largos": {
+     "n": 316,
+     "r_medio": 0.0146,
+     "t": 0.16,
+     "ic95": [
+      -0.1572,
+      0.1922
+     ],
+     "ganan_pct": 38.0,
+     "r_total": 4.61,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 316,
+     "r_medio": 0.0455,
+     "t": 0.65,
+     "ic95": [
+      -0.0838,
+      0.1852
+     ],
+     "ganan_pct": 44.0,
+     "r_total": 14.39,
+     "dias": 158
+    },
+    "caida_max_r": 62.92,
+    "funding_r_total": -2.31
+   },
+   "lookback 84 · k 3": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.2022,
+     "t": 0.72,
+     "ic95": [
+      -0.3329,
+      0.7496
+     ],
+     "ganan_pct": 47.5,
+     "r_total": 31.94,
+     "dias": 158
+    },
+    "patas": {
+     "n": 948,
+     "r_medio": 0.0337,
+     "t": 0.69,
+     "ic95": [
+      -0.0554,
+      0.1327
+     ],
+     "ganan_pct": 40.0,
+     "r_total": 31.94,
+     "dias": 158
+    },
+    "largos": {
+     "n": 474,
+     "r_medio": 0.0186,
+     "t": 0.25,
+     "ic95": [
+      -0.1257,
+      0.1627
+     ],
+     "ganan_pct": 36.9,
+     "r_total": 8.83,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 474,
+     "r_medio": 0.0488,
+     "t": 0.78,
+     "ic95": [
+      -0.0588,
+      0.1718
+     ],
+     "ganan_pct": 43.0,
+     "r_total": 23.11,
+     "dias": 158
+    },
+    "caida_max_r": 51.73,
+    "funding_r_total": -3.46
+   },
+   "lookback 180 · k 1": {
+    "semanas": {
+     "n": 158,
+     "r_medio": -0.0426,
+     "t": -0.31,
+     "ic95": [
+      -0.3035,
+      0.2352
+     ],
+     "ganan_pct": 46.2,
+     "r_total": -6.73,
+     "dias": 158
+    },
+    "patas": {
+     "n": 316,
+     "r_medio": -0.0213,
+     "t": -0.27,
+     "ic95": [
+      -0.1715,
+      0.143
+     ],
+     "ganan_pct": 37.3,
+     "r_total": -6.73,
+     "dias": 158
+    },
+    "largos": {
+     "n": 158,
+     "r_medio": -0.0821,
+     "t": -0.71,
+     "ic95": [
+      -0.3074,
+      0.1581
+     ],
+     "ganan_pct": 34.8,
+     "r_total": -12.97,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 158,
+     "r_medio": 0.0395,
+     "t": 0.36,
+     "ic95": [
+      -0.1524,
+      0.2602
+     ],
+     "ganan_pct": 39.9,
+     "r_total": 6.24,
+     "dias": 158
+    },
+    "caida_max_r": 29.32,
+    "funding_r_total": -1.21
+   },
+   "lookback 180 · k 2": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.1538,
+     "t": 0.71,
+     "ic95": [
+      -0.2742,
+      0.5753
+     ],
+     "ganan_pct": 44.9,
+     "r_total": 24.3,
+     "dias": 158
+    },
+    "patas": {
+     "n": 632,
+     "r_medio": 0.0385,
+     "t": 0.64,
+     "ic95": [
+      -0.0714,
+      0.1611
+     ],
+     "ganan_pct": 38.8,
+     "r_total": 24.3,
+     "dias": 158
+    },
+    "largos": {
+     "n": 316,
+     "r_medio": 0.0635,
+     "t": 0.69,
+     "ic95": [
+      -0.1094,
+      0.2541
+     ],
+     "ganan_pct": 38.0,
+     "r_total": 20.05,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 316,
+     "r_medio": 0.0134,
+     "t": 0.17,
+     "ic95": [
+      -0.1205,
+      0.1656
+     ],
+     "ganan_pct": 39.6,
+     "r_total": 4.25,
+     "dias": 158
+    },
+    "caida_max_r": 22.85,
+    "funding_r_total": -1.71
+   },
+   "lookback 180 · k 3": {
+    "semanas": {
+     "n": 158,
+     "r_medio": 0.2588,
+     "t": 0.9,
+     "ic95": [
+      -0.3096,
+      0.8039
+     ],
+     "ganan_pct": 47.5,
+     "r_total": 40.88,
+     "dias": 158
+    },
+    "patas": {
+     "n": 948,
+     "r_medio": 0.0431,
+     "t": 0.88,
+     "ic95": [
+      -0.0486,
+      0.1315
+     ],
+     "ganan_pct": 39.5,
+     "r_total": 40.88,
+     "dias": 158
+    },
+    "largos": {
+     "n": 474,
+     "r_medio": 0.0749,
+     "t": 0.99,
+     "ic95": [
+      -0.0703,
+      0.2188
+     ],
+     "ganan_pct": 38.2,
+     "r_total": 35.5,
+     "dias": 158
+    },
+    "cortos": {
+     "n": 474,
+     "r_medio": 0.0113,
+     "t": 0.18,
+     "ic95": [
+      -0.1022,
+      0.1319
+     ],
+     "ganan_pct": 40.7,
+     "r_total": 5.38,
+     "dias": 158
+    },
+    "caida_max_r": 26.89,
+    "funding_r_total": -3.14
+   }
+  },
+  "frente_al_azar": {
+   "r_total_estrategia": 22.33,
+   "r_total_azar_medio": 5.29,
+   "azar_p5_p95": [
+    -37.62,
+    49.92
+   ],
+   "fraccion_azar_mejor_o_igual": 0.26
+  }
+ },
+ "V05_ablacion": {
+  "parametros_walk_forward": {
+   "momentum": {
+    "lookback": 63,
+    "rebalanceo": 42,
+    "umbral_atr": 3.0,
+    "eficiencia_min": 0.1,
+    "sl_atr": 3.0
+   },
+   "ruptura": {
+    "n": 20,
+    "ema": 100,
+    "vol_min": 1.1,
+    "sl_atr": 2.5
+   },
+   "fuerza": {
+    "lookback": 42,
+    "rebalanceo": 84,
+    "top": 2,
+    "sl_atr": 2.5
+   }
+  },
+  "sin_filtros": {
+   "n": 2554,
+   "r_medio": 0.0125,
+   "t": 0.51,
+   "ic95": [
+    -0.0361,
+    0.0609
+   ],
+   "ganan_pct": 39.7,
+   "r_total": 31.82,
+   "dias": 541
+  },
+  "con_todos": {
+   "n": 1753,
+   "r_medio": 0.0222,
+   "t": 0.74,
+   "ic95": [
+    -0.0331,
+    0.0817
+   ],
+   "ganan_pct": 40.2,
+   "r_total": 38.98,
+   "dias": 400
+  },
+  "nota_persecucion": "no se puede simular: el laboratorio entra a la apertura de la vela siguiente a la señal",
+  "nota_volatilidad": "aproximación: rango de la vela de 4 h de la señal > 4 ATR (el bot mira la última vela de 1 h)",
+  "filtros": {
+   "regimen_btc": {
+    "con_todo_menos_este": {
+     "n": 2216,
+     "r_medio": -0.0011,
+     "t": -0.04,
+     "ic95": [
+      -0.0543,
+      0.0492
+     ],
+     "ganan_pct": 39.0,
+     "r_total": -2.4,
+     "dias": 482
+    },
+    "lo_que_quita": {
+     "n": 463,
+     "r_medio": -0.0894,
+     "t": -1.5,
+     "ic95": [
+      -0.1967,
+      0.0275
+     ],
+     "ganan_pct": 34.6,
+     "r_total": -41.37,
+     "dias": 183
+    },
+    "lectura": "neutro: lo que quita no se distingue de 0"
+   },
+   "funding_en_contra": {
+    "con_todo_menos_este": {
+     "n": 1931,
+     "r_medio": 0.0153,
+     "t": 0.54,
+     "ic95": [
+      -0.0395,
+      0.0742
+     ],
+     "ganan_pct": 39.9,
+     "r_total": 29.46,
+     "dias": 435
+    },
+    "lo_que_quita": {
+     "n": 178,
+     "r_medio": -0.0535,
+     "t": -0.62,
+     "ic95": [
+      -0.2096,
+      0.1207
+     ],
+     "ganan_pct": 37.1,
+     "r_total": -9.52,
+     "dias": 92
+    },
+    "lectura": "neutro: lo que quita no se distingue de 0"
+   },
+   "volatilidad_extrema": {
+    "con_todo_menos_este": {
+     "n": 1816,
+     "r_medio": 0.037,
+     "t": 1.26,
+     "ic95": [
+      -0.0197,
+      0.0953
+     ],
+     "ganan_pct": 40.8,
+     "r_total": 67.14,
+     "dias": 411
+    },
+    "lo_que_quita": {
+     "n": 63,
+     "r_medio": 0.4471,
+     "t": 3.41,
+     "ic95": [
+      0.1983,
+      0.6954
+     ],
+     "ganan_pct": 57.1,
+     "r_total": 28.16,
+     "dias": 35
+    },
+    "lectura": "se equivoca: lo que quita gana (IC > 0)"
+   },
+   "enfriamiento": {
+    "con_todo_menos_este": {
+     "n": 1794,
+     "r_medio": 0.0258,
+     "t": 0.87,
+     "ic95": [
+      -0.0337,
+      0.0837
+     ],
+     "ganan_pct": 40.3,
+     "r_total": 46.26,
+     "dias": 403
+    },
+    "lo_que_quita": {
+     "n": 41,
+     "r_medio": 0.1775,
+     "t": 1.05,
+     "ic95": [
+      -0.1449,
+      0.5103
+     ],
+     "ganan_pct": 43.9,
+     "r_total": 7.28,
+     "dias": 31
+    },
+    "lectura": "neutro: lo que quita no se distingue de 0"
+   }
+  },
+  "por_modulo": {
+   "momentum": {
+    "sin_filtros": {
+     "n": 1077,
+     "r_medio": -0.0183,
+     "t": -0.48,
+     "ic95": [
+      -0.0892,
+      0.0564
+     ],
+     "ganan_pct": 41.5,
+     "r_total": -19.71,
+     "dias": 147
+    },
+    "con_todos": {
+     "n": 811,
+     "r_medio": 0.0005,
+     "t": 0.01,
+     "ic95": [
+      -0.0879,
+      0.0906
+     ],
+     "ganan_pct": 41.8,
+     "r_total": 0.39,
+     "dias": 122
+    },
+    "lo_que_quita": {
+     "regimen_btc": {
+      "n": 209,
+      "r_medio": -0.0903,
+      "t": -1.14,
+      "ic95": [
+       -0.2434,
+       0.0701
+      ],
+      "ganan_pct": 39.7,
+      "r_total": -18.87,
+      "dias": 58
+     },
+     "funding_en_contra": {
+      "n": 48,
+      "r_medio": 0.0267,
+      "t": 0.16,
+      "ic95": [
+       -0.288,
+       0.3356
+      ],
+      "ganan_pct": 47.9,
+      "r_total": 1.28,
+      "dias": 26
+     },
+     "volatilidad_extrema": {
+      "n": 0
+     },
+     "enfriamiento": {
+      "n": 6,
+      "r_medio": -0.3295,
+      "t": -1.67,
+      "ic95": [
+       -0.6952,
+       0.0077
+      ],
+      "ganan_pct": 16.7,
+      "r_total": -1.98,
+      "dias": 5
+     }
+    }
+   },
+   "ruptura": {
+    "sin_filtros": {
+     "n": 1305,
+     "r_medio": 0.03,
+     "t": 1.0,
+     "ic95": [
+      -0.0324,
+      0.09
+     ],
+     "ganan_pct": 39.1,
+     "r_total": 39.18,
+     "dias": 470
+    },
+    "con_todos": {
+     "n": 848,
+     "r_medio": 0.0367,
+     "t": 1.0,
+     "ic95": [
+      -0.0352,
+      0.1082
+     ],
+     "ganan_pct": 39.4,
+     "r_total": 31.15,
+     "dias": 321
+    },
+    "lo_que_quita": {
+     "regimen_btc": {
+      "n": 179,
+      "r_medio": -0.1683,
+      "t": -2.17,
+      "ic95": [
+       -0.316,
+       -0.0116
+      ],
+      "ganan_pct": 29.6,
+      "r_total": -30.12,
+      "dias": 107
+     },
+     "funding_en_contra": {
+      "n": 128,
+      "r_medio": -0.0678,
+      "t": -0.66,
+      "ic95": [
+       -0.2573,
+       0.1292
+      ],
+      "ganan_pct": 33.6,
+      "r_total": -8.68,
+      "dias": 75
+     },
+     "volatilidad_extrema": {
+      "n": 63,
+      "r_medio": 0.4471,
+      "t": 3.41,
+      "ic95": [
+       0.1983,
+       0.6954
+      ],
+      "ganan_pct": 57.1,
+      "r_total": 28.16,
+      "dias": 35
+     },
+     "enfriamiento": {
+      "n": 34,
+      "r_medio": 0.2888,
+      "t": 1.47,
+      "ic95": [
+       -0.0732,
+       0.6476
+      ],
+      "ganan_pct": 50.0,
+      "r_total": 9.82,
+      "dias": 25
+     }
+    }
+   },
+   "fuerza": {
+    "sin_filtros": {
+     "n": 172,
+     "r_medio": 0.0719,
+     "t": 0.45,
+     "ic95": [
+      -0.2213,
+      0.4208
+     ],
+     "ganan_pct": 32.6,
+     "r_total": 12.36,
+     "dias": 69
+    },
+    "con_todos": {
+     "n": 94,
+     "r_medio": 0.0791,
+     "t": 0.34,
+     "ic95": [
+      -0.3169,
+      0.5756
+     ],
+     "ganan_pct": 34.0,
+     "r_total": 7.44,
+     "dias": 62
+    },
+    "lo_que_quita": {
+     "regimen_btc": {
+      "n": 75,
+      "r_medio": 0.1015,
+      "t": 0.45,
+      "ic95": [
+       -0.3266,
+       0.5541
+      ],
+      "ganan_pct": 32.0,
+      "r_total": 7.61,
+      "dias": 47
+     },
+     "funding_en_contra": {
+      "n": 2,
+      "r_medio": -1.0635,
+      "t": -43.41,
+      "ic95": [
+       -1.088,
+       -1.039
+      ],
+      "ganan_pct": 0.0,
+      "r_total": -2.13,
+      "dias": 2
+     },
+     "volatilidad_extrema": {
+      "n": 0
+     },
+     "enfriamiento": {
+      "n": 1,
+      "r_medio": -0.564,
+      "t": null,
+      "ic95": null,
+      "ganan_pct": 0.0,
+      "r_total": -0.56,
+      "dias": 1
+     }
+    }
+   }
+  }
+ }
+}

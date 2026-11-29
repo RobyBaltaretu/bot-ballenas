@@ -580,8 +580,12 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   **CP-V03** cerebro por régimen (`por_regimen` en cada variante); **CP-V04** `laboratorio.estudio_salidas` (mismas
   entradas: salida actual frente a solo tiempo + stop, fuera de muestra y emparejado). Todos solo informan y se ven en
   cada laboratorio (`estrategia_elegida.json`).
-- **Sin hacer en la fase 5**: CP-V01 (cartera neutral de fuerza: el prerregistro de fuerza_4h sigue tal cual), CP-V02
-  (cartera de funding simulada en el laboratorio) y CP-V05 (ablación regla a regla): necesitan simuladores nuevos.
+- **CP-V01, CP-V02 y CP-V05 hechos el 29/11** como estudios aparte (`audit/fase5/ESTUDIOS_FASE5.md`, script
+  `audit/fase5/estudios_fase5.py`; datos del laboratorio del 29/11, solo fuera de muestra, holdout sin tocar). Solo informan:
+  V02 la cartera de funding como se opera pierde (−0,036 R por pata, 158 semanas; cortos −0,12 R, t −2,2) y lo hace peor
+  que el azar; V01 la cartera neutral de fuerza da +0,035 R (t 0,6), sin ventaja; V05 con todos los filtros +0,022 R (sin
+  ventaja), el régimen de BTC acierta en ruptura (quita −0,17 R, t −2,2) y la volatilidad extrema quita rupturas que
+  ganan (+0,45 R en 63, aproximación con velas de 4 h). Nada aplicado: decide Roberto.
 - **Fase 3 aplicada el 29/11** (decisión de Roberto; ver la sección siguiente): CP-E04, CP-E05, CP-E12 y CP-E09.
 - 929 pruebas.
 

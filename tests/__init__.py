@@ -81,3 +81,29 @@ def _run_hermetico(self, result=None):
 
 
 unittest.TestCase.run = _run_hermetico
+
+
+# Revisión del analista (29/11/2026, RA-01): un proxy HTTP(S) «local» (HTTPS_PROXY=http://127.0.0.1:…) dejaba salir a
+# internet: la barrera veía una conexión a 127.0.0.1 y la permitía, y era el proxy el que llegaba a la API. Las pruebas
+# nunca usan proxies del entorno: se quitan las variables (también para los subprocesos) y se ignoran las que se pongan
+# después.
+import os as _os
+import urllib.request as _urllib_request
+
+for _v in [k for k in _os.environ if k.lower() in ("http_proxy", "https_proxy", "all_proxy", "ftp_proxy")]:
+    _os.environ.pop(_v, None)
+
+
+def _sin_proxies(*_a, **_k):
+    return {}
+
+
+_urllib_request.getproxies = _sin_proxies
+_urllib_request.getproxies_environment = _sin_proxies
+try:
+    import requests.compat as _rc
+    import requests.utils as _ru
+    _rc.getproxies = _ru.getproxies = _sin_proxies
+    _rc.getproxies_environment = _ru.getproxies_environment = _sin_proxies
+except ImportError:            # sin requests no hay nada que tapar
+    pass

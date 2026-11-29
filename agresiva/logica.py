@@ -66,6 +66,11 @@ CFG_DEFECTO = {
     "reparto_objetivos": [0.2, 0.2, 0.2, 0.2, 0.2],
     "horas_max": 48,
     "reglas": ["ruptura_15m", "retroceso_15m", "giro_15m"],
+    # Patrones perdedores (análisis del 29/11/2026, pedido por Roberto): negativos en las dos mitades de 120 días de
+    # historia Y en los primeros días en vivo. No se opera: los largos de retroceso_15m y las señales con stop < 1,2 %
+    # (monedas con poco movimiento, donde el ruido salta el stop). Vacíos / 0 = sin filtro.
+    "excluir_regla_lado": [["retroceso_15m", 1]],
+    "stop_min_operar_pct": 1.2,
     "universo_n": 25,
     "volumen_min_usd": 20_000_000.0,
 }
@@ -175,10 +180,16 @@ def detectar_en(velas, i, ind, c):
     cl, a = ind["cl"], ind["atr"]
     if a[i] <= 0 or cl[i] <= 0:
         return None
+    excluidas = {(r, l) for r, l in c.get("excluir_regla_lado") or []}
     for regla in c["reglas"]:
         lado = REGLAS[regla](velas, i, cl, ind["e20"], ind["e50"], a, ind["rsi"])
-        if lado:
-            return {"regla": regla, "lado": lado, "precio": cl[i], "atr": a[i], "t": velas[i]["t"]}
+        if lado and (regla, lado) not in excluidas:          # una regla excluida en ese lado no cuenta: sigue la siguiente
+            det = {"regla": regla, "lado": lado, "precio": cl[i], "atr": a[i], "t": velas[i]["t"]}
+            stop = plan(lado, cl[i], a[i], c)["stop_pct"]
+            if c.get("stop_min_operar_pct") and stop < c["stop_min_operar_pct"]:
+                det["filtrada"] = (f"patrón perdedor: stop {stop:.2f} % < {c['stop_min_operar_pct']:g} % "
+                                   f"(moneda con poco movimiento)")
+            return det
     return None
 
 

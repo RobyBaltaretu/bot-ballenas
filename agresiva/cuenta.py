@@ -19,7 +19,10 @@ from agresiva import logica
 
 MAX_CERRADAS = 5000
 MAX_CURVA = 3000
-VERSION = 2
+VERSION = 3
+CAMBIOS_V3 = ("Análisis del 29/11/2026 (pedido por Roberto): dejan de operarse los patrones que perdieron en las dos mitades "
+              "de 120 días de historia y en los primeros días en vivo: los largos de retroceso_15m y las señales con stop "
+              "< 1,2 %. Lo que queda sigue perdiendo en la historia (menos): no es una estrategia ganadora.")
 CAMBIOS_V2 = ("Auditoría del 25/11/2026: la agresiva pasa a riesgo fijo (riesgo_pct % hasta el stop; antes margen fijo del 10 %); "
               "cada pierna se abre aunque la otra no pueda; mínimo de 10 $ por orden y parciales redondeados; liquidación por el "
               "libro conservando el margen sobrante; stops y liquidación con vela tipo precio de marca (Hyperliquid + Binance); "
@@ -50,6 +53,8 @@ def migrar_estado(d, ahora):
     nuevos = []
     if d.get("version", 1) < 2:
         nuevos.append({"ts": ahora, "version": 2, "texto": CAMBIOS_V2})
+    if d.get("version", 1) < 3:
+        nuevos.append({"ts": ahora, "version": 3, "texto": CAMBIOS_V3})
     d["version"] = max(d.get("version", 1), VERSION)
     d.setdefault("cambios_reglas", []).extend(nuevos)
     d["contadores"].setdefault("solo_agresiva", 0)

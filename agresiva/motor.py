@@ -390,6 +390,10 @@ class MotorAgresiva:
             self.cuenta.d["contadores"]["senales"] += 1
             info = {"coin": coin, "regla": det["regla"], "lado": det["lado"], "precio": det["precio"], "t": det["t"]}
             self.ultimas_senales = (self.ultimas_senales + [info])[-20:]
+            if det.get("filtrada"):                       # patrón perdedor (29/11/2026): se anota y no se opera
+                self.descartadas = (self.descartadas + [dict(info, motivo=det["filtrada"])])[-20:]
+                self.registro.anotar("senal_descartada", **dict(info, motivo=det["filtrada"]))
+                continue
             try:
                 r = self.cuenta.abrir(coin, det, self.mercado[coin], marcas, self._llenador(coin), ahora)
             except (ErrorApi, KeyError, ValueError, TypeError) as e:

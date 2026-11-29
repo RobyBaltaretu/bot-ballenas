@@ -13,6 +13,17 @@ from agresiva.motor import MotorAgresiva, barrer, simbolo_binance, tramos_margen
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 Q = L.QUINCE_MIN_MS
+FILTROS = {"excluir_regla_lado": L.CFG_DEFECTO["excluir_regla_lado"], "stop_min_operar_pct": L.CFG_DEFECTO["stop_min_operar_pct"]}
+
+
+def setUpModule():
+    # Las series sintéticas de estas pruebas se mueven poco (stop 0,8 %): sin apagar los filtros de patrones perdedores
+    # (29/11/2026) no habría señales que operar. Los filtros se prueban aparte en FiltrosPatrones.
+    L.CFG_DEFECTO.update(excluir_regla_lado=[], stop_min_operar_pct=0)
+
+
+def tearDownModule():
+    L.CFG_DEFECTO.update(FILTROS)
 
 
 def vela(t, o, h, l, c, v=100.0):
@@ -327,9 +338,10 @@ class CuentaYFrenos(unittest.TestCase):
         d["version"] = 1
         d["contadores"].pop("solo_agresiva")
         cambios = migrar_estado(d, 5.0)
-        self.assertEqual(len(cambios), 1)
-        self.assertEqual(d["version"], 2)
+        self.assertEqual(len(cambios), 2)                       # v2 (auditoría 25/11) y v3 (patrones, 29/11)
+        self.assertEqual(d["version"], 3)
         self.assertIn("riesgo fijo", d["cambios_reglas"][0]["texto"])
+        self.assertIn("retroceso_15m", d["cambios_reglas"][1]["texto"])
         self.assertEqual(migrar_estado(d, 6.0), [])
 
     def test_reinicio_cuenta_la_etapa_y_conserva_historial(self):
@@ -551,6 +563,33 @@ class Aislada(unittest.TestCase):
             _info({"type": "order"}, post=lambda *a, **k: None)
         with self.assertRaises(ErrorApi):
             _info({"type": "clearinghouseState"}, post=lambda *a, **k: None)
+
+
+class FiltrosPatrones(unittest.TestCase):
+    """Análisis del 29/11/2026: no se operan los largos de retroceso_15m ni las señales con stop < 1,2 %."""
+
+    def c(self, **k):
+        return L.cfg(**dict(FILTROS, **k))
+
+    def test_stop_estrecho_se_marca_y_no_se_opera(self):
+        det = L.detectar(serie_ruptura(), self.c())                     # serie tranquila: stop 0,8 %
+        self.assertEqual((det["regla"], det["lado"]), ("ruptura_15m", 1))
+        self.assertIn("stop 0.80 % < 1.2 %", det["filtrada"])
+        self.assertNotIn("filtrada", L.detectar(serie_ruptura(), self.c(stop_min_operar_pct=0)))
+
+    def test_regla_excluida_en_ese_lado_no_cuenta(self):
+        self.assertIsNone(L.detectar(serie_ruptura(), self.c(excluir_regla_lado=[["ruptura_15m", 1]],
+                                                             reglas=["ruptura_15m"], stop_min_operar_pct=0)))
+        det = L.detectar(serie_ruptura(), self.c(excluir_regla_lado=[["ruptura_15m", -1]], stop_min_operar_pct=0))
+        self.assertEqual(det["regla"], "ruptura_15m")                   # el otro lado sí
+
+    def test_la_historia_no_abre_lo_filtrado(self):
+        velas = serie_ruptura(120)
+        mercado = {"X": {"sz_dec": 3, "apal_max": 20, "tramos": []}}
+        cuenta, _ = simular({"X": velas}, mercado, self.c())
+        self.assertEqual(cuenta.d["contadores"]["abiertas"], 0)
+        cuenta, _ = simular({"X": velas}, mercado, self.c(stop_min_operar_pct=0))
+        self.assertGreaterEqual(cuenta.d["contadores"]["senales"], 1)
 
 
 if __name__ == "__main__":

@@ -171,7 +171,7 @@ def simular(series, mercado, c, inicial=None, funding=None, universo=None):
         for coin in velas_t:
             if coin not in cuenta.d["abiertas"] and (hoy is None or coin in hoy):
                 det = logica.detectar_en(series[coin], pos[coin][t], indic[coin], c)
-                if det:
+                if det and not det.get("filtrada"):
                     cuenta.d["contadores"]["senales"] += 1
                     pendientes.append((coin, det))
     return cuenta, quiebras

@@ -264,8 +264,7 @@ class Memoria:
         """
         Devuelve {"abrir": bool, "factor": 0.5..1, "n": casos parecidos, "r_esperado": float|None, "texto": str}
         Solo usa resultados conocidos ANTES de 'ahora' (importante en el backtest).
-        relajado: tras muchas horas sin operar se acepta un resultado esperado algo menor (nunca quedarse parado),
-        pero nunca lo claramente malo.
+        relajado: se acepta por compatibilidad y no hace nada (CP-E05, 29/11/2026: ya no hay relajación).
         """
         c = self.cfg
         if not c.get("activo", True) and not medir:      # medir=True: juzga aunque el filtro esté apagado
@@ -294,7 +293,7 @@ class Memoria:
         r_esp = sum(p * res for _, p, res in vecinos) / peso_total
         aciertos = sum(1 for _, _, res in vecinos if res > 0) / n * 100
         texto = f"{n} casos parecidos: {r_esp:+.2f} R de media, {aciertos:.0f}% ganadoras"
-        minimo = c.get("r_minimo_relajado", -0.1) if relajado else c["r_minimo_para_entrar"]
+        minimo = c["r_minimo_para_entrar"]
         if r_esp < minimo:
             return {"abrir": False, "factor": 0, "n": n, "r_esperado": r_esp, "texto": texto}
         factor = max(0.5, min(1.0, 0.5 + r_esp))

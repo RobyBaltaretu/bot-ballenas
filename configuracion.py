@@ -119,8 +119,9 @@ DEFECTOS = {
         "modo_defensa": {"ultimas_operaciones": 8, "r_medio_minimo": -0.25, "factor": 0.5},
         "perdida_diaria_pct": 4, "factor_tras_perdida_diaria": 0.4,
         "perdida_semanal_pct": 8, "factor_tras_perdida_semanal": 0.5,
-        "objetivo_diario_pct": 3, "factor_tras_objetivo": 0.5,
-        "horas_sin_operar_para_relajar": 24, "factor_relajado": 0.5,
+        # CP-E12 (29/11/2026, decisión de Roberto): 0 = sin freno por «objetivo diario conseguido».
+        # CP-E05: «horas_sin_operar_para_relajar» y «factor_relajado» ya no existen.
+        "objetivo_diario_pct": 0, "factor_tras_objetivo": 0.5,
     },
     # regimen_btc: solo se entra a favor de la tendencia de BTC (cierre frente a su media exponencial de 'media'
     # velas, en el intervalo de la señal). Sin dato de BTC no se entra. La cartera de funding (neutral) queda fuera.
@@ -135,7 +136,7 @@ DEFECTOS = {
     "aprendizaje": {"activo": True, "min_casos_parecidos": 8, "vecinos": 20, "distancia_max": 3.0,
                     "r_minimo_para_entrar": 0.05, "peso_sombras": 0.7, "peso_backtest": 0.5, "vida_media_dias": 21,
                     "factor_tamano_sin_datos": 1.0, "min_casos_ballena": 10, "r_minimo_ballena": -0.2,
-                    "vida_media_backtest_dias": 365, "r_minimo_relajado": -0.1, "explorar_en_simulado": True,
+                    "vida_media_backtest_dias": 365, "explorar_en_simulado": True,
                     "factor_exploracion": 0.5},
     "panel": {"host": "127.0.0.1", "puerto": 8080, "comandos_habilitados": True, "comandos_remotos": False,
               "permitir_http_red": False, "tunel_sin_clave": False},

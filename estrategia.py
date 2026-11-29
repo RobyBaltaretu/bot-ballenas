@@ -79,9 +79,9 @@ def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, s
       - Cuenta en caída desde su máximo          -> más pequeño (escalonado).
       - Últimas operaciones reales malas         -> "modo defensa".
       - Pérdida del día o de la semana excesiva  -> más pequeño hasta el día / semana siguiente.
-      - Objetivo diario conseguido               -> más pequeño para proteger lo ganado.
-      - Muchas horas sin operar                  -> filtros algo más flexibles, con tamaño reducido.
-    Devuelve (factor 0-1, motivos, relajar_filtros).
+      - Objetivo diario conseguido               -> más pequeño para proteger lo ganado (objetivo_diario_pct; 0 = no).
+    CP-E05 (29/11/2026, decisión de Roberto): ya no hay «relajación» tras muchas horas sin operar (no operar es válido).
+    Devuelve (factor 0-1, motivos, False) — el tercer valor se mantiene por compatibilidad.
     """
     factor, motivos = 1.0, []
 
@@ -112,10 +112,7 @@ def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, s
         cambio_sem = (saldo / saldo_inicio_semana - 1) * 100
         if cambio_sem <= -cfg["perdida_semanal_pct"]:
             aplicar(cfg["factor_tras_perdida_semanal"], f"esta semana {cambio_sem:.1f}%")
-    relajar = horas_sin_operar >= cfg["horas_sin_operar_para_relajar"]
-    if relajar:
-        aplicar(cfg["factor_relajado"], f"{horas_sin_operar:.0f} h sin operar: filtros más flexibles")
-    return factor, motivos, relajar
+    return factor, motivos, False
 
 
 # ============================================================ simulador salida

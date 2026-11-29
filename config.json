@@ -42,10 +42,8 @@
     "factor_tras_perdida_diaria": 0.4,
     "perdida_semanal_pct": 8,
     "factor_tras_perdida_semanal": 0.5,
-    "objetivo_diario_pct": 3,
-    "factor_tras_objetivo": 0.5,
-    "horas_sin_operar_para_relajar": 24,
-    "factor_relajado": 0.5
+    "objetivo_diario_pct": 0,
+    "factor_tras_objetivo": 0.5
   },
   "ordenes": {
     "entrada_limite": true,
@@ -117,7 +115,6 @@
     "min_casos_ballena": 10,
     "r_minimo_ballena": -0.2,
     "vida_media_backtest_dias": 365,
-    "r_minimo_relajado": -0.1,
     "explorar_en_simulado": true,
     "factor_exploracion": 0.5
   },

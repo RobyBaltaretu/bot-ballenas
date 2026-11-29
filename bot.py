@@ -822,8 +822,6 @@ class Bot:
         bloqueos = self.bloqueos_entrada(eq)
         self.bloqueos = bloqueos
         lim = limites_efectivos(self.c)
-        relajado = self.horas_sin_operar() >= self.c["gestion_capital"]["horas_sin_operar_para_relajar"]
-        explorar = self.modo == "simulado" and self.c["aprendizaje"].get("explorar_en_simulado", True)
         aprobadas = []
         for cand in candidatas:
             moneda, lado, clave = cand["moneda"], cand["lado"], cand["estrategia"]
@@ -855,6 +853,7 @@ class Bot:
             # Veredicto del aprendizaje para TODAS las señales (se guarde o no la operación): así se puede medir
             # después si las que habría aceptado salen mejor que las que habría rechazado.
             juicio = self.memoria.valorar(moneda, cand["rasgos"], modulo=clave, medir=True)
+            juicio.setdefault("texto", "")
             plan["aprendizaje"] = {"abrir": juicio["abrir"], "r_esperado": juicio.get("r_esperado"), "n": juicio["n"],
                                    "juzgada": juicio.get("r_esperado") is not None}
             self.cerebro.recargar()
@@ -913,30 +912,12 @@ class Bot:
                 val = {"abrir": True, "factor": min(1.0, ex["riesgo_por_operacion_pct"] / base),
                        "texto": "exploración amplia (simulado, riesgo reducido) · " + dec["motivo"]}
                 plan["explorando"] = plan["exploracion_amplia"] = True
+            # CP-E04 (auditoría 26/11; aplicado por decisión de Roberto el 29/11/2026): la memoria por vecinos ya NO
+            # cambia el tamaño ni veta. Sigue midiendo (plan["aprendizaje"], más arriba) para saber si acertaría.
             if not fallos and val is not None and not es_cartera:
-                # La memoria por vecinos SÍ aplica también sobre lo que acepta el cerebro o la exploración amplia
-                # (decisión de Roberto, 19/11/2026; antes, desde el 13/11, solo medía): si los casos parecidos salieron
-                # mal, veta (real) o reduce el tamaño (simulado, con explorar_en_simulado); si salieron bien, su factor
-                # (0,5–1) se aplica. Con pocos casos parecidos no cambia nada (factor_tamano_sin_datos).
-                mem = self.memoria.valorar(moneda, cand["rasgos"], modulo=clave, relajado=relajado)
-                if mem["abrir"]:
-                    val = dict(val, factor=val.get("factor", 1.0) * mem["factor"],
-                               texto=val["texto"] + " · memoria: " + mem["texto"])
-                elif explorar:
-                    val = dict(val, factor=val.get("factor", 1.0) * self.c["aprendizaje"].get("factor_exploracion", 0.5),
-                               texto=val["texto"] + " · memoria en contra (" + mem["texto"] + "): tamaño reducido")
-                    plan["explorando"] = True
-                else:
-                    fallos = ["aprendizaje: " + mem["texto"]]
+                val = dict(val, texto=val["texto"] + f" · memoria (solo mide): {juicio['texto']}")
             elif not fallos and val is None:
-                val = self.memoria.valorar(moneda, cand["rasgos"], modulo=clave, relajado=relajado)
-                if not val["abrir"]:
-                    if explorar:
-                        val = dict(val, abrir=True, factor=self.c["aprendizaje"].get("factor_exploracion", 0.5),
-                                   texto=val["texto"] + " · explorando (simulado)")
-                        plan["explorando"] = True
-                    else:
-                        fallos = ["aprendizaje: " + val["texto"]]
+                val = {"abrir": True, "factor": 1.0, "texto": f"sin cerebro; la memoria solo mide: {juicio['texto']}"}
             if not fallos and self.modo == "real":
                 d = self.motor.definicion(clave)
                 if not d or not self.promociones.autorizada_real(clave, self._huella(d)):

@@ -373,6 +373,27 @@ def resumen_vias(modo):
     return {"modo": modo, "desde": desde or None, "total": _estadistica(filas), "vias": salida}
 
 
+def resumen_piloto():
+    """Vista «Piloto real» (29/11/2026): de las operaciones del simulado, las que habría podido abrir el piloto real
+    (sus mercados, sus límites y sus vías). Solo mide (replica_piloto.py). Las promovidas salen de panel_datos.json,
+    donde el bot ya calculó la etapa vigente con la huella actual."""
+    import configuracion as conf
+    import replica_piloto
+    from riesgo import TECHOS_REAL
+    pd = leer_json("panel_datos.json", {})
+    try:
+        c, _ = conf.migrar(conf.cargar(ruta("config.json")))
+        piloto = c.get("piloto_real") or {}
+    except Exception:  # noqa: BLE001  (sin config legible no hay límites que replicar)
+        return {"error": "no se pudo leer config.json"}
+    promovidas = [e["clave"] for e in pd.get("estrategias") or []
+                  if e.get("etapa") == "real_habilitado" and not e.get("invalidada")]
+    ops, _ = CACHE.obtener()
+    datos = replica_piloto.calcular(list(ops.values()), piloto, TECHOS_REAL, promovidas, _ultima_puesta_a_cero())
+    datos["modo"] = pd.get("modo") or "simulado"
+    return datos
+
+
 def resumen_sombras(modo):
     """Vista «Sónar de sombras»: lo que el bot descartó y siguió en papel (aprendizaje.json), desde la última puesta a
     cero. El precio de las abiertas es el último cierre de 1 h archivado (sin pedir nada al exchange). Solo describe."""
@@ -1082,6 +1103,8 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200, limpio(resumen_proceso(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
             elif url.path == "/api/vias":
                 self._json(200, limpio(resumen_vias(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
+            elif url.path == "/api/piloto":
+                self._json(200, limpio(resumen_piloto()))
             elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
                 self._json(200, limpio(leer_json("agresiva_estado.json", {})))
             elif url.path == "/api/carry":       # lo escribe el motor del carry (proceso aparte); aquí solo se lee

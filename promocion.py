@@ -66,6 +66,8 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        "veredicto.py", "analista_ia.py",
                        # CP-A13: guarda y lee los datos de cada ejecución del laboratorio; no decide nada.
                        "versiones_datos.py",
+                       # 29/11/2026: réplica del piloto real en el panel; solo mide.
+                       "replica_piloto.py",
                        # CP-A14: conciliación del PnL atribuido frente al valor de la cuenta; solo avisa.
                        "conciliacion_pnl.py",
                        # Hipótesis prerregistradas: solo informe del laboratorio; no activa ni autoriza nada.

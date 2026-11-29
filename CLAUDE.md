@@ -611,6 +611,23 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   de VPS ya no lanzan el proceso aparte (`bot-ballenas-carry.service` queda sin activar).
 - Todo esto entra en vigor con el **arranque manual de Roberto (`INICIAR.bat`)**: `/aplicarconfig` sigue bloqueado por
   el cambio de `piloto_real` (CP-M08). 952 pruebas.
+- **Arranque del 29/11 a las 16:51 (hora local)**: lo hizo Claude a petición expresa de Roberto («Arranca tú el
+  INICIAR.bat, yo no puedo, no estoy en casa»). Pasos:
+  - Ctrl+C a la consola del bot viejo, con apagado ordenado;
+  - cierre del lanzador viejo (en marcha desde el 07/11) y del `-m carry.motor` suelto del 19/11, sin posiciones;
+  - `INICIAR.bat` en una ventana nueva.
+
+  Desde entonces están en vigor la fase 3, el carry dentro del bot y CP-M08/M09.
+- **Réplica del piloto real** (`replica_piloto.py`, «sin efecto»; panel → Operaciones → Piloto real, `/api/piloto`;
+  pedida por Roberto el 29/11): de las operaciones del simulado, mide qué habría abierto el piloto real, en 3 niveles:
+  1. solo sus mercados (BTC, ETH, SOL);
+  2. además, sus límites: posiciones, riesgo abierto y apalancamiento (si el stop es corto, la operación se reduce),
+     freno del día y parada por pérdida máxima. El resultado se escala a `capital_max_usd`;
+  3. además, solo las vías del real (cerebro aprobado o memoria) y las estrategias promovidas.
+
+  Solo mide: ninguna ruta de decisión la usa (prueba en `tests/test_replica_piloto.py`). Al empezar, de 32 cerradas
+  desde la puesta a cero solo 1 era de esos mercados, y el nivel 3 da 0, porque no hay estrategias promovidas.
+  968 pruebas.
 
 ## Cuenta agresiva: estudio 2021-2026 y reglas v4 (29/11/2026, pedido por Roberto)
 
@@ -673,7 +690,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 952; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 968; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

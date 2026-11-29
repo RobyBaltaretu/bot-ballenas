@@ -284,6 +284,7 @@ export const vista = {
       ["historial", "Historial", () => listaHistorial("historial")],
       ["descartes", "Descartes", () => listaHistorial("descartes")],
       ["vias", "Por vía", () => pestanaVias()],
+      ["piloto", "Piloto real", () => pestanaPiloto()],
       ["ampliaciones", "Ampliaciones", () => pestanaAmpliaciones()],
       ["proceso", "Proceso", () => pestanaProceso()],
     ], "Operaciones"));
@@ -685,6 +686,74 @@ function pestanaVias() {
         kpi("Neto total", resultado(t.pnl), hay(t.r_medio) ? `${conSigno(t.r_medio, 2)} R de media` : null),
         kpi("t del total", hay(t.t) ? num(t.t, 2) : "—", "todas las vías juntas")),
       seccion("Por vía y estrategia", tabla(cols, filas, {vacioTexto: "Aún no hay operaciones cerradas."})));
+  })();
+  return zona;
+}
+
+// ---------------------------------------------------------------- réplica del piloto real (29/11/2026, solo mide)
+const NOMBRES_NIVEL = {
+  universo: "1 · Solo sus mercados",
+  con_limites: "2 · + límites del real",
+  reglas_real: "3 · + vías y promociones del real",
+};
+const NIVELES_PILOTO = ["universo", "con_limites", "reglas_real"];
+const NOMBRES_DESCARTE = {sin_hueco: "sin hueco (máx. posiciones)", riesgo_abierto: "riesgo abierto lleno",
+  perdida_diaria: "freno por pérdida del día", piloto_parado: "piloto ya parado por pérdida máxima"};
+
+function pestanaPiloto() {
+  const zona = h("div", {}, h("p", {clase: "cargando"}, "Cargando la réplica del piloto real…"));
+  (async () => {
+    let d;
+    try { d = await obtener("/api/piloto"); } catch (e) { reemplazar(zona, errorCarga(e.message)); return; }
+    if (d.error) { reemplazar(zona, errorCarga(d.error)); return; }
+    const lim = d.limites || {};
+    const st = d.simulado_total || {};
+    const fila = (clave) => ({...(d[clave] || {}), nombre: NOMBRES_NIVEL[clave]});
+    const cols = [
+      {t: "Nivel", v: (x) => h("strong", {}, x.nombre)},
+      {t: "Cerradas", v: (x) => String(x.cerradas ?? 0) + (x.abiertas ? ` (+${x.abiertas} abiertas)` : ""), der: true},
+      {t: "R medio", v: (x) => hay(x.r_medio) ? conSigno(x.r_medio, 2) : "—", der: true},
+      {t: "R total", v: (x) => hay(x.r_total) ? conSigno(x.r_total, 2) : "—", der: true},
+      {t: "Ganan", v: (x) => hay(x.ganan_pct) ? `${num(x.ganan_pct, 0)} %` : "—", der: true},
+      {t: "Resultado", v: (x) => resultado(x.pnl_usd), der: true},
+    ];
+    const descartes = [];
+    for (const clave of ["con_limites", "reglas_real"]) {
+      for (const [k, n] of Object.entries((d[clave] || {}).descartadas || {})) {
+        if (n) descartes.push({nivel: NOMBRES_NIVEL[clave], motivo: NOMBRES_DESCARTE[k] || k, n});
+      }
+    }
+    const rr = d.reglas_real || {};
+    const ops = (d.universo || {}).operaciones || [];
+    reemplazar(zona,
+      h("div", {clase: "encabezado"}, h("h2", {}, "Réplica del piloto real"), chip("solo mide", null)),
+      h("p", {clase: "muy-tenue"},
+        `De lo que ha operado el simulado, lo que habría podido abrir el piloto real: mercados ${(lim.mercados || []).join(", ") || "—"}, `
+        + `riesgo ${num(lim.riesgo_pct, 1)} % por operación y ${num(lim.riesgo_abierto_pct, 1)} % abierto, `
+        + `${lim.max_posiciones ?? "—"} posiciones, apalancamiento ${lim.apalancamiento_max ?? "—"}×, freno del día −${num(lim.perdida_diaria_pct, 1)} % `
+        + `y parada a −${usd(lim.perdida_max_usd)}. El resultado de los niveles 2 y 3 está escalado a un capital de ${usd(lim.capital_usd)}. `
+        + `${d.desde ? `Desde la puesta a cero del ${fecha(d.desde)}. ` : ""}${d.nota || ""}`),
+      h("div", {clase: "kpis-ops"},
+        kpi("Simulado entero", String(st.cerradas ?? 0), hay(st.r_medio) ? `${conSigno(st.r_medio, 2)} R de media · ${usd(st.pnl_usd)}` : null),
+        kpi("En los mercados del piloto", String((d.universo || {}).cerradas ?? 0),
+          st.cerradas ? `${num(100 * ((d.universo || {}).cerradas || 0) / st.cerradas, 0)} % de las cerradas` : null),
+        kpi("Con las reglas del real", String(rr.cerradas ?? 0),
+          (d.promovidas || []).length ? `promovidas: ${d.promovidas.join(", ")}` : "ninguna estrategia promovida a real")),
+      seccion("Por nivel", tabla(cols, NIVELES_PILOTO.map(fila))),
+      seccion("Fuera de los mercados del piloto", tabla(cols, [{...(d.fuera_universo || {}), nombre: "resto del universo"}])),
+      descartes.length ? seccion("Lo que los límites del real habrían dejado fuera", tabla([
+        {t: "Nivel", v: (x) => x.nivel}, {t: "Motivo", v: (x) => x.motivo}, {t: "Operaciones", v: (x) => String(x.n), der: true},
+      ], descartes)) : null,
+      h("p", {clase: "muy-tenue"},
+        `Nivel 3: ${rr.fuera_por_via ?? 0} operaciones entraron por vías que no existen en real (exploración o cartera de funding) `
+        + `y ${rr.fuera_por_promocion ?? 0} eran de estrategias sin promoción a real.`),
+      seccion("Operaciones en los mercados del piloto", tabla([
+        {t: "Apertura", v: (x) => fecha(x.abierta_ts)},
+        {t: "Moneda", v: (x) => h("a", {href: `#/operacion/${encodeURIComponent(x.trade_id)}`}, h("strong", {}, x.moneda || "—"))},
+        {t: "Lado", v: (x) => lado(x.lado)}, {t: "Estrategia", v: (x) => x.estrategia || "—"},
+        {t: "Vía", v: (x) => x.via || "—"},
+        {t: "R", v: (x) => hay(x.r_neto) ? conSigno(x.r_neto, 2) : (x.estado === "cerrada" ? "—" : "abierta"), der: true},
+      ], ops, {vacioTexto: "El simulado aún no ha operado en estos mercados."})));
   })();
   return zona;
 }

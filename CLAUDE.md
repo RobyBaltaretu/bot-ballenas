@@ -585,7 +585,18 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 - **Fase 3 sin hacer** (decisión de Roberto pendiente): CP-E04, CP-E05, CP-E12, CP-E09 (ver la sección de la fase 3).
 - 929 pruebas.
 
-## Cuenta agresiva: patrones perdedores fuera (29/11/2026, pedido por Roberto)
+## Cuenta agresiva: estudio 2021-2026 y reglas v4 (29/11/2026, pedido por Roberto)
+
+- Informe: `audit/agresiva/ESTUDIO_2021_2026.md` (scripts en `audit/agresiva/estudio/`; velas en caché en
+  `datos_backtest/estudio_agresiva/`). 241 165 señales de 15 min desde el 01/01/2021: antes de costes no hay ventaja
+  (+0,01..+0,05 R) y los costes pesan más cuanto más corto es el stop; ningún grupo gana en ningún año. Días malos =
+  violentos sin dirección (latigazos); días buenos = una noticia que mueve en un sentido (Musk/Yellen 22/02/2021, Kraken
+  09/02/2023, Sichuan 21/06/2021…).
+- Reglas v4 (`agresiva/logica.py`): `reglas` ruptura y retroceso (giro fuera), `excluir_regla_lado` largos de retroceso y
+  cortos de ruptura, `stop_min_operar_pct` 2,0. Historia: −0,013 R (2021-23) y −0,028 R (2024-26) frente a −0,12 R;
+  120 días: −192 $ (antes −1 080 $). Pierde menos, NO gana.
+
+### Antes (v3, 29/11/2026)
 
 - Análisis de los 66 cierres en vivo y de 120 días de historia rehecha (dos mitades): TODO pierde en la historia
   (−0,14 / −0,17 R por señal). Lo que pierde en las tres muestras: largos de `retroceso_15m` y señales con stop < 1,2 %.

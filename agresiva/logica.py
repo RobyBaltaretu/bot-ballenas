@@ -65,12 +65,16 @@ CFG_DEFECTO = {
     "objetivos_r": [0.5, 1.0, 1.5, 2.0, 3.0],
     "reparto_objetivos": [0.2, 0.2, 0.2, 0.2, 0.2],
     "horas_max": 48,
-    "reglas": ["ruptura_15m", "retroceso_15m", "giro_15m"],
-    # Patrones perdedores (análisis del 29/11/2026, pedido por Roberto): negativos en las dos mitades de 120 días de
-    # historia Y en los primeros días en vivo. No se opera: los largos de retroceso_15m y las señales con stop < 1,2 %
-    # (monedas con poco movimiento, donde el ruido salta el stop). Vacíos / 0 = sin filtro.
-    "excluir_regla_lado": [["retroceso_15m", 1]],
-    "stop_min_operar_pct": 1.2,
+    # v4 (30/11/2026): giro_15m fuera (con stop ≥ 2 % pierde en los dos lados, −0,07 / −0,06 R en 2021-2026).
+    "reglas": ["ruptura_15m", "retroceso_15m"],
+    # Patrones perdedores. v3 (29/11/2026): largos de retroceso_15m y stop < 1,2 %. v4 (30/11/2026, estudio de 2021-2026,
+    # 21 042 operaciones): antes de costes las señales no tienen ventaja (+0,00..+0,04 R) y las comisiones y el
+    # deslizamiento pesan más cuanto más corto es el stop; solo con stop ≥ 2 % (monedas que se mueven mucho) el resultado
+    # queda cerca de cero. Dentro de eso, los cortos de ruptura y los largos de retroceso pierden casi todos los años.
+    # Con todo (solo largos de ruptura y cortos de retroceso, stop ≥ 2 %): −0,013 R en 2021-23 y −0,028 R en 2024-26
+    # sobre 241 165 señales (sin filtros, −0,12 R). Pierde poco, pero no gana. Vacíos / 0 = sin filtro.
+    "excluir_regla_lado": [["retroceso_15m", 1], ["ruptura_15m", -1]],
+    "stop_min_operar_pct": 2.0,
     "universo_n": 25,
     "volumen_min_usd": 20_000_000.0,
 }

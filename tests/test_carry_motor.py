@@ -22,7 +22,8 @@ class Respuesta:
 class ApiFalsa:
     """Responde como /info de Hyperliquid. tasa = fundingRate por hora (fracción)."""
 
-    def __init__(self, ahora, tasa=0.00005, marca=100000.0, spot=100020.0):
+    # P06-T03: 0,02 %/h (≈ 175 %/año) para que la mecánica de abrir/cerrar pase también el criterio neto adverso.
+    def __init__(self, ahora, tasa=0.0002, marca=100000.0, spot=100020.0):
         self.ahora, self.tasa, self.marca, self.spot = ahora, tasa, marca, spot
         self.llamadas = []
 

@@ -32,6 +32,21 @@ CFG_DEFECTO = {
     "apalancamiento_max_moneda": 20,   # para estimar el margen de mantenimiento
     "liquidacion_salida_pct": 15.0,    # salir si el precio está a menos de esto % de la liquidación del corto
     "notional_min_usd": 10.0,          # mínimo por pata
+    # P06-T03 (prerregistrado en CRITERIO_NETO): además de lo anterior, el beneficio neto esperado en el escenario
+    # ADVERSO a 'horizonte_neto_h' tiene que ser positivo. Solo añade exigencia: nunca deja entrar algo que antes no.
+    "horizonte_neto_h": 72,            # horas de funding que se dan por seguras (prudente: no hay evidencia de más)
+    "base_adversa_pct": 0.3,           # cuánto puede moverse la base en contra entre entrar y salir
+    "margen_seguridad_pct": 0.1,       # colchón por errores de modelo
+    "multiplicador_costes_adverso": 2.0,
+}
+# P06-T03: criterio de entrada por beneficio neto, fijado ANTES de mirar resultados nuevos. Cambiarlo es otro criterio.
+CRITERIO_NETO = {
+    "id": "carry-neto-v1", "fecha": "2026-12-01",
+    "regla": "funding_h × horizonte_neto_h − costes de las 4 operaciones × multiplicador adverso − base_adversa − margen "
+             "> 0; se exige ADEMÁS de los filtros anteriores (funding ≥ 20 %/año, positivas, amortización, base)",
+    "por_que": "el umbral de 20 %/año no garantizaba beneficio neto: con costes de ida y vuelta de ~0,31 % (0,62 % en "
+               "adverso) y 72 h de funding seguro, 20 %/año da +0,16 % de funding y pierde",
+    "abandono": "si en 3 meses no hay ninguna entrada válida con este criterio, el carry se archiva (P06-T06)",
 }
 HORAS_ANIO = 24 * 365
 
@@ -60,6 +75,24 @@ def coste_ida_vuelta_pct(c=None):
     return round(2 * (c["comision_perp_pct"] + c["comision_spot_pct"]) + 4 * c["deslizamiento_pct"], 4)
 
 
+def neto_esperado_pct(funding_h_pct, c=None, escenario="adverso"):
+    """P06-T03: beneficio neto esperado (% del nocional) a horizonte_neto_h horas. En «adverso» los costes se
+    multiplican y se resta la base en contra y el margen; en «central», costes normales y sin base adversa."""
+    c = c or CFG_DEFECTO
+    funding = max(0.0, funding_h_pct or 0.0) * c["horizonte_neto_h"]
+    if escenario == "adverso":
+        costes = coste_ida_vuelta_pct(c) * c["multiplicador_costes_adverso"]
+        return funding - costes - c["base_adversa_pct"] - c["margen_seguridad_pct"]
+    return funding - coste_ida_vuelta_pct(c)
+
+
+def funding_minimo_neto_anual_pct(c=None):
+    """Funding anual mínimo con el que el escenario adverso sale positivo (lo que de verdad hay que superar)."""
+    c = c or CFG_DEFECTO
+    necesario = coste_ida_vuelta_pct(c) * c["multiplicador_costes_adverso"] + c["base_adversa_pct"] + c["margen_seguridad_pct"]
+    return necesario / c["horizonte_neto_h"] * HORAS_ANIO
+
+
 def funding_esperado(historial_h, c=None):
     """Funding esperado de una moneda a partir de sus tasas horarias recientes (la más antigua primero).
     Media ponderada (lo reciente pesa más), no el último valor. None si no hay datos suficientes (< 24 horas)."""
@@ -86,7 +119,7 @@ def horas_amortizacion(funding_h_pct, c=None):
 # oportunidad» (los datos son buenos y no compensa) de «datos inválidos» (no se puede juzgar).
 CATEGORIA = {"OPORTUNIDAD": "oportunidad", "YA_ABIERTA": "abierta",
              "FUNDING_BAJO": "sin_oportunidad", "FUNDING_INESTABLE": "sin_oportunidad",
-             "AMORTIZACION_LENTA": "sin_oportunidad", "BASE_FUERA": "sin_oportunidad",
+             "AMORTIZACION_LENTA": "sin_oportunidad", "BASE_FUERA": "sin_oportunidad", "NETO_ADVERSO_NEGATIVO": "sin_oportunidad",
              "SIN_DATOS_FUNDING": "datos_invalidos", "SIN_DATOS_BASE": "datos_invalidos"}
 
 
@@ -102,7 +135,9 @@ def evaluar_moneda(coin, historial_h, base, c=None, abierta=False):
                           "perp_salida": c["comision_perp_pct"] + c["deslizamiento_pct"],
                           "spot_entrada": c["comision_spot_pct"] + c["deslizamiento_pct"],
                           "spot_salida": c["comision_spot_pct"] + c["deslizamiento_pct"]},
-           "horas_amortizacion": None, "umbral_anual_pct": c["funding_min_anual_pct"]}
+           "horas_amortizacion": None, "umbral_anual_pct": c["funding_min_anual_pct"],
+           "neto_adverso_pct": round(neto_esperado_pct(f["h_pct"], c), 4) if f else None,
+           "neto_central_pct": round(neto_esperado_pct(f["h_pct"], c, "central"), 4) if f else None}
     if f is not None and f["h_pct"] > 0:
         out["horas_amortizacion"] = round(horas_amortizacion(f["h_pct"], c), 1)
     if abierta:
@@ -119,6 +154,8 @@ def evaluar_moneda(coin, historial_h, base, c=None, abierta=False):
         codigo = "SIN_DATOS_BASE"
     elif abs(base) > c["base_max_pct"]:
         codigo = "BASE_FUERA"
+    elif neto_esperado_pct(f["h_pct"], c) <= 0:
+        codigo = "NETO_ADVERSO_NEGATIVO"
     else:
         codigo = "OPORTUNIDAD"
     return dict(out, codigo=codigo, categoria=CATEGORIA[codigo])
@@ -157,6 +194,9 @@ def oportunidades(funding_hist, base_pct, terreno, c=None, abiertas=()):
             descartadas[coin] = f"las comisiones tardan {h:.0f} h en recuperarse (máx. {c['horas_amortizacion_max']})"
         elif b is None or abs(b) > c["base_max_pct"]:
             descartadas[coin] = f"base {b} % fuera de ±{c['base_max_pct']} %"
+        elif neto_esperado_pct(f["h_pct"], c) <= 0:
+            descartadas[coin] = (f"beneficio neto adverso {neto_esperado_pct(f['h_pct'], c):+.3f} % a "
+                                 f"{c['horizonte_neto_h']} h (hace falta ≥ {funding_minimo_neto_anual_pct(c):.0f} %/año)")
         else:
             ok.append({"coin": coin, "funding_anual_pct": round(f["anual_pct"], 2), "funding_h_pct": f["h_pct"],
                        "positivas_pct": round(f["positivas_pct"], 1), "horas_amortizacion": round(h, 1), "base_pct": b})

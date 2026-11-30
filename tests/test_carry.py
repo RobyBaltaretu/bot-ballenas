@@ -116,7 +116,7 @@ class Logica(unittest.TestCase):
 
     def test_oportunidades(self):
         terreno = {"BTC": {}, "ETH": {}, "SOL": {}, "HYPE": {}}
-        hist = {"BTC": serie(0.005),        # 43,8 %/año, 62 h para amortizar las comisiones
+        hist = {"BTC": serie(0.02),         # 175 %/año: pasa también el criterio neto adverso (P06-T03)
                 "ETH": serie(0.0005),       # 4,4 %/año: poco
                 "SOL": [0.004, -0.001] * 36,                  # negativo la mitad del tiempo
                 "HYPE": serie(0.005)}

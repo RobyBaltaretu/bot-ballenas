@@ -889,3 +889,32 @@ salidas de posiciones abiertas (±1 %).
   de cruzar la horquilla ya se cuenta en los costes del carry.
 - No he comprobado contra Hyperliquid en vivo que las bases reales salgan ahora cerca de 0, porque eso exige red. El
   script de terreno (`python -m carry.terreno`) es de solo lectura y sirve para comprobarlo.
+
+---
+
+## P06-T03 — Umbral derivado del beneficio neto
+
+**Resumen.** El umbral de 20 %/año no garantizaba ganar: con unos costes de ida y vuelta de 0,31 % (0,62 % en el
+escenario adverso) y 72 h de funding que se puedan dar por seguras, un 20 %/año aporta +0,16 % y **pierde**. Nuevo
+criterio, prerregistrado en `carry.logica.CRITERIO_NETO` (`carry-neto-v1`): además de los filtros que ya había, el
+beneficio neto en el escenario **adverso** a 72 h tiene que ser positivo:
+
+    funding × 72 h − costes × 2 − 0,3 % de base adversa − 0,1 % de margen > 0
+
+Eso exige un funding de ≈ **124 %/año**. Solo **añade** exigencia: hay una prueba con 300 casos aleatorios que lo
+comprueba. Es el código `NETO_ADVERSO_NEGATIVO`, en la categoría «sin oportunidad». Cada evaluación muestra el neto
+adverso y el central.
+
+**Efecto:** con los fundings que vio la auditoría (0,29–7,56 %/año), el carry seguirá sin entrar, ahora con un motivo
+cuantificado. Criterio de abandono: si en 3 meses no hay ninguna entrada válida, se archiva (P06-T06).
+
+**Archivos.** `carry/logica.py`. Las pruebas de mecánica del carry pasan a usar un funding de 0,02 %/h (≈ 175 %/año)
+para seguir probando que abre y cierra.
+
+**Pruebas.**
+- `tests/test_carry_evaluacion.py` (`CriterioNeto`): cifras calculadas a mano; lo que solo pasaba el umbral viejo ya
+  no entra; nunca es menos exigente; criterio prerregistrado.
+- Batería: `Ran 1142 tests` → `OK`.
+
+**Límites.** El horizonte de 72 h es una elección prudente, no una medida: no hay evidencia de cuánto persiste el
+funding alto. Cambiarlo es otro criterio (`carry-neto-v2`) y debe decidirse antes de mirar datos.

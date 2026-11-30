@@ -48,8 +48,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P05-T03 | Estabilidad y mesetas | P05-T02 | BLOQUEADA | | Necesita la muestra prerregistrada |
 | P05-T04 | Decisión de continuidad de ruptura | P05-T03 | BLOQUEADA | | Solo al cumplirse n y días prerregistrados |
 | P06-T01 | Instrumentar cada oportunidad y rechazo del carry | P03-T01 | HECHA | 778a3cd | evaluación estructurada: oportunidad / sin oportunidad / datos inválidos |
-| P06-T02 | Fórmula, signo, unidad y sincronía de la base | P06-T01 | HECHA | (este commit) | fallo de sincronía corregido: base con contado de ahora |
-| P06-T03 | Umbral derivado del beneficio neto | P06-T02 | PENDIENTE | | |
+| P06-T02 | Fórmula, signo, unidad y sincronía de la base | P06-T01 | HECHA | c4828c0 | fallo de sincronía corregido: base con contado de ahora |
+| P06-T03 | Umbral derivado del beneficio neto | P06-T02 | HECHA | (este commit) | neto adverso > 0 a 72 h (≈124 %/año); solo añade exigencia |
 | P06-T04 | Atomicidad de las dos patas | P06-T02 | PENDIENTE | | |
 | P06-T05 | Viabilidad con 200–230 USD | P06-T04 | PENDIENTE | | |
 | P06-T06 | Decisión de continuidad del carry a 3 meses | P06-T05 | BLOQUEADA | | Al final del plazo de 3 meses |

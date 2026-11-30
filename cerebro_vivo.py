@@ -1,6 +1,7 @@
 """
-El cerebro en vivo: ÚNICO que decide si una candidata se opera (en simulado y shadow; en real, además, sigue
-haciendo falta la aprobación humana de siempre y los límites del piloto).
+El cerebro en vivo. Desde P01-T02 (ADR-001, aprobada por Roberto el 30/11/2026) SOLO MIDE: predice si una candidata
+merece entrar y su veredicto queda en el ledger y en la sombra, pero no abre, ni veta, ni dimensiona nada (bot.py).
+Qué estrategia opera lo decide su estado formal (estados_estrategia.py). Lo de abajo describe cómo predice.
 
 Garantías (cada una tiene su prueba):
   - Decide con el modelo que entrenó el laboratorio (cerebro_modelo.json), validado al cargarlo. Modelo ausente,

@@ -37,3 +37,33 @@ SOMBRA…») y se sigue como sombra. Para que una estrategia vuelva a operar en 
 - La cartera direccional de funding sigue fuera de esta barrera hasta P01-T04, que la archiva.
 - La transición entre estados es una función con pruebas. Todavía no hay ningún comando que la ejecute, a propósito:
   el estado se cambia editando `config.json` a mano.
+
+---
+
+## P01-T02 — Cerebro, memoria y exploración amplia a sombra
+
+**Resumen.** El cerebro ya no abre, veta ni dimensiona nada. Sigue prediciendo, y su veredicto se guarda en el ledger
+(`decision.cerebro`, con `solo_mide: true` en el plan) y en la sombra, así el probador puede seguir comparando las
+señales que habría aceptado con las que habría rechazado. La memoria ya solo medía (CP-E04); se mantiene así. La
+exploración amplia deja de operar: `_puede_explorar` responde siempre que no, aunque `config.json` conserve
+`exploracion_amplia.activa = true`. Qué opera lo decide el estado de la estrategia (P01-T01), y hoy todo está en
+`SOMBRA`.
+
+**Archivos.**
+- `bot.py`: se quitan la puerta del cerebro y la vía de exploración amplia.
+- `cerebro_vivo.py`: docstring.
+- `configuracion.py`: `exploracion_amplia.activa = false` por defecto, con comentarios.
+- `promocion.py`: `exploracion_amplia` y `cerebro.exploracion_simulado` pasan a `CONFIG_SIN_EFECTO`.
+
+**Pruebas.** Cuatro pruebas de `tests/test_bot.py` comprobaban lo contrario (que el cerebro vetaba o que la exploración
+operaba). Se han sustituido por:
+- `test_el_cerebro_solo_mide_su_no_no_veta`;
+- `test_el_si_del_cerebro_no_abre_una_estrategia_en_sombra`;
+- `test_exploracion_amplia_heredada_no_reactiva_nada`;
+- `test_exploracion_nunca_puede_operar_con_ningun_umbral`;
+- `test_el_ledger_guarda_el_veredicto_del_cerebro_que_solo_mide`.
+
+Batería: `Ran 1026 tests` → `OK`.
+
+**Límites.** Las posiciones de exploración que ya estén abiertas cuando se fusione se gestionan y se cierran como
+siempre; no se abren nuevas. El panel todavía describe el cerebro como «el que decide»: se corrige en P09-T01/T06.

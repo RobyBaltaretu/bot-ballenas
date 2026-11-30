@@ -859,9 +859,9 @@ class Bot:
                                    "juzgada": juicio.get("r_esperado") is not None}
             self.cerebro.recargar()
             if self.cerebro.error and self.cerebro.decide:
-                # Falla cerrado: sin modelo válido no entra nada y la huella deja de coincidir (autorización sin efecto).
-                self.sistema.incidente("cerebro", "modelo", "error" if self.modo == "real" else "aviso",
-                                       self.cerebro.error, "No se abre ninguna operación decidida por el cerebro.",
+                # P01-T02: el cerebro ya no decide nada; sin modelo válido solo se pierde su medición en sombra.
+                self.sistema.incidente("cerebro", "modelo", "aviso",
+                                       self.cerebro.error, "El cerebro no puede medir sus predicciones en sombra.",
                                        "Revisa cerebro_modelo.json o pasa el laboratorio.")
             else:
                 self.sistema.resolver("cerebro", "modelo")
@@ -897,7 +897,6 @@ class Bot:
                 elif (lado == "L") != regimen:
                     fallos = [f"contra el régimen de BTC ({'alcista' if regimen else 'bajista'} frente a su media de "
                               f"{reg.get('media', 200)} velas)"] + fallos
-            por_cerebro = False
             if es_cartera:
                 if not fallos:
                     if not cand.get("cabe"):
@@ -907,28 +906,19 @@ class Bot:
                         val = {"abrir": True, "factor": min(1.0, self.c["cartera_funding"]["riesgo_por_operacion_pct"] / base),
                                "texto": "cartera de funding (simulado, sin validar)"}
                         plan["explorando"] = plan["cartera_funding"] = True
-            elif not fallos and self.cerebro.decide:
-                if dec["abrir"]:
-                    val = {"abrir": True, "factor": 1.0, "texto": dec["motivo"], "r_esperado": dec["prediccion"]}
-                else:
-                    fallos = [dec["motivo"]]
-                    por_cerebro = True
-            # Exploración amplia (SOLO simulado): lo que el cerebro no opera se opera igualmente con un riesgo muy
-            # pequeño y su propio cupo, para probar estrategias con ejecución simulada completa. No es evidencia de
-            # ventaja del cerebro y no ocupa sus huecos de riesgo.
-            if por_cerebro and self._puede_explorar(cand, moneda):
-                ex = self.c["exploracion_amplia"]
-                base = limites_efectivos(self.c)["riesgo_por_operacion_pct"]
-                fallos = []
-                val = {"abrir": True, "factor": min(1.0, ex["riesgo_por_operacion_pct"] / base),
-                       "texto": "exploración amplia (simulado, riesgo reducido) · " + dec["motivo"]}
-                plan["explorando"] = plan["exploracion_amplia"] = True
+            # P01-T02 / ADR-001 (aprobada por Roberto el 30/11/2026): el cerebro, la memoria y la exploración amplia
+            # SOLO MIDEN. Su veredicto queda en plan["cerebro"] (ledger y sombra) para comparar aceptadas y
+            # rechazadas, pero no abre, ni veta, ni cambia el tamaño, ni ocupa cupos. La exploración amplia ya no
+            # existe como vía operada: lo que no opera se sigue en sombra como cualquier otra señal.
+            plan["cerebro"]["solo_mide"] = True
             # CP-E04 (auditoría 26/11; aplicado por decisión de Roberto el 29/11/2026): la memoria por vecinos ya NO
             # cambia el tamaño ni veta. Sigue midiendo (plan["aprendizaje"], más arriba) para saber si acertaría.
             if not fallos and val is not None and not es_cartera:
                 val = dict(val, texto=val["texto"] + f" · memoria (solo mide): {juicio['texto']}")
             elif not fallos and val is None:
-                val = {"abrir": True, "factor": 1.0, "texto": f"sin cerebro; la memoria solo mide: {juicio['texto']}"}
+                val = {"abrir": True, "factor": 1.0,
+                       "texto": f"estrategia {plan.get('estado_estrategia')}; cerebro (solo mide): "
+                                f"{'entraría' if dec.get('abrir') else 'no entraría'}; memoria (solo mide): {juicio['texto']}"}
             if not fallos and self.modo == "real":
                 d = self.motor.definicion(clave)
                 if not d or not self.promociones.autorizada_real(clave, self._huella(d)):
@@ -1314,19 +1304,9 @@ class Bot:
                 log_op.info("AMPLIACIÓN %s %s: +%s", op["moneda"], op.get("estrategia"), añadido)
 
     def _puede_explorar(self, cand, moneda):
-        ex = self.c.get("exploracion_amplia") or {}
-        if self.modo != "simulado" or not ex.get("activa") or cand.get("solo_investigacion"):
-            return False
-        if moneda in self.estado["posiciones"]:
-            return False
-        # Filtro OPCIONAL (t_min_laboratorio): por defecto se explora todo, igual que la exploración del cerebro, para
-        # que el probador en vivo mida también lo que el laboratorio da por negativo (decisión de Roberto, 19/11/2026).
-        umbral = ex.get("t_min_laboratorio")
-        t = ((self.motor.definicion(cand.get("estrategia")) or {}).get("validacion") or {}).get("t")
-        if umbral is not None and t is not None and t <= umbral:
-            return False
-        abiertas = sum(1 for d in self.estado["posiciones"].values() if d.get("exploracion_amplia"))
-        return abiertas < ex.get("max_abiertas", 2)
+        """P01-T02: la exploración amplia ya no opera (ADR-001). Se conserva el nombre para que ninguna llamada o
+        configuración heredada (exploracion_amplia.activa = true) pueda reactivarla: siempre responde que no."""
+        return False
 
     def _motivos_salto(self, lado, salto_nueva, eq, lim, excluir=None):
         """Motivos de bloqueo por desplome conjunto (riesgo.comprobar_salto) con todas las posiciones del bot."""

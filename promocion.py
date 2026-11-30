@@ -94,7 +94,10 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
 # «bloque.clave» = solo esa clave del bloque. RA-08 (30/11/2026): aprendizaje.explorar_en_simulado (CP-E05) y
 # aprendizaje.factor_exploracion (CP-E04) ya no los lee nadie; siguen en DEFECTOS para no romper config.json antiguos.
 CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "feed", "agenda", "avisos", "carry",
-                     "aprendizaje.explorar_en_simulado", "aprendizaje.factor_exploracion")
+                     "aprendizaje.explorar_en_simulado", "aprendizaje.factor_exploracion",
+                     # P01-T02 (ADR-001): la exploración amplia ya no opera y la exploración del cerebro solo cambia
+                     # lo que el cerebro predice en sombra.
+                     "exploracion_amplia", "cerebro.exploracion_simulado")
 # v3: la huella incluye la identidad del modelo del cerebro (cerebro_vivo.identidad_modelo) y contexto_externo.
 VERSION_HUELLA = 3
 LARGO_HUELLA = 20

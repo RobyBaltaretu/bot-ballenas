@@ -19,8 +19,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P00-T01 | Línea base de desarrollo | — | HECHA | bf0bdb5 | `registro_desarrollo/BASELINE.md`; 1003 pruebas OK |
 | P00-T02 | Decisiones de Roberto sobre ADR-001..004 | P00-T01 | HECHA | d034cae | `registro_desarrollo/DECISIONES.md` |
 | P00-T03 | Registro de alcance y WIP | P00-T02 | HECHA | cbf7ae1 | este archivo y `tests/test_registro_tareas.py` |
-| P01-T01 | Estados formales de estrategia | P00-T03 | HECHA | (este commit) | `estados_estrategia.py`; todo SOMBRA por defecto; ver NOTAS_TAREAS.md |
-| P01-T02 | Cerebro, memoria y exploración amplia a sombra | P01-T01 | PENDIENTE | | ADR-001 aprobada por Roberto |
+| P01-T01 | Estados formales de estrategia | P00-T03 | HECHA | 8acfe7d | `estados_estrategia.py`; todo SOMBRA por defecto; ver NOTAS_TAREAS.md |
+| P01-T02 | Cerebro, memoria y exploración amplia a sombra | P01-T01 | HECHA | (este commit) | cerebro, memoria y exploración solo miden (ADR-001) |
 | P01-T03 | Ballenas y contexto externo a observación | P01-T01 | PENDIENTE | | |
 | P01-T04 | Apagar y archivar la cartera direccional de funding | P01-T01 | PENDIENTE | | ADR-001 |
 | P01-T05 | Cerrar y archivar la cuenta agresiva | — | NO_SE_HACE | | ADR-003: Roberto decide «Mantenerla como está» |

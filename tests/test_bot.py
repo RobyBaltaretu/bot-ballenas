@@ -219,16 +219,32 @@ class BotShadowYSimulado(ConCarpeta):
         aislar_bot(b)                                # CP-M19: sin red
         return b, ledger
 
-    def test_si_el_cerebro_dice_no_no_entra(self):
+    def test_el_cerebro_solo_mide_su_no_no_veta(self):
+        """P01-T02 / ADR-001: el cerebro ya no decide. Con una estrategia validada, su «no» queda registrado y la
+        operación entra igual; con la estrategia en SOMBRA, su «sí» no abre nada."""
         b, ledger = self.nuevo("simulado")
         b.cerebro = CerebroFalso(abre=False)
         b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
         b.procesar_candidatas([self.candidata()])
-        tipos = [e["tipo"] for e in ledger.leer()[0]]
-        self.assertNotIn("orden_enviada", tipos)
-        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"]
-        self.assertFalse(dec[-1]["aprobada"])
-        self.assertIn("cerebro", dec[-1]["motivos"][0])
+        self.assertIn("ETH", b.estado["posiciones"], b.bloqueos)
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertTrue(dec["aprobada"], dec["motivos"])
+        self.assertIn("no entraría", dec["aprendizaje"])
+
+    def test_el_si_del_cerebro_no_abre_una_estrategia_en_sombra(self):
+        b, ledger = self.nuevo("simulado")
+        b.c["estados_estrategia"] = {"por_defecto": "SOMBRA", "estrategias": {}}
+        b.cerebro = CerebroFalso(abre=True)
+        b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
+        b.procesar_candidatas([self.candidata()])
+        self.assertEqual(b.estado["posiciones"], {})
+        self.assertNotIn("orden_enviada", [e["tipo"] for e in ledger.leer()[0]])
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertTrue(dec["cerebro"].get("prediccion") > 0)           # su «sí» queda medido
 
     def test_modo_defensa_ignora_lo_anterior_a_la_puesta_a_cero(self):
         b, _ = self.nuevo("simulado")
@@ -239,22 +255,22 @@ class BotShadowYSimulado(ConCarpeta):
         del b._inicio_simulada
         self.assertFalse(any("defensa" in m for m in b.factor_capital(230)[1]))
 
-    def test_exploracion_amplia_opera_con_riesgo_reducido_lo_que_el_cerebro_rechaza(self):
+    def test_exploracion_amplia_heredada_no_reactiva_nada(self):
+        """P01-T02: aunque config.json conserve exploracion_amplia.activa = true, la exploración no opera."""
         b, ledger = self.nuevo("simulado")
+        b.c["estados_estrategia"] = {"por_defecto": "SOMBRA", "estrategias": {}}
         b.c["exploracion_amplia"] = {"activa": True, "riesgo_por_operacion_pct": 0.25, "max_abiertas": 2}
+        b.c["cerebro"]["exploracion_simulado"] = ["1h", "4h"]
         b.cerebro = CerebroFalso(abre=False)
         b.leer_precios()
         b.conciliacion_ok = b.conciliacion_inicial()
         b.c["ordenes"]["entrada_limite"] = False
         b.procesar_candidatas([self.candidata()])
-        op = b.estado["posiciones"].get("ETH")
-        self.assertIsNotNone(op, b.bloqueos)
-        self.assertTrue(op["exploracion_amplia"])
-        saldo = b.ej.ex.d["saldo_inicial"]
-        self.assertLessEqual(op.get("riesgo_plan_usd") or 0, saldo * 0.0025 * 1.01)   # 0,25 % como mucho
-        # cupo propio: con el máximo de exploración abierto, no abre más
-        b.c["exploracion_amplia"]["max_abiertas"] = 1
+        self.assertEqual(b.estado["posiciones"], {})
         self.assertFalse(b._puede_explorar(self.candidata("BTC"), "BTC"))
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertFalse(dec["aprobada"])
+        self.assertFalse(dec["plan"].get("exploracion_amplia"))
 
     def _con_memoria(self, abrir, factor):
         b, ledger = self.nuevo("simulado")
@@ -414,9 +430,8 @@ class BotShadowYSimulado(ConCarpeta):
         b.procesar_candidatas([self.candidata()])
         self.assertEqual(llamadas, [True])                             # una sola vez, para medir
 
-    def test_el_ledger_guarda_si_fue_exploracion_amplia_y_si_el_cerebro_se_abstuvo(self):
+    def test_el_ledger_guarda_el_veredicto_del_cerebro_que_solo_mide(self):
         b, ledger = self.nuevo("simulado")
-        b.c["exploracion_amplia"] = {"activa": True, "riesgo_por_operacion_pct": 0.25, "max_abiertas": 2}
         b.cerebro = CerebroFalso(abre=False)
         b.leer_precios()
         b.conciliacion_ok = b.conciliacion_inicial()
@@ -424,8 +439,9 @@ class BotShadowYSimulado(ConCarpeta):
         b.procesar_candidatas([self.candidata()])
         dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
         self.assertTrue(dec["aprobada"], dec["motivos"])
-        self.assertTrue(dec["plan"]["exploracion_amplia"])
+        self.assertFalse(dec["plan"].get("exploracion_amplia"))
         self.assertIn("abstencion", dec["cerebro"])
+        self.assertIn("prediccion", dec["cerebro"])
 
     def test_un_ciclo_colgado_hace_salir_para_reiniciar(self):
         b, _ = self.nuevo("simulado")
@@ -471,16 +487,13 @@ class BotShadowYSimulado(ConCarpeta):
         b.ciclo()
         self.assertNotIn("aviso viejo", b.bloqueos)
 
-    def test_exploracion_opera_todo_salvo_umbral_explicito(self):
+    def test_exploracion_nunca_puede_operar_con_ningun_umbral(self):
         b, _ = self.nuevo("simulado")
-        b.c["exploracion_amplia"] = {"activa": True, "riesgo_por_operacion_pct": 0.25, "max_abiertas": 2}
-        for t in (-3.2, -2.0, -1.0, None):                          # por defecto: también lo negativo (igual que el cerebro)
+        b.c["exploracion_amplia"] = {"activa": True, "riesgo_por_operacion_pct": 0.25, "max_abiertas": 2,
+                                     "t_min_laboratorio": None}
+        for t in (-3.2, -1.0, 0.0, 5.0, None):
             b.motor.definicion = lambda clave, t=t: {"validacion": {"t": t}}
-            self.assertTrue(b._puede_explorar(self.candidata("BTC"), "BTC"), t)
-        b.c["exploracion_amplia"]["t_min_laboratorio"] = -2.0       # con umbral explícito, se filtra
-        for t, puede in ((-2.4, False), (-2.0, False), (-1.0, True), (None, True)):
-            b.motor.definicion = lambda clave, t=t: {"validacion": {"t": t}}
-            self.assertEqual(b._puede_explorar(self.candidata("BTC"), "BTC"), puede, t)
+            self.assertFalse(b._puede_explorar(self.candidata("BTC"), "BTC"), t)
 
     def test_dos_estrategias_misma_moneda_mismo_ciclo_solo_una_entra(self):
         for modo in ("simulado", "shadow"):

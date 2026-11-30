@@ -153,10 +153,10 @@ DEFECTOS = {
                     "factor_exploracion": 0.5},
     "panel": {"host": "127.0.0.1", "puerto": 8080, "comandos_habilitados": True, "comandos_remotos": False,
               "permitir_http_red": False, "tunel_sin_clave": False},
-    # Cerebro: único que decide qué candidata se opera (cerebro_vivo.py). decide=false -> vuelve el filtro antiguo.
+    # Cerebro (cerebro_vivo.py): desde P01-T02 solo mide; su veredicto queda en el ledger y en las sombras.
     "cerebro": {"decide": True, "umbral_r": 0.05, "max_antiguedad_externos_min": 20,
-                # En simulado/shadow, intervalos en los que el cerebro decide aunque su modelo no haya aprobado
-                # (exploración para acumular evidencia en vivo). En real no tiene efecto.
+                # P01-T02: el cerebro SOLO MIDE (ADR-001). Estos intervalos solo cambian su predicción registrada en
+                # sombra, nunca una orden (promocion.CONFIG_SIN_EFECTO).
                 "exploracion_simulado": ["4h"]},
     # Calendario propio: laboratorio los domingos desde las 04:00 y investigación de lunes a sábado desde las 02:30
     # (hora local); recupera las que se perdieron con el PC apagado. Nunca dos a la vez.
@@ -164,9 +164,9 @@ DEFECTOS = {
     # Avisos de Telegram: no repetir el mismo texto en 'dedup_min' minutos; 'silencio' "HH:MM-HH:MM" (vacío = nunca)
     # solo calla los informativos: avisos, errores y respuestas a comandos pasan siempre (notificaciones.py).
     "avisos": {"dedup_min": 10, "silencio": "", "zona": "Europe/Madrid"},
-    # Exploración amplia (SOLO simulado): las propuestas que el cerebro no opera se operan con riesgo reducido y
-    # cupo propio, para probar estrategias con ejecución simulada completa. En real no tiene efecto.
-    "exploracion_amplia": {"activa": True, "riesgo_por_operacion_pct": 0.25, "max_abiertas": 2, "t_min_laboratorio": None},
+    # Exploración amplia: RETIRADA como vía operada (P01-T02 / ADR-001, 30/11/2026). Sin efecto: bot._puede_explorar
+    # siempre responde que no. Se conserva el bloque para no romper config.json antiguos (promocion.CONFIG_SIN_EFECTO).
+    "exploracion_amplia": {"activa": False, "riesgo_por_operacion_pct": 0.25, "max_abiertas": 2, "t_min_laboratorio": None},
     # Ampliar ganadoras / piramidar (SOLO simulado, bot._ampliar_ganadoras): con el stop ya en la entrada, se añade UNA
     # vez 'fraccion' del tamaño inicial; la parte añadida arriesga como mucho 'riesgo_max_frac_original' × el riesgo
     # planificado al abrir. Apagado por defecto; en real no existe.

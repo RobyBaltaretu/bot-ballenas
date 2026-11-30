@@ -65,3 +65,66 @@ def puede_agendarse(clave, fichas=None):
     if falta:
         return False, f"{clave}: ficha incompleta, faltan {', '.join(falta)}"
     return True, "ficha completa"
+
+
+# ================================================================== P11-T02: cementerio de hipótesis
+REABRIR = ("solo con una hipótesis MATERIALMENTE nueva: otro disparador, otro filtro u otra razón económica. Otros "
+           "umbrales de la misma idea no cuentan como nueva (son la misma familia fina)")
+
+
+def importar_cementerio(investigacion=None, elegida=None):
+    """Lápidas de todo lo rechazado, leídas de los registros existentes SIN modificarlos.
+    investigacion: contenido de investigacion.json; elegida: de estrategia_elegida.json (veredictos del laboratorio)."""
+    import validacion as vd
+    lapidas = []
+    for i, idea in sorted(((investigacion or {}).get("ideas") or {}).items()):
+        if idea.get("estado") != "cementerio":
+            continue
+        defn = idea.get("def") or {}
+        m = idea.get("metricas") or {}
+        lapidas.append({"id": f"inv:{i}", "nombre": idea.get("descripcion") or i, "origen": "investigacion",
+                        "familia": vd.familia_idea_fina(defn), "version": defn.get("version"),
+                        "datos": f"investigación del {idea.get('fecha', DESCONOCIDO)}",
+                        "resultado": {k: m.get(k) for k in ("n", "r_medio", "t", "t_requerido")},
+                        "motivo": idea.get("motivo") or m.get("motivo") or DESCONOCIDO, "reabrir_si": REABRIR})
+    for clave, r in sorted(((elegida or {}).get("resultados") or {}).items()):
+        ver = (r or {}).get("veredicto") or {}
+        if ver.get("estado") not in ("no_supera",):
+            continue
+        lapidas.append({"id": f"lab:{clave}", "nombre": clave, "origen": "laboratorio", "familia": f"lab:{clave}",
+                        "version": r.get("version"), "datos": f"laboratorio {(elegida or {}).get('run_id', DESCONOCIDO)}",
+                        "resultado": {"t": ver.get("t"), "t_requerido": ver.get("t_requerido")},
+                        "motivo": next((c["regla"] for c in ver.get("comprobaciones") or [] if not c.get("cumple")),
+                                       ver.get("motivo") or DESCONOCIDO),
+                        "reabrir_si": REABRIR})
+    return lapidas
+
+
+def _palabras(texto):
+    import re
+    return {w for w in re.findall(r"[a-záéíóúñ]+", str(texto).lower()) if len(w) > 3}
+
+
+def similares(nueva, lapidas, umbral=0.6):
+    """Lápidas materialmente iguales a una idea nueva: misma familia fina, o nombres muy parecidos (Jaccard)."""
+    import validacion as vd
+    fam = vd.familia_idea_fina(nueva["def"]) if isinstance(nueva.get("def"), dict) else nueva.get("familia")
+    pal = _palabras(nueva.get("nombre") or nueva.get("descripcion") or "")
+    out = []
+    for l in lapidas:
+        if fam and fam != "inv:?" and l.get("familia") == fam:
+            out.append(dict(l, por="misma familia"))
+            continue
+        lp = _palabras(l.get("nombre"))
+        if pal and lp and len(pal & lp) / len(pal | lp) >= umbral:
+            out.append(dict(l, por="nombre parecido"))
+    return out
+
+
+def aviso_duplicado(nueva, lapidas):
+    """Texto de aviso si la idea nueva duplica una enterrada (o None)."""
+    s = similares(nueva, lapidas)
+    if not s:
+        return None
+    return (f"Esta idea se parece a {len(s)} hipótesis ya enterrada(s) (p. ej. «{s[0]['nombre']}»: {s[0]['motivo']}). "
+            f"Reabrir exige {REABRIR}.")

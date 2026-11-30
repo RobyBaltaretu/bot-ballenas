@@ -759,3 +759,28 @@ ni el comando a mano lanzan un experimento sin ficha completa y no congelada. He
 - `tests/test_bot.py`: la investigación no se agenda ni se lanza y el laboratorio sí. La prueba de la mecánica del
   calendario usa una ficha completa simulada.
 - Batería: `Ran 1122 tests` → `OK`.
+
+---
+
+## P11-T02 — Cementerio de hipótesis
+
+**Resumen.** `experimentos.importar_cementerio` lee, **sin modificarlos**, `investigacion.json` y
+`estrategia_elegida.json` y devuelve una lápida por cada hipótesis rechazada, con id, nombre, origen, familia fina,
+versión, datos, resultado, motivo y condición de reapertura. La reapertura solo se admite con una hipótesis
+materialmente nueva; otros umbrales de la misma idea no cuentan. `similares` y `aviso_duplicado` avisan si una idea nueva
+es de la misma familia fina que una enterrada, o si su nombre se parece mucho (Jaccard ≥ 0,6).
+
+Con la instantánea de git hay **846 lápidas**:
+- 840 ideas de investigación;
+- 6 estrategias del laboratorio con veredicto `no_supera`: fuerza, funding, momentum, retroceso, reversión y
+  ruptura (4 h).
+
+**Pruebas.**
+- `tests/test_cementerio.py`: importa sin tocar los registros; detecta una idea con otros umbrales como duplicada y una
+  idea nueva como no duplicada; búsqueda por nombre; funciona con los registros reales de git.
+- Batería: `Ran 1125 tests` → `OK`.
+
+**Límites.**
+- Las lápidas se calculan al momento; no se guardan en git, porque serían datos generados.
+- `ruptura_4h` está enterrada con su definición original. La hipótesis `ruptura_4h_regimen` es distinta (añade el
+  filtro de régimen) y sigue su prerregistro.

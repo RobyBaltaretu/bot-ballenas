@@ -67,13 +67,13 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P08-T06 | Confirmación local del hash del piloto | P08-T05 | PENDIENTE | | Solo diseño; confirmación ausente por defecto |
 | P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | PENDIENTE | | ADR-004 (parte del panel) |
 | P09-T02 | Retirar panel clásico | P09-T01 | PENDIENTE | | |
-| P09-T03 | Endurecer el panel remoto | P00-T02 | HECHA | (este commit) | matriz de bypass: túnel sin clave solo lectura; panel sin credenciales |
+| P09-T03 | Endurecer el panel remoto | P00-T02 | HECHA | 235437f | matriz de bypass: túnel sin clave solo lectura; panel sin credenciales |
 | P09-T04 | Un supervisor y mapa de hilos | P01-T07 | PENDIENTE | | |
 | P09-T05 | Alertas únicamente accionables | P08-T03 | PENDIENTE | | |
 | P09-T06 | Manual vigente breve e historial separado | P09-T05 | PENDIENTE | | |
 | P10-T01 | Mutation testing de gates críticos | P09-T06 | PENDIENTE | | |
 | P10-T02 | Fixtures sintéticos conocidos | P06-T04 | PENDIENTE | | |
-| P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | PENDIENTE | | |
+| P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | HECHA | (este commit) | .gitattributes mínimo; clon Windows comprobado |
 | P10-T04 | Cerrar `ResourceWarning` del panel | — | PENDIENTE | | |
 | P10-T05 | Eliminar dependencias del reloj real | P00-T03 | PENDIENTE | | |
 | P11-T01 | Ficha obligatoria por experimento | P04-T04 | PENDIENTE | | |

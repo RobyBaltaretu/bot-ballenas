@@ -52,6 +52,16 @@ class Codificacion(unittest.TestCase):
         self.assertIn("charset = utf-8", ec)
         self.assertRegex(ec, r"\[\*\.\{py[^\]]*\}\]\s*\nend_of_line = lf")
 
+    def test_gitattributes_fija_lf_en_codigo_y_crlf_en_bat(self):
+        """P10-T03: un clon de Windows con core.autocrlf=true ya no convierte los .py (comprobado a mano: sin este
+        archivo, bot.py salía con 2451 líneas CRLF; con él, ninguna)."""
+        with open(os.path.join(RAIZ, ".gitattributes"), encoding="utf-8") as fh:
+            reglas = {p[0]: p[1:] for p in (l.split() for l in fh if l.strip() and not l.startswith("#"))}
+        for ext in ("*.py", "*.js", "*.html", "*.css", "*.sh", "*.service"):
+            self.assertEqual(reglas.get(ext), ["text", "eol=lf"], ext)
+        self.assertEqual(reglas.get("*.bat"), ["text", "eol=crlf"])
+        self.assertNotIn("*", reglas)                  # nada genérico que renormalice datos (los .json van tal cual)
+
 
 if __name__ == "__main__":
     unittest.main()

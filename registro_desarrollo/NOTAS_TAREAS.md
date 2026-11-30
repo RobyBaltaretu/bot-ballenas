@@ -271,3 +271,16 @@ necesitó.
 
 **Límites.** No se ha encontrado ninguna ruta de escritura sin protección. Lo que sigue expuesto sin contraseña por el
 túnel es la **lectura**: saldo, posiciones, operaciones y registros. Es la consecuencia aceptada de ADR-004.
+
+---
+
+## P10-T03 — Finales de línea fijos en el repositorio
+
+**Resumen.** Nuevo `.gitattributes`: LF para el código (`.py`, `.js`, `.html`, `.css`, `.sh` y unidades de systemd) y
+CRLF para los `.bat`. No reescribe ningún archivo: el índice ya estaba así, y los `.json` de datos no se tocan.
+Comprobado a mano con un clon `core.autocrlf=true`: sin el archivo, `bot.py` salía con 2451 líneas CRLF; con él,
+ninguna.
+
+**Archivos.** `.gitattributes` y `tests/test_codificacion.py`.
+
+**Pruebas.** `test_gitattributes_fija_lf_en_codigo_y_crlf_en_bat`. Batería: `Ran 1055 tests` → `OK`.

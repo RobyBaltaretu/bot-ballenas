@@ -1,0 +1,11 @@
+# P10-T03: finales de línea fijos. Un clon de Windows con core.autocrlf=true convertía los .py a CRLF y rompía
+# tests/test_codificacion.py. El índice ya está así: este archivo no reescribe ningún archivo existente.
+*.py      text eol=lf
+*.js      text eol=lf
+*.html    text eol=lf
+*.css     text eol=lf
+*.sh      text eol=lf
+*.service text eol=lf
+*.path    text eol=lf
+*.timer   text eol=lf
+*.bat     text eol=crlf

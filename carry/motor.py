@@ -255,6 +255,7 @@ class MotorCarry:
                 hechos.append(r["resultado"])
             elif r["estado"] == "desequilibrio":
                 self.cartera["congeladas"][coin] = r["motivo"]
+                self.cartera.setdefault("exposicion_desnuda", {})[coin] = r.get("exposicion_desnuda_usd")
         return hechos
 
     def _entradas(self, ahora, aptas, hist, bases, marcas, mids):
@@ -293,6 +294,7 @@ class MotorCarry:
                 return {"coin": coin, "notional_usd": tam["notional_usd"]}
             if r["estado"] == "desequilibrio":
                 self.cartera["congeladas"][coin] = r["motivo"]
+                self.cartera.setdefault("exposicion_desnuda", {})[coin] = r.get("exposicion_desnuda_usd")
                 return {"coin": coin, "error": r["motivo"]}
         return None
 
@@ -332,6 +334,9 @@ class MotorCarry:
                # P06-T01: evaluación estructurada de cada moneda y recuento (sin oportunidad frente a datos inválidos).
                "evaluaciones": ops.get("evaluaciones", []), "resumen_evaluaciones": ops.get("resumen", {}),
                "congeladas": self.cartera["congeladas"], "cerradas": cer[-20:],
+               # P06-T04: exposición sin cubrir de las monedas en desequilibrio (visible siempre).
+               "exposicion_desnuda": self.cartera.get("exposicion_desnuda", {}),
+               "exposicion_desnuda_usd": round(sum(v or 0 for v in (self.cartera.get("exposicion_desnuda") or {}).values()), 4),
                "resumen": {"n_cerradas": len(cer), "pnl_neto_usd": round(sum(x["pnl_neto_usd"] for x in cer), 4),
                            "funding_cobrado_usd": round(sum(x["funding_cobrado_usd"] for x in cer) + sum(x["funding_usd"] for x in posiciones), 4),
                            "comisiones_usd": round(sum(x["comisiones_usd"] for x in cer), 4)},

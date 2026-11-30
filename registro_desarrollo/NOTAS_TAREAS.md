@@ -918,3 +918,29 @@ para seguir probando que abre y cierra.
 
 **Límites.** El horizonte de 72 h es una elección prudente, no una medida: no hay evidencia de cuánto persiste el
 funding alto. Cambiarlo es otro criterio (`carry-neto-v2`) y debe decidirse antes de mirar datos.
+
+---
+
+## P06-T04 — Atomicidad de las dos patas (solo papel)
+
+**Resumen.** El carry ya abría primero el contado y luego el corto, deshacía si fallaba el corto, igualaba los rellenos
+parciales y congelaba la moneda si quedaba desequilibrado. Lo nuevo:
+- Una **máquina de estados** explícita: `SIN_PATAS` → `DOS_PATAS` → `CERRADO`, y `DESEQUILIBRIO` sin salida automática;
+  solo lo resuelve una persona.
+- Cada resultado de `abrir_par` y `cerrar_par` dice su estado y la **exposición desnuda** en USD (lo que una pata tiene
+  de más que la otra, a precio de ahora).
+- El motor guarda la exposición de las monedas congeladas en la cartera (persiste tras reiniciar) y el estado la
+  muestra (`exposicion_desnuda_usd`).
+
+**Pruebas.**
+- `tests/test_carry_atomicidad.py`: se inyecta un fallo en cada transición. Al abrir: el contado no compra; falla el
+  corto y se deshace; falla el corto y no se deshace; relleno parcial igualado y no igualado; todo bien. Al cerrar: el
+  corto no cierra; el contado no vende; todo bien; emergencia. En todos los casos el estado final es legal, la
+  exposición coincide con la diferencia real entre las patas, y un desequilibrio siempre avisa como grave y congela.
+- Batería: `Ran 1145 tests` → `OK`.
+
+**Límites.**
+- La latencia entre patas no se simula: en papel las dos se ejecutan en el mismo instante.
+- El rebalanceo de patas abiertas no existe en el carry actual: no rebalancea.
+- La reanudación tras reiniciar con un desequilibrio no se ha probado de punta a punta con el motor; se cubre con la
+  persistencia de la cartera, que ya tenía su prueba.

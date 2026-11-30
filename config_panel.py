@@ -156,8 +156,6 @@ CAMPOS = [
        "Mira en «Aprendizaje» si de verdad aporta antes de decidir."),
     _c("aprendizaje.r_minimo_para_entrar", "aprendizaje", "R mínimo esperado para entrar", "num", "", -2, 2, 0.05, "R"),
     _c("aprendizaje.min_casos_parecidos", "aprendizaje", "Casos parecidos mínimos", "int", "", 1, 200, 1),
-    _c("aprendizaje.explorar_en_simulado", "aprendizaje", "Explorar en simulado", "bool",
-       "En simulado, deja pasar a tamaño reducido algunas señales que el filtro rechazaría (para seguir aprendiendo)."),
     # ---- capital
     _c("gestion_capital.perdida_diaria_pct", "capital", "Reducir tamaño tras perder en el día", "num", "", 0.5, 50, 0.5,
        "%"),

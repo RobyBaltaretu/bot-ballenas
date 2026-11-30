@@ -938,7 +938,7 @@ class Bot:
                     fallos = ["enfriamiento tras cerrar en esa moneda"]
             dim = None
             if not fallos:
-                f_cap, motivos_cap, _ = self.factor_capital(eq)
+                f_cap, motivos_cap = self.factor_capital(eq)
                 factor = min(1.0, (val or {}).get("factor", 1.0) * f_cap)
                 factor *= self.estado.get("factor_estrategia", {}).get(clave, 1.0)   # vigilancia: solo reduce
                 fund = funding_adverso_frac((cand.get("rasgos") or {}).get("funding_contra"),
@@ -1741,11 +1741,6 @@ class Bot:
         return True, "Configuración válida. Me reinicio de forma ordenada para aplicarla (unos segundos)."
 
     # ------------------------------------------------------------ métricas para el panel
-    def horas_sin_operar(self):
-        reales = [r["ts"] for r in self.memoria.datos["registros"] if r["tipo"] in ("real", "shadow")]
-        desde = max(reales) if reales else self.sistema.inicio
-        return (time.time() - desde) / 3600
-
     def monedas_abiertas(self):
         return {op["moneda"] for op in self.estado["posiciones"].values()}
 
@@ -1770,7 +1765,7 @@ class Bot:
                    if r["tipo"] == "real" and r["cierre_ts"] >= desde]
         e = self.estado
         return factor_capital(saldo or 0, e.get("saldo_maximo"), ultimos, self.c["gestion_capital"],
-                              e.get("saldo_inicio_dia"), e.get("saldo_inicio_semana"), self.horas_sin_operar())
+                              e.get("saldo_inicio_dia"), e.get("saldo_inicio_semana"))
 
     def _curva_valor(self, eq, hist):
         """CP-M17 (auditoría 26/11, T-13): un punto por día UTC en registro/curva_valor.jsonl, sin recortar. Al crearlo
@@ -1925,7 +1920,7 @@ class Bot:
                 "regimen_btc": dict(self.f.get("regimen_btc") or {},
                                     alcista=self._regimen_btc({"intervalo": "4h"})),
                 "metricas": self.metricas, "datos_frescos": self.datos_frescos(), "precios_ts": self.mids_ts,
-                "gestion": dict(zip(("factor", "motivos", "filtros_relajados"), self.factor_capital(eq))),
+                "gestion": dict(zip(("factor", "motivos"), self.factor_capital(eq))),
                 "conciliacion_pnl": getattr(self, "conciliacion_pnl", None),      # CP-A14 (solo informa)
                 "aviso_stops": "Un stop se activa con el precio de marca (mark) y se ejecuta a mercado: el precio real "
                                "de salida puede ser peor que el del stop (deslizamiento), sobre todo con movimientos bruscos.",

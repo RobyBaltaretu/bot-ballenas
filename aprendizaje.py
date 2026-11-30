@@ -260,11 +260,10 @@ class Memoria:
             return self.cfg["peso_backtest"]
         return self.cfg["peso_sombras"]
 
-    def valorar(self, moneda, rasgos, ahora=None, modulo=None, relajado=False, medir=False):
+    def valorar(self, moneda, rasgos, ahora=None, modulo=None, medir=False):
         """
         Devuelve {"abrir": bool, "factor": 0.5..1, "n": casos parecidos, "r_esperado": float|None, "texto": str}
         Solo usa resultados conocidos ANTES de 'ahora' (importante en el backtest).
-        relajado: se acepta por compatibilidad y no hace nada (CP-E05, 29/11/2026: ya no hay relajación).
         """
         c = self.cfg
         if not c.get("activo", True) and not medir:      # medir=True: juzga aunque el filtro esté apagado

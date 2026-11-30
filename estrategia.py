@@ -71,8 +71,7 @@ def costes(c):
     return entrada, taker, maker
 
 
-def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, saldo_inicio_semana=None,
-                   horas_sin_operar=0.0):
+def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, saldo_inicio_semana=None):
     """
     Gestión de capital para crecer de forma constante SIN dejar de operar:
     en vez de parar el bot cuando algo va mal, reduce el tamaño, y lo recupera al mejorar.
@@ -81,7 +80,7 @@ def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, s
       - Pérdida del día o de la semana excesiva  -> más pequeño hasta el día / semana siguiente.
       - Objetivo diario conseguido               -> más pequeño para proteger lo ganado (objetivo_diario_pct; 0 = no).
     CP-E05 (29/11/2026, decisión de Roberto): ya no hay «relajación» tras muchas horas sin operar (no operar es válido).
-    Devuelve (factor 0-1, motivos, False) — el tercer valor se mantiene por compatibilidad.
+    Devuelve (factor 0-1, motivos).
     """
     factor, motivos = 1.0, []
 
@@ -112,7 +111,7 @@ def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, s
         cambio_sem = (saldo / saldo_inicio_semana - 1) * 100
         if cambio_sem <= -cfg["perdida_semanal_pct"]:
             aplicar(cfg["factor_tras_perdida_semanal"], f"esta semana {cambio_sem:.1f}%")
-    return factor, motivos, False
+    return factor, motivos
 
 
 # ============================================================ simulador salida

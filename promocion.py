@@ -89,7 +89,10 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
 # Partes de config.json que NO deciden nada (no entran en la huella). Todo lo demás, sí (también
 # 'contexto_externo': fuentes, frecuencia y desviación máxima alteran los rasgos que ve el cerebro).
 # 'carry' tampoco: no cambia ninguna decisión de las estrategias; el carry tiene su propia huella (huella_carry).
-CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "feed", "agenda", "avisos", "carry")
+# «bloque.clave» = solo esa clave del bloque. RA-08 (30/11/2026): aprendizaje.explorar_en_simulado (CP-E05) y
+# aprendizaje.factor_exploracion (CP-E04) ya no los lee nadie; siguen en DEFECTOS para no romper config.json antiguos.
+CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "feed", "agenda", "avisos", "carry",
+                     "aprendizaje.explorar_en_simulado", "aprendizaje.factor_exploracion")
 # v3: la huella incluye la identidad del modelo del cerebro (cerebro_vivo.identidad_modelo) y contexto_externo.
 VERSION_HUELLA = 3
 LARGO_HUELLA = 20
@@ -165,7 +168,13 @@ def config_decisiva(cfg):
     if not isinstance(cfg, dict) or "riesgo" not in cfg:
         raise ErrorHuella("configuración incompleta")
     from configuracion import sin_secretos
-    return sin_secretos({k: v for k, v in cfg.items() if k not in CONFIG_SIN_EFECTO})
+    d = {k: v for k, v in cfg.items() if k not in CONFIG_SIN_EFECTO}
+    for ruta in CONFIG_SIN_EFECTO:
+        if "." in ruta:
+            bloque, clave = ruta.split(".", 1)
+            if isinstance(d.get(bloque), dict) and clave in d[bloque]:
+                d[bloque] = {k: v for k, v in d[bloque].items() if k != clave}
+    return sin_secretos(d)
 
 
 def modelo_decisivo(cfg, intervalo, identidades):

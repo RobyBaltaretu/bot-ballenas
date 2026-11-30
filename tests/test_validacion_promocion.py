@@ -247,6 +247,8 @@ class Huella(ConCarpeta):
             for k, v in self.c[bloque].items():
                 if isinstance(v, bool) or not isinstance(v, (int, float)):
                     continue
+                if f"{bloque}.{k}" in self.p.CONFIG_SIN_EFECTO:                # RA-08: clasificadas sin efecto
+                    continue
                 c2 = copy.deepcopy(self.c)
                 c2[bloque][k] = v + 1
                 self.assertNotEqual(self.h(c2), self.base, f"{bloque}.{k}")

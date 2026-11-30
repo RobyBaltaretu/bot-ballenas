@@ -260,7 +260,7 @@ class BotShadowYSimulado(ConCarpeta):
         b, ledger = self.nuevo("simulado")
         llamadas = []
 
-        def valorar(moneda, rasgos, modulo=None, medir=False, relajado=False):
+        def valorar(moneda, rasgos, modulo=None, medir=False):
             llamadas.append(medir)
             return {"abrir": abrir, "factor": factor, "texto": "la memoria opina", "r_esperado": 0.3 if abrir else -0.5,
                     "n": 40, "juzgada": True}
@@ -406,7 +406,7 @@ class BotShadowYSimulado(ConCarpeta):
         b.cerebro.decide = False
         llamadas = []
 
-        def valorar(moneda, rasgos, modulo=None, medir=False, relajado=False):
+        def valorar(moneda, rasgos, modulo=None, medir=False):
             llamadas.append(medir)
             return {"abrir": False, "factor": 0.0, "texto": "en contra", "r_esperado": -0.5, "n": 40, "juzgada": True}
         b.memoria.valorar = valorar

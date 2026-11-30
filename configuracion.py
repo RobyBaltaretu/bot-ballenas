@@ -144,6 +144,7 @@ DEFECTOS = {
     "aprendizaje": {"activo": True, "min_casos_parecidos": 8, "vecinos": 20, "distancia_max": 3.0,
                     "r_minimo_para_entrar": 0.05, "peso_sombras": 0.7, "peso_backtest": 0.5, "vida_media_dias": 21,
                     "factor_tamano_sin_datos": 1.0, "min_casos_ballena": 10, "r_minimo_ballena": -0.2,
+                    # Sin efecto (RA-08, promocion.CONFIG_SIN_EFECTO); se quedan para no romper config.json antiguos.
                     "vida_media_backtest_dias": 365, "explorar_en_simulado": True,
                     "factor_exploracion": 0.5},
     "panel": {"host": "127.0.0.1", "puerto": 8080, "comandos_habilitados": True, "comandos_remotos": False,

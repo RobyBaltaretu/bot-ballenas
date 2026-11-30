@@ -269,6 +269,10 @@ class BotCarteraYRegimen(ConCarpeta):
         ajena = json.loads(json.dumps(b.estado["posiciones"]["AAA"]))
         b.procesar_candidatas(b._candidatas_cartera_funding(LUNES))
         self.assertEqual(len(b._patas_cartera()), 4, b.bloqueos)
+        # Las patas se abren con el reloj real, pero el escenario es de la semana de LUNES: sin esto, desde el 30/11/2026
+        # el fin de la semana siguiente quedaba antes de la apertura y la duración salía negativa (prueba con fecha).
+        for d in b._patas_cartera():
+            d["abierta_ts"] = LUNES
         # Semana siguiente: BTC deja de estar en el extremo bajo y ETH sigue.
         fundings = {m: 0.001 * k for k, m in enumerate(MONEDAS)}
         fundings["BTC"] = 0.0055

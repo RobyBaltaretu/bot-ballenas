@@ -91,7 +91,7 @@ Es un experimento aparte de 15 min, también simulado.
   - que no quedan restos de la relajación, en código, configuración, panel ni pruebas;
   - que la memoria sigue midiendo;
   - que las cifras de E09 están en los registros, con su ruta.
-  - **Efecto esperado:** operaciones más grandes en simulado (tamaño entero según el 2 % de riesgo). Mira si alguna
+  - **Efecto esperado:** operaciones más grandes en simulado (tamaño entero según el 3 % de riesgo de `config.json`). Mira si alguna
     combinación puede superar los límites de riesgo abierto o de posiciones.
 
 ### 4. Carry de funding dentro del bot (29/11, «dedícale más trabajo e intégralo»)

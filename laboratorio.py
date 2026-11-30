@@ -1316,8 +1316,12 @@ def completar_datos(monedas, mercados, u, inicio_hl, informe_ext, externo, rapid
         # volumen mínimo diario EN ESE MOMENTO (media de los 30 días anteriores).
         vol_min = u["volumen_min_24h_usd"] * 30 if ampliar else 0.0
         filtro_universo[iv] = vd.universo_en_el_tiempo(vols, n_univ, 30 * 86400, vol_min_ventana=vol_min)
+        cob = vd.cobertura_universo(filtro_universo[iv], monedas)          # P04-T01: se publica qué sabía cada fecha
+        print(f"  Universo {iv} en el tiempo: {cob['tamano_min']}–{cob['tamano_max']} monedas por día, "
+              f"{len(cob['nunca'])} nunca entraron, huella {cob['huella']}")
 
     return {"monedas": monedas, "mercados": mercados, "btc": btc, "veteranas": veteranas,
+            "cobertura_universo": {iv: vd.cobertura_universo(f, monedas) for iv, f in filtro_universo.items()},
             "filtro_universo": filtro_universo, "u": u, "inicio_hyperliquid": inicio_hl,
             "historia_externa": informe_ext, "externo": externo, "rapido": rapido, "ampliar": ampliar}
 
@@ -1816,6 +1820,9 @@ def main():
                  "hash_config": conf.hash_config(c),
                  "hash_codigo": hash_codigo(), "semilla": lab["semilla"], "hash_datos": hash_dat,
                  "universo_descargado": monedas, "veteranas": sorted(veteranas), "variantes": n_variantes,
+                 "cobertura_universo": {iv: {k: x[k] for k in ("version", "dias", "nunca", "tamano_min",
+                                                               "tamano_max", "huella")}
+                                        for iv, x in (d.get("cobertura_universo") or {}).items()},
                  "particiones": {iv: {"pliegues": [[fecha(a), fecha(b)] for a, b in p["pliegues"]],
                                       "holdout": [fecha(p["holdout"][0]), fecha(p["holdout"][1])]}
                                  for iv, p in particiones.items()},

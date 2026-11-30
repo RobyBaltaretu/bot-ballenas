@@ -576,3 +576,27 @@ Sin wallet, sin `/exchange` y sin red nueva.
 
 **Límites.** Hoy, con todo en `SOMBRA` (ADR-001), no habrá fills simulados de las estrategias, así que no se acumulará
 muestra para P03-T03 hasta que alguna estrategia pase a `SIMULADO_VALIDACION`. Las sombras no tienen fill que comparar.
+
+---
+
+## P04-T01 — Universo point-in-time
+
+**Resumen.** El laboratorio ya elegía el universo «en el momento»: las de más volumen en los 30 días anteriores, con el
+volumen mínimo de entonces. Lo nuevo:
+- Sin datos de volumen ya no vale todo (antes fallaba abierto); ahora no vale nada.
+- `validacion.cobertura_universo` (versión 1) publica, para cada intervalo:
+  - cuándo entra cada moneda por primera vez;
+  - cuántas monedas hay por día (mínimo y máximo);
+  - las que nunca entraron;
+  - una huella reproducible de todo el universo.
+- El laboratorio lo imprime y lo guarda en su resultado (`cobertura_universo`).
+- Se mantiene el aviso honesto: las monedas retiradas no están en los datos de Hyperliquid (sesgo de supervivencia).
+
+**Archivos.** `validacion.py` y `laboratorio.py`.
+
+**Pruebas.**
+- `tests/test_universo_pit.py`: una moneda que nace el día 50 y luego es la de más volumen no aparece ningún día
+  anterior; sin datos no hay universo; cobertura publicada; huella reproducible que cambia si cambian los datos.
+- Batería: `Ran 1095 tests` → `OK`.
+
+**Límites.** La disponibilidad de contado (para el carry) sigue en `carry/terreno.py`; no está en este universo.

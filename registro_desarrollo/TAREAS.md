@@ -34,10 +34,10 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P02-T05 | Informes de concentración | P02-T02 | HECHA | f544600 | concentración: mejores 1/2/5, HHI, n efectivo; en el resumen |
 | P02-T06 | Invariantes contables y cierre incompleto | P02-T02 | HECHA | f2e0458 | propiedades: patrimonio, sin doble conteo, fills, reinicio; incompleto = None |
 | P03-T01 | Modelo de costes por mercado y tamaño | P02-T01 | HECHA | bc62c5e | modelo_costes.py v1: 3 escenarios; mismas cifras que antes |
-| P03-T02 | Registrar precios ejecutables públicos | P03-T01 | HECHA | (este commit) | foto pública del libro en cada decisión; error p50/p90/p99 offline |
+| P03-T02 | Registrar precios ejecutables públicos | P03-T01 | HECHA | 577f02d | foto pública del libro en cada decisión; error p50/p90/p99 offline |
 | P03-T03 | Calibrar paper frente a ejecución observable | P03-T02 | BLOQUEADA | | Necesita snapshots acumulados durante semanas |
 | P03-T04 | Gaps, marca, mechas y stops | P03-T01 | HECHA | dea159a | política conservadora registrada; causalidad y falta de precio |
-| P04-T01 | Universo point-in-time | P00-T03 | PENDIENTE | | |
+| P04-T01 | Universo point-in-time | P00-T03 | HECHA | (este commit) | universo PIT con cobertura y huella; vacío = nadie |
 | P04-T02 | Sellado irreversible del holdout | P04-T01 | PENDIENTE | | |
 | P04-T03 | Control de comparaciones múltiples | P04-T02 | PENDIENTE | | |
 | P04-T04 | Prerregistro y potencia obligatorios | P04-T03 | PENDIENTE | | |

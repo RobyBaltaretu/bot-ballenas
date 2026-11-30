@@ -223,8 +223,11 @@ def universo_en_el_tiempo(volumenes, n_monedas, ventana_seg=30 * 86400, paso_seg
     'ventana_seg' anteriores a t? (Se calcula por días para que sea rápido.) Evita elegir el universo con
     el volumen de HOY (sesgo de supervivencia). Con vol_min_ventana > 0 además exige ese volumen acumulado en la
     ventana (el mismo mínimo diario que aplica el bot en vivo, × días de la ventana)."""
-    if not volumenes:
-        return lambda moneda, t: True
+    if not volumenes or not any(volumenes.values()):
+        # P04-T01: sin datos de volumen no hay universo (antes valía todo: fallaba abierto).
+        vacio = lambda moneda, t: False      # noqa: E731
+        vacio.miembros, vacio.paso_seg = {}, paso_seg
+        return vacio
     t_min = min(v[0][0] for v in volumenes.values() if v)
     t_max = max(v[-1][0] for v in volumenes.values() if v)
     acumulados = {}
@@ -255,7 +258,32 @@ def universo_en_el_tiempo(volumenes, n_monedas, ventana_seg=30 * 86400, paso_seg
 
     def esta(moneda, t):
         return moneda in miembros.get(int(t // paso_seg), set())
+    esta.miembros, esta.paso_seg = miembros, paso_seg
     return esta
+
+
+VERSION_UNIVERSO = 1
+
+
+def cobertura_universo(esta, monedas):
+    """P04-T01: qué sabía el universo point-in-time en cada fecha. Publica cuándo entra cada moneda por primera vez,
+    cuántas hay cada día, las que nunca entraron (ausencias) y una huella reproducible de todo el universo."""
+    import hashlib
+    import json
+    miembros = getattr(esta, "miembros", {}) or {}
+    paso = getattr(esta, "paso_seg", 86400)
+    primera = {}
+    for dia in sorted(miembros):
+        for m in miembros[dia]:
+            primera.setdefault(m, dia * paso)
+    tamanos = [len(v) for v in miembros.values()]
+    canon = json.dumps({str(d): sorted(v) for d, v in sorted(miembros.items())}, sort_keys=True)
+    return {"version": VERSION_UNIVERSO, "dias": len(miembros),
+            "primera_entrada": dict(sorted(primera.items())),
+            "nunca": sorted(set(monedas) - set(primera)),
+            "tamano_min": min(tamanos) if tamanos else 0, "tamano_max": max(tamanos) if tamanos else 0,
+            "huella": hashlib.sha256(canon.encode()).hexdigest()[:16],
+            "aviso": "las monedas retiradas (delisted) no están en los datos de Hyperliquid: sesgo de supervivencia"}
 
 
 # ============================================================ líneas base

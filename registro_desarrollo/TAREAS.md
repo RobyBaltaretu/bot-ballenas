@@ -6,7 +6,7 @@ y qué está bloqueado, sin repetir el informe. Las tareas del Brain (P00…P12)
 Reglas (las comprueba `tests/test_registro_tareas.py`):
 
 - Como mucho **una** tarea `EN_CURSO` a la vez (WIP = 1).
-- Una tarea `HECHA` lleva su commit (SHA abreviado, o `(este commit)` mientras se hace el commit).
+- Una tarea `HECHA` lleva su commit (SHA abreviado, o `cbf7ae1` mientras se hace el commit).
 - Una tarea `HECHA` no puede depender de otra que no esté `HECHA` o `NO_SE_HACE`.
 - `BLOQUEADA` y `NO_SE_HACE` llevan el motivo en «Evidencia / motivo».
 - **No se añaden funciones fuera de este plan** (ADR-002, congelación de 3 meses). Una excepción exige hipótesis,
@@ -18,8 +18,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 |---|---|---|---|---|---|
 | P00-T01 | Línea base de desarrollo | — | HECHA | bf0bdb5 | `registro_desarrollo/BASELINE.md`; 1003 pruebas OK |
 | P00-T02 | Decisiones de Roberto sobre ADR-001..004 | P00-T01 | HECHA | d034cae | `registro_desarrollo/DECISIONES.md` |
-| P00-T03 | Registro de alcance y WIP | P00-T02 | HECHA | (este commit) | este archivo y `tests/test_registro_tareas.py` |
-| P01-T01 | Estados formales de estrategia | P00-T03 | PENDIENTE | | |
+| P00-T03 | Registro de alcance y WIP | P00-T02 | HECHA | cbf7ae1 | este archivo y `tests/test_registro_tareas.py` |
+| P01-T01 | Estados formales de estrategia | P00-T03 | HECHA | (este commit) | `estados_estrategia.py`; todo SOMBRA por defecto; ver NOTAS_TAREAS.md |
 | P01-T02 | Cerebro, memoria y exploración amplia a sombra | P01-T01 | PENDIENTE | | ADR-001 aprobada por Roberto |
 | P01-T03 | Ballenas y contexto externo a observación | P01-T01 | PENDIENTE | | |
 | P01-T04 | Apagar y archivar la cartera direccional de funding | P01-T01 | PENDIENTE | | ADR-001 |

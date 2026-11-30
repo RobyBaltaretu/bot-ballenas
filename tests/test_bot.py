@@ -698,6 +698,53 @@ class BotShadowYSimulado(ConCarpeta):
         self.assertEqual([o for o in papel.d["ordenes"] if o["coin"] == "ETH"], [])
         b.procesar_candidatas([self.candidata()])      # puede volver a intentarlo sin romperse
 
+    def _bot_listo(self, estados):
+        b, ledger = self.nuevo("simulado")
+        b.c["estados_estrategia"] = estados
+        b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
+        sombras = []
+        b.memoria.abrir_sombra = lambda *a, **k: sombras.append(a)
+        return b, ledger, sombras
+
+    def test_estado_sombra_por_defecto_no_opera_ni_consume_capital(self):
+        """P01-T01 / ADR-001: con el valor de producción (todo SOMBRA) la señal solo deja un registro de sombra."""
+        import configuracion as conf
+        b, ledger, sombras = self._bot_listo(dict(conf.DEFECTOS["estados_estrategia"]))
+        papel = b.ej.ex
+        caja = json.dumps(papel.d, sort_keys=True, default=str)
+        b.procesar_candidatas([self.candidata()])
+        self.assertEqual(b.estado["posiciones"], {})
+        self.assertEqual(json.dumps(papel.d, sort_keys=True, default=str), caja)     # ni efectivo, ni margen, ni órdenes
+        tipos = [e["tipo"] for e in ledger.leer()[0]]
+        self.assertNotIn("orden_enviada", tipos)
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertFalse(dec["aprobada"])
+        self.assertIn("estado SOMBRA", dec["motivos"][0])
+        self.assertEqual(len(sombras), 1)
+
+    def test_estado_rechazado_no_opera_y_validacion_si(self):
+        b, ledger, sombras = self._bot_listo({"por_defecto": "SIMULADO_VALIDACION",
+                                              "estrategias": {"ruptura_1h": "RECHAZADO"}})
+        b.procesar_candidatas([self.candidata()])
+        self.assertNotIn("ETH", b.estado["posiciones"])
+        self.assertIn("estado RECHAZADO", [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]["motivos"][0])
+        b.c["estados_estrategia"]["estrategias"] = {}
+        b.procesar_candidatas([self.candidata()])
+        self.assertIn("ETH", b.estado["posiciones"], b.bloqueos)
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertEqual(dec["plan"]["estado_estrategia"], "SIMULADO_VALIDACION")
+
+    def test_estado_en_real_sin_promocion_no_opera_aunque_config_diga_validacion(self):
+        """En real, SIMULADO_VALIDACION no vale: solo PILOTO_REAL derivado de una promoción vigente."""
+        b, ledger, sombras = self._bot_listo({"por_defecto": "SIMULADO_VALIDACION", "estrategias": {}})
+        b.modo = "real"
+        b.procesar_candidatas([self.candidata()])
+        self.assertEqual(b.estado["posiciones"], {})
+        self.assertIn("estado SOMBRA en modo real",
+                      [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]["motivos"][0])
+
 
 class LatidoExterno(BotShadowYSimulado):
     def test_envia_y_respeta_intervalo(self):

@@ -141,6 +141,10 @@ DEFECTOS = {
     # Estrategias: "activa" = genera señales en simulado/shadow. Para dinero real hace falta ADEMÁS una
     # promoción vigente (promocion.py); el laboratorio nunca la concede por sí solo.
     "estrategias": {},
+    # P01-T01 / ADR-001 (aprobada por Roberto el 30/11/2026): estado formal de cada estrategia (estados_estrategia.py).
+    # Por defecto SOMBRA: nada sin validar opera, ni siquiera en simulado; se mide en sombra. Solo se pueden escribir
+    # INVESTIGACION, SOMBRA, SIMULADO_VALIDACION o RECHAZADO; PILOTO_REAL solo nace de una promoción (promocion.py).
+    "estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {}},
     "aprendizaje": {"activo": True, "min_casos_parecidos": 8, "vecinos": 20, "distancia_max": 3.0,
                     "r_minimo_para_entrar": 0.05, "peso_sombras": 0.7, "peso_backtest": 0.5, "vida_media_dias": 21,
                     "factor_tamano_sin_datos": 1.0, "min_casos_ballena": 10, "r_minimo_ballena": -0.2,
@@ -540,6 +544,20 @@ def validar(c, entorno=None, modulos=None):
     _num(c, ("piramide", "riesgo_max_frac_original"), 0, 2, errores=errores, minimo_excl=True)
     _num(c, ("piramide", "avance_tras_tp1_r"), 0, 10, errores=errores)
 
+    # ---- estados formales de estrategia (P01-T01)
+    from estados_estrategia import ESTADOS_CONFIGURABLES
+    ee = c.get("estados_estrategia")
+    if not isinstance(ee, dict) or not isinstance(ee.get("estrategias"), dict):
+        errores.append('"estados_estrategia" debe ser {"por_defecto": "SOMBRA", "estrategias": {clave: estado}}')
+    else:
+        for k, v in [("por_defecto", ee.get("por_defecto"))] + [(f"estrategias.{x}", y) for x, y in ee["estrategias"].items()]:
+            if v not in ESTADOS_CONFIGURABLES:
+                errores.append(f"estados_estrategia.{k} = {v!r} no se puede configurar: usa uno de "
+                               f"{', '.join(ESTADOS_CONFIGURABLES)} (CANDIDATO_TESTNET y PILOTO_REAL solo los da "
+                               f"promocion.py con aprobación de Roberto)")
+        for x in ee["estrategias"]:
+            if modulos is not None and x not in modulos:
+                errores.append(f"estados_estrategia.estrategias.{x}: estrategia desconocida")
     # ---- estrategias
     if not isinstance(c.get("estrategias"), dict):
         errores.append('"estrategias" debe ser un objeto {clave: {"activa": true/false}}')

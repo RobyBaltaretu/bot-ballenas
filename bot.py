@@ -43,6 +43,7 @@ from dotenv import load_dotenv
 import cartera_funding as cartera
 import configuracion as conf
 import curva_valor
+import estados_estrategia
 import vigilancia
 from aprendizaje import Memoria
 from ballenas import FlujoBallenas, moneda_valida
@@ -877,6 +878,16 @@ class Bot:
             if cand.get("solo_investigacion"):
                 fallos = [("estrategia apagada: se sigue en sombra para seguir aprendiendo (no opera)"
                            if cand.get("apagada") else "solo investigación: hipótesis sin validar (no opera)")] + fallos
+            # P01-T01: estado formal de la estrategia. Solo SIMULADO_VALIDACION (en simulado/shadow) y PILOTO_REAL (en
+            # real, con promoción vigente) pueden crear órdenes; el resto se mide en sombra. Cerrado por defecto.
+            autorizada = False
+            if self.modo == "real":
+                d_est = self.motor.definicion(clave)
+                autorizada = bool(d_est and self.promociones.autorizada_real(clave, self._huella(d_est)))
+            estado_e = estados_estrategia.estado_efectivo(self.c, clave, self.modo, autorizada_real=autorizada)
+            plan["estado_estrategia"] = estado_e
+            if not es_cartera and not estados_estrategia.puede_operar(estado_e, self.modo):
+                fallos = [estados_estrategia.motivo_no_opera(estado_e, self.modo)] + fallos
             # Régimen de BTC: solo a favor de su tendencia. Va antes del cerebro y la exploración amplia NO lo salta.
             # Sin dato de BTC falla cerrado. La cartera de funding (un largo por cada corto) queda fuera del filtro.
             reg = self.f.get("regimen_btc") or {}
@@ -974,7 +985,7 @@ class Bot:
                         "plan": {k: plan.get(k) for k in ("tam", "apalancamiento", "riesgo_usd", "notional", "sl_pct",
                                                           "duracion_min", "duracion_estrategia_min", "factor",
                                                           "impacto_pct", "exploracion_amplia", "explorando",
-                                                          "cartera_funding")},
+                                                          "cartera_funding", "estado_estrategia")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
                         "cerebro": {k: dec.get(k) for k in ("hash_modelo", "version_rasgos", "version", "prediccion",
                                                             "exploracion", "rasgos", "faltan", "abstencion")}}
@@ -2442,6 +2453,10 @@ def main(argv=None):
         print(f"Configuración válida. Modo: {c['modo']}.")
         for k, v in ef["riesgo"].items():
             print(f"  riesgo.{k} = {v}  (fuente: {ef['fuente'][k]})")
+        ee = c["estados_estrategia"]
+        print(f"  estados_estrategia.por_defecto = {ee['por_defecto']}  (P01-T01: solo SIMULADO_VALIDACION opera en simulado)")
+        for k, v in sorted(ee["estrategias"].items()):
+            print(f"  estados_estrategia.{k} = {v}")
         return 0
     # Una sola instancia por carpeta y por cuenta (bloqueo del sistema operativo; se libera solo si el proceso muere).
     clave_cuenta = (entorno.get("HL_DIRECCION_CUENTA", "").strip().lower() if c["modo"] == "real"

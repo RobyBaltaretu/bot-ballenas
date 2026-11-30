@@ -39,7 +39,9 @@ RE_DIRECCION = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
 # Bloques que el panel NUNCA puede tocar (aunque alguien envíe la ruta a mano).
 PROHIBIDOS = ("modo", "red", "real", "piloto_real", "panel", "saldo_simulado_usd", "shadow", "comisiones",
-              "laboratorio", "version_config")
+              "laboratorio", "version_config",
+              # P01-T01: el estado formal de las estrategias solo se cambia editando config.json a mano.
+              "estados_estrategia")
 
 
 def _c(ruta, seccion, etiqueta, tipo, ayuda="", minimo=None, maximo=None, paso=None, opciones=None, unidad="",

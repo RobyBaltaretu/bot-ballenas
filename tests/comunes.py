@@ -25,6 +25,9 @@ def config(**cambios):
     c["modo"] = "simulado"
     c["agenda"] = {"activa": False}          # las pruebas nunca lanzan procesos de laboratorio
     c["exploracion_amplia"] = dict(c["exploracion_amplia"], activa=False)   # cada prueba la activa si la necesita
+    # P01-T01: las pruebas de mecánica de ejecución necesitan estrategias que operen en simulado; las de estados
+    # (test_estados_estrategia) usan el valor de producción (SOMBRA).
+    c["estados_estrategia"] = {"por_defecto": "SIMULADO_VALIDACION", "estrategias": {}}
     c["motor"] = dict(c["motor"], descarga_en_segundo_plano=False)           # síncrona salvo en su prueba (CP-M12)
     for ruta, valor in cambios.items():
         d = c

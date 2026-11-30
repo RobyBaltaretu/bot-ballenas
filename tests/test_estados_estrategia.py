@@ -1,0 +1,105 @@
+"""P01-T01: estados formales de estrategia. Cerrados por defecto; nada salta a real; SOMBRA/RECHAZADO nunca operan.
+Las pruebas de integración con el bot están en tests/test_bot.py (BotShadowYSimulado.test_estado_*)."""
+import copy
+import itertools
+import unittest
+
+import configuracion as conf
+import estados_estrategia as ee
+from tests.comunes import config
+
+
+class Transiciones(unittest.TestCase):
+    def test_todas_las_transiciones_estan_cerradas_salvo_las_listadas(self):
+        legales = {(o, d) for o, ds in ee.TRANSICIONES.items() for d in ds}
+        for o, d in itertools.product(ee.ESTADOS, ee.ESTADOS):
+            with self.subTest(origen=o, destino=d):
+                if (o, d) not in legales:
+                    with self.assertRaises(ee.TransicionIlegal):
+                        ee.transicion(o, d, aprobacion_humana=True)
+                else:
+                    self.assertEqual(ee.transicion(o, d, aprobacion_humana=True), d)
+
+    def test_no_se_puede_saltar_a_real(self):
+        for o in (ee.INVESTIGACION, ee.SOMBRA, ee.SIMULADO_VALIDACION, ee.RECHAZADO):
+            with self.subTest(origen=o), self.assertRaises(ee.TransicionIlegal):
+                ee.transicion(o, ee.PILOTO_REAL, aprobacion_humana=True)
+
+    def test_testnet_y_real_exigen_aprobacion_humana(self):
+        for o, d in ((ee.SIMULADO_VALIDACION, ee.CANDIDATO_TESTNET), (ee.CANDIDATO_TESTNET, ee.PILOTO_REAL)):
+            for apr in (False, None, "si", 1):
+                with self.subTest(destino=d, aprobacion=apr), self.assertRaises(ee.TransicionIlegal):
+                    ee.transicion(o, d, aprobacion_humana=apr)
+
+    def test_estado_desconocido(self):
+        with self.assertRaises(ee.TransicionIlegal):
+            ee.transicion("REAL", ee.SOMBRA)
+
+
+class QuienOpera(unittest.TestCase):
+    def test_solo_validacion_en_simulado_y_piloto_en_real(self):
+        for estado, modo in itertools.product(ee.ESTADOS, ("simulado", "shadow", "real")):
+            esperado = (estado == ee.SIMULADO_VALIDACION and modo in ("simulado", "shadow")) or \
+                       (estado == ee.PILOTO_REAL and modo == "real")
+            with self.subTest(estado=estado, modo=modo):
+                self.assertEqual(ee.puede_operar(estado, modo), esperado)
+
+    def test_sombra_y_rechazado_nunca_operan(self):
+        for modo in ("simulado", "shadow", "real", "testnet"):
+            self.assertFalse(ee.puede_operar(ee.SOMBRA, modo))
+            self.assertFalse(ee.puede_operar(ee.RECHAZADO, modo))
+
+
+class EstadoEfectivo(unittest.TestCase):
+    def test_por_defecto_de_produccion_es_sombra(self):
+        self.assertEqual(conf.DEFECTOS["estados_estrategia"]["por_defecto"], ee.SOMBRA)
+        self.assertEqual(ee.estado_efectivo(conf.DEFECTOS, "ruptura_4h", "simulado"), ee.SOMBRA)
+        self.assertEqual(ee.estado_efectivo({}, "ruptura_4h", "simulado"), ee.SOMBRA)
+
+    def test_real_sin_promocion_es_sombra_y_con_promocion_piloto(self):
+        c = {"estados_estrategia": {"por_defecto": ee.SIMULADO_VALIDACION, "estrategias": {}}}
+        self.assertEqual(ee.estado_efectivo(c, "x", "real"), ee.SOMBRA)
+        self.assertEqual(ee.estado_efectivo(c, "x", "real", autorizada_real="True"), ee.SOMBRA)
+        self.assertEqual(ee.estado_efectivo(c, "x", "real", autorizada_real=True), ee.PILOTO_REAL)
+
+    def test_rechazado_no_vuelve_ni_con_promocion(self):
+        c = {"estados_estrategia": {"por_defecto": ee.SOMBRA, "estrategias": {"x": ee.RECHAZADO}}}
+        self.assertEqual(ee.estado_efectivo(c, "x", "real", autorizada_real=True), ee.RECHAZADO)
+
+    def test_un_estado_no_configurable_cae_a_sombra(self):
+        c = {"estados_estrategia": {"por_defecto": ee.PILOTO_REAL, "estrategias": {"x": ee.CANDIDATO_TESTNET}}}
+        self.assertEqual(ee.estado_configurado(c, "x"), ee.SOMBRA)
+        self.assertEqual(ee.estado_configurado(c, "y"), ee.SOMBRA)
+
+
+class Configuracion(unittest.TestCase):
+    def test_config_no_puede_declarar_testnet_ni_real(self):
+        for campo in ("por_defecto", "estrategia"):
+            for est in (ee.PILOTO_REAL, ee.CANDIDATO_TESTNET, "REAL", "operar"):
+                c = copy.deepcopy(config())
+                if campo == "por_defecto":
+                    c["estados_estrategia"]["por_defecto"] = est
+                else:
+                    c["estados_estrategia"]["estrategias"]["ruptura_4h"] = est
+                with self.subTest(campo=campo, estado=est), self.assertRaises(conf.ErrorConfig):
+                    conf.validar(c, entorno={})
+
+    def test_config_acepta_los_configurables(self):
+        for est in ee.ESTADOS_CONFIGURABLES:
+            c = copy.deepcopy(config())
+            c["estados_estrategia"]["estrategias"]["ruptura_4h"] = est
+            self.assertEqual(conf.validar(c, entorno={})["estados_estrategia"]["estrategias"]["ruptura_4h"], est)
+
+    def test_el_panel_no_puede_cambiar_estados(self):
+        import config_panel as cp
+        self.assertIn("estados_estrategia", cp.PROHIBIDOS)
+        cfg = config()
+        for ruta in ("estados_estrategia.por_defecto", "estados_estrategia.estrategias.ruptura_4h",
+                     "estados_estrategia"):
+            for valor in (ee.SIMULADO_VALIDACION, ee.PILOTO_REAL, {"por_defecto": ee.PILOTO_REAL}):
+                with self.subTest(ruta=ruta, valor=valor), self.assertRaises(cp.ErrorCambio):
+                    cp.aplicar_cambios(cfg, {ruta: valor}, entorno={})
+
+
+if __name__ == "__main__":
+    unittest.main()

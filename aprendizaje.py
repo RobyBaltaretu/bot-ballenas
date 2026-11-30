@@ -1,26 +1,24 @@
 """
-Memoria y aprendizaje del bot.
+Memoria del bot reducida al PROBADOR mínimo (P01-T08, 30/11/2026). Nunca opera, veta ni dimensiona.
 
-Cada señal que el bot estudia se guarda con su estrategia (módulo + velas) y sus "rasgos"
-(tendencia, impulso, RSI, eficiencia, volatilidad, funding, flujo de las ballenas, BTC, hora...).
-Cuando se conoce cómo acabó, se guarda el resultado en "R":
-    +2 R = ganó el doble de lo que arriesgaba,  -1 R = saltó el stop-loss.
+Guarda cada señal que el bot estudia con su estrategia, sus rasgos y el veredicto (solo medido) del cerebro, y su
+resultado en "R" cuando se conoce (+2 R = ganó el doble de lo que arriesgaba, -1 R = saltó el stop-loss):
+  - real:      operaciones que el bot abrió de verdad (en simulado: dinero ficticio).
+  - sombra:    señales que NO se operaron, seguidas "en papel" con la misma gestión de salida (estrategia.SimSalida).
+  - shadow:    intenciones del modo shadow.
+  - aspirante: ideas de investigación en observación.
+Con eso el probador compara, por estrategia y por veredicto del cerebro (aceptadas frente a rechazadas), resultados
+de señales comparables.
 
-Tipos de registro:
-  - real:     operaciones que el bot abrió de verdad.
-  - sombra:   señales que el bot DESCARTÓ, seguidas "en papel" con la misma gestión de
-              salida (estrategia.SimSalida) para saber qué habría pasado.
-  - backtest: casos sacados de la historia por laboratorio.py (preentrenamiento).
+Retirado en P01-T08 (vía memoria: n=7, −0,822 R, IC95 negativo): los vecinos más cercanos (valorar), la reputación que
+vetaba ballenas y la lectura de los casos del laboratorio (aprendizaje_lab.json, que solo usaban los vecinos).
 
-Antes de abrir, el bot busca las operaciones pasadas más parecidas (vecinos más
-cercanos, con más peso para las reales, las recientes y las de la misma moneda) y
-calcula el resultado medio que dieron. Si es malo, no entra; si es flojo, entra con
-menos tamaño. También lleva la reputación de cada ballena y veta a las que, copiadas,
-hacen perder dinero.
+Esquema versionado (VERSION_ESQUEMA). La migración NO destruye nada: los registros antiguos se conservan con todos sus
+campos (los obsoletos, en CAMPOS_OBSOLETOS, simplemente ya no se leen) y lo que sobra de MAX_REGISTROS se archiva en
+aprendizaje_archivo.jsonl en vez de borrarse.
 """
 
 import json
-import math
 import os
 import time
 import uuid
@@ -28,28 +26,10 @@ import uuid
 from compat import reemplazar
 from estrategia import SimSalida
 
-# Escala de cada rasgo para comparar operaciones (cuánto tiene que diferir para "contar" 1).
-ESCALAS = {
-    "lado": 0.5,
-    "fuerza": 1.0,
-    "tendencia_atr": 1.5,
-    "pendiente_atr": 0.75,
-    "impulso_atr": 1.5,
-    "rsi": 12.0,
-    "eficiencia": 0.15,
-    "atr_pct": 0.5,
-    "vol_relativa": 0.35,
-    "funding_contra": 0.005,
-    "btc_mov": 1.0,
-    "flujo_ballenas": 3.0,      # 300 000 $ de flujo de las ballenas a favor/en contra
-    "oi_cambio_1h": 2.0,        # % de cambio del interés abierto en la última hora
-    "flujo_grandes": 5.0,       # 500 000 $ netos de operaciones grandes de todo el mercado
-    "hora_sin": 1.0,
-    "hora_cos": 1.0,
-}
-PENALIZACION_OTRA_MONEDA = 0.75
-PENALIZACION_OTRO_MODULO = 1.5   # una ruptura se parece poco a una reversión aunque los números coincidan
 MAX_REGISTROS = 5000
+VERSION_ESQUEMA = 2
+# Campos que los registros antiguos pueden traer y que ya no se leen (se conservan tal cual).
+CAMPOS_OBSOLETOS = ("juicio_aprendizaje", "explorando", "exploracion_amplia", "cartera_funding", "ballenas")
 
 
 def _cargar(ruta):
@@ -58,6 +38,25 @@ def _cargar(ruta):
             return json.load(f)
     except FileNotFoundError:
         return {"registros": []}
+
+
+def ruta_archivo(ruta):
+    """Donde van los registros cerrados que exceden MAX_REGISTROS (nunca se borran)."""
+    base, _ = os.path.splitext(ruta)
+    return base + "_archivo.jsonl"
+
+
+def migrar(datos):
+    """Devuelve (datos, cambios). No borra registros ni campos: solo fija la versión del esquema."""
+    cambios = []
+    datos = dict(datos or {})
+    datos.setdefault("registros", [])
+    v = datos.get("version_esquema", 1)
+    if v < VERSION_ESQUEMA:
+        cambios.append(f"esquema {v} -> {VERSION_ESQUEMA}: sin borrar nada; campos obsoletos conservados")
+        datos["version_esquema"] = VERSION_ESQUEMA
+        datos.setdefault("migraciones", []).append({"desde": v, "hasta": VERSION_ESQUEMA, "ts": time.time()})
+    return datos, cambios
 
 
 def ruta_lab(ruta):
@@ -106,28 +105,7 @@ class Memoria:
         self.cfg_salida = cfg_salida
         self.costes = costes
         self.desl_mercado = desl_mercado
-        self.datos = _cargar(ruta) if ruta else {"registros": []}
-        # Versiones antiguas guardaban los casos de backtest aquí mismo: ya no sirven (otra estrategia).
-        self.datos["registros"] = [r for r in self.datos["registros"] if r["tipo"] != "backtest"]
-        self.lab, self._lab_mtime = [], None
-        self.recargar_lab()
-
-    def recargar_lab(self):
-        """Lee (o relee, si el laboratorio lo ha actualizado) los casos históricos del laboratorio."""
-        if not self.ruta:
-            return False
-        try:
-            mtime = os.path.getmtime(ruta_lab(self.ruta))
-        except OSError:
-            return False
-        if mtime == self._lab_mtime:
-            return False
-        try:
-            self.lab = [r for r in _cargar(ruta_lab(self.ruta))["registros"] if r.get("resultado_r") is not None]
-            self._lab_mtime = mtime
-            return True
-        except (OSError, ValueError, KeyError):
-            return False
+        self.datos, self.migracion = migrar(_cargar(ruta) if ruta else {"registros": []})
 
     # ------------------------------------------------------------ persistencia
     def guardar(self):
@@ -138,15 +116,21 @@ class Memoria:
             abiertos = [r for r in regs if r["resultado_r"] is None]
             cerrados = [r for r in regs if r["resultado_r"] is not None]
             cerrados.sort(key=lambda r: r["cierre_ts"])
-            self.datos["registros"] = cerrados[-(MAX_REGISTROS - len(abiertos)):] + abiertos
+            quedan = MAX_REGISTROS - len(abiertos)
+            sobran, cerrados = cerrados[:-quedan] if quedan > 0 else cerrados, cerrados[-quedan:] if quedan > 0 else []
+            with open(ruta_archivo(self.ruta), "a", encoding="utf-8") as fh:       # P01-T08: archivar, no borrar
+                for r in sobran:
+                    fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+            self.datos["registros"] = cerrados + abiertos
         tmp = self.ruta + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.datos, f)
         reemplazar(tmp, self.ruta)
 
-    def cerrados(self, ahora=None, con_lab=True):
-        regs = self.datos["registros"] + (self.lab if con_lab else [])
-        return [r for r in regs if r["resultado_r"] is not None and (ahora is None or r["cierre_ts"] <= ahora)]
+    def cerrados(self, ahora=None, con_lab=False):
+        """Registros cerrados. con_lab se acepta por compatibilidad: los casos del laboratorio ya no se leen."""
+        return [r for r in self.datos["registros"] if r["resultado_r"] is not None and r.get("tipo") != "backtest"
+                and (ahora is None or r["cierre_ts"] <= ahora)]
 
     # ------------------------------------------------------------- registros
     def _nuevo(self, tipo, moneda, lado, rasgos, ballenas, plan, motivos, ts):
@@ -242,70 +226,10 @@ class Memoria:
                 r["sim"] = sim.a_dict()
         return cerradas
 
-    # -------------------------------------------------------------- similitud
-    @staticmethod
-    def _distancia(a, b, moneda_a, moneda_b, modulo_a=None, modulo_b=None):
-        d2 = sum(((a.get(k, 0) - b.get(k, 0)) / esc) ** 2 for k, esc in ESCALAS.items())
-        return (math.sqrt(d2) + (PENALIZACION_OTRA_MONEDA if moneda_a != moneda_b else 0)
-                + (PENALIZACION_OTRO_MODULO if modulo_a != modulo_b else 0))
-
-    def _peso_tipo(self, tipo):
-        if tipo == "aspirante":
-            return 0.0       # ideas en observación: no influyen en las decisiones del bot
-        if tipo == "real":
-            return 1.0
-        if tipo == "shadow":
-            return self.cfg["peso_sombras"]
-        if tipo == "backtest":
-            return self.cfg["peso_backtest"]
-        return self.cfg["peso_sombras"]
-
-    def valorar(self, moneda, rasgos, ahora=None, modulo=None, medir=False):
-        """
-        Devuelve {"abrir": bool, "factor": 0.5..1, "n": casos parecidos, "r_esperado": float|None, "texto": str}
-        Solo usa resultados conocidos ANTES de 'ahora' (importante en el backtest).
-        """
-        c = self.cfg
-        if not c.get("activo", True) and not medir:      # medir=True: juzga aunque el filtro esté apagado
-            return {"abrir": True, "factor": 1.0, "n": 0, "r_esperado": None, "texto": "aprendizaje desactivado"}
-        ahora = ahora or time.time()
-        self.recargar_lab()
-        vecinos = []
-        for r in self.cerrados(ahora):
-            if r["tipo"] == "aspirante":
-                continue
-            d = self._distancia(rasgos, r["rasgos"], moneda, r["moneda"], modulo, r.get("modulo"))
-            if d > c["distancia_max"]:
-                continue
-            peso = (1 / (1 + d)) * self._peso_tipo(r["tipo"])
-            # La historia del laboratorio envejece despacio (son años de mercado); lo vivido, más rápido.
-            vida = c.get("vida_media_backtest_dias", 365) if r["tipo"] == "backtest" else c["vida_media_dias"]
-            peso *= 0.5 ** (max(0.0, ahora - r["cierre_ts"]) / 86400 / vida)
-            vecinos.append((d, peso, r["resultado_r"]))
-        vecinos.sort(key=lambda x: x[0])
-        vecinos = vecinos[: c["vecinos"]]
-        n = len(vecinos)
-        if n < c["min_casos_parecidos"]:
-            return {"abrir": True, "factor": c["factor_tamano_sin_datos"], "n": n, "r_esperado": None,
-                    "texto": f"solo {n} casos parecidos, aún aprendiendo"}
-        peso_total = sum(p for _, p, _ in vecinos)
-        r_esp = sum(p * res for _, p, res in vecinos) / peso_total
-        aciertos = sum(1 for _, _, res in vecinos if res > 0) / n * 100
-        texto = f"{n} casos parecidos: {r_esp:+.2f} R de media, {aciertos:.0f}% ganadoras"
-        minimo = c["r_minimo_para_entrar"]
-        if r_esp < minimo:
-            return {"abrir": False, "factor": 0, "n": n, "r_esperado": r_esp, "texto": texto}
-        factor = max(0.5, min(1.0, 0.5 + r_esp))
-        return {"abrir": True, "factor": factor, "n": n, "r_esperado": r_esp, "texto": texto}
-
-    # ------------------------------------------------------- reputación ballenas
+    # ------------------------------------------------------- reputación ballenas (solo describe)
     def reputacion(self, ballena, ahora=None):
         res = [r["resultado_r"] for r in self.cerrados(ahora) if ballena in (r.get("ballenas") or [])]
         return len(res), (sum(res) / len(res) if res else 0.0)
-
-    def vetada(self, ballena, ahora=None):
-        n, media = self.reputacion(ballena, ahora)
-        return n >= self.cfg["min_casos_ballena"] and media < self.cfg["r_minimo_ballena"]
 
     def probador(self):
         """Probador en vivo: por estrategia, resultado de TODAS sus propuestas (operadas y seguidas en sombra), y

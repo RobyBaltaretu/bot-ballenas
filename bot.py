@@ -264,7 +264,6 @@ class Bot:
             self.gestor.al_cerrar = self._evidencia_cierre
         self._seleccion_pendiente, self._hilo_seleccion = None, None
         self._ultimo_despertar = 0.0
-        self.vetadas_avisadas = set()
         self.despertar = threading.Event()
         self.ws_info, self.ws_subs, self.ws_ultimo_msg, self.ws_reintento = None, {}, None, 0.0
         self.ws_espera = 30.0
@@ -459,13 +458,7 @@ class Bot:
         precios = {m: px for m, px in self.mids.items() if moneda_valida(m)}
         fallos = 0
         for b in self.ballenas:
-            if self.memoria.vetada(b):
-                if b not in self.vetadas_avisadas:
-                    n, media = self.memoria.reputacion(b)
-                    log_sis.warning("Ballena %s vetada: sus señales dieron %+.2f R de media en %d casos.",
-                                    conf.enmascarar_direccion(b), media, n)
-                    self.vetadas_avisadas.add(b)
-                continue
+            # P01-T08: la reputación ya no veta ballenas (solo se describe en el panel).
             try:
                 st = self.info.user_state(b)
             except Exception:  # noqa: BLE001
@@ -854,12 +847,8 @@ class Bot:
             fallos, plan, spread = self.evaluar(cand)
             plan["trade_id"] = tid
             val = None
-            # Veredicto del aprendizaje para TODAS las señales (se guarde o no la operación): así se puede medir
-            # después si las que habría aceptado salen mejor que las que habría rechazado.
-            juicio = self.memoria.valorar(moneda, cand["rasgos"], modulo=clave, medir=True)
-            juicio.setdefault("texto", "")
-            plan["aprendizaje"] = {"abrir": juicio["abrir"], "r_esperado": juicio.get("r_esperado"), "n": juicio["n"],
-                                   "juzgada": juicio.get("r_esperado") is not None}
+            # P01-T08: la memoria por vecinos está retirada (vía memoria n=7, −0,822 R). La memoria solo guarda cada
+            # señal y su resultado para el probador (cerebro aceptadas frente a rechazadas).
             self.cerebro.recargar()
             if self.cerebro.error and self.cerebro.decide:
                 # P01-T02: el cerebro ya no decide nada; sin modelo válido solo se pierde su medición en sombra.
@@ -911,14 +900,10 @@ class Bot:
             # rechazadas, pero no abre, ni veta, ni cambia el tamaño, ni ocupa cupos. La exploración amplia ya no
             # existe como vía operada: lo que no opera se sigue en sombra como cualquier otra señal.
             plan["cerebro"]["solo_mide"] = True
-            # CP-E04 (auditoría 26/11; aplicado por decisión de Roberto el 29/11/2026): la memoria por vecinos ya NO
-            # cambia el tamaño ni veta. Sigue midiendo (plan["aprendizaje"], más arriba) para saber si acertaría.
-            if not fallos and val is not None and not es_cartera:
-                val = dict(val, texto=val["texto"] + f" · memoria (solo mide): {juicio['texto']}")
-            elif not fallos and val is None:
+            if not fallos and val is None:
                 val = {"abrir": True, "factor": 1.0,
                        "texto": f"estrategia {plan.get('estado_estrategia')}; cerebro (solo mide): "
-                                f"{'entraría' if dec.get('abrir') else 'no entraría'}; memoria (solo mide): {juicio['texto']}"}
+                                f"{'entraría' if dec.get('abrir') else 'no entraría'}"}
             if not fallos and self.modo == "real":
                 d = self.motor.definicion(clave)
                 if not d or not self.promociones.autorizada_real(clave, self._huella(d)):
@@ -1780,7 +1765,7 @@ class Bot:
                                    else "ranking de Hyperliquid (filtros de selección)"),
                     "alta_ts": self.ballena_alta_ts.get(b), "actualizada_ts": self.ballena_leida_ts.get(b),
                     "fresca": ahora - self.ballena_leida_ts.get(b, 0) <= self.c["ballenas"]["datos_max_antiguedad_seg"],
-                    "casos": n, "r_medio": round(media, 3) if n else None, "vetada": self.memoria.vetada(b),
+                    "casos": n, "r_medio": round(media, 3) if n else None, "vetada": False,
                     "puntuacion": pt, "etiqueta": ("validada fuera de muestra" if b in self.motor.info_lab["ballenas_predictivas"]
                                                    and self.motor.info_lab["ballenas_validada"] else
                                                    "inferencia" if pt else "observación"),

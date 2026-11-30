@@ -181,3 +181,36 @@ ideas nuevas, así que la lista solo puede vaciarse.
 
 **Límites.** El bot sigue grabando interés abierto y precio (`mercado.py`). Es barato y lo necesita el estudio. Los
 estilos CSS de «Parte del mar» siguen en `app.css` y se limpiarán en P09-T01.
+
+---
+
+## P01-T08 — Memoria reducida al probador mínimo
+
+**Resumen.** La memoria ya solo guarda cada señal (real, sombra, shadow o aspirante) con su resultado y el veredicto
+medido del cerebro, para que el probador compare las aceptadas con las rechazadas. Se retiran:
+- los vecinos más cercanos (`valorar`). La vía memoria daba n = 7 y −0,822 R;
+- el veto de ballenas por reputación (`vetada`). La reputación se sigue mostrando en el panel, pero ya no salta
+  ninguna ballena;
+- la lectura de `aprendizaje_lab.json`, que solo usaban los vecinos. El laboratorio puede seguir escribiéndolo.
+
+**Esquema versionado y migración no destructiva.**
+- `aprendizaje.json` lleva `version_esquema: 2` y un historial de migraciones.
+- Los registros antiguos se conservan con todos sus campos, aunque los de `CAMPOS_OBSOLETOS` ya no se leen.
+- Ya no se eliminan al cargar los casos `backtest`, como hacía la versión anterior; solo se excluyen de los cierres.
+- Lo que excede `MAX_REGISTROS` se añade a `aprendizaje_archivo.jsonl` en vez de borrarse.
+
+**Archivos.**
+- `aprendizaje.py`.
+- `bot.py`: sin juicio de memoria ni veto de ballenas.
+- `config_panel.py`: se retira la sección «Aprendizaje».
+- `promocion.py`: el bloque `aprendizaje` pasa a `CONFIG_SIN_EFECTO`.
+
+**Pruebas.**
+- `tests/test_memoria_minima.py`: fixture en formato v1 con campos obsoletos y backtest; la migración lo conserva
+  todo; el backtest no cuenta como cerrado; el probador compara; lo que sobra se archiva y no se pierde nada.
+- Pruebas de `test_bot`, `test_sin_relajacion`, `test_investigacion` y `test_validacion_promocion` adaptadas: la
+  memoria no se consulta y `aprendizaje` ya no entra en la huella.
+- Batería: `Ran 1041 tests` → `OK`.
+
+**Límites.** `evaluar_filtro` queda como función de análisis offline sobre registros antiguos. El campo `aprendizaje`
+de cada decisión del ledger ahora contiene el texto de la decisión (estado de la estrategia y lo que diría el cerebro).

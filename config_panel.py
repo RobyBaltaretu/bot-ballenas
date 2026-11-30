@@ -60,7 +60,6 @@ SECCIONES = [
     ("riesgo", "Riesgo y tamaño", "Cuánto arriesga cada operación y los límites que bloquean entradas."),
     ("salidas", "Salidas", "Objetivos, parcial, stop dinámico y punto de equilibrio (en R = distancia al stop)."),
     ("ordenes", "Órdenes", "Cómo entra: orden límite, espera y reserva a mercado."),
-    ("aprendizaje", "Aprendizaje", "Filtro por casos parecidos del pasado."),
     ("capital", "Gestión del capital", "Reducciones automáticas de tamaño tras pérdidas o al cumplir el objetivo."),
     ("ritmo", "Ritmo y avisos", "Frecuencia del ciclo y umbrales de lo que se muestra en «Señales en vivo»."),
 ]
@@ -152,11 +151,7 @@ CAMPOS = [
        "Si el precio se ha ido más que esto, no se completa a mercado.", 0, 10, 0.05, "%", riesgo="sube"),
     _c("ordenes.politica_sin_stop", "ordenes", "Si una posición queda sin stop", "opcion", "",
        opciones=["reponer_y_alertar", "cerrar"]),
-    # ---- aprendizaje
-    _c("aprendizaje.activo", "aprendizaje", "Filtro de aprendizaje activo", "bool",
-       "Mira en «Aprendizaje» si de verdad aporta antes de decidir."),
-    _c("aprendizaje.r_minimo_para_entrar", "aprendizaje", "R mínimo esperado para entrar", "num", "", -2, 2, 0.05, "R"),
-    _c("aprendizaje.min_casos_parecidos", "aprendizaje", "Casos parecidos mínimos", "int", "", 1, 200, 1),
+    # ---- aprendizaje: retirado en P01-T08 (la memoria por vecinos ya no existe; el bloque no tiene efecto)
     # ---- capital
     _c("gestion_capital.perdida_diaria_pct", "capital", "Reducir tamaño tras perder en el día", "num", "", 0.5, 50, 0.5,
        "%"),

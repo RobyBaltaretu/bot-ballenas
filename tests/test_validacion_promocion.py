@@ -243,7 +243,7 @@ class Huella(ConCarpeta):
     def test_cada_limite_de_riesgo_y_orden_cambia_la_huella(self):
         import copy
         for bloque in ("riesgo", "piloto_real", "ordenes", "salida", "comisiones", "universo", "filtros_entrada",
-                       "aprendizaje", "gestion_capital", "motor", "ballenas"):
+                       "gestion_capital", "motor", "ballenas"):            # aprendizaje: sin efecto (P01-T08)
             for k, v in self.c[bloque].items():
                 if isinstance(v, bool) or not isinstance(v, (int, float)):
                     continue

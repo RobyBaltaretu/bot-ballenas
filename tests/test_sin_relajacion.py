@@ -16,14 +16,9 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class SinRelajacion(unittest.TestCase):
-    def test_r_esperado_negativo_se_rechaza(self):
+    def test_sin_relajacion_en_el_factor_de_capital(self):
         c = config()
-        m = Memoria(None, dict(c["aprendizaje"], min_casos_parecidos=3, distancia_max=99), c["salida"], (0, 0, 0))
-        rasgos = {"fuerza": 1.0}
-        m.datos["registros"] = [{"tipo": "real", "moneda": "ETH", "modulo": "x_4h", "rasgos": rasgos, "resultado_r": -0.05,
-                                 "cierre_ts": 1000 + k} for k in range(10)]
-        v = m.valorar("ETH", rasgos, ahora=10_000, modulo="x_4h")
-        self.assertFalse(v["abrir"])
+        self.assertFalse(hasattr(Memoria, "valorar"))                           # P01-T08: vecinos retirados
         self.assertEqual(factor_capital(100, 100, [], c["gestion_capital"]), (1.0, []))
         self.assertNotIn("horas_sin_operar_para_relajar", c["gestion_capital"])
 
@@ -38,7 +33,6 @@ class SinRestosCPE05(unittest.TestCase):
     """RA-08: ninguna referencia viva a la relajación ni al ajuste «explorar en simulado»."""
 
     def test_valorar_y_factor_capital_sin_parametros_de_relajacion(self):
-        self.assertNotIn("relajado", inspect.signature(Memoria.valorar).parameters)
         self.assertNotIn("horas_sin_operar", inspect.signature(factor_capital).parameters)
 
     def test_ningun_archivo_vivo_los_menciona(self):
@@ -59,16 +53,16 @@ class SinRestosCPE05(unittest.TestCase):
     def test_el_panel_ya_no_ofrece_el_ajuste(self):
         claves = {c["ruta"] for c in config_panel.CAMPOS}
         self.assertNotIn("aprendizaje.explorar_en_simulado", claves)
-        self.assertIn("aprendizaje.activo", claves)                              # el resto del bloque sigue
+        self.assertFalse(any(k.startswith("aprendizaje.") for k in claves))     # P01-T08: bloque sin efecto
 
     def test_claves_sin_efecto_fuera_de_la_huella(self):
         a, b = config(), config()
         b["aprendizaje"] = dict(b["aprendizaje"], explorar_en_simulado=not a["aprendizaje"]["explorar_en_simulado"],
                                 factor_exploracion=0.9)
         self.assertEqual(promocion.config_decisiva(a), promocion.config_decisiva(b))
-        self.assertNotIn("explorar_en_simulado", promocion.config_decisiva(a)["aprendizaje"])
-        b["aprendizaje"]["r_minimo_para_entrar"] = 0.3                          # lo que sí decide, sigue dentro
-        self.assertNotEqual(promocion.config_decisiva(a), promocion.config_decisiva(b))
+        self.assertNotIn("aprendizaje", promocion.config_decisiva(a))           # P01-T08: el bloque entero, fuera
+        b["aprendizaje"]["r_minimo_para_entrar"] = 0.3
+        self.assertEqual(promocion.config_decisiva(a), promocion.config_decisiva(b))
         self.assertIn("explorar_en_simulado", config()["aprendizaje"])          # DEFECTOS los conserva
 
 

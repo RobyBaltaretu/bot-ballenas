@@ -85,7 +85,7 @@ class Aspirantes(ConCarpeta):
         self.assertIsNotNone(m.abrir_sombra("ETH", "L", {}, [], plan, [], tipo="aspirante"))
         self.assertIsNone(m.abrir_sombra("ETH", "L", {}, [], plan, [], tipo="aspirante"))     # la misma, una vez
         self.assertIsNotNone(m.abrir_sombra("ETH", "L", {}, [], dict(plan, estrategia="inv:b"), [], tipo="aspirante"))
-        self.assertEqual(m._peso_tipo("aspirante"), 0.0)
+        self.assertEqual(m.probador()["estrategias"], {})                     # los aspirantes no entran en el probador
 
 
 class ProbadorAbstenciones(unittest.TestCase):

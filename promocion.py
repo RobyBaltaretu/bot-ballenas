@@ -101,7 +101,9 @@ CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "f
                      # P01-T04: cartera direccional de funding archivada.
                      "cartera_funding",
                      # P01-T03: las ballenas ya no vetan; el veto solo se registra como hipotético.
-                     "ballenas.usar_como_veto")
+                     "ballenas.usar_como_veto",
+                     # P01-T08: la memoria por vecinos está retirada; el bloque aprendizaje no decide nada.
+                     "aprendizaje")
 # v3: la huella incluye la identidad del modelo del cerebro (cerebro_vivo.identidad_modelo) y contexto_externo.
 VERSION_HUELLA = 3
 LARGO_HUELLA = 20

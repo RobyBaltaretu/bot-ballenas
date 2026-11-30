@@ -273,22 +273,6 @@ class BotShadowYSimulado(ConCarpeta):
         self.assertFalse(dec["aprobada"])
         self.assertFalse(dec["plan"].get("exploracion_amplia"))
 
-    def _con_memoria(self, abrir, factor):
-        b, ledger = self.nuevo("simulado")
-        llamadas = []
-
-        def valorar(moneda, rasgos, modulo=None, medir=False):
-            llamadas.append(medir)
-            return {"abrir": abrir, "factor": factor, "texto": "la memoria opina", "r_esperado": 0.3 if abrir else -0.5,
-                    "n": 40, "juzgada": True}
-        b.memoria.valorar = valorar
-        b.leer_precios()
-        b.conciliacion_ok = b.conciliacion_inicial()
-        b.c["ordenes"]["entrada_limite"] = False
-        b.procesar_candidatas([self.candidata()])
-        self.assertEqual(llamadas, [True])                       # CP-E04: solo la medición (ya no aplica nada)
-        return [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
-
     def test_ampliar_ganadoras_solo_en_simulado_y_activada(self):
         b, _ = self.nuevo("simulado")
         b.leer_precios()
@@ -410,26 +394,20 @@ class BotShadowYSimulado(ConCarpeta):
         dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
         self.assertTrue(any("desplome" in m for m in dec["motivos"]), dec["motivos"])
 
-    def test_la_memoria_en_contra_ya_no_reduce_ni_veta(self):
-        """CP-E04 (aplicado el 29/11/2026 por decisión de Roberto): con la memoria en contra, el tamaño y la aprobación
-        son los mismos que con la memoria a favor. La memoria solo mide."""
-        contra = self._con_memoria(False, 0.0)                     # la memoria diría «no entres»
-        self.assertTrue(contra["aprobada"], contra["motivos"])
-        self.assertEqual(contra["plan"]["factor"], 1.0)              # tamaño completo (cuenta nueva: sin otros recortes)
-        self.assertIn("solo mide", contra["aprendizaje"])
-
-    def test_sin_cerebro_decidiendo_la_memoria_solo_mide(self):
-        b, _ = self.nuevo("simulado")
-        b.cerebro.decide = False
-        llamadas = []
-
-        def valorar(moneda, rasgos, modulo=None, medir=False):
-            llamadas.append(medir)
-            return {"abrir": False, "factor": 0.0, "texto": "en contra", "r_esperado": -0.5, "n": 40, "juzgada": True}
-        b.memoria.valorar = valorar
+    def test_la_memoria_ya_no_se_consulta_para_decidir(self):
+        """P01-T08: la memoria por vecinos está retirada; la decisión no la consulta y el tamaño es completo."""
+        from aprendizaje import Memoria
+        self.assertFalse(hasattr(Memoria, "valorar"))
+        self.assertFalse(hasattr(Memoria, "vetada"))
+        b, ledger = self.nuevo("simulado")
         b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
         b.procesar_candidatas([self.candidata()])
-        self.assertEqual(llamadas, [True])                             # una sola vez, para medir
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertTrue(dec["aprobada"], dec["motivos"])
+        self.assertEqual(dec["plan"]["factor"], 1.0)
+        self.assertNotIn("memoria", dec["aprendizaje"])
 
     def test_el_ledger_guarda_el_veredicto_del_cerebro_que_solo_mide(self):
         b, ledger = self.nuevo("simulado")

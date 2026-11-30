@@ -1,0 +1,88 @@
+# Registro de ejecución del plan de la auditoría (P00-T03)
+
+Tablero **único** de las tareas de `auditoria_externa/PLAN_DESARROLLO_CLAUDE.md`. Aquí se ve qué está hecho, qué queda
+y qué está bloqueado, sin repetir el informe. Las tareas del Brain (P00…P12) enlazan con este archivo.
+
+Reglas (las comprueba `tests/test_registro_tareas.py`):
+
+- Como mucho **una** tarea `EN_CURSO` a la vez (WIP = 1).
+- Una tarea `HECHA` lleva su commit (SHA abreviado, o `(este commit)` mientras se hace el commit).
+- Una tarea `HECHA` no puede depender de otra que no esté `HECHA` o `NO_SE_HACE`.
+- `BLOQUEADA` y `NO_SE_HACE` llevan el motivo en «Evidencia / motivo».
+- **No se añaden funciones fuera de este plan** (ADR-002, congelación de 3 meses). Una excepción exige hipótesis,
+  métrica y decisión de Roberto, y se apunta aquí como fila nueva con prefijo `EXC-`.
+
+Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
+
+| ID | Tarea | Depende de | Estado | Commit | Evidencia / motivo |
+|---|---|---|---|---|---|
+| P00-T01 | Línea base de desarrollo | — | HECHA | bf0bdb5 | `registro_desarrollo/BASELINE.md`; 1003 pruebas OK |
+| P00-T02 | Decisiones de Roberto sobre ADR-001..004 | P00-T01 | HECHA | d034cae | `registro_desarrollo/DECISIONES.md` |
+| P00-T03 | Registro de alcance y WIP | P00-T02 | HECHA | (este commit) | este archivo y `tests/test_registro_tareas.py` |
+| P01-T01 | Estados formales de estrategia | P00-T03 | PENDIENTE | | |
+| P01-T02 | Cerebro, memoria y exploración amplia a sombra | P01-T01 | PENDIENTE | | ADR-001 aprobada por Roberto |
+| P01-T03 | Ballenas y contexto externo a observación | P01-T01 | PENDIENTE | | |
+| P01-T04 | Apagar y archivar la cartera direccional de funding | P01-T01 | PENDIENTE | | ADR-001 |
+| P01-T05 | Cerrar y archivar la cuenta agresiva | — | NO_SE_HACE | | ADR-003: Roberto decide «Mantenerla como está» |
+| P01-T06 | Retirar analista IA del runtime | P00-T02 | PENDIENTE | | |
+| P01-T07 | Retirar Macro, CoinGlass y liquidaciones del runtime | P00-T02 | PENDIENTE | | |
+| P01-T08 | Memoria reducida al probador mínimo | P01-T02 | PENDIENTE | | |
+| P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | PENDIENTE | | |
+| P02-T02 | Esquema de trazabilidad por señal | P02-T01 | PENDIENTE | | |
+| P02-T03 | Tres referencias obligatorias | P02-T02 | PENDIENTE | | |
+| P02-T04 | Comparación homogénea aceptadas/rechazadas | P02-T03 | PENDIENTE | | |
+| P02-T05 | Informes de concentración | P02-T02 | PENDIENTE | | |
+| P02-T06 | Invariantes contables y cierre incompleto | P02-T02 | PENDIENTE | | |
+| P03-T01 | Modelo de costes por mercado y tamaño | P02-T01 | PENDIENTE | | |
+| P03-T02 | Registrar precios ejecutables públicos | P03-T01 | PENDIENTE | | |
+| P03-T03 | Calibrar paper frente a ejecución observable | P03-T02 | BLOQUEADA | | Necesita snapshots acumulados durante semanas |
+| P03-T04 | Gaps, marca, mechas y stops | P03-T01 | PENDIENTE | | |
+| P04-T01 | Universo point-in-time | P00-T03 | PENDIENTE | | |
+| P04-T02 | Sellado irreversible del holdout | P04-T01 | PENDIENTE | | |
+| P04-T03 | Control de comparaciones múltiples | P04-T02 | PENDIENTE | | |
+| P04-T04 | Prerregistro y potencia obligatorios | P04-T03 | PENDIENTE | | |
+| P04-T05 | Pruebas automáticas de causalidad temporal | P04-T04 | PENDIENTE | | |
+| P04-T06 | Paquetes de datos reproducibles | P04-T01 | PENDIENTE | | |
+| P05-T01 | Archivar estrategias negativas | P04-T05 | PENDIENTE | | |
+| P05-T02 | Prerregistrar `ruptura_4h_regimen` | P04-T05 | PENDIENTE | | |
+| P05-T03 | Estabilidad y mesetas | P05-T02 | BLOQUEADA | | Necesita la muestra prerregistrada |
+| P05-T04 | Decisión de continuidad de ruptura | P05-T03 | BLOQUEADA | | Solo al cumplirse n y días prerregistrados |
+| P06-T01 | Instrumentar cada oportunidad y rechazo del carry | P03-T01 | PENDIENTE | | |
+| P06-T02 | Fórmula, signo, unidad y sincronía de la base | P06-T01 | PENDIENTE | | |
+| P06-T03 | Umbral derivado del beneficio neto | P06-T02 | PENDIENTE | | |
+| P06-T04 | Atomicidad de las dos patas | P06-T02 | PENDIENTE | | |
+| P06-T05 | Viabilidad con 200–230 USD | P06-T04 | PENDIENTE | | |
+| P06-T06 | Decisión de continuidad del carry a 3 meses | P06-T05 | BLOQUEADA | | Al final del plazo de 3 meses |
+| P07-T01 | Gate permanente de sombra del cerebro | P01-T02 | PENDIENTE | | |
+| P07-T02 | Modelos base triviales | P02-T03 | PENDIENTE | | |
+| P07-T03 | Métrica económica de uplift | P07-T02 | PENDIENTE | | |
+| P07-T04 | Ablaciones de fuentes | P07-T03 | PENDIENTE | | |
+| P07-T05 | Fugas, caducidad y rollback | P04-T05 | PENDIENTE | | |
+| P07-T06 | Criterio de promoción del cerebro | P07-T05 | BLOQUEADA | | Necesita muestra; nunca automático |
+| P08-T01 | Paper confirmatorio igual al piloto | P01-T02 | PENDIENTE | | |
+| P08-T02 | Riesgo conjunto y correlación | P02-T01 | PENDIENTE | | |
+| P08-T03 | Límites y parada experimental | P01-T02 | PENDIENTE | | |
+| P08-T04 | Campaña de recuperación ante fallos | P06-T04 | PENDIENTE | | |
+| P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | PENDIENTE | | |
+| P08-T06 | Confirmación local del hash del piloto | P08-T05 | PENDIENTE | | Solo diseño; confirmación ausente por defecto |
+| P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | PENDIENTE | | ADR-004 (parte del panel) |
+| P09-T02 | Retirar panel clásico | P09-T01 | PENDIENTE | | |
+| P09-T03 | Endurecer el panel remoto | P00-T02 | PENDIENTE | | ADR-004: **no** se quita `tunel_sin_clave`; solo pruebas de bypass, CSRF y límites |
+| P09-T04 | Un supervisor y mapa de hilos | P01-T07 | PENDIENTE | | |
+| P09-T05 | Alertas únicamente accionables | P08-T03 | PENDIENTE | | |
+| P09-T06 | Manual vigente breve e historial separado | P09-T05 | PENDIENTE | | |
+| P10-T01 | Mutation testing de gates críticos | P09-T06 | PENDIENTE | | |
+| P10-T02 | Fixtures sintéticos conocidos | P06-T04 | PENDIENTE | | |
+| P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | PENDIENTE | | |
+| P10-T04 | Cerrar `ResourceWarning` del panel | — | PENDIENTE | | |
+| P10-T05 | Eliminar dependencias del reloj real | P00-T03 | PENDIENTE | | |
+| P11-T01 | Ficha obligatoria por experimento | P04-T04 | PENDIENTE | | |
+| P11-T02 | Cementerio de hipótesis | P11-T01 | PENDIENTE | | |
+| P11-T03 | Presupuesto de investigación | P00-T02 | PENDIENTE | | |
+| P11-T04 | Revisiones prefijadas | P11-T01 | PENDIENTE | | |
+| P11-T05 | Cuadro mensual mínimo | P07-T03 | PENDIENTE | | |
+| P12-T01 | Gates automáticos de candidato a testnet | P08-T05 | BLOQUEADA | | Solo si P05 o P06 superan su prerregistro |
+| P12-T02 | Campaña testnet de diez escenarios | P12-T01 | BLOQUEADA | | Requiere candidato y decisión de Roberto |
+| P12-T03 | Simulacro de VPS, copia y restauración | P12-T02 | BLOQUEADA | | Solo tras superar testnet |
+| P12-T04 | Diseño del piloto mínimo | P12-T03 | BLOQUEADA | | Requiere decisión expresa de Roberto |
+| P12-T05 | Revisión a 90 días | P05-T04 | BLOQUEADA | | Al final del plazo, con datos congelados |

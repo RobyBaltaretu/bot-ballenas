@@ -21,6 +21,8 @@ import sys
 import time
 from datetime import datetime, timezone
 
+import cerrojo_real
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RUTA_ELEGIDA = os.path.join(AQUI, "estrategia_elegida.json")
 DIR_REGISTRO = os.path.join(AQUI, "registro")
@@ -58,6 +60,7 @@ def avisar(texto):
     try:
         from dotenv import load_dotenv
         load_dotenv(os.path.join(AQUI, ".env"))
+        cerrojo_real.limpiar_credenciales(os.environ)        # P08-T05: solo hace falta Telegram, nunca la wallet
     except ImportError:
         pass
     from notificaciones import Telegram
@@ -95,7 +98,7 @@ def main(argv=None):
             proc = subprocess.run([sys.executable, os.path.join(AQUI, "laboratorio.py"), "--guardar-memoria",
                                    "--presupuesto", str(args.presupuesto)],
                                   cwd=AQUI, stdout=log, stderr=subprocess.STDOUT, timeout=BLOQUEO_MAX_SEG,
-                                  env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                                  env=dict(cerrojo_real.entorno_investigador(os.environ), PYTHONIOENCODING="utf-8"))
         codigo = proc.returncode
     except subprocess.TimeoutExpired:
         codigo = -1

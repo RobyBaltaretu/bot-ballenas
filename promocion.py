@@ -55,7 +55,9 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
                    # Lector de Binance/Bybit en vivo: sus filtros, antigüedad y fuentes cambian los rasgos del cerebro.
                    "contexto_externo.py",
                    # P01-T01: estado formal de cada estrategia; decide si una estrategia puede crear órdenes.
-                   "estados_estrategia.py")
+                   "estados_estrategia.py",
+                   # P08-T05: cerrojo del modo real durante la investigación.
+                   "cerrojo_real.py")
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
                        "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py",
                        "comprobar.py", "config_panel.py",

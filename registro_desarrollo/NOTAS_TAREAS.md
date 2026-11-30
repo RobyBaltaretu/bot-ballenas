@@ -214,3 +214,37 @@ medido del cerebro, para que el probador compare las aceptadas con las rechazada
 
 **Límites.** `evaluar_filtro` queda como función de análisis offline sobre registros antiguos. El campo `aprendizaje`
 de cada decisión del ledger ahora contiene el texto de la decisión (estado de la estrategia y lo que diría el cerebro).
+
+---
+
+## P08-T05 — Modo real inaccesible durante la investigación
+
+**Resumen.** Nuevo cerrojo `cerrojo_real.INVESTIGACION = True`:
+- El bot se niega a arrancar en real **antes de leer ninguna clave** o crear ningún cliente.
+- Los procesos de investigación (laboratorio e investigación) arrancan sin variables `HL_*` ni ninguna que contenga
+  `WALLET`, `PRIVATE`, `SECRET`, `MNEMONIC` o `SEED`. `laboratorio_semanal.py` carga `.env` solo para Telegram y
+  quita esas variables al momento.
+
+Rutas comprobadas: el panel no puede cambiar `modo`, `real`, `piloto_real` ni `red`; ningún comando cambia el modo; el
+carry solo funciona con `modo = simulado`. Para levantar el cerrojo hay que editar `cerrojo_real.py` a mano, lo que
+cambia la huella. Además hacen falta `promocion.py` y tu aprobación expresa.
+
+**Archivos.**
+- `cerrojo_real.py` (nuevo, en `ARCHIVOS_CODIGO`).
+- `bot.py`: `crear_cliente` y `_lanzar_aparte`.
+- `laboratorio_semanal.py`.
+
+**Pruebas.**
+- `tests/test_cerrojo_real.py`:
+  - el arranque en real falla sin leer claves (un entorno que revienta si se lee) y no crea ningún `Exchange`;
+  - simulado y shadow siguen arrancando;
+  - la investigación se lanza sin credenciales;
+  - el filtro de entorno funciona;
+  - panel, comandos y carry no abren ninguna vía hacia real.
+- Las dos pruebas de `CrearCliente` que comprueban las barreras de la subcuenta levantan el cerrojo solo dentro de la
+  prueba, para que sigan probando algo real.
+- Mutación: sin la llamada al cerrojo, `test_real_no_arranca_ni_lee_claves` falla.
+- Batería: `Ran 1050 tests` → `OK`.
+
+**Límites.** El proceso del panel sigue cargando `.env`, porque necesita `PANEL_PASSWORD`, aunque nunca crea clientes
+de órdenes. Si se quiere, quitar también allí las `HL_*` es un cambio de una línea en `panel.py`.

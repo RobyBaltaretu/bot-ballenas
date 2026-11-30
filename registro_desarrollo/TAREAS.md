@@ -26,7 +26,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P01-T05 | Cerrar y archivar la cuenta agresiva | — | NO_SE_HACE | | ADR-003: Roberto decide «Mantenerla como está» |
 | P01-T06 | Retirar analista IA del runtime | P00-T02 | HECHA | 4cc5fc7 | analista IA fuera del runtime; resumen determinista |
 | P01-T07 | Retirar Macro, CoinGlass y liquidaciones del runtime | P00-T02 | HECHA | ab19eef | macro, CoinGlass y liquidaciones fuera del runtime; estudios conservados |
-| P01-T08 | Memoria reducida al probador mínimo | P01-T02 | HECHA | (este commit) | memoria = probador mínimo; esquema v2 sin borrar |
+| P01-T08 | Memoria reducida al probador mínimo | P01-T02 | HECHA | 88f5d76 | memoria = probador mínimo; esquema v2 sin borrar |
 | P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | PENDIENTE | | |
 | P02-T02 | Esquema de trazabilidad por señal | P02-T01 | PENDIENTE | | |
 | P02-T03 | Tres referencias obligatorias | P02-T02 | PENDIENTE | | |
@@ -63,7 +63,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P08-T02 | Riesgo conjunto y correlación | P02-T01 | PENDIENTE | | |
 | P08-T03 | Límites y parada experimental | P01-T02 | PENDIENTE | | |
 | P08-T04 | Campaña de recuperación ante fallos | P06-T04 | PENDIENTE | | |
-| P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | PENDIENTE | | |
+| P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | HECHA | (este commit) | cerrojo_real: real bloqueado y procesos sin credenciales |
 | P08-T06 | Confirmación local del hash del piloto | P08-T05 | PENDIENTE | | Solo diseño; confirmación ausente por defecto |
 | P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | PENDIENTE | | ADR-004 (parte del panel) |
 | P09-T02 | Retirar panel clásico | P09-T01 | PENDIENTE | | |

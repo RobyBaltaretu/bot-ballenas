@@ -42,6 +42,7 @@ from dotenv import load_dotenv
 
 import cartera_funding as cartera
 import configuracion as conf
+import cerrojo_real
 import curva_valor
 import estados_estrategia
 import vigilancia
@@ -1572,9 +1573,10 @@ class Bot:
         if os.name == "nt":
             flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
+            # P08-T05: el proceso de investigación arranca SIN credenciales de Hyperliquid.
             subprocess.Popen([sys.executable] + args, cwd=AQUI, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True,
-                             env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                             env=dict(cerrojo_real.entorno_investigador(os.environ), PYTHONIOENCODING="utf-8"))
         except OSError as e:
             return False, f"No pude lanzar {que}: {e}"
         self.estado.setdefault("agenda", {})[que] = time.time()
@@ -2250,6 +2252,10 @@ def crear_cliente(c, entorno, estado):
         ej = Ejecutor(papel, info, cuenta, ledger, "simulado", log_op, c["ordenes"], c["riesgo"]["errores_seguidos_para_degradar"])
         return info, ej, cuenta, constants.MAINNET_API_URL
     # ----- REAL: todas las comprobaciones ANTES de crear el cliente firmante
+    try:
+        cerrojo_real.comprobar_arranque(c["modo"])        # P08-T05: antes de leer ninguna clave
+    except cerrojo_real.RealBloqueado as e:
+        raise ErrorArranque(str(e)) from None
     import eth_account
     cuenta = entorno["HL_DIRECCION_CUENTA"].strip().lower()
     info = lim.envolver(Info(url, skip_ws=True, timeout=TIMEOUT_API_SEG))

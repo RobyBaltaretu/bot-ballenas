@@ -41,8 +41,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P04-T02 | Sellado irreversible del holdout | P04-T01 | HECHA | 309574e | manifiesto + cadena de accesos con hash; manipulación falla cerrado |
 | P04-T03 | Control de comparaciones múltiples | P04-T02 | HECHA | b087c0f | puerta: sin DSR/meseta/variantes no hay «supera» |
 | P04-T04 | Prerregistro y potencia obligatorios | P04-T03 | HECHA | f0eb50f | esquema obligatorio + potencia; reproduce 1.103 ops y 0,587 R |
-| P04-T05 | Pruebas automáticas de causalidad temporal | P04-T04 | HECHA | (este commit) | futuro alterado: pasado idéntico (ops, universo, particiones); control de fuga |
-| P04-T06 | Paquetes de datos reproducibles | P04-T01 | PENDIENTE | | |
+| P04-T05 | Pruebas automáticas de causalidad temporal | P04-T04 | HECHA | bc1eca4 | futuro alterado: pasado idéntico (ops, universo, particiones); control de fuga |
+| P04-T06 | Paquetes de datos reproducibles | P04-T01 | HECHA | (este commit) | manifiesto v2: procedencia, UTC, esquema, regenerar, licencia, verificar |
 | P05-T01 | Archivar estrategias negativas | P04-T05 | PENDIENTE | | |
 | P05-T02 | Prerregistrar `ruptura_4h_regimen` | P04-T05 | PENDIENTE | | |
 | P05-T03 | Estabilidad y mesetas | P05-T02 | BLOQUEADA | | Necesita la muestra prerregistrada |

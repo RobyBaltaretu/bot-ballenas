@@ -1814,7 +1814,7 @@ def main():
     try:
         import manifiesto_datos as md
         ruta_man = os.path.join(AQUI, "registro", "manifiesto_datos.json")
-        man = md.construir(mercados, md.leer(ruta_man))
+        man = md.construir(mercados, md.leer(ruta_man), d.get("historia_externa"))
         md.guardar(ruta_man, man)
         manifiesto_res = dict(man["resumen"], hash=man["hash"])
         print("\n" + "\n".join(md.texto(man["resumen"])))

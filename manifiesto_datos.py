@@ -16,7 +16,14 @@ import json
 import os
 from datetime import datetime, timezone
 
-VERSION = 1
+VERSION = 2
+# P04-T06: lo que todo paquete de datos declara (procedencia, zona horaria, esquema, cómo regenerarlo, licencia).
+ZONA_HORARIA = "UTC"
+ESQUEMA_VELA = {"t": "inicio de la vela, ms desde 1970 (UTC)", "o": "apertura", "h": "máximo", "l": "mínimo",
+                "c": "cierre", "v": "volumen en unidades de la moneda"}
+REGENERAR = "python laboratorio.py --desde-version datos_lab_versiones/<run_id>.json.gz (mismos datos, mismo hash)"
+LICENCIA = ("datos públicos de Hyperliquid y, si se amplía la historia, de Binance/Bybit (solo lectura). No se "
+            "redistribuyen: datos_lab_versiones/ y datos_backtest/ están fuera de git (.gitignore).")
 MINUTOS = {"1h": 60, "4h": 240}
 HUECO_AVISO = 0.01          # más de un 1 % de velas que faltan en una serie: se señala
 
@@ -55,12 +62,18 @@ def serie(m):
     return out
 
 
-def construir(mercados, anterior=None):
-    """mercados: {"1h": [Mercado], "4h": [...]}. anterior: manifiesto previo (o None). Devuelve el manifiesto."""
+def construir(mercados, anterior=None, historia_externa=None):
+    """mercados: {"1h": [Mercado], "4h": [...]}. anterior: manifiesto previo (o None). historia_externa: informe del
+    ampliador (laboratorio: d["historia_externa"]) para declarar la procedencia de cada serie. Devuelve el manifiesto."""
     series = {}
     for iv, lista in mercados.items():
         for m in lista:
-            series[f"{m.moneda}|{iv}"] = serie(m)
+            s = serie(m)
+            ext = ((historia_externa or {}).get(m.moneda) or {})
+            extra = (ext.get(iv) or {}).get("velas_externas", 0) if ext.get("fuente") else 0
+            s["procedencia"] = {"hyperliquid": True, "externa": ext.get("fuente") if extra else None,
+                                "velas_externas": extra}
+            series[f"{m.moneda}|{iv}"] = s
     cambiadas = []
     previas = (anterior or {}).get("series") or {}
     for clave, s in series.items():
@@ -78,8 +91,20 @@ def construir(mercados, anterior=None):
     h = hashlib.sha256(json.dumps({k: s.get("meses") for k, s in sorted(series.items())}, sort_keys=True).encode())
     return {"version": VERSION, "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "hash": h.hexdigest()[:16], "series": series,
+            "zona_horaria": ZONA_HORARIA, "esquema_vela": ESQUEMA_VELA, "regenerar": REGENERAR, "licencia": LICENCIA,
             "resumen": {"series": len(series), "con_huecos": huecos, "funding_incompleto": sin_funding,
                         "historia_cambiada": cambiadas, "comparado_con": (anterior or {}).get("hash")}}
+
+
+def verificar(manifiesto):
+    """P04-T06: recalcula el hash desde las huellas por mes. Lista de problemas (vacía si cuadra)."""
+    series = manifiesto.get("series") or {}
+    h = hashlib.sha256(json.dumps({k: s.get("meses") for k, s in sorted(series.items())}, sort_keys=True).encode())
+    problemas = [] if h.hexdigest()[:16] == manifiesto.get("hash") else ["el hash no corresponde a las series"]
+    for campo in ("zona_horaria", "esquema_vela", "regenerar", "licencia"):
+        if not manifiesto.get(campo):
+            problemas.append(f"falta {campo}")
+    return problemas
 
 
 def leer(ruta):

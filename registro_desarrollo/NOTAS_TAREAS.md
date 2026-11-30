@@ -705,3 +705,30 @@ siguiente).
 - La normalización y el ajuste del cerebro contra fugas se comprueban en P07-T05.
 - Las particiones dependen del inicio y del final del periodo: **ampliar** los datos las desplaza. Es así por diseño y
   lo compensa el holdout acumulativo con `visto_hasta`.
+
+**Nota sobre P04-T05.** La primera batería tras ese commit dio 1 error transitorio de Windows: un `PermissionError` al
+hacer `os.replace` de un temporal en `test_veredicto_analista`, que prueba el módulo archivado `analista_ia`. Esa prueba
+sola pasa, y la batería entera repetida con el mismo código dio `Ran 1114 tests` → `OK`. El script de batería ahora
+devuelve el código de salida real para que ningún commit vuelva a hacerse con un fallo.
+
+---
+
+## P04-T06 — Paquetes de datos reproducibles
+
+**Resumen.** El manifiesto de datos del laboratorio ya daba cobertura, huecos, funding y detección de historia
+reescrita, y `versiones_datos` ya permitía repetir una ejecución verificando el hash. Lo nuevo (manifiesto v2):
+- **procedencia** de cada serie (Hyperliquid y, si se amplió, qué fuente externa y cuántas velas);
+- zona horaria (UTC), **esquema** de la vela y **cómo regenerarlo** (`--desde-version`);
+- **licencia**: los datos públicos no se redistribuyen;
+- `verificar()`, que recalcula el hash y exige esos campos.
+
+Una prueba comprueba que `datos_backtest/` y `datos_lab_versiones/` siguen fuera de git.
+
+**Archivos.** `manifiesto_datos.py` y `laboratorio.py` (pasa la procedencia).
+
+**Pruebas.**
+- `tests/test_paquetes_datos.py`: campos declarados, procedencia, hash que detecta un cambio y un campo ausente, huecos
+  y funding incompleto informados, `.gitignore`.
+- Batería: `Ran 1118 tests` → `OK`.
+
+**Límites.** No se descarga ni se redistribuye ningún dato.

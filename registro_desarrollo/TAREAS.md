@@ -24,8 +24,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P01-T03 | Ballenas y contexto externo a observación | P01-T01 | HECHA | 8fdfb06 | ballenas sin veto ni operación; A/B idéntico |
 | P01-T04 | Apagar y archivar la cartera direccional de funding | P01-T01 | HECHA | 5f9e599 | cartera direccional archivada; carry intacto |
 | P01-T05 | Cerrar y archivar la cuenta agresiva | — | NO_SE_HACE | | ADR-003: Roberto decide «Mantenerla como está» |
-| P01-T06 | Retirar analista IA del runtime | P00-T02 | HECHA | (este commit) | analista IA fuera del runtime; resumen determinista |
-| P01-T07 | Retirar Macro, CoinGlass y liquidaciones del runtime | P00-T02 | PENDIENTE | | |
+| P01-T06 | Retirar analista IA del runtime | P00-T02 | HECHA | 4cc5fc7 | analista IA fuera del runtime; resumen determinista |
+| P01-T07 | Retirar Macro, CoinGlass y liquidaciones del runtime | P00-T02 | HECHA | (este commit) | macro, CoinGlass y liquidaciones fuera del runtime; estudios conservados |
 | P01-T08 | Memoria reducida al probador mínimo | P01-T02 | PENDIENTE | | |
 | P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | PENDIENTE | | |
 | P02-T02 | Esquema de trazabilidad por señal | P02-T01 | PENDIENTE | | |

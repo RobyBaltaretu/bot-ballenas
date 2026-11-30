@@ -153,3 +153,31 @@ Batería: `Ran 1033 tests` → `OK`.
 
 **Límites.** `investigacion.py` sigue leyendo `registro/analista/ideas_pendientes.jsonl` si existe. Ya no se generan
 ideas nuevas, así que la lista solo puede vaciarse.
+
+---
+
+## P01-T07 — Macro, CoinGlass y liquidaciones fuera del runtime
+
+**Resumen.**
+- El bot ya no genera candidatas inferidas de liquidaciones. Antes las seguía en sombra; las cifras eran +0,006 R en
+  sombra y −0,039 R en laboratorio.
+- El panel ya no tiene la vista «Parte del mar» (calendario macro) ni su `/api/macro`. El efecto medido de macro era
+  −0,006 R con p = 0,94.
+- El diagnóstico ya no consulta CoinGlass, que estaba inactivo.
+- Se conservan los estudios: `calendario_macro.py` e `investigacion.estudio_macro`, `mercado.senales_liquidaciones` y
+  `coinglass.py` (archivado), con sus pruebas.
+
+**Archivos.**
+- `bot.py`, `panel.py` y `diagnostico.py`.
+- `panel_web/assets/js/app.js`, `vistas/mas.js` e `index.html`.
+- `panel_web/assets/js/vistas/macro.js` se elimina; sigue en la historia de git.
+
+**Pruebas.**
+- `tests/test_sin_macro_coinglass_liquidaciones.py`: no hay candidatas de liquidaciones, el panel no sirve macro,
+  ningún módulo del runtime importa CoinGlass, el diagnóstico sin claves no falla y los estudios siguen.
+- De paso se corrige la expresión regular de `tests/test_sin_analista_ia.py` (P01-T06): no buscaba por líneas.
+  Comprobado: si se añade `import analista_ia` a `panel.py`, la prueba falla.
+- Batería: `Ran 1038 tests` → `OK`.
+
+**Límites.** El bot sigue grabando interés abierto y precio (`mercado.py`). Es barato y lo necesita el estudio. Los
+estilos CSS de «Parte del mar» siguen en `app.css` y se limpiarán en P09-T01.

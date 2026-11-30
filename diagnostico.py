@@ -85,12 +85,7 @@ def generar(carpeta=AQUI):
                                                     if v.get("pendiente_revision")]}
     except Exception as e:  # noqa: BLE001
         d["desconocido"].append(f"promociones: {type(e).__name__}")
-    try:
-        import coinglass
-        d["fuentes_opcionales"] = {"coinglass": coinglass.CoinGlass(entorno={k: v for k, v in os.environ.items()
-                                                                                if k == "COINGLASS_API_KEY"}).resumen()}
-    except Exception as e:  # noqa: BLE001
-        d["desconocido"].append(f"coinglass: {type(e).__name__}")
+    # P01-T07: CoinGlass retirado del runtime (inactivo, sin evidencia). coinglass.py queda archivado.
     texto = ocultar_secretos(json.dumps(sin_secretos(d), ensure_ascii=False, default=str))
     return json.loads(texto)
 

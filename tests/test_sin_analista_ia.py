@@ -17,7 +17,7 @@ class SinIA(unittest.TestCase):
             with open(os.path.join(RAIZ, nombre), encoding="utf-8") as fh:
                 texto = fh.read()
             with self.subTest(archivo=nombre):
-                self.assertNotRegex(texto, r"^\s*(import|from)\s+analista_ia\b", "importa el analista de IA")
+                self.assertNotRegex(texto, r"(?m)^\s*(import|from)\s+analista_ia\b", "importa el analista de IA")
                 self.assertNotIn("api.groq.com", texto)
                 self.assertNotIn("GROQ_API_KEY", texto)
 

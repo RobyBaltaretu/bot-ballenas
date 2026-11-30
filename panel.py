@@ -439,38 +439,6 @@ def resumen_sombras(modo):
     return sombras.resumen(regs, time.time(), desde, modo, estado, precios)
 
 
-def resumen_macro(modo):
-    """Calendario macro (FOMC e IPC) para la vista «Parte del mar». Solo describe: el bot no lo usa para decidir.
-    Próximas citas, la huella de las pasadas en BTC (velas cerradas que el bot archiva, sin pedir nada al exchange), el
-    oleaje normal de BTC, las operaciones cerradas abiertas dentro o fuera de la ventana y el estudio de investigación."""
-    import calendario_macro as cal
-    from archivo import leer_velas
-
-    ahora = time.time()
-    try:
-        eventos = cal.cargar()
-    except (OSError, ValueError) as e:
-        return {"error": f"calendario no disponible: {e}"}
-    antes, despues = cal.VENTANA_H
-    velas = leer_velas(ruta("datos_archivo"), "BTC", "1h")
-    pasadas = []
-    for t, tipo, f in eventos:
-        if ahora - 150 * 86400 <= t <= ahora:
-            pasadas.append(dict({"ts": t, "tipo": tipo, "fecha": f}, ola=cal.ola_btc(velas, t)))
-    ops, _ = CACHE.obtener()
-    grupos = {"cerca": [], "lejos": []}
-    for o in ops.values():
-        t0 = a_epoch(o.get("abierta_ts"))
-        if o.get("estado") == "cerrada" and o.get("origen") == modo and t0 and o.get("r_neto") is not None:
-            grupos["cerca" if cal.en_ventana(t0, eventos, antes, despues) else "lejos"].append(o["r_neto"])
-    vivo = {k: {"n": len(v), "r_medio": round(sum(v) / len(v), 3) if v else None} for k, v in grupos.items()}
-    return {"ahora": ahora, "ventana_h": {"antes": antes, "despues": despues},
-            "proximas": cal.proximas(ahora - despues * 3600, eventos, 60), "pasadas": pasadas[-8:],
-            "oleaje_normal_4h_pct": cal.oleaje_normal(velas), "velas_btc": len(velas), "en_vivo": vivo,
-            "estudio": leer_json(os.path.join("registro", "estudio_macro.json"), None),
-            "fuente": "federalreserve.gov y bls.gov (copiado el 22/11/2026)"}
-
-
 def resumen_ampliaciones():
     """Prueba de «ampliar ganadoras» (SOLO simulado): cada operación ampliada con su resultado CON y SIN la parte
     añadida (estimado al cerrar, gestor._separar_ampliacion) y el total. Las abiertas ampliadas, aparte."""
@@ -1069,8 +1037,6 @@ class Manejador(BaseHTTPRequestHandler):
                                             semanas=veredicto.semanas_desde(filas_cerradas(bot.get("modo")), latente))))
             elif url.path == "/api/ampliaciones":
                 self._json(200, limpio(resumen_ampliaciones()))
-            elif url.path == "/api/macro":
-                self._json(200, limpio(resumen_macro(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
             elif url.path == "/api/sombras":
                 self._json(200, limpio(resumen_sombras(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
             elif url.path == "/api/proceso":

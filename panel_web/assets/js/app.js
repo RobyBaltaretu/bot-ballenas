@@ -22,7 +22,6 @@ const VISTAS = {
   configuracion: () => import("./vistas/configuracion.js"),
   mas: () => import("./vistas/mas.js"),
   objetivo: () => import("./vistas/objetivo.js"),
-  macro: () => import("./vistas/macro.js"),
   sombras: () => import("./vistas/sombras.js"),
   agresiva: () => import("./vistas/agresiva.js"),
 };
@@ -37,7 +36,7 @@ function ponerTitulo() {
 }
 
 // Pestaña que se marca para cada vista (las secundarias viven dentro de «Más»).
-const PESTANA = {operacion: "operaciones", estrategia: "estrategias", ballenas: "mas", aprendizaje: "mas", sistema: "mas", configuracion: "mas", objetivo: "mas", macro: "mas", sombras: "mas"};
+const PESTANA = {operacion: "operaciones", estrategia: "estrategias", ballenas: "mas", aprendizaje: "mas", sistema: "mas", configuracion: "mas", objetivo: "mas", sombras: "mas"};
 const ESTRECHAS = new Set(["mas", "objetivo"]);   // columna centrada, como una app móvil
 const ANCHAS = new Set(["inicio"]);               // portada tipo terminal: núcleo 3D y embudo a lo ancho
 

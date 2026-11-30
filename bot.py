@@ -807,15 +807,8 @@ class Bot:
             log_sis.warning("Agenda de laboratorio/investigación: %s", e)
         if self.ballenas_frescas():
             candidatas += self.motor.senales_ballenas(self.info, self.flujo)
-        for cand in self.mercado.senales_liquidaciones(self.motor.monedas, lambda m: self.motor.contexto(self.info, m, "1h")):
-            self.feed.publicar("liquidacion_inferida", moneda=cand["moneda"], lado=cand["lado"], estrategia=cand.get("estrategia"),
-                               fuente="interés abierto y precio (grabado por el bot)", precio=cand.get("precio_senal"),
-                               tipo_precio="mid", estado="inferido", detalle=cand.get("motivo"),
-                               datos={"etiqueta": "INFERENCIA: no es un evento de liquidación confirmado"})
-            ctx = cand.pop("ctx")
-            cand["rasgos"] = self.motor.rasgos(ctx, len(ctx) - 1, cand["lado"], cand["moneda"], cand["fuerza"],
-                                               self.flujo, None, time.time())
-            candidatas.append(cand)
+        # P01-T07: las señales inferidas de liquidaciones están retiradas del runtime (macro −0,006 R; liquidaciones
+        # +0,006 R en sombra y −0,039 R en laboratorio). El estudio queda en mercado.senales_liquidaciones e investigacion.
         if candidatas:
             # Descargar las velas de muchas monedas puede tardar minutos: se decide con precios y cuenta de ahora,
             # no con los del principio del ciclo (si no, los bloqueos descartan todas las señales de ese cierre).

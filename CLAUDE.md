@@ -627,7 +627,46 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
   Solo mide: ninguna ruta de decisión la usa (prueba en `tests/test_replica_piloto.py`). Al empezar, de 32 cerradas
   desde la puesta a cero solo 1 era de esos mercados, y el nivel 3 da 0, porque no hay estrategias promovidas.
-  968 pruebas.
+  968 pruebas. Desde RA-03 (30/11) el nivel 2 dimensiona y frena como el real: ver la sección siguiente.
+
+## Revisión del analista: arreglos del 30/11/2026 (rama `desarrollo/revision-analista`, pedidos por Roberto)
+
+- Informe en `revision_analista/INFORME.md` (rama `revision/analista`, desde `34009ae`): ningún hallazgo crítico ni
+  alto; RA-01 (barrera de red con proxy) y RA-02 (pruebas de las barreras del carry) ya venían hechos en esa rama.
+  Un commit por ID, sin fusionar a `main`: Roberto revisa la rama.
+- **RA-03** `replica_piloto.py`: el nivel 2 calcula el tamaño de cada operación con `riesgo.dimensionar` y
+  `limites_efectivos` en modo real (tope de margen por operación 35 % × 2×, margen libre, escenarios severo y límite,
+  orden mínima) sobre el valor del piloto en ese momento (como mucho `capital_max_usd`, igual que `bot.equity()`), pasa
+  `riesgo.comprobar_agregados` y los frenos de `bloqueos_duros` (día, semana, caída máxima, operaciones por día, pausa
+  tras racha) y, al llegar a `perdida_max_usd`, da por cerrado lo abierto en ese momento (resultado desconocido). Los
+  frenos usan solo lo REALIZADO (no hay precios de cada instante): lo dicen la nota y la lista «Lo que esta réplica no
+  reproduce» de la vista. El panel pasa `config.json` y lo que falta sale de `configuracion.DEFECTOS`. Con los datos
+  del 30/11 la única operación (SOL) pasa de 1 % a 0,95 % de riesgo (+1,85 $ en vez de +1,93 $).
+- **RA-09** `carry/motor.HiloCarry`: `_tomar` captura cualquier excepción (estado «fallo», reintenta en la siguiente
+  vuelta) y `_correr` envuelve cada vuelta: el hilo no muere. `resumen()` lleva `vivo`; `/api/carry`
+  (`panel.datos_carry`) añade `hilo` desde `panel_datos.carry` y la vista del carry avisa si está parado o con fallo.
+- **RA-08** fuera los restos de CP-E05: `panel_datos.gestion.filtros_relajados`, `bot.horas_sin_operar`, el tercer
+  valor de `estrategia.factor_capital` (ahora `(factor, motivos)`), el parámetro `relajado` de
+  `aprendizaje.Memoria.valorar` y el ajuste «Explorar en simulado» del panel. `aprendizaje.explorar_en_simulado` y
+  `aprendizaje.factor_exploracion` (CP-E04) siguen en `DEFECTOS` para no romper `config.json` antiguos, pero en
+  `promocion.CONFIG_SIN_EFECTO`, que ahora admite `bloque.clave` (no entran en la huella).
+- **RA-10** CP-M13 como se aprobó: `papel._ajustar_a_margen` redimensiona una apertura que no cabe en el margen libre
+  (margen inicial + comisión) a lo que cabe, redondeado a `szDecimals`; el resto no queda en el libro. Si no cabe ni la
+  orden mínima de 10 $, NO se bloquea: se ejecuta entera y se anota (decide Roberto). `margen_excedido_n` existe desde
+  el arranque (antes `None`) y cada caso dice `accion` (redimensionada / anotada). `papel.MODELO` 6. En la cuenta en
+  marcha no había ningún caso desde CP-M13, así que hoy no cambia ninguna entrada.
+- **RA-04** `audit/agresiva/ESTUDIO_2021_2026.md` y `redisenar.py`: «diseño 2021–2023, comprobación 2024–2026 con reglas
+  inspiradas en todo el periodo»; no es validación fuera de muestra y los días de la v3 no cuentan para la v4.
+- **RA-11** `PROMPT_ANALISTA.md`: 3 % de riesgo (lo que dice `config.json`).
+- También: `tests/test_cartera_regimen.py` fallaba desde el 30/11 por una fecha fija (las patas se abrían con el reloj
+  real y el rebalanceo usaba el lunes 16/11). Solo cambia la prueba.
+- **Sin hacer, esperan a Roberto** (sección 5 del informe): RA-05 (`PROMPT_CODEX.md`: se mantiene, se actualiza o se
+  borra; Codex descartado el 26/11), RA-06 (confirmación local del hash de `piloto_real` al arrancar en real) y RA-07
+  (dónde guardar los datos de los estudios). RA-12 (procesos sueltos si el lanzador muere a la fuerza) no se pidió.
+- Ninguno apaga estrategias o vías, baja el riesgo ni bloquea entradas en simulado. Cambia la huella de código (bot,
+  aprendizaje, estrategia, promocion, papel → MODELO 6): la evidencia para promoción empieza de nuevo (hoy no había
+  nada promovible). Para aplicarlo, tras fusionar: `/aplicarconfig` (no toca `piloto_real`); el panel es otro proceso
+  y hay que reiniciarlo aparte para ver RA-03 y RA-09. 999 pruebas.
 
 ## Cuenta agresiva: estudio 2021-2026 y reglas v4 (29/11/2026, pedido por Roberto)
 
@@ -690,7 +729,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 968; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 999; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

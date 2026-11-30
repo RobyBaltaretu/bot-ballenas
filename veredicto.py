@@ -327,9 +327,16 @@ def resumen_determinista(cerradas, desde=None, ahora=None):
         hallazgos.append(f"Ganan {ganan} de {len(rs)} ({100 * ganan / len(rs):.0f} %).")
         if sin_mejores is not None:
             hallazgos.append(f"Sin las dos mejores, la media queda en {sin_mejores:+.3f} R.")
+    import referencias
+    conc = referencias.concentracion([dict(f) for f in filas])          # P02-T05: todo informe revela concentración
+    if conc["depende_de_una"]:
+        hallazgos.append("El resultado positivo depende de una sola operación: sin ella sería negativo.")
+    if conc["n_efectivo"]:
+        hallazgos.append(f"Equivale a {conc['n_efectivo']:.1f} operaciones independientes (concentración).")
     if total["n"] < MIN_OPS_CONTRASTE:
         hallazgos.append(f"Con menos de {MIN_OPS_CONTRASTE} operaciones nada de esto es concluyente.")
     return {"ts": ahora, "hallazgos": hallazgos, "total": total, "por_estrategia": en_vivo(filas),
+            "concentracion": conc,
             "r_medio_sin_dos_mejores": sin_mejores,
             "ia": {"estado": "retirada"},
             "fuente": "registro/ledger.jsonl (operaciones cerradas del modo actual); cálculo: veredicto.resumen_determinista"}

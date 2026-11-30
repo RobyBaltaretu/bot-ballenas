@@ -453,3 +453,22 @@ causalidad, y hay muy pocos casos por estrato.
 - Batería: `Ran 1073 tests` → `OK`.
 
 **Comando:** `python referencias.py aprendizaje.json` (línea `cerebro_aceptadas_rechazadas`).
+
+---
+
+## P02-T05 — Informes de concentración
+
+**Resumen.** `referencias.concentracion` muestra de qué depende un resultado:
+- reparto por lado, régimen, moneda, estrategia y mes;
+- la suma de las 1, 2 y 5 mejores operaciones, y el total sin ellas;
+- el índice Herfindahl sobre la contribución absoluta y el n efectivo (1/HHI);
+- el aviso `depende_de_una` si el resultado es positivo pero sin la mejor operación sería ≤ 0.
+
+El resumen determinista del panel (P01-T06) lo incluye y lo dice en texto, así que todo informe de rendimiento del
+panel muestra ya la concentración.
+
+**Pruebas.**
+- `tests/test_referencias.py` (`Concentracion`): una ganancia de +1 R que depende de una sola operación de +10 R, con
+  HHI = 109/361 calculado a mano, y un caso repartido con n efectivo de 10.
+- `tests/test_sin_analista_ia.py`: el resumen lo avisa.
+- Batería: `Ran 1076 tests` → `OK`.

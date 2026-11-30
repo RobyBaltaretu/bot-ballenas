@@ -30,8 +30,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | HECHA | e0162ab | ledger v2: cuenta/naturaleza/experimento; invariante principal |
 | P02-T02 | Esquema de trazabilidad por señal | P02-T01 | HECHA | 2faf318 | fichas offline con esquema v1; idempotentes |
 | P02-T03 | Tres referencias obligatorias | P02-T02 | HECHA | c32afb0 | referencias.py: no operar, todas, regla simple; IC y caída |
-| P02-T04 | Comparación homogénea aceptadas/rechazadas | P02-T03 | HECHA | (este commit) | bruta −0,310 R reproducida; homogénea −0,011 [−0,52; +0,51] |
-| P02-T05 | Informes de concentración | P02-T02 | PENDIENTE | | |
+| P02-T04 | Comparación homogénea aceptadas/rechazadas | P02-T03 | HECHA | edd26e2 | bruta −0,310 R reproducida; homogénea −0,011 [−0,52; +0,51] |
+| P02-T05 | Informes de concentración | P02-T02 | HECHA | (este commit) | concentración: mejores 1/2/5, HHI, n efectivo; en el resumen |
 | P02-T06 | Invariantes contables y cierre incompleto | P02-T02 | PENDIENTE | | |
 | P03-T01 | Modelo de costes por mercado y tamaño | P02-T01 | PENDIENTE | | |
 | P03-T02 | Registrar precios ejecutables públicos | P03-T01 | PENDIENTE | | |

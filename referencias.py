@@ -160,6 +160,39 @@ def comparar_cerebro(registros, iteraciones=2000, semilla=12345):
             "homogenea": homogenea, "nota": "correlación, no causalidad; con pocos casos por estrato no es concluyente"}
 
 
+# ------------------------------------------------------------------ P02-T05: concentración
+def _grupo(filas, clave, valor):
+    out = {}
+    for f in filas:
+        k = str(f.get(clave)) if f.get(clave) is not None else "desconocido"
+        out.setdefault(k, []).append(f[valor])
+    return {k: {"n": len(v), "total": round(sum(v), 4), "medio": round(sum(v) / len(v), 4)} for k, v in sorted(out.items())}
+
+
+def concentracion(filas, valor="r_neto"):
+    """¿De qué depende el resultado? filas: operaciones cerradas con 'valor' (r_neto o pnl_neto), lado, moneda,
+    estrategia, regimen_btc_alcista y cerrada_ts (epoch). Las filas sin valor se cuentan aparte, no se inventan.
+    Herfindahl sobre la contribución absoluta de cada operación; n efectivo = 1 / Herfindahl."""
+    import time as _t
+    validas = [f for f in filas if f.get(valor) is not None]
+    xs = sorted((f[valor] for f in validas), reverse=True)
+    total = sum(xs)
+    absoluto = sum(abs(x) for x in xs)
+    hhi = sum((abs(x) / absoluto) ** 2 for x in xs) if absoluto else None
+    sin = {k: (round(sum(xs[k:]), 4) if len(xs) > k else None) for k in (1, 2, 5)}
+    for f in validas:
+        f.setdefault("_mes", _t.strftime("%Y-%m", _t.gmtime(f["cerrada_ts"])) if f.get("cerrada_ts") else None)
+    return {"valor": valor, "n": len(validas), "sin_valor": len(filas) - len(validas), "total": round(total, 4),
+            "mejores": {k: round(sum(xs[:k]), 4) for k in (1, 2, 5)},
+            "total_sin_mejores": sin,
+            "herfindahl": round(hhi, 4) if hhi is not None else None,
+            "n_efectivo": round(1 / hhi, 2) if hhi else None,
+            "por_lado": _grupo(validas, "lado", valor), "por_regimen": _grupo(validas, "regimen_btc_alcista", valor),
+            "por_moneda": _grupo(validas, "moneda", valor), "por_estrategia": _grupo(validas, "estrategia", valor),
+            "por_mes": _grupo(validas, "_mes", valor),
+            "depende_de_una": bool(total > 0 and sin[1] is not None and sin[1] <= 0)}
+
+
 def main(argv=None):
     """python referencias.py [aprendizaje.json]: compara lo operado y lo que el cerebro aceptaría con las referencias."""
     import json

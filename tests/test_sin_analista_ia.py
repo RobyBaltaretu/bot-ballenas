@@ -55,5 +55,14 @@ class ResumenDeterminista(unittest.TestCase):
         self.assertEqual(veredicto.resumen_determinista(self.FILAS, ahora=5), veredicto.resumen_determinista(self.FILAS, ahora=5))
 
 
+class ResumenConConcentracion(unittest.TestCase):
+    def test_el_resumen_avisa_si_depende_de_una_operacion(self):
+        filas = [{"estrategia": "a", "r_neto": 10.0, "pnl_neto": 10.0, "cerrada_ts": 1}] + \
+                [{"estrategia": "a", "r_neto": -1.0, "pnl_neto": -1.0, "cerrada_ts": 2}] * 9
+        r = veredicto.resumen_determinista(filas, ahora=5)
+        self.assertTrue(r["concentracion"]["depende_de_una"])
+        self.assertTrue(any("depende de una sola operación" in h for h in r["hallazgos"]))
+
+
 if __name__ == "__main__":
     unittest.main()

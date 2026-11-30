@@ -98,5 +98,34 @@ class AceptadasRechazadas(unittest.TestCase):
         self.assertAlmostEqual(p["aceptadas"]["r_medio"] - p["rechazadas"]["r_medio"], b["diferencia"], places=2)
 
 
+
+class Concentracion(unittest.TestCase):
+    """P02-T05: una ganancia que depende de una sola operación tiene que verse."""
+    FILAS = ([{"r_neto": 10.0, "lado": "L", "moneda": "SOL", "estrategia": "a", "regimen_btc_alcista": True,
+               "cerrada_ts": 1_795_000_000}]
+             + [{"r_neto": -1.0, "lado": "S", "moneda": "ETH", "estrategia": "b", "regimen_btc_alcista": None,
+                 "cerrada_ts": 1_795_000_000 + 40 * 86400}] * 9
+             + [{"r_neto": None, "lado": "L"}])
+
+    def test_una_sola_operacion_explica_la_ganancia(self):
+        c = ref.concentracion(self.FILAS)
+        self.assertEqual((c["n"], c["sin_valor"], c["total"]), (10, 1, 1.0))
+        self.assertEqual(c["mejores"][1], 10.0)
+        self.assertEqual(c["total_sin_mejores"][1], -9.0)
+        self.assertEqual(c["total_sin_mejores"][5], -5.0)
+        self.assertTrue(c["depende_de_una"])
+        # |10| y nueve |−1|: cuotas 10/19 y 1/19 -> HHI = (100 + 9) / 361
+        self.assertAlmostEqual(c["herfindahl"], round(109 / 361, 4))
+        self.assertAlmostEqual(c["n_efectivo"], round(361 / 109, 2))
+        self.assertEqual(c["por_lado"]["L"], {"n": 1, "total": 10.0, "medio": 10.0})
+        self.assertEqual(c["por_regimen"]["desconocido"]["n"], 9)
+        self.assertEqual(sorted(c["por_mes"]), ["2026-11", "2026-12"])
+
+    def test_resultado_repartido_no_depende_de_una(self):
+        c = ref.concentracion([{"r_neto": 1.0, "cerrada_ts": 1} for _ in range(10)])
+        self.assertFalse(c["depende_de_una"])
+        self.assertAlmostEqual(c["n_efectivo"], 10.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,7 +43,7 @@ import config_panel
 from configuracion import enmascarar_direccion, sin_secretos
 from feed import TIPOS as TIPOS_FEED
 from feed import LectorFeed, filtro_desde_parametros
-from ledger import VIAS, Ledger
+from ledger import VIAS, Ledger, sumable_al_principal
 from observabilidad import COMPONENTES, leer_logs_estructurados, ocultar_secretos
 import veredicto
 
@@ -772,7 +772,9 @@ def filas_cerradas(modo):
     filas = [{"moneda": o.get("moneda"), "lado": o.get("lado"), "estrategia": o.get("estrategia"), "causa": o.get("causa_salida"),
               "cerrada_ts": a_epoch(o.get("cerrada_ts")), "pnl_neto": o.get("pnl_neto"), "r_neto": o.get("r_neto"),
               "pnl_bruto": o.get("pnl_bruto"), "comisiones": o.get("comisiones")}
-             for o in ops.values() if o.get("estado") == "cerrada" and o.get("origen") == modo]
+             for o in ops.values() if o.get("estado") == "cerrada" and o.get("origen") == modo
+             # P02-T01: en simulado/real solo cuenta lo que se puede sumar al principal (nunca lo hipotético).
+             and (modo == "shadow" or sumable_al_principal(o))]
     return [f for f in filas if f["cerrada_ts"]]
 
 

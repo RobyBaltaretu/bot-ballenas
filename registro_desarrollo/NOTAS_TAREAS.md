@@ -318,3 +318,36 @@ ninguna.
 
 **Límites.** El desplazamiento no cubre el `mtime` de los archivos. Las pruebas que comparan `os.path.getmtime` con el
 reloj no se pueden comprobar así; con el reloj real pasan.
+
+---
+
+## P02-T01 — Ledgers principal, sombra y carry separados
+
+**Resumen.** El ledger pasa al esquema v2, con separación **lógica** y sin tocar los archivos existentes. Cada evento
+lleva:
+- `cuenta`: `principal`, `carry` o `sombra`;
+- `experimento`: la estrategia o experimento;
+- `naturaleza`: `FILL_REALISTA` (ejecución contra la cuenta, simulada con precios reales o real), `HIPOTETICO` (shadow,
+  backtest, estimados) o `INFORMATIVO` (señales, decisiones, errores; no mueven dinero).
+
+La naturaleza no se puede forzar al escribir ni se admiten cuentas inventadas. Los eventos v1 se migran al leer con la
+misma regla: es reproducible y el archivo no se reescribe. Una operación con un solo evento hipotético queda
+`HIPOTETICO`. `pnl_principal()` y `sumable_al_principal()` son el invariante: solo lo `FILL_REALISTA` de la principal
+suma al PnL. El panel, en simulado o real, ya solo cuenta las cerradas que cumplen ese invariante.
+`resumen_por_cuenta()` da el recuento para conciliar por cuenta y en global.
+
+**Desviación respecto al plan.** El plan pedía dos naturalezas. He añadido `INFORMATIVO` para los eventos que no mueven
+dinero (señal, decisión, error…), porque llamarlos «hipotéticos» o «fills» confundiría.
+
+**Archivos.** `ledger.py`, `panel.py` (`filas_cerradas`) y `tests/test_contabilidad_ledger.py` (versión 2).
+
+**Pruebas.**
+- `tests/test_ledger_cuentas.py`: campos de cada evento, rechazo de naturaleza forzada y de cuentas inventadas, lo
+  hipotético no suma (ni con un fill estimado dentro de una operación simulada), migración v1 reproducible sin
+  reescribir, y el panel excluye lo hipotético.
+- Batería: `Ran 1060 tests` → `OK`.
+
+**Límites.**
+- La separación es lógica: los eventos siguen en un único `ledger.jsonl`.
+- La cuenta agresiva no escribe en este ledger; tiene su propio `papel_agresiva.json`.
+- Las sombras de la memoria viven en `aprendizaje.json`, no en el ledger.

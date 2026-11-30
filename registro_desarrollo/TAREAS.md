@@ -27,7 +27,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P01-T06 | Retirar analista IA del runtime | P00-T02 | HECHA | 4cc5fc7 | analista IA fuera del runtime; resumen determinista |
 | P01-T07 | Retirar Macro, CoinGlass y liquidaciones del runtime | P00-T02 | HECHA | ab19eef | macro, CoinGlass y liquidaciones fuera del runtime; estudios conservados |
 | P01-T08 | Memoria reducida al probador mínimo | P01-T02 | HECHA | 88f5d76 | memoria = probador mínimo; esquema v2 sin borrar |
-| P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | PENDIENTE | | |
+| P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | HECHA | (este commit) | ledger v2: cuenta/naturaleza/experimento; invariante principal |
 | P02-T02 | Esquema de trazabilidad por señal | P02-T01 | PENDIENTE | | |
 | P02-T03 | Tres referencias obligatorias | P02-T02 | PENDIENTE | | |
 | P02-T04 | Comparación homogénea aceptadas/rechazadas | P02-T03 | PENDIENTE | | |
@@ -75,7 +75,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P10-T02 | Fixtures sintéticos conocidos | P06-T04 | PENDIENTE | | |
 | P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | HECHA | 31ab9c6 | .gitattributes mínimo; clon Windows comprobado |
 | P10-T04 | Cerrar `ResourceWarning` del panel | — | HECHA | 11e3b48 | 0 ResourceWarning en la batería |
-| P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | (este commit) | batería OK con reloj −400/+365/+1500 días |
+| P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | bc792d3 | batería OK con reloj −400/+365/+1500 días |
 | P11-T01 | Ficha obligatoria por experimento | P04-T04 | PENDIENTE | | |
 | P11-T02 | Cementerio de hipótesis | P11-T01 | PENDIENTE | | |
 | P11-T03 | Presupuesto de investigación | P00-T02 | PENDIENTE | | |

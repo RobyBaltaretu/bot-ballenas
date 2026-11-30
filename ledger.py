@@ -14,6 +14,16 @@ Es la fuente CANÓNICA de lo que ha hecho el bot con cada operación. El log (bo
   - Lo que no se sabe se guarda como None ("desconocido"), nunca se deduce desde el log.
 
 Los valores modelados (fills hipotéticos de shadow, comisiones estimadas) llevan "estimado": true.
+
+P02-T01 (esquema v2): separación LÓGICA de cuentas y naturalezas, sin tocar los archivos existentes. Cada evento lleva:
+  - cuenta:      "principal" (la cuenta del bot, simulada o real), "carry" (su cuenta ficticia propia) o "sombra"
+                 (lo que se habría hecho: modo shadow);
+  - experimento: la estrategia o experimento al que pertenece (o None);
+  - naturaleza:  "FILL_REALISTA" (ejecución contra la cuenta: simulada con precios reales o real),
+                 "HIPOTETICO" (modelado: shadow, backtest, estimados) o "INFORMATIVO" (señales, decisiones, errores,
+                 conciliaciones: no mueven dinero).
+Los eventos v1 se migran al leer con la misma regla (migración reproducible, sin reescribir nada). Solo lo que es
+FILL_REALISTA de la cuenta principal puede sumarse al efectivo o al PnL principal (sumable_al_principal).
 """
 
 import json
@@ -22,8 +32,54 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-VERSION_ESQUEMA = 1
+VERSION_ESQUEMA = 2
 ORIGENES = ("real", "simulado", "shadow", "backtest")
+CUENTAS = ("principal", "carry", "sombra")
+NATURALEZAS = ("FILL_REALISTA", "HIPOTETICO", "INFORMATIVO")
+TIPOS_INFORMATIVOS = ("senal", "decision", "error", "conciliacion", "externa", "alerta", "carry_alerta")
+
+
+def cuenta_de(tipo, origen, datos=None):
+    datos = datos or {}
+    if datos.get("cuenta") in CUENTAS:
+        return datos["cuenta"]
+    if str(tipo).startswith("carry_"):
+        return "carry"
+    if origen in ("shadow", "backtest") or str(tipo).startswith("shadow_"):
+        return "sombra"
+    return "principal"
+
+
+def naturaleza_de(tipo, origen, datos=None):
+    datos = datos or {}
+    if tipo in TIPOS_INFORMATIVOS:
+        return "INFORMATIVO"
+    modelado = datos.get("estimado") is True or datos.get("hipotetico") is True
+    if origen in ("shadow", "backtest") or str(tipo).startswith("shadow_") or modelado:
+        return "HIPOTETICO"
+    if origen in ("simulado", "real"):
+        return "FILL_REALISTA"
+    return "HIPOTETICO"                 # sin origen conocido: nunca se trata como dinero de la cuenta
+
+
+def sumable_al_principal(ev_u_op):
+    """¿Se puede sumar este evento u operación al efectivo o al PnL principal? Solo FILL_REALISTA de la principal."""
+    return ev_u_op.get("cuenta") == "principal" and ev_u_op.get("naturaleza") == "FILL_REALISTA"
+
+
+def pnl_principal(ops):
+    """Suma de pnl_neto de las operaciones cerradas que pueden sumarse al principal. Lo hipotético nunca entra."""
+    return sum(o["pnl_neto"] for o in ops if o.get("estado") == "cerrada" and o.get("pnl_neto") is not None
+               and sumable_al_principal(o))
+
+
+def resumen_por_cuenta(eventos):
+    """Conciliación por cuenta y global: {(cuenta, naturaleza): n eventos}."""
+    out = {}
+    for ev in eventos:
+        k = (ev.get("cuenta"), ev.get("naturaleza"))
+        out[k] = out.get(k, 0) + 1
+    return out
 
 TIPOS = {
     "senal": "señal detectada por una estrategia",
@@ -105,10 +161,16 @@ class Ledger:
             raise ErrorLedger(f"origen desconocido: {origen}")
         evento = {"v": VERSION_ESQUEMA, "id": uuid.uuid4().hex[:12], "ts": ahora_iso(), "tipo": tipo,
                   "trade_id": trade_id, "origen": origen}
+        cuenta = datos.pop("cuenta", None)
+        if cuenta is not None and cuenta not in CUENTAS:
+            raise ErrorLedger(f"cuenta desconocida: {cuenta}")
         for k, v in datos.items():
-            if k in evento:
+            if k in evento or k in ("naturaleza", "experimento_ledger"):
                 raise ErrorLedger(f"campo reservado: {k}")
             evento[k] = v
+        evento["cuenta"] = cuenta_de(tipo, origen, {"cuenta": cuenta})
+        evento["naturaleza"] = naturaleza_de(tipo, origen, datos)
+        evento.setdefault("experimento", datos.get("estrategia"))
         linea = json.dumps(evento, ensure_ascii=False, separators=(",", ":"), default=str)
         if "\n" in linea:
             raise ErrorLedger("un evento no puede contener saltos de línea sin escapar")
@@ -188,9 +250,15 @@ class Ledger:
 
 
 def migrar_evento(ev):
-    """Eventos de versiones anteriores del esquema -> versión actual (hoy solo hay la 1)."""
+    """Eventos de versiones anteriores del esquema -> versión actual, en memoria (el archivo no se reescribe).
+    v1 -> v2: se añaden cuenta, naturaleza y experimento con la MISMA regla que al escribir (reproducible)."""
     ev.setdefault("v", 1)
     ev.setdefault("origen", None)
+    if "cuenta" not in ev:
+        ev["cuenta"] = cuenta_de(ev.get("tipo"), ev.get("origen"), ev)
+    if "naturaleza" not in ev:
+        ev["naturaleza"] = naturaleza_de(ev.get("tipo"), ev.get("origen"), ev)
+    ev.setdefault("experimento", ev.get("estrategia"))
     return ev
 
 
@@ -244,7 +312,7 @@ def nueva_operacion(tid):
             "funding_total": 0.0, "causa_salida": None, "abierta_ts": None, "cerrada_ts": None,
             "riesgo_inicial_usd": None, "stop_inicial": None, "stop_actual": None, "tp_inicial": None,
             "trailing": [], "motivo": None, "contexto": None, "parametros": None, "decision": None,
-            "alertas": [], "precio_referencia": None, "via": None}
+            "alertas": [], "precio_referencia": None, "via": None, "cuenta": None, "naturaleza": None}
 
 
 def _repetido(op, ev):
@@ -267,9 +335,16 @@ def aplicar(op, ev):
         op["eventos_repetidos"] += 1
         return
     op["eventos"].append(ev)
-    for k in ("origen", "moneda", "lado", "estrategia", "version"):
+    for k in ("origen", "moneda", "lado", "estrategia", "version", "cuenta"):
         if ev.get(k) is not None and op.get(k) is None:
             op[k] = ev[k]
+    # P02-T01: una operación es FILL_REALISTA solo si todo lo que mueve dinero lo es; un solo evento hipotético la
+    # convierte en HIPOTETICO (nunca al revés).
+    nat = ev.get("naturaleza")
+    if nat == "HIPOTETICO":
+        op["naturaleza"] = "HIPOTETICO"
+    elif nat == "FILL_REALISTA" and op.get("naturaleza") is None:
+        op["naturaleza"] = "FILL_REALISTA"
     if t == "senal":
         op["motivo"] = ev.get("motivo")
         op["contexto"] = ev.get("contexto")

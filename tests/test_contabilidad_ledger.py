@@ -96,7 +96,7 @@ class LedgerPruebas(ConCarpeta):
     def test_version_y_utc(self):
         lg = Ledger(os.path.join(self.dir, "r"))
         ev = lg.registrar("senal", "t1", "real", moneda="ETH")
-        self.assertEqual(ev["v"], 1)
+        self.assertEqual(ev["v"], 2)                                      # P02-T01: esquema v2
         self.assertTrue(ev["ts"].endswith("Z"))
         with open(lg.ruta, encoding="utf-8") as fh:
             self.assertEqual(json.loads(fh.readline())["origen"], "real")

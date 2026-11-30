@@ -248,3 +248,26 @@ cambia la huella. Además hacen falta `promocion.py` y tu aprobación expresa.
 
 **Límites.** El proceso del panel sigue cargando `.env`, porque necesita `PANEL_PASSWORD`, aunque nunca crea clientes
 de órdenes. Si se quiere, quitar también allí las `HL_*` es un cambio de una línea en `panel.py`.
+
+---
+
+## P09-T03 — Panel remoto endurecido (sin quitar el túnel sin clave, ADR-004)
+
+**Resumen.** Tal como decidiste, `tunel_sin_clave` se queda y no se exige contraseña. Lo que se ha hecho es demostrar
+con una matriz de pruebas que esa vía solo sirve para mirar. Se prueban seis variantes de cabeceras de túnel o proxy,
+incluidas una en minúsculas y otra que dice ser `127.0.0.1`. En todas se ve el panel, pero las cuatro rutas de escritura
+(comando, incidente, configuración y restaurar) responden 403, aunque `comandos_remotos` esté activado. Desde el propio
+equipo también se rechaza: sin token, con otro origen, con `Sec-Fetch-Site: cross-site` o con otro tipo de contenido.
+Desde el propio equipo, la configuración no puede tocar el modo, `piloto_real`, el propio túnel ni los estados de
+estrategia. Además, el proceso del panel quita de su entorno las credenciales de Hyperliquid al arrancar; nunca las
+necesitó.
+
+**Archivos.** `panel.py` (limpieza de credenciales al arrancar).
+
+**Pruebas.**
+- `tests/test_panel_bypass.py` (4 pruebas con decenas de casos). Usa `load_tests` para no repetir las heredadas.
+- Mutación: si se permite mandar por el túnel sin clave, fallan 25 casos.
+- Batería: `Ran 1054 tests` → `OK`.
+
+**Límites.** No se ha encontrado ninguna ruta de escritura sin protección. Lo que sigue expuesto sin contraseña por el
+túnel es la **lectura**: saldo, posiciones, operaciones y registros. Es la consecuencia aceptada de ADR-004.

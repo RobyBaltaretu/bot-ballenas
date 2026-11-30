@@ -63,11 +63,11 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P08-T02 | Riesgo conjunto y correlación | P02-T01 | PENDIENTE | | |
 | P08-T03 | Límites y parada experimental | P01-T02 | PENDIENTE | | |
 | P08-T04 | Campaña de recuperación ante fallos | P06-T04 | PENDIENTE | | |
-| P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | HECHA | (este commit) | cerrojo_real: real bloqueado y procesos sin credenciales |
+| P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | HECHA | 13d4ee9 | cerrojo_real: real bloqueado y procesos sin credenciales |
 | P08-T06 | Confirmación local del hash del piloto | P08-T05 | PENDIENTE | | Solo diseño; confirmación ausente por defecto |
 | P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | PENDIENTE | | ADR-004 (parte del panel) |
 | P09-T02 | Retirar panel clásico | P09-T01 | PENDIENTE | | |
-| P09-T03 | Endurecer el panel remoto | P00-T02 | PENDIENTE | | ADR-004: **no** se quita `tunel_sin_clave`; solo pruebas de bypass, CSRF y límites |
+| P09-T03 | Endurecer el panel remoto | P00-T02 | HECHA | (este commit) | matriz de bypass: túnel sin clave solo lectura; panel sin credenciales |
 | P09-T04 | Un supervisor y mapa de hilos | P01-T07 | PENDIENTE | | |
 | P09-T05 | Alertas únicamente accionables | P08-T03 | PENDIENTE | | |
 | P09-T06 | Manual vigente breve e historial separado | P09-T05 | PENDIENTE | | |

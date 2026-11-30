@@ -1324,6 +1324,8 @@ def main():
         load_dotenv(ruta(".env"))
     except ImportError:
         pass
+    import cerrojo_real
+    cerrojo_real.limpiar_credenciales(os.environ)      # P09-T03/P08-T05: el panel nunca necesita la wallet
     cfg = leer_json("config.json", {}).get("panel", {})
     host, puerto = cfg.get("host", "127.0.0.1"), int(cfg.get("puerto", 8080))
     Manejador.clave = os.getenv("PANEL_PASSWORD", "").strip()

@@ -38,7 +38,6 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-import analista_ia
 from compat import consola_utf8, reemplazar
 import config_panel
 from configuracion import enmascarar_direccion, sin_secretos
@@ -588,9 +587,8 @@ def detalle_operacion(trade_id):
     mem = next((r for r in leer_json("aprendizaje.json", {"registros": []})["registros"]
                 if r.get("trade_id") == trade_id), None)
     import revision_proceso
-    esc = next((r for r in reversed(analista_ia._leer_jsonl(AQUI, analista_ia.ARCHIVO_ESCEPTICO))
-                if r.get("trade_id") == trade_id), None)
-    return dict(op, aprendizaje=mem, proceso=revision_proceso.nota(op), esceptico=esc)
+    # P01-T06: el escéptico de IA está retirado; ya no se lee su opinión.
+    return dict(op, aprendizaje=mem, proceso=revision_proceso.nota(op), esceptico=None)
 
 
 def resumen_proceso(modo):
@@ -762,17 +760,6 @@ def revision_taller():
                         "No se pudo leer." if n is None else "Sin líneas dañadas." if n == 0 else f"{n} línea(s) ilegibles.",
                         "El registro contable (ledger) es la verdad de cada operación. Una línea dañada se salta, pero conviene saberlo.")
     extras = [registro]
-    # Consumo de la IA del analista: es un gasto (con tope diario). Solo se lee su contador.
-    try:
-        uso = analista_ia.consumo(AQUI)
-        n, tope = int(uso.get("consultas", 0)), analista_ia.MAX_CONSULTAS_DIA
-        extras.append(taller.c("consumo_ia", "almacen", "Consumo de la IA del analista",
-                               "ok" if n < tope * 0.8 else "aviso",
-                               f"{n} de {tope} consultas hoy.",
-                               "El analista usa una IA externa con un tope diario de consultas para limitar el gasto. "
-                               "Al llegar al tope solo hace lo que no necesita IA. La IA nunca opera ni cambia nada."))
-    except Exception:  # noqa: BLE001
-        pass
     return taller.revisar(AQUI, time.time(), validar, extras)
 
 
@@ -831,46 +818,17 @@ def datos_veredicto():
     return bot, veredicto.evaluar(lab, filas_cerradas(bot.get("modo")), latente, bot.get("saldo"))
 
 
-def contexto_investigacion(bot):
-    """Lo que el analista necesita para proponer ideas sin repetir: cementerio reciente y lo que dicen los estudios."""
-    inv = bot.get("investigacion") or {}
-    salidas = leer_json(os.path.join("registro", "estudio_salidas.json"), {})
-    regimen = leer_json(os.path.join("registro", "estudio_regimen_btc.json"), {})
-    return {"probadas_total": inv.get("probadas_total"), "t_requerido": inv.get("t_requerido"),
-            "aspirantes": len(inv.get("aspirantes") or []),
-            "cementerio_reciente": [f"{c.get('descripcion')} -> {c.get('motivo')}" for c in (inv.get("cementerio_reciente") or [])[:15]],
-            "estudio_salidas": {k: salidas.get(k) for k in ("rango_entre_salidas_senal", "rango_entre_disparos_senal", "por_salida")},
-            "estudio_regimen_btc": regimen.get("lectura")}
-
-
-def bucle_analista():
-    """Revisor, vigilante e informe diario (con IA en cuanto haya clave en .env). Un fallo aquí no afecta a nada más."""
+def bucle_veredicto():
+    """P01-T06: el analista de IA está retirado del runtime (cero consultas a modelos de lenguaje). Solo queda lo
+    determinista: al terminar un periodo del veredicto, su resultado final se archiva (nunca se reescribe)."""
     while True:
         try:
-            bot, ver = datos_veredicto()
+            bot, _ = datos_veredicto()
             if bot:
-                ops, _ = CACHE.obtener()
-                modo = bot.get("modo")
-                # Al terminar un periodo del veredicto, su resultado final queda archivado (solo; nunca se reescribe).
-                veredicto.archivar(AQUI, leer_json("estrategia_elegida.json", {}), filas_cerradas(modo))
-                # Solo las de la prueba: revisar el historial entero gastaría consultas en lo que ya no se puede arreglar.
-                cerradas = [o for o in ops.values() if o.get("estado") == "cerrada" and o.get("origen") == modo
-                            and (a_epoch(o.get("cerrada_ts")) or 0) >= veredicto.INICIO_TS]
-                inc = leer_json("incidentes.json", {}).get("incidentes") or {}
-                extra = {"laboratorio": resumen_laboratorio().get("filas"), "marcador": analista_ia.marcador(AQUI, filas_cerradas(modo)),
-                         "investigacion": contexto_investigacion(bot)}
-                errores = analista_ia.pasada(AQUI, limpio(bot), filas_cerradas(modo), limpio(ver), limpio(cerradas),
-                                             leer_json("estado_sistema.json", {}),
-                                             list(inc.values()) if isinstance(inc, dict) else inc, limpio(extra),
-                                             # Escéptico en sombra: las recién abiertas (solo opina; no decide nada).
-                                             abiertas=limpio([o for o in ops.values() if o.get("origen") == modo
-                                                              and o.get("estado") in ("completada", "parcial")]))
-                if errores:
-                    print("Analista: " + "; ".join(errores), file=sys.stderr)
+                veredicto.archivar(AQUI, leer_json("estrategia_elegida.json", {}), filas_cerradas(bot.get("modo")))
         except Exception as e:  # noqa: BLE001
-            print(f"Analista: {ocultar_secretos(str(e))}", file=sys.stderr)
+            print(f"Veredicto: {ocultar_secretos(str(e))}", file=sys.stderr)
         time.sleep(600)
-
 
 def tunel_sin_clave_efectivo(cfg_panel, clave):
     """CP-E14: panel.tunel_sin_clave (temporal) deja de valer en cuanto hay PANEL_PASSWORD: con contraseña, por el túnel
@@ -1098,10 +1056,15 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200 if d else 404, limpio(d) if d else {"error": "operación no encontrada"})
             elif url.path == "/api/objetivo":
                 bot, ver = datos_veredicto()
-                resumen = analista_ia.resumen_panel(AQUI, filas_cerradas(bot.get("modo")))
+                # P01-T06: resumen calculado por código (sin IA), con su fuente.
+                filas = filas_cerradas(bot.get("modo"))
+                desde = _ultima_puesta_a_cero() if bot.get("modo") == "simulado" else None
+                resumen = {"alarmas_activas": [], "revisiones": [], "marcador": None, "consumo": None,
+                           "max_consultas_dia": None, "esceptico": None}
                 pos = bot.get("posiciones") or []
                 latente = None if any(p.get("pnl_no_realizado") is None for p in pos) else sum(p["pnl_no_realizado"] for p in pos)
-                self._json(200, limpio(dict(resumen, veredicto=ver, analista=resumen["informe"],
+                self._json(200, limpio(dict(resumen, veredicto=ver,
+                                            analista=veredicto.resumen_determinista(filas, desde=desde),
                                             periodos=veredicto.historial(AQUI),
                                             semanas=veredicto.semanas_desde(filas_cerradas(bot.get("modo")), latente))))
             elif url.path == "/api/ampliaciones":
@@ -1417,7 +1380,7 @@ def main():
               "confianza y nunca abras el puerto en el router.")
     configurar_registro_acceso()
     threading.Thread(target=latido_panel, daemon=True).start()
-    threading.Thread(target=bucle_analista, daemon=True).start()
+    threading.Thread(target=bucle_veredicto, daemon=True).start()
     servidor =ThreadingHTTPServer((host, puerto), Manejador)
     if "--abrir" in sys.argv:
         import webbrowser

@@ -122,3 +122,34 @@ para el panel.
 - Batería: `Ran 1028 tests` → `OK`.
 
 **Límites.** La ablación que podría devolver efecto a las ballenas y al contexto externo es P07-T04.
+
+---
+
+## P01-T06 — Analista IA fuera del runtime
+
+**Resumen.** El analista de IA (Groq) ya no corre. El hilo del panel que lo lanzaba cada 10 minutos solo archiva el
+veredicto de cada periodo, que es determinista. El panel ya no muestra texto de IA. «Objetivo → Resumen» y el
+«Informe del día» de la portada enseñan cifras calculadas por código (`veredicto.resumen_determinista`, con la
+fuente indicada), incluida la media sin las dos mejores operaciones. Se retiran del panel las pestañas «Operaciones
+revisadas» y «Escéptico», el marcador de la IA, la comprobación de consumo de IA del Taller y la opinión del escéptico
+en el detalle de cada operación. No se ha leído ni tocado `GROQ_API_KEY`.
+
+`analista_ia.py` queda **archivado** en el repositorio, sin que nada del runtime lo importe. Sus pruebas siguen,
+siempre con Groq simulado, por si se quiere consultar la historia de `registro/analista/`. Ninguna decisión dependía de
+su texto.
+
+**Archivos.**
+- `panel.py`: sin `import analista_ia`; `bucle_analista` pasa a `bucle_veredicto`; `/api/objetivo` usa el resumen
+  determinista; se elimina `contexto_investigacion`, que ya no se usaba.
+- `veredicto.py`: `resumen_determinista`.
+- `panel_web/assets/js/vistas/objetivo.js` e `inicio.js`.
+
+**Pruebas.** `tests/test_sin_analista_ia.py`:
+- ningún módulo del runtime importa el analista ni contiene la URL o la clave de Groq;
+- el panel no arranca el hilo del analista;
+- el resumen da cifras conocidas a mano, respeta la puesta a cero y es determinista.
+
+Batería: `Ran 1033 tests` → `OK`.
+
+**Límites.** `investigacion.py` sigue leyendo `registro/analista/ideas_pendientes.jsonl` si existe. Ya no se generan
+ideas nuevas, así que la lista solo puede vaciarse.

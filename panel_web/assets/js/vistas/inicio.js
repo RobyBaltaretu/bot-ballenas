@@ -177,7 +177,7 @@ function informeDia() {
   const inf = lento.objetivo?.analista;
   const hall = (inf?.hallazgos || []).slice(0, 3);
   return seccion(titulo("Informe del día", "Informe del día",
-    "Lo genera el analista una vez al día con los datos del bot. Las cifras las calcula el código; la IA solo las explica y nunca opera."),
+    "Cifras de las operaciones cerradas calculadas por código, con su fuente. Ya no interviene ninguna IA (P01-T06)."),
   !lento.objetivo ? h("p", {clase: "cargando"}, "Cargando…")
     : hall.length ? [h("ul", {clase: "lista-simple"}, hall.map((x) => h("li", {}, typeof x === "string" ? x : x.texto))),
       h("p", {}, h("a", {href: "#/objetivo"}, `Ver el informe completo (${fecha(inf.ts)}) →`))]

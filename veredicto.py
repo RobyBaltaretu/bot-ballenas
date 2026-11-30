@@ -22,6 +22,7 @@ estrategias que se operan para aprender, así que no decide el veredicto.
 
 import json
 import os
+import time
 from datetime import datetime, timezone
 from math import sqrt
 
@@ -309,3 +310,26 @@ def archivar(raiz, lab, cerradas, ahora=None):
             fh.write(json.dumps(v, ensure_ascii=False, sort_keys=True) + "\n")
         nuevos.append(n)
     return nuevos
+
+
+def resumen_determinista(cerradas, desde=None, ahora=None):
+    """P01-T06: sustituye al informe de la IA. Cifras calculadas por código, con su fuente, sin texto generado.
+    cerradas: filas de operaciones cerradas del modo (r_neto, pnl_neto, estrategia, cerrada_ts)."""
+    ahora = time.time() if ahora is None else ahora
+    filas = [f for f in cerradas if desde is None or (f.get("cerrada_ts") or 0) >= desde]
+    total = _resumen_r(filas)
+    rs = sorted((f["r_neto"] for f in filas if f.get("r_neto") is not None), reverse=True)
+    sin_mejores = round(sum(rs[2:]) / len(rs[2:]), 3) if len(rs) > 2 else None
+    hallazgos = [f"Operaciones cerradas: {total['n']}."]
+    if total["n"]:
+        hallazgos.append(f"Media {total['r_medio']:+.3f} R; resultado neto {total['pnl_usd']:+.2f} USD.")
+        ganan = sum(1 for r in rs if r > 0)
+        hallazgos.append(f"Ganan {ganan} de {len(rs)} ({100 * ganan / len(rs):.0f} %).")
+        if sin_mejores is not None:
+            hallazgos.append(f"Sin las dos mejores, la media queda en {sin_mejores:+.3f} R.")
+    if total["n"] < MIN_OPS_CONTRASTE:
+        hallazgos.append(f"Con menos de {MIN_OPS_CONTRASTE} operaciones nada de esto es concluyente.")
+    return {"ts": ahora, "hallazgos": hallazgos, "total": total, "por_estrategia": en_vivo(filas),
+            "r_medio_sin_dos_mejores": sin_mejores,
+            "ia": {"estado": "retirada"},
+            "fuente": "registro/ledger.jsonl (operaciones cerradas del modo actual); cálculo: veredicto.resumen_determinista"}

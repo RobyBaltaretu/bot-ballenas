@@ -130,74 +130,14 @@ function hallazgo(x) {
   return h("li", {}, `${x.texto} `, chip(texto, clase));
 }
 
-function alarmas(lista) {
-  if (!(lista || []).length) return seccion("Vigilante", h("p", {clase: "tenue"}, "Sin alarmas activas."));
-  return seccion("Vigilante", h("ul", {clase: "atencion"}, lista.map((a) => h("li", {clase: a.gravedad === "grave" ? "mal" : "aviso"}, h("div", {},
-    h("div", {clase: "que"}, a.texto), h("div", {clase: "cuando"}, `desde ${fecha(a.primer_ts)}`),
-    a.ia?.explicacion ? h("div", {clase: "tenue"}, `IA: ${a.ia.explicacion}`) : null)))));
-}
-
-function revisiones(lista) {
-  if (!(lista || []).length) return seccion("Revisor de operaciones", vacio("Aún no hay operaciones revisadas."));
-  return seccion("Revisor de operaciones", h("ul", {clase: "lista"}, lista.map((r) => {
-    const fijas = r.comprobaciones?.anomalias || [];
-    const ia = r.ia || {};
-    return h("li", {}, h("a", {clase: "fila", href: `#/operacion/${encodeURIComponent(r.trade_id)}`},
-      h("div", {clase: "centro"}, h("div", {clase: "titulo"}, `${r.moneda || "—"} · ${r.estrategia || "—"}`),
-        h("div", {clase: "sub"}, ia.estado === "ok" ? `${ia.causa_probable}: ${ia.explicacion}` : "Sin revisión de la IA"),
-        fijas.map((t) => h("div", {clase: "sub"}, chip(t, "aviso")))),
-      h("div", {clase: "derecha"}, h("div", {clase: "titulo"}, resultado(r.pnl_neto)))));
-  })));
-}
-
-function marcador(m, uso, maximo) {
-  if (!m) return null;
-  const d = m.datos_citados || {};
-  return seccion("Marcador de la IA",
-    h("p", {}, m.puntuadas ? `Recomendaciones: acierta ${m.aciertos} de ${m.puntuadas}. Diciendo siempre «retirar» acertaría ${m.siempre_retirar}.`
-      : `Aún no hay recomendaciones puntuables: cada una necesita ${m.min_ops} operaciones posteriores (${m.pendientes} pendientes).`),
-    h("p", {}, `Datos citados: ${d.verificado || 0} comprobados, ${d.contradicho || 0} no cuadran y ${d.no_verificado || 0} sin comprobar.`),
-    h("p", {}, `Operaciones revisadas: ${m.revisiones}, ${m.revisiones_con_anomalias} con anomalías detectadas por código.`),
-    h("p", {clase: "muy-tenue"}, `Consumo de hoy: ${uso?.consultas ?? 0} de ${maximo} consultas, ${uso?.unidades ?? 0} tokens.`));
-}
-
-const VEREDICTO_ESC = {a_favor: ["a favor", "ok"], neutral: ["neutral", null], en_contra: ["en contra", "mal"]};
-
-/** Escéptico en sombra: la IA da el mejor argumento en contra de cada apertura. Nunca decide; aquí se mide si acierta. */
-function esceptico(e) {
-  if (!e) return null;
-  const pv = e.por_veredicto || {};
-  const fila = (v) => {
-    const x = pv[v] || {};
-    return h("li", {}, h("div", {clase: "fila"}, h("div", {clase: "centro"}, h("div", {clase: "titulo"}, `Dijo «${VEREDICTO_ESC[v][0]}»`),
-      h("div", {clase: "sub"}, x.n ? `${x.n} cerradas · ganan ${num(x.ganan_pct, 0)} %` : "aún ninguna cerrada")),
-      h("div", {clase: "derecha"}, h("div", {clase: "titulo"}, x.r_medio == null ? "—" : `${num(x.r_medio, 2)} R`))));
-  };
-  return [seccion("Escéptico en sombra",
-    h("p", {}, "Cuando el bot abre una operación, la IA da el mejor argumento en contra con los datos de ese momento (idea del analista "
-      + "de investigación de HyperGrok). No decide nada: se guarda y, al cerrarse, se mide. Si lo que dice «en contra» pierde más "
-      + "que lo que dice «a favor», sus objeciones tienen información; si no, son ruido."),
-    h("ul", {clase: "lista"}, ["a_favor", "neutral", "en_contra"].map(fila)),
-    h("p", {}, e.aciertos_pct == null ? `Juzgadas: ${e.juzgadas ?? 0}. Aún ninguna cerrada con veredicto a favor o en contra.`
-      : `Acierta el ${num(e.aciertos_pct, 0)} % (a favor y ganó, o en contra y perdió). Diciendo siempre «en contra» acertaría el ${num(e.siempre_en_contra_pct, 0)} %.`),
-    h("p", {clase: "muy-tenue"}, e.concluyente ? "Ya hay 30 o más en cada lado: empieza a ser comparable."
-      : "Hacen falta al menos 30 cerradas «a favor» y 30 «en contra» para comparar. Gasta como mucho 2 consultas por pasada y deja 12 al día para lo demás.")),
-  seccion("Últimas opiniones", (e.recientes || []).length ? h("ul", {clase: "lista"}, e.recientes.map((r) => {
-    const ia = r.ia || {};
-    return h("li", {}, h("a", {clase: "fila", href: `#/operacion/${encodeURIComponent(r.trade_id)}`},
-      h("div", {clase: "centro"}, h("div", {clase: "titulo"}, `${r.moneda || "—"} · ${r.estrategia || "—"}`),
-        h("div", {clase: "sub"}, ia.estado === "ok" ? ia.objecion : ia.estado === "limite" ? "Sin consulta: tope diario" : `Sin opinión (${ia.estado || "—"})`)),
-      h("div", {clase: "derecha"}, ia.estado === "ok" ? chip(VEREDICTO_ESC[ia.veredicto][0], VEREDICTO_ESC[ia.veredicto][1]) : null)));
-  })) : vacio("Aún no ha opinado: juzga las operaciones que se abran a partir de ahora (como mucho 4 h después de abrirse)."))];
-}
-
 /** Ceto lee el informe del analista: resumen de la IA (o los hallazgos por código) y una lectura por estrategia. */
 function cetoAnalista(inf) {
   const ia = inf.ia || {};
   const ok = ia.estado === "ok";
   const frases = ok
     ? [`Informe del ${fecha(inf.ts)}.`, ia.resumen || "Sin resumen.", "Esto es el análisis de una IA: no es evidencia. Los datos que cita se comprueban aparte."]
-    : [`Informe del ${fecha(inf.ts)}.`, ...(inf.hallazgos || []).slice(0, 2), ia.estado === "sin_clave" ? "No tengo IA conectada (falta GROQ_API_KEY): solo leo hallazgos calculados por código." : "Hoy no pude consultar a la IA."];
+    : [`Resumen del ${fecha(inf.ts)}.`, ...(inf.hallazgos || []).slice(0, 2),
+      ia.estado === "retirada" ? "Cifras calculadas por código (la IA está retirada)." : "Hoy no pude consultar a la IA."];
   const contactos = (ia.estrategias || []).map((e) => ({etq: `${e.clave}: ${e.recomendacion}`, estado: RECOMENDACION[e.recomendacion] || null,
     dice: [`${e.clave}: ${e.recomendacion}.`, e.motivo, "Es una recomendación en texto: no cambia nada del bot."].filter(Boolean)}));
   return ceto({humor: ok ? "analiza" : "pendiente", frases, contactos, compacto: true,
@@ -205,12 +145,14 @@ function cetoAnalista(inf) {
 }
 
 function analista(inf) {
-  if (!inf) return seccion("Analista", vacio("Aún no hay informe. Se genera una vez al día."));
+  if (!inf) return seccion("Resumen", vacio("Aún no hay operaciones cerradas que resumir."));
   const ia = inf.ia || {};
-  const estadoIa = {ok: `Con IA (${ia.modelo})`, sin_clave: "Sin IA: falta GROQ_API_KEY en .env", error: `Error de IA: ${ia.error || "desconocido"}`}[ia.estado] || "—";
-  return seccion("Analista",
+  const estadoIa = {ok: `Con IA (${ia.modelo})`, retirada: "Calculado por código (IA retirada, P01-T06)",
+    sin_clave: "Sin IA: falta GROQ_API_KEY en .env", error: `Error de IA: ${ia.error || "desconocido"}`}[ia.estado] || "—";
+  return seccion("Resumen",
     h("p", {}, chip(estadoIa, ia.estado === "ok" ? "ok" : ia.estado === "error" ? "aviso" : null), ` ${fecha(inf.ts)}`),
     h("ul", {clase: "lista-simple"}, (inf.hallazgos || []).map((t) => h("li", {}, t))),
+    inf.fuente ? h("p", {clase: "muy-tenue"}, `Fuente: ${inf.fuente}`) : null,
     ia.estado === "ok" ? [
       h("h3", {}, "Análisis de la IA (no es evidencia)"), h("p", {}, ia.resumen),
       h("ul", {clase: "lista-simple"}, (ia.hallazgos || []).map(hallazgo)),
@@ -238,9 +180,7 @@ export const vista = {
         ["veredicto", "Veredicto", () => [cabecera(d.veredicto, d.alarmas_activas), criterios(d.veredicto)]],
         ["semanas", "Semanas", () => [semanas(d.veredicto), todasLasSemanas(d.semanas), contraMercado(d.veredicto)]],
         ["periodos", "Periodos", () => periodos(d.periodos)],
-        ["analista", "Analista", () => [d.analista ? cetoAnalista(d.analista) : null, alarmas(d.alarmas_activas), analista(d.analista), marcador(d.marcador, d.consumo, d.max_consultas_dia)]],
-        ["revisiones", "Operaciones revisadas", () => revisiones(d.revisiones)],
-        ["esceptico", "Escéptico", () => esceptico(d.esceptico)],
+        ["analista", "Resumen", () => [d.analista ? cetoAnalista(d.analista) : null, analista(d.analista)]],
       ], "Secciones del objetivo"));
   },
 };

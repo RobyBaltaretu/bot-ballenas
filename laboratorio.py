@@ -1527,7 +1527,11 @@ def main():
                                escenarios=escenarios, cartera=vd.cartera_produccion(oos, c["riesgo"]),
                                meseta_params=mes, exceso=exceso, dsr=dsr, pbo_res=pbo_res)
             if sello["abierto"]:
-                reg_ho.marcar(clave, part["holdout"][1])      # mirado: deja de ser independiente
+                # mirado: deja de ser independiente. P04-T02: queda en la cadena de accesos con su manifiesto.
+                reg_ho.marcar(clave, part["holdout"][1], vd.manifiesto(
+                    vd.hash_datos(ms), vd.hash_archivos([os.path.join(AQUI, f) for f in ("laboratorio.py", "validacion.py",
+                                                                                       "senales.py", "estrategia.py")]),
+                    conf.hash_config(c), {"clave": clave, "params": params}))
             elif ver["estado"] == "exploratorio":
                 ver["motivo"] = (f"cumple lo demás; el holdout nuevo está SELLADO acumulando datos "
                                  f"({sello['n_reservado']} de {sello['minimo']} operaciones). Se abrirá solo al llegar al "

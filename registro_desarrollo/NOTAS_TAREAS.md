@@ -600,3 +600,33 @@ volumen mínimo de entonces. Lo nuevo:
 - Batería: `Ran 1095 tests` → `OK`.
 
 **Límites.** La disponibilidad de contado (para el carry) sigue en `carry/terreno.py`; no está en este universo.
+
+---
+
+## P04-T02 — Sellado irreversible del holdout
+
+**Resumen.** El holdout de un solo uso ya existía: `visto_hasta`, y la parte nueva queda sellada hasta que reúne
+muestra. Lo nuevo:
+- **Manifiesto** (`validacion.manifiesto`): huella de los datos, el código (laboratorio, validación, señales y
+  estrategia), la configuración y la hipótesis (clave y parámetros). Cambiar cualquiera de las cuatro partes es otro
+  experimento.
+- **Cadena de accesos con hash** en `laboratorio_holdout.json → accesos`: cada apertura deja qué clave, hasta dónde,
+  cuándo, con qué manifiesto, si fue independiente (solo la primera vez que se abre ese tramo) y si cambió el manifiesto
+  respecto a la vez anterior.
+- **Manipulación = fallo cerrado:** si un acceso se altera, se borra o se reordena, el registro no carga
+  (`ErrorRegistro`).
+- El laboratorio pasa el manifiesto al marcar un holdout abierto.
+- El registro actual, que no tiene accesos, sigue cargando.
+
+**Archivos.** `validacion.py` y `laboratorio.py`.
+
+**Pruebas.**
+- `tests/test_holdout_sellado.py`: el manifiesto cambia con cada parte y no depende del orden; una sola apertura
+  independiente por tramo; un cambio de configuración queda anotado y nunca es independiente sobre datos ya vistos;
+  tres manipulaciones distintas se detectan; compatibilidad con el archivo actual.
+- Batería: `Ran 1100 tests` → `OK`.
+- **No se ha abierto ningún holdout real.**
+
+**Límites.** `evaluar_cerebro` marca su holdout sin manifiesto (`manifiesto: null`), aunque el acceso sí queda en la
+cadena. Si alguien borra el archivo entero, se pierde la historia. Las copias `.bak` y las copias a R2 mitigan ese
+riesgo, pero no lo eliminan.

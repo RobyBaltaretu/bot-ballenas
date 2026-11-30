@@ -822,6 +822,12 @@ class RegistroHoldout:
                     exp[f"intervalo:{iv}"] = {"visto_hasta": visto, "consultas": usos[k]}
             d = {"version": 2, "experimentos": exp, "usos": usos}
         self.d = d
+        self.d.setdefault("accesos", [])
+        problemas = self.verificar_accesos()
+        if problemas:
+            # P04-T02: un registro de accesos manipulado falla cerrado (no se sigue como si no se hubiera mirado nada).
+            raise ErrorRegistro("laboratorio_holdout.json: el registro de accesos al holdout no cuadra ("
+                                + "; ".join(problemas[:3]) + "). Revísalo antes de seguir.")
 
     def visto_hasta(self, clave, intervalo=None):
         e = self.d["experimentos"].get(clave) or (self.d["experimentos"].get(f"intervalo:{intervalo}") if intervalo else None)
@@ -832,13 +838,64 @@ class RegistroHoldout:
         v = self.visto_hasta(clave, intervalo)
         return list(trades) if v is None else [t for t in trades if t["t"] >= v]
 
-    def marcar(self, clave, hasta):
+    def marcar(self, clave, hasta, manifiesto_=None, ahora=None):
+        """Marca el holdout como mirado hasta 'hasta' y deja constancia (P04-T02) en una cadena de accesos con hash:
+        qué se abrió, cuándo y con qué datos, código, configuración e hipótesis (manifiesto). Devuelve el acceso.
+        'independiente' solo es True la PRIMERA vez que se abre ese tramo para esa clave; si el manifiesto cambia
+        respecto al acceso anterior de la misma clave, queda anotado como experimento nuevo sobre datos ya vistos."""
+        import time
         e = self.d["experimentos"].setdefault(clave, {"visto_hasta": None, "consultas": 0})
+        previo_visto = e["visto_hasta"]
         e["visto_hasta"] = max(e["visto_hasta"] or 0, hasta)
         e["consultas"] += 1
+        anteriores = [a for a in self.d["accesos"] if a.get("clave") == clave]
+        acceso = {"clave": clave, "hasta": hasta, "ts": ahora if ahora is not None else time.time(),
+                  "manifiesto": (manifiesto_ or {}).get("huella"),
+                  "independiente": previo_visto is None or hasta > previo_visto,
+                  "cambia_manifiesto": bool(anteriores and manifiesto_ and anteriores[-1].get("manifiesto")
+                                            != manifiesto_.get("huella")),
+                  "previo": self.d["accesos"][-1]["hash"] if self.d["accesos"] else None}
+        acceso["hash"] = _hash_acceso(acceso)
+        self.d["accesos"].append(acceso)
+        return acceso
+
+    def verificar_accesos(self):
+        """Problemas de la cadena de accesos (vacía si cuadra): un acceso borrado, cambiado o reordenado se detecta."""
+        problemas, previo = [], None
+        for i, a in enumerate(self.d.get("accesos") or []):
+            if a.get("previo") != previo:
+                problemas.append(f"acceso {i}: no enlaza con el anterior")
+            if a.get("hash") != _hash_acceso(a):
+                problemas.append(f"acceso {i}: contenido alterado")
+            previo = a.get("hash")
+        return problemas
 
     def guardar(self):
         guardar_registro(self.ruta, self.d, indent=1)
+
+
+def _hash_acceso(a):
+    datos = {k: v for k, v in a.items() if k != "hash"}
+    return hashlib.sha256(json.dumps(datos, sort_keys=True, default=str).encode()).hexdigest()[:24]
+
+
+def manifiesto(hash_datos_, hash_codigo, hash_config, hipotesis):
+    """P04-T02: lo que identifica un experimento ANTES de abrir su holdout. Cambiar cualquiera de las cuatro partes es
+    otro experimento (que, sobre un holdout ya mirado, nunca vuelve a llamarse independiente)."""
+    partes = {"datos": hash_datos_, "codigo": hash_codigo, "config": hash_config,
+              "hipotesis": hipotesis if isinstance(hipotesis, str) else json.dumps(hipotesis, sort_keys=True, default=str)}
+    return dict(partes, huella=hashlib.sha256(json.dumps(partes, sort_keys=True).encode()).hexdigest()[:24])
+
+
+def hash_archivos(rutas):
+    h = hashlib.sha256()
+    for r in sorted(rutas):
+        try:
+            with open(r, "rb") as fh:
+                h.update(fh.read())
+        except OSError:
+            h.update(b"<ausente>")
+    return h.hexdigest()[:16]
 
 
 # ============================================================ reproducibilidad

@@ -1,6 +1,8 @@
-"""Rediseño de la cuenta agresiva con filtros elegidos SOLO con 2021-2023 (descubrimiento) y juzgados una vez en
-2024-2026 (validación) y en vivo. Selección hacia delante: en cada paso se quita el grupo (rasgo × tramo) que más sube el
-R medio de descubrimiento, siempre que queden al menos MIN_FRAC de sus señales. Uso: python redisenar.py <estudio.json>"""
+"""Rediseño de la cuenta agresiva con filtros elegidos con 2021-2023 (descubrimiento) y comprobados en 2024-2026 y en
+vivo. OJO (RA-04, 30/11/2026): las reglas candidatas se inspiraron en todo el periodo, así que 2024-2026 NO es fuera de
+muestra (por eso aquí se llama «comprobación», no validación). Selección hacia delante: en cada paso se quita el
+grupo (rasgo × tramo) que más sube el R medio de descubrimiento, siempre que queden al menos MIN_FRAC de sus señales.
+Uso: python redisenar.py <estudio.json>"""
 import importlib.util
 import json
 import math
@@ -36,7 +38,7 @@ def queda(f):
     return all(grupo(f, r) != t for r, t in fuera)
 
 
-print(f"inicio      descubrimiento {est(D)} · validación {est(V)} · vivo {est(VIVO)}")
+print(f"inicio      descubrimiento {est(D)} · comprobación {est(V)} · vivo {est(VIVO)}")
 for paso in range(PASOS):
     base = [f for f in D if queda(f)]
     mejor = None
@@ -54,7 +56,7 @@ for paso in range(PASOS):
     fuera.append((mejor[1], mejor[2]))
     d_, v_, vi = [f for f in D if queda(f)], [f for f in V if queda(f)], [f for f in VIVO if queda(f)]
     print(f"paso {paso + 1}: fuera «{mejor[1]} = {mejor[2]}»\n"
-          f"            descubrimiento {est(d_)} · validación {est(v_)} · vivo {est(vi)}")
-print("\nvalidación por año con todos los filtros:",
+          f"            descubrimiento {est(d_)} · comprobación {est(v_)} · vivo {est(vi)}")
+print("\ncomprobación por año con todos los filtros:",
       {a: est([f for f in V if queda(f) and f['anio'] == a]) for a in sorted({f['anio'] for f in V})})
 json.dump({"fuera": fuera}, open(sys.argv[1] + ".rediseno.json", "w", encoding="utf-8"), ensure_ascii=False)

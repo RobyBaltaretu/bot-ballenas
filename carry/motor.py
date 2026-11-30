@@ -132,6 +132,23 @@ class MotorCarry:
             dec[m["name"]] = int(m.get("szDecimals", 4))
         return marcas, dec
 
+    def _mids_contado(self):
+        """P06-T02: precios de contado de AHORA (pública, solo lectura). Antes la base usaba el mid del archivo de terreno,
+        que puede tener hasta 24 h, contra la marca del perpetuo de ahora: una base de dos momentos distintos."""
+        try:
+            _, ctxs = self._info({"type": "spotMetaAndAssetCtxs"})
+        except Exception as e:  # noqa: BLE001
+            self.registro.anotar("carry_alerta", mensaje=f"no pude leer el contado ahora ({e}): sin base en esta pasada")
+            return {}
+        out = {}
+        for c in ctxs or []:
+            try:
+                if isinstance(c, dict) and c.get("coin") and float(c.get("midPx") or 0) > 0:
+                    out[c["coin"]] = float(c["midPx"])
+            except (TypeError, ValueError):
+                continue
+        return out
+
     def _registros_funding(self, coin, ahora):
         previo = self._cache_funding.get(coin)
         if previo and ahora - previo[0] < TTL_FUNDING_S:
@@ -186,12 +203,16 @@ class MotorCarry:
         self._recoger_contado()
 
         hist, bases, mids = {}, {}, {}
+        ahora_contado = self._mids_contado()
         for coin, t in sorted(aptas.items()):
             reg = self._registros_funding(coin, ahora)
             hist[coin] = [float(r["fundingRate"]) * 100 for r in sorted(reg, key=lambda x: x["time"])]
-            mids[coin] = t["mid"]
-            if coin in marcas:
-                bases[coin] = (t["mid"] / marcas[coin] - 1) * 100
+            fresco = ahora_contado.get(t["par"])
+            mids[coin] = fresco or t["mid"]                    # para valorar; la base, solo con precios del mismo momento
+            if coin in marcas and fresco:
+                b = logica.base_pct(fresco, marcas[coin])
+                if b is not None:
+                    bases[coin] = b
         for coin in list(self.cartera["perp"]):                           # funding real cobrado
             if coin in marcas:
                 cobro = self.perp.acreditar_funding(coin, self._cache_funding.get(coin, (0, []))[1], marcas[coin])

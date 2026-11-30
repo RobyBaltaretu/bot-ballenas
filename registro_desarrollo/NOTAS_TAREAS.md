@@ -857,3 +857,35 @@ guarda en `carry_estado.json` y el panel lo resume: «N oportunidades, M sin opo
 - El bid/ask y la profundidad de las dos patas solo se leen de las monedas candidatas, al abrir o cerrar; no de todas
   en cada pasada, para no multiplicar las llamadas públicas.
 - El funding realizado de lo abierto ya se registraba (`carry_funding`).
+
+---
+
+## P06-T02 — Fórmula, signo, unidad y sincronía de la base
+
+**Hallazgo (fallo real corregido).** El motor del carry calculaba la base con el precio de contado del **archivo de
+terreno**, que se regenera como mucho cada 24 h, frente a la marca del perpetuo **de ahora**. Así comparaba dos
+momentos distintos: si el precio se había movido un 1,5 % desde el terreno, salía una base falsa de ±1,5 %. Encaja con
+las bases de −1,32 % a −1,63 % que vio la auditoría. Ese error bloqueaba entradas (umbral de ±0,5 %) y podía forzar
+salidas de posiciones abiertas (±1 %).
+
+**Arreglo.**
+- En cada pasada se lee el contado **de ahora** con `spotMetaAndAssetCtxs`: una llamada pública de solo lectura.
+- La base se calcula solo con precios del mismo momento.
+- Si no hay contado de ahora, no hay base: la evaluación queda en «datos inválidos» y nunca se inventa. El precio del
+  terreno solo se usa para valorar la cartera.
+- `logica.base_pct` define la base con un signo fijo: `(spot / perp − 1) × 100`. Es negativa con el perpetuo por
+  encima del contado y se expresa en %.
+
+**Archivos.** `carry/logica.py`, `carry/motor.py` y `tests/test_carry_motor.py` (la API falsa responde al contado).
+
+**Pruebas.**
+- `tests/test_carry_base.py`: los dos signos y la unidad con precios conocidos; precios inválidos devuelven `None`;
+  con un terreno de hace 20 h a 98.000 y un contado actual de 100.020, la base sale +0,02 % y no −2 %; sin contado de
+  ahora, no hay base ni se abre nada.
+- Batería: `Ran 1138 tests` → `OK`.
+
+**Límites.**
+- La base usa el mid del contado frente a la marca del perpetuo, y aún no el bid/ask ejecutable de cada pata. El coste
+  de cruzar la horquilla ya se cuenta en los costes del carry.
+- No he comprobado contra Hyperliquid en vivo que las bases reales salgan ahora cerca de 0, porque eso exige red. El
+  script de terreno (`python -m carry.terreno`) es de solo lectura y sirve para comprobarlo.

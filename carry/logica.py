@@ -40,6 +40,20 @@ def cfg(**cambios):
     return dict(CFG_DEFECTO, **cambios)
 
 
+def base_pct(precio_spot, precio_perp):
+    """P06-T02: base en % con un signo fijo y documentado:  base = (precio_spot / precio_perp − 1) × 100.
+    Negativa = el perpetuo está POR ENCIMA del contado (contango: vender el perpetuo y comprar el contado parte con
+    ventaja); positiva = el perpetuo está por debajo. Los dos precios tienen que ser del MISMO momento. None si falta
+    alguno o no es un precio válido (nunca se inventa)."""
+    try:
+        s, p = float(precio_spot), float(precio_perp)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(s) and math.isfinite(p)) or s <= 0 or p <= 0:
+        return None
+    return (s / p - 1) * 100
+
+
 def coste_ida_vuelta_pct(c=None):
     """% del nocional que cuestan las cuatro operaciones (perp abrir y cerrar, contado comprar y vender)."""
     c = c or CFG_DEFECTO

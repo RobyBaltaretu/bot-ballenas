@@ -31,6 +31,8 @@ class ApiFalsa:
         self.llamadas.append(t)
         if t == "metaAndAssetCtxs":
             return Respuesta([{"universe": [{"name": "BTC", "szDecimals": 5}]}, [{"markPx": str(self.marca)}]])
+        if t == "spotMetaAndAssetCtxs":         # P06-T02: precio de contado de AHORA (mismo momento que la marca)
+            return Respuesta([{"universe": [], "tokens": []}, [{"coin": "UBTC/USDC", "midPx": str(self.spot)}]])
         if t == "fundingHistory":
             base = int(self.ahora // 3600) * 3600
             return Respuesta([{"coin": "BTC", "fundingRate": str(self.tasa), "premium": "0", "time": (base - h * 3600) * 1000}

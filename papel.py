@@ -30,9 +30,9 @@ Cómo se ejecutan las órdenes (se comprueba en cada ciclo del bot, ~15 s). Mode
     precio y queda registrado. Es una estimación: en real manda el liquidationPx del exchange.
   - Margen (CP-M13 tal como se aprobó, RA-10 30/11/2026): una apertura cuyo margen inicial no cabe en el margen libre
     (valor de la cuenta − margen ya usado) se REDIMENSIONA a lo que cabe, que es lo que Hyperliquid aceptaría. Solo
-    actúa en ese caso. Si no cabe ni la orden mínima (10 $), no se rechaza (no se bloquean entradas del simulado): se
-    ejecuta entera y queda anotada como imposible en real. Cada caso queda en el fill («margen_excedido»), en la lista
-    «margen_excedido» y en el contador «margen_excedido_n» de papel.json, con aviso en el log.
+    actúa en ese caso. Si no cabe ni la orden mínima (10 $), se RECHAZA como en Hyperliquid («Insufficient margin»;
+    una límite en reposo se cancela como «marginCanceled»), decisión de Roberto del 30/11/2026. Cada caso queda en la
+    lista «margen_excedido» y en el contador «margen_excedido_n» de papel.json, con aviso en el log.
   - Funding: cada hora en punto con la tasa real vigente, sobre el nocional al precio del ORÁCULO (como en
     Hyperliquid; si no hay oráculo, la marca).
 Limitaciones (explícitas): mira el precio cada pocos segundos (no cada tick); no simula la cola ni la
@@ -50,7 +50,8 @@ from compat import reemplazar
 MODELO = 6                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
                                # 4 (26/11/2026): funding de las horas perdidas tras un parón (CP-M15)
                                # 5 (28/11/2026): stops disparados por mechas de 1 min, como los objetivos (CP-M03)
-                               # 6 (30/11/2026): aperturas redimensionadas al margen libre (CP-M13 / RA-10)
+                               # 6 (30/11/2026): aperturas redimensionadas al margen libre (CP-M13 / RA-10); si no
+                               #   cabe ni la orden mínima, rechazada como en Hyperliquid
 DESL_STOP_MECHA = 0.0005       # deslizamiento de un stop disparado por una mecha (riesgo.deslizamiento_estimado_pct)
 HUECO_MIN_S = 180              # sin procesar más de 3 min = el bot estuvo parado: se repasan las velas del hueco
 TOLERANCIA_MERCADO = 0.10     # las órdenes trigger de mercado de Hyperliquid admiten un 10 % de deslizamiento
@@ -382,8 +383,8 @@ class CuentaPapel:
         - Cabe entera (o reduce una posición): (sz, None). No se toca nada.
         - No cabe: se redimensiona a lo que cabe (redondeado hacia abajo a los decimales de la moneda), que es lo que
           Hyperliquid aceptaría, y se anota.
-        - No cabe ni la orden mínima de 10 $: se ejecuta entera y se anota como imposible en real (bloquear la entrada
-          reduciría la operativa del simulado; decide Roberto)."""
+        - No cabe ni la orden mínima de 10 $: (0.0, mensaje de error) y se anota; quien llama la RECHAZA, como
+          Hyperliquid (decisión de Roberto, 30/11/2026)."""
         pos = self.d["posiciones"].get(moneda)
         if pos and (pos["szi"] > 0) != compra:
             return sz, None                               # reduce (o da la vuelta): no pide margen nuevo
@@ -402,7 +403,7 @@ class CuentaPapel:
         self.d.setdefault("margen_excedido", []).append({
             "moneda": moneda, "ts": int(time.time() * 1000), "margen_necesario": round(necesario, 4),
             "margen_libre": round(libre, 4), "valor": round(valor, 4), "sz_pedido": sz,
-            "sz_ejecutado": cabe if redimensiona else sz, "accion": "redimensionada" if redimensiona else "anotada"})
+            "sz_ejecutado": cabe if redimensiona else 0.0, "accion": "redimensionada" if redimensiona else "rechazada"})
         self.d["margen_excedido"] = self.d["margen_excedido"][-200:]
         if redimensiona:
             if self.log:
@@ -412,8 +413,8 @@ class CuentaPapel:
                           f"había {libre:.2f} $ libres; CP-M13)")
         if self.log:
             self.log.warning("Simulado: la apertura de %s necesita %.2f $ de margen y solo hay %.2f libres; no cabe ni la "
-                             "orden mínima: en real se rechazaría (se ejecuta igual y queda anotada).", moneda, necesario, libre)
-        return sz, f"margen insuficiente en real: necesita {necesario:.2f} $ y hay {libre:.2f} $ libres (CP-M13)"
+                             "orden mínima: la rechazo, como Hyperliquid.", moneda, necesario, libre)
+        return 0.0, f"Insufficient margin to place order. asset={moneda} (necesita {necesario:.2f} $ y hay {libre:.2f} $ libres)"
 
     def _limite_llena(self, o):
         """¿Se habría llenado ENTERA esta orden límite en reposo? (MODELO 3). Nuestra orden no está en el libro real,
@@ -573,6 +574,10 @@ class CuentaPapel:
                     llena = self._limite_llena(o)
                     if llena:
                         hecho, nota = (sz, None) if o["reduce_only"] else self._ajustar_a_margen(m, o["compra"], sz, o["px"])
+                        if hecho <= 0:                    # no cabe ni la mínima: Hyperliquid la cancela por margen
+                            self._historial(o["oid"], status="marginCanceled", sz=str(sz))
+                            cambio = True
+                            continue
                         self._ejecutar(m, o["compra"], hecho, o["px"], self.maker, o["oid"], o.get("cloid"), nota)
                         resto = sz - hecho                # RA-10: lo que no cabía en el margen se cancela
                         self._historial(o["oid"], status="filled" if resto <= 1e-12 else "canceled",
@@ -706,6 +711,10 @@ class CuentaPapel:
                 nota, recortada = None, False
                 if not reduce_only:
                     cabe, nota = self._ajustar_a_margen(name, is_buy, hecho, precio)
+                    if cabe <= 0:                 # no cabe ni la orden mínima: rechazada, como en Hyperliquid
+                        self._historial(oid, coin=name, cloid=cloid, origSz=str(sz), sz=str(sz), status="rejected")
+                        self._guardar()
+                        return self._ok({"error": nota})
                     if cabe < hecho:              # RA-10: solo lo que cabe en el margen libre (al recorrer menos, mejor precio)
                         hecho, precio = self._barrer(name, is_buy, cabe, px, profundo=True)
                         recortada = True

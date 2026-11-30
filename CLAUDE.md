@@ -652,9 +652,11 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   `promocion.CONFIG_SIN_EFECTO`, que ahora admite `bloque.clave` (no entran en la huella).
 - **RA-10** CP-M13 como se aprobó: `papel._ajustar_a_margen` redimensiona una apertura que no cabe en el margen libre
   (margen inicial + comisión) a lo que cabe, redondeado a `szDecimals`; el resto no queda en el libro. Si no cabe ni la
-  orden mínima de 10 $, NO se bloquea: se ejecuta entera y se anota (decide Roberto). `margen_excedido_n` existe desde
-  el arranque (antes `None`) y cada caso dice `accion` (redimensionada / anotada). `papel.MODELO` 6. En la cuenta en
-  marcha no había ningún caso desde CP-M13, así que hoy no cambia ninguna entrada.
+  orden mínima de 10 $, se RECHAZA como Hyperliquid (decisión de Roberto, 30/11/2026): IOC → error «Insufficient
+  margin…» y orden `rejected`; límite en reposo que se llenaría → `marginCanceled`. Ni fill ni comisión; el bot lo
+  trata como una entrada rechazada (sin posición ni stop). `margen_excedido_n` existe desde el arranque (antes `None`)
+  y cada caso dice `accion` (redimensionada / rechazada). `papel.MODELO` 6. En la cuenta en marcha no había ningún
+  caso desde CP-M13, así que hoy no cambia ninguna entrada.
 - **RA-04** `audit/agresiva/ESTUDIO_2021_2026.md` y `redisenar.py`: «diseño 2021–2023, comprobación 2024–2026 con reglas
   inspiradas en todo el periodo»; no es validación fuera de muestra y los días de la v3 no cuentan para la v4.
 - **RA-11** `PROMPT_ANALISTA.md`: 3 % de riesgo (lo que dice `config.json`).
@@ -663,10 +665,11 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 - **Sin hacer, esperan a Roberto** (sección 5 del informe): RA-05 (`PROMPT_CODEX.md`: se mantiene, se actualiza o se
   borra; Codex descartado el 26/11), RA-06 (confirmación local del hash de `piloto_real` al arrancar en real) y RA-07
   (dónde guardar los datos de los estudios). RA-12 (procesos sueltos si el lanzador muere a la fuerza) no se pidió.
-- Ninguno apaga estrategias o vías, baja el riesgo ni bloquea entradas en simulado. Cambia la huella de código (bot,
+- Ninguno apaga estrategias o vías ni baja el riesgo. La única entrada que puede bloquearse en simulado es la que
+  Hyperliquid también rechazaría por margen (RA-10, decidido por Roberto). Cambia la huella de código (bot,
   aprendizaje, estrategia, promocion, papel → MODELO 6): la evidencia para promoción empieza de nuevo (hoy no había
   nada promovible). Para aplicarlo, tras fusionar: `/aplicarconfig` (no toca `piloto_real`); el panel es otro proceso
-  y hay que reiniciarlo aparte para ver RA-03 y RA-09. 999 pruebas.
+  y hay que reiniciarlo aparte para ver RA-03 y RA-09. 1002 pruebas.
 
 ## Cuenta agresiva: estudio 2021-2026 y reglas v4 (29/11/2026, pedido por Roberto)
 
@@ -729,7 +732,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 999; sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1002; sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.

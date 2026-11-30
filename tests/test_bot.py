@@ -677,6 +677,27 @@ class BotShadowYSimulado(ConCarpeta):
         self.assertAlmostEqual(stops[0]["sz"], tam_real)
         self.assertAlmostEqual(abs(op.get("tam") or 0), tam_real)
 
+    def test_simulado_sin_margen_ni_para_la_minima_rechaza_sin_romper(self):
+        """Decisión de Roberto (30/11/2026): si no cabe ni la orden mínima, la cuenta simulada la rechaza como
+        Hyperliquid. El bot no abre nada, no deja stops sueltos y sigue funcionando."""
+        b, ledger = self.nuevo("simulado")
+        papel = b.ej.ex
+        papel.update_leverage(1, "SOL")
+        papel.order("SOL", True, 4.99, 210.0, {"limit": {"tif": "Ioc"}})      # ≈ 998 $ de margen de los 1000 $
+        b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
+        b.c["riesgo"]["exposicion_bruta_max_pct"] = 1000
+        b.c["riesgo"]["exposicion_beta_btc_max_pct"] = 1000
+        eq = papel._margen_libre()[0]
+        b.equity = lambda: (eq, eq)                    # el bot cree que hay margen libre de sobra
+        b.procesar_candidatas([self.candidata()])
+        self.assertNotIn("ETH", b.estado["posiciones"])
+        self.assertNotIn("ETH", papel.d["posiciones"])
+        self.assertEqual(papel.d["margen_excedido"][-1]["accion"], "rechazada")
+        self.assertEqual([o for o in papel.d["ordenes"] if o["coin"] == "ETH"], [])
+        b.procesar_candidatas([self.candidata()])      # puede volver a intentarlo sin romperse
+
 
 class LatidoExterno(BotShadowYSimulado):
     def test_envia_y_respeta_intervalo(self):

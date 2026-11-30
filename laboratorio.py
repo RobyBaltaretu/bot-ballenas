@@ -811,6 +811,7 @@ def evaluar_cerebro(iv, d, ms, oos_por_clave, holdout_por_clave, part, embargo_s
                                holdout_fresco=fresco,
                                escenarios=vd.escenarios_estres(oos, c["comisiones"]["taker_pct"], DESLIZAMIENTO * 100),
                                cartera=cart)
+            ver = vd.exigir_ajuste_multiple(ver, n_variantes)                         # P04-T03
             if sello["abierto"]:
                 reg_ho.marcar(clave, part["holdout"][1])
             fila.update(veredicto=ver, estado=ver["estado"], holdout_reservado=sello, cartera=cart)
@@ -1526,6 +1527,7 @@ def main():
             ver = vd.veredicto(oos, holdout, n_variantes, lab, baselines, None, vet, holdout_fresco=fresco,
                                escenarios=escenarios, cartera=vd.cartera_produccion(oos, c["riesgo"]),
                                meseta_params=mes, exceso=exceso, dsr=dsr, pbo_res=pbo_res)
+            ver = vd.exigir_ajuste_multiple(ver, reg_var.total(), n_variantes)        # P04-T03
             if sello["abierto"]:
                 # mirado: deja de ser independiente. P04-T02: queda en la cadena de accesos con su manifiesto.
                 reg_ho.marcar(clave, part["holdout"][1], vd.manifiesto(

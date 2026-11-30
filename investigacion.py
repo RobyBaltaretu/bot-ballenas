@@ -347,6 +347,7 @@ def examinar(defn, datos, c, fees, n_total, lab_cfg, reg_holdout=None):
     fresco = reg_holdout.fresco(holdout, f"investigacion:{iv}") if reg_holdout else holdout
     ver = vd.veredicto(oos, holdout, n_total, lab_cfg, bases, None, vet, MIN_OPS_ETAPA1, holdout_fresco=fresco,
                        escenarios=esc)
+    ver = vd.exigir_ajuste_multiple(ver, n_total)                                      # P04-T03
     met.update(etapa2=ver, n_holdout=len(holdout), holdout_independiente=ver.get("holdout_independiente"))
     if ver["estado"] not in ("supera", "exploratorio"):
         fallo = next((x["regla"] for x in ver["comprobaciones"] if not x["cumple"]), ver.get("motivo"))

@@ -38,8 +38,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P03-T03 | Calibrar paper frente a ejecución observable | P03-T02 | BLOQUEADA | | Necesita snapshots acumulados durante semanas |
 | P03-T04 | Gaps, marca, mechas y stops | P03-T01 | HECHA | dea159a | política conservadora registrada; causalidad y falta de precio |
 | P04-T01 | Universo point-in-time | P00-T03 | HECHA | bee3df4 | universo PIT con cobertura y huella; vacío = nadie |
-| P04-T02 | Sellado irreversible del holdout | P04-T01 | HECHA | (este commit) | manifiesto + cadena de accesos con hash; manipulación falla cerrado |
-| P04-T03 | Control de comparaciones múltiples | P04-T02 | PENDIENTE | | |
+| P04-T02 | Sellado irreversible del holdout | P04-T01 | HECHA | 309574e | manifiesto + cadena de accesos con hash; manipulación falla cerrado |
+| P04-T03 | Control de comparaciones múltiples | P04-T02 | HECHA | (este commit) | puerta: sin DSR/meseta/variantes no hay «supera» |
 | P04-T04 | Prerregistro y potencia obligatorios | P04-T03 | PENDIENTE | | |
 | P04-T05 | Pruebas automáticas de causalidad temporal | P04-T04 | PENDIENTE | | |
 | P04-T06 | Paquetes de datos reproducibles | P04-T01 | PENDIENTE | | |

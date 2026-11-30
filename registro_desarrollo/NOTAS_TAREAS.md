@@ -630,3 +630,27 @@ muestra. Lo nuevo:
 **Límites.** `evaluar_cerebro` marca su holdout sin manifiesto (`manifiesto: null`), aunque el acceso sí queda en la
 cadena. Si alguien borra el archivo entero, se pierde la historia. Las copias `.bak` y las copias a R2 mitigan ese
 riesgo, pero no lo eliminan.
+
+---
+
+## P04-T03 — Control de comparaciones múltiples
+
+**Resumen.** El laboratorio ya registraba automáticamente todas las variantes y familias (`RegistroVariantes`) y
+calculaba el Deflated Sharpe, el PBO y la meseta. Pero `veredicto()` solo los comprobaba **si se le pasaban**: quien
+lo llamara sin ellos podía obtener «supera». Ahora hay una puerta, `validacion.exigir_ajuste_multiple`. Si faltan el
+número de variantes, el Deflated Sharpe o la comprobación de meseta, «supera» baja a «exploratorio» y se dice qué
+falta. Todo veredicto deja constancia en `comparaciones_multiples`: variantes, familias, DSR, PBO, meseta y lo que
+falta. La pasan los tres veredictos que existen: estrategias del laboratorio, cerebro e investigación.
+
+**Efecto.**
+- Las estrategias del laboratorio ya pasaban el DSR y la meseta: sin cambios.
+- El cerebro y las ideas de investigación ya no pueden publicarse como «supera» sin ese ajuste. Hoy ninguno lo lograba.
+
+**Pruebas.**
+- `tests/test_comparaciones_multiples.py`: un veredicto «crudo» que superaría baja sin DSR ni meseta; con todo, sigue
+  superando; sin número de variantes, no se publica; la puerta nunca sube un estado; y cada `vd.veredicto(` del
+  laboratorio y de la investigación tiene su puerta.
+- Batería: `Ran 1105 tests` → `OK`.
+
+**Límites.** Las decisiones humanas sobre experimentos quedan en `registro_desarrollo/DECISIONES.md` y en el Brain, no
+en el laboratorio.

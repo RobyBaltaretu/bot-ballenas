@@ -662,6 +662,27 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
     return out
 
 
+def exigir_ajuste_multiple(ver, n_variantes, n_familias=None):
+    """P04-T03: ningún resultado se PUBLICA como «supera» sin el ajuste por comparaciones múltiples (número real de
+    variantes/familias y Deflated Sharpe) y sin la comprobación de meseta de parámetros vecinos. Si falta algo, el
+    estado baja a «exploratorio» y se dice qué falta. Deja constancia en ver["comparaciones_multiples"]."""
+    falta = []
+    if not n_variantes:
+        falta.append("número de variantes probadas")
+    if not ver.get("deflated_sharpe"):
+        falta.append("Deflated Sharpe con las pruebas reales")
+    meseta = any("meseta" in (c.get("regla") or "") for c in ver.get("comprobaciones") or [])
+    if not meseta:
+        falta.append("meseta de parámetros vecinos")
+    ver["comparaciones_multiples"] = {"n_variantes": n_variantes, "n_familias": n_familias,
+                                      "deflated_sharpe": bool(ver.get("deflated_sharpe")),
+                                      "pbo": ver.get("pbo") is not None, "meseta": meseta, "falta": falta}
+    if ver.get("estado") == "supera" and falta:
+        ver["estado"] = "exploratorio"
+        ver["motivo"] = "no se publica como «supera» sin " + ", ".join(falta) + " (P04-T03)"
+    return ver
+
+
 # ============================================================ registros: variantes y holdout de un solo uso
 class ErrorRegistro(RuntimeError):
     """Registro de variantes u holdout ilegible: empezar vacío haría la validación MÁS permisiva."""

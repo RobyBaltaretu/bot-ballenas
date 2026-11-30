@@ -732,3 +732,30 @@ Una prueba comprueba que `datos_backtest/` y `datos_lab_versiones/` siguen fuera
 - Batería: `Ran 1118 tests` → `OK`.
 
 **Límites.** No se descarga ni se redistribuye ningún dato.
+
+---
+
+## P11-T01 — Ficha obligatoria por experimento
+
+**Resumen.** `experimentos.py` define la ficha de cada experimento: hipótesis económica, datos, costes, parámetros,
+variantes, n, métrica, éxito, abandono, holdout y decisión. Lo que no se sabe se escribe `DESCONOCIDO`. Ni la agenda
+ni el comando a mano lanzan un experimento sin ficha completa y no congelada. He migrado las dos fichas vigentes:
+- **Laboratorio semanal**: completa. Se sigue agendando porque vuelve a pasar la misma rejilla (no añade familias) y
+  alimenta la hipótesis prerregistrada `ruptura_4h_regimen`.
+- **Investigación nocturna**: le faltan la hipótesis económica y el criterio de abandono, porque genera ideas al azar
+  y no tenía criterio de abandono. Además queda **congelada por ADR-002**: genera unas 60 variantes nuevas por noche y
+  no ha aprobado ninguna de 840.
+
+**Efecto al fusionar:** la ronda nocturna de investigación **deja de lanzarse**, tanto desde la agenda como con
+`/investigacion`. El laboratorio de los domingos sigue.
+
+**Archivos.**
+- `experimentos.py` (nuevo, sin efecto).
+- `bot.py`: agenda, `lanzar_laboratorio` y `lanzar_investigacion`.
+- `promocion.py`.
+
+**Pruebas.**
+- `tests/test_experimentos.py`.
+- `tests/test_bot.py`: la investigación no se agenda ni se lanza y el laboratorio sí. La prueba de la mecánica del
+  calendario usa una ficha completa simulada.
+- Batería: `Ran 1122 tests` → `OK`.

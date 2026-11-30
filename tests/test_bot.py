@@ -824,6 +824,11 @@ class Agenda(ConCarpeta):
         b._en_marcha = lambda: None
         aqui = B.AQUI
         B.AQUI = self.dir
+        # La mecánica del calendario, con una ficha de investigación completa (la real está congelada: ADR-002).
+        ficha = mock.patch.dict(B.experimentos.FICHAS["investigacion_nocturna"],
+                                {"congelada": False, "hipotesis_economica": "x", "abandono": "y"})
+        ficha.start()
+        self.addCleanup(ficha.stop)
         try:
             # domingo 05:00 local, sin laboratorio reciente -> laboratorio
             dom = _t.mktime((2026, 10, 25, 5, 0, 0, 0, 0, -1))
@@ -838,3 +843,25 @@ class Agenda(ConCarpeta):
         finally:
             B.AQUI = aqui
         self.assertEqual(lanzados, ["lab", "inv"])
+
+    def test_sin_ficha_completa_la_investigacion_no_se_agenda_ni_se_lanza(self):
+        """P11-T01 / ADR-002: la ronda nocturna está congelada; ni la agenda ni el comando la lanzan."""
+        import time as _t
+        import bot as B
+        b = B.Bot.__new__(B.Bot)
+        b.c, b.estado = {"agenda": {"activa": True}}, {"agenda": {"laboratorio": _t.time()}}
+        lanzados = []
+        b._lanzar_aparte = lambda args, que: lanzados.append(que) or (True, "")
+        b._en_marcha = lambda: None
+        aqui = B.AQUI
+        B.AQUI = self.dir
+        try:
+            self.assertIsNone(b.agenda(_t.mktime((2026, 10, 26, 3, 0, 0, 0, 0, -1))))
+            ok, motivo = b.lanzar_investigacion()
+        finally:
+            B.AQUI = aqui
+        self.assertFalse(ok)
+        self.assertIn("congelado", motivo)
+        self.assertEqual(lanzados, [])
+        self.assertTrue(b.lanzar_laboratorio()[0])                    # el laboratorio semanal tiene ficha completa
+        self.assertEqual(lanzados, ["laboratorio"])

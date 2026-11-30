@@ -45,6 +45,7 @@ import configuracion as conf
 import cerrojo_real
 import curva_valor
 import estados_estrategia
+import experimentos
 import vigilancia
 from aprendizaje import Memoria
 from ballenas import FlujoBallenas, moneda_valida
@@ -1594,10 +1595,16 @@ class Bot:
 
     def lanzar_laboratorio(self):
         """Lanza el laboratorio (laboratorio_semanal.py: registro, bloqueo contra duplicados y aviso)."""
+        ok, motivo = experimentos.puede_agendarse("laboratorio_semanal")      # P11-T01: sin ficha no se lanza
+        if not ok:
+            return False, motivo
         return self._lanzar_aparte([os.path.join(AQUI, "laboratorio_semanal.py"), "--presupuesto", "600"], "laboratorio")
 
     def lanzar_investigacion(self):
         """Ronda del departamento de investigación (ideas nuevas con el rigor del laboratorio)."""
+        ok, motivo = experimentos.puede_agendarse("investigacion_nocturna")   # P11-T01 / ADR-002: congelada
+        if not ok:
+            return False, motivo
         return self._lanzar_aparte([os.path.join(AQUI, "investigacion.py"), "--ideas", "60", "--minutos", "90",
                                     "--presupuesto", "300"], "investigacion")
 
@@ -1623,7 +1630,9 @@ class Bot:
         inv = ultima("investigacion", os.path.join("registro", "investigacion_informe.json"))
         if (t.tm_wday == 6 and t.tm_hour >= 4 and lab < inicio_dia + 4 * 3600) or ahora - lab > 8 * 86400:
             return self.lanzar_laboratorio()
-        if (t.tm_wday != 6 and (t.tm_hour, t.tm_min) >= (2, 30) and inv < inicio_dia + 2.5 * 3600) or ahora - inv > 36 * 3600:
+        toca_inv = (t.tm_wday != 6 and (t.tm_hour, t.tm_min) >= (2, 30) and inv < inicio_dia + 2.5 * 3600) \
+            or ahora - inv > 36 * 3600
+        if toca_inv and experimentos.puede_agendarse("investigacion_nocturna")[0]:
             return self.lanzar_investigacion()
         return None
 

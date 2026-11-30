@@ -810,3 +810,26 @@ régimen es la hipótesis prerregistrada activa.
 
 **Límites.** El laboratorio semanal sigue simulando toda la rejilla, incluidas las archivadas. Eso solo informa y
 mantiene comparables las ejecuciones. Para reabrir una estrategia hay que editar `ARCHIVADAS` con una hipótesis nueva.
+
+---
+
+## P05-T02 — Prerregistro formal de `ruptura_4h_regimen`
+
+**Resumen.** `preregistro.PRERREGISTRO_RUPTURA_REGIMEN` formaliza con el esquema de P04-T04 la hipótesis registrada el
+29/11. **No cambia ninguna regla:**
+- la definición sigue con la misma huella, `5271f5bf4aff`, que la guardada en `preregistro_estado.json`;
+- la muestra fija sigue en 30 operaciones y 20 días;
+- la prueba sigue en α 5 %/3.
+
+Lo que añade por escrito: activos (universo point-in-time), régimen, entrada y salida, costes (escenario central),
+referencias, criterio de éxito, **criterio de abandono** (si falla, se rechaza y va al cementerio, sin ampliar la
+muestra ni tocar parámetros; si en 3 meses no reúne la muestra, se archiva) y **supuestos de potencia**.
+
+**Lo importante, dicho claro:** con σ ≈ 1,336 R, las 30 operaciones solo permiten detectar, con potencia 0,8, una
+ventaja **≥ 0,73 R**. Un resultado negativo **no** demostrará que no exista una ventaja menor; solo que no es enorme.
+Nada de esto la saca de la sombra.
+
+**Pruebas.**
+- `tests/test_prerregistro_ruptura.py`: valida el esquema (la potencia cuadra con n = 30), la huella y las reglas no
+  han cambiado, y sigue en `SOMBRA`.
+- Batería: `Ran 1131 tests` → `OK`.

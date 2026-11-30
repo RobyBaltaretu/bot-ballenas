@@ -231,3 +231,36 @@ def ficha_potencia(defn):
     n = n_para_potencia(defn["ventaja_minima_r"], defn["desviacion_r"], defn["alfa"], defn["potencia"])
     return {"id": id_prerregistro(defn), "n_requerido": n, "supuestos": defn["supuestos"],
             "formula": "n = ((z(1-α) + z(potencia)) · σ / ventaja)², aproximación normal, una cola"}
+
+
+# ================================================================== P05-T02: prerregistro formal de ruptura_4h_regimen
+# Formaliza con el esquema de P04-T04 la hipótesis registrada el 29/11/2026 SIN cambiar ninguna regla: misma
+# definición (HIPOTESIS["ruptura_4h_regimen"], huella 5271f5bf4aff), misma muestra fija (MIN_OPS operaciones y MIN_DIAS
+# días) y misma prueba (juzgar, α/3). Lo único que añade es lo que faltaba por escrito: supuestos de potencia, costes,
+# referencias y criterio de abandono. Redactado sin mirar resultados nuevos; ningún parámetro sale del periodo nuevo.
+PRERREGISTRO_RUPTURA_REGIMEN = {
+    "hipotesis": "las rupturas de 20 velas en 4 h solo a favor de la tendencia de BTC (cierre de BTC frente a su "
+                 "EMA200 de 4 h) capturan continuación de tendencia después de costes; contra la tendencia es ruido",
+    "definicion_huella": "5271f5bf4aff",
+    "activos": "universo point-in-time del laboratorio (las de más volumen de los 30 días anteriores)",
+    "regimen": "largos con BTC sobre su EMA200 de 4 h; cortos por debajo; régimen desconocido = no entra",
+    "entrada_salida": "ruptura n=20, ema=100, vol_min=1.1, stop 2,5 ATR; salida estándar del bot (tp1 1R parcial, "
+                      "objetivo 2,5R, trailing 1R, tiempo máximo)",
+    "tamano": "solo sombra/laboratorio: R por operación (no se dimensiona capital)",
+    "metrica_principal": "R neto medio por operación y t por días (validacion.estadistico_t por día)",
+    "ventaja_minima_r": 0.73,
+    "desviacion_r": 1.336,
+    "alfa": round(0.05 / 3, 5),
+    "potencia": 0.8,
+    "n_requerido": 30,
+    "duracion_min_dias": 20,
+    "costes": "central",
+    "stop": "2,5 ATR, salida a mercado con el deslizamiento del modelo de costes",
+    "referencias": "no operar, todas las rupturas de 4 h sin filtro y regla simple de régimen (referencias.py)",
+    "criterio_exito": "en la muestra fija: media > 0, t por días ≥ umbral (una cola, α 5 %/3) y > 0 con costes x2",
+    "criterio_abandono": "si falla cualquiera de las tres en la muestra fija, RECHAZADA y al cementerio; no se amplía la "
+                         "muestra, no se cambian parámetros ni el filtro. Si en 3 meses no reúne la muestra, se archiva",
+    "supuestos": "σ = 1,336 R (32 cierres reales de la auditoría). Con 30 operaciones solo se detecta, con potencia 0,8, "
+                 "una ventaja ≥ 0,73 R (α 5 %/3): una prueba negativa NO demuestra que no haya una ventaja menor",
+    "activacion": "nunca fuera de sombra por este resultado; cualquier paso exige promocion.py y a Roberto",
+}

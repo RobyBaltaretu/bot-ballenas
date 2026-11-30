@@ -89,7 +89,9 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        # Curva de valor diaria (CP-M17): solo escribe un informe.
                        "curva_valor.py",
                        # P01-T04: cartera direccional de funding ARCHIVADA; el bot ya no la usa para decidir.
-                       "cartera_funding.py")
+                       "cartera_funding.py",
+                       # P02-T02: trazabilidad por señal; solo lee el ledger.
+                       "trazabilidad.py")
 # Partes de config.json que NO deciden nada (no entran en la huella). Todo lo demás, sí (también
 # 'contexto_externo': fuentes, frecuencia y desviación máxima alteran los rasgos que ve el cerebro).
 # 'carry' tampoco: no cambia ninguna decisión de las estrategias; el carry tiene su propia huella (huella_carry).

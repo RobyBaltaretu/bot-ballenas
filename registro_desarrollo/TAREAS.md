@@ -27,8 +27,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P01-T06 | Retirar analista IA del runtime | P00-T02 | HECHA | 4cc5fc7 | analista IA fuera del runtime; resumen determinista |
 | P01-T07 | Retirar Macro, CoinGlass y liquidaciones del runtime | P00-T02 | HECHA | ab19eef | macro, CoinGlass y liquidaciones fuera del runtime; estudios conservados |
 | P01-T08 | Memoria reducida al probador mínimo | P01-T02 | HECHA | 88f5d76 | memoria = probador mínimo; esquema v2 sin borrar |
-| P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | HECHA | (este commit) | ledger v2: cuenta/naturaleza/experimento; invariante principal |
-| P02-T02 | Esquema de trazabilidad por señal | P02-T01 | PENDIENTE | | |
+| P02-T01 | Separar ledgers principal, sombra y experimentos | P01-T02 | HECHA | e0162ab | ledger v2: cuenta/naturaleza/experimento; invariante principal |
+| P02-T02 | Esquema de trazabilidad por señal | P02-T01 | HECHA | (este commit) | fichas offline con esquema v1; idempotentes |
 | P02-T03 | Tres referencias obligatorias | P02-T02 | PENDIENTE | | |
 | P02-T04 | Comparación homogénea aceptadas/rechazadas | P02-T03 | PENDIENTE | | |
 | P02-T05 | Informes de concentración | P02-T02 | PENDIENTE | | |

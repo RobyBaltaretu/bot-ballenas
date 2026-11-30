@@ -351,3 +351,34 @@ dinero (señal, decisión, error…), porque llamarlos «hipotéticos» o «fill
 - La separación es lógica: los eventos siguen en un único `ledger.jsonl`.
 - La cuenta agresiva no escribe en este ledger; tiene su propio `papel_agresiva.json`.
 - Las sombras de la memoria viven en `aprendizaje.json`, no en el ledger.
+
+---
+
+## P02-T02 — Trazabilidad por señal
+
+**Resumen.** `trazabilidad.py` reconstruye **offline**, solo a partir del ledger, una ficha por señal con esquema
+versionado (`ESQUEMA`, v1). Contiene:
+- identidad: id, estrategia, versión y huella de la definición, cuenta, naturaleza y estado de la estrategia;
+- tiempos: de la información (cierre de vela), de la señal, de la ejecución y del cierre;
+- mercado: lado, régimen de BTC, rasgos y disponibilidad de datos externos;
+- ejecución: precio teórico y ejecutado, deslizamiento, comisiones, funding y base;
+- decisión: aprobada o no, motivos y lo que habría hecho el cerebro;
+- resultado: causa de salida, USD, riesgo y R.
+
+Lo que no consta queda en `None`. Un cierre sin riesgo deja R en `None` y la ficha `incompleta`; no se inventa nada.
+Los eventos repetidos (misma `id`) cuentan una sola vez. Los campos desconocidos se conservan en `extra`. El bot ahora
+guarda en cada señal la huella de la definición de la estrategia (`huella_estrategia`).
+
+**Archivos.**
+- `trazabilidad.py` (nuevo, sin efecto).
+- `bot.py`: `huella_estrategia` en el evento `senal`.
+- `promocion.py`: clasificación del nuevo archivo.
+
+**Pruebas.**
+- `tests/test_trazabilidad.py`: reconstrucción de todas las cifras de una operación, calculadas a mano; todo el ledger
+  duplicado sin cambiar el resultado; cierre incompleto; misma ficha tras «reiniciar»; validación de tipos y campos.
+- Batería: `Ran 1065 tests` → `OK`.
+
+**Límites.**
+- Las señales de antes de este cambio no tienen huella (`None`).
+- La base solo aparece si la estrategia la tenía entre sus rasgos.

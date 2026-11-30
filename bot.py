@@ -842,9 +842,13 @@ class Bot:
                         "mid": self.mids.get(moneda), "mark": self.marks.get(moneda), "btc_alcista": regimen,
                         "evidencia_ballenas": cand.get("evidencia_ballenas"), "etiqueta": cand.get("etiqueta"),
                         "externos": self._telemetria_externos()}
+            try:                                   # P02-T02: con qué definición exacta se generó (trazabilidad)
+                huella_e = self._huella(self.motor.definicion(clave) or {})
+            except Exception:  # noqa: BLE001
+                huella_e = None
             self.ledger.registrar("senal", tid, self.origen, moneda=moneda, lado=lado, estrategia=clave,
                                   version=cand.get("version"), motivo=cand["motivo"], precio=cand["precio_senal"],
-                                  sl_pct=cand["sl_pct"], contexto=contexto)
+                                  sl_pct=cand["sl_pct"], contexto=contexto, huella_estrategia=huella_e)
             fallos, plan, spread = self.evaluar(cand)
             plan["trade_id"] = tid
             val = None

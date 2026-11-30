@@ -784,3 +784,29 @@ Con la instantánea de git hay **846 lápidas**:
 - Las lápidas se calculan al momento; no se guardan en git, porque serían datos generados.
 - `ruptura_4h` está enterrada con su definición original. La hipótesis `ruptura_4h_regimen` es distinta (añade el
   filtro de régimen) y sigue su prerregistro.
+
+---
+
+## P05-T01 — Estrategias negativas archivadas
+
+**Resumen.** `estados_estrategia.ARCHIVADAS` incluye:
+- de 4 h: retroceso, reversión, funding, fuerza y momentum;
+- todas las de 1 h: ruptura, retroceso, reversión, funding y fuerza;
+- `liquidaciones_1h`.
+
+Son `RECHAZADO` diga lo que diga `config.json`, y la configuración no puede declararlas en otro estado (error al
+validar). El bot ya no las registra ni las sigue en sombra: solo las cuenta en `metricas.archivadas`. Su evidencia
+queda en el cementerio (P11-T02) y en sus registros históricos. `ruptura_4h` sigue en `SOMBRA`, porque su variante con
+régimen es la hipótesis prerregistrada activa.
+
+**Archivos.** `estados_estrategia.py`, `configuracion.py` y `bot.py`.
+
+**Pruebas.**
+- `tests/test_estados_estrategia.py` (`Archivadas`): rechazadas en cualquier modo, incluso con promoción; la
+  configuración no puede reactivarlas; están en el cementerio.
+- `tests/test_bot.py`: la candidata de las pruebas de mecánica pasa de `ruptura_1h`, ahora archivada, a `ruptura_4h`.
+  Una estrategia rechazada no deja ni decisión ni sombra.
+- Batería: `Ran 1128 tests` → `OK`.
+
+**Límites.** El laboratorio semanal sigue simulando toda la rejilla, incluidas las archivadas. Eso solo informa y
+mantiene comparables las ejecuciones. Para reabrir una estrategia hay que editar `ARCHIVADAS` con una hipótesis nueva.

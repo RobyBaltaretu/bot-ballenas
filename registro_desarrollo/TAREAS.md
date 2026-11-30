@@ -43,7 +43,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P04-T04 | Prerregistro y potencia obligatorios | P04-T03 | HECHA | f0eb50f | esquema obligatorio + potencia; reproduce 1.103 ops y 0,587 R |
 | P04-T05 | Pruebas automáticas de causalidad temporal | P04-T04 | HECHA | bc1eca4 | futuro alterado: pasado idéntico (ops, universo, particiones); control de fuga |
 | P04-T06 | Paquetes de datos reproducibles | P04-T01 | HECHA | 4df90ad | manifiesto v2: procedencia, UTC, esquema, regenerar, licencia, verificar |
-| P05-T01 | Archivar estrategias negativas | P04-T05 | PENDIENTE | | |
+| P05-T01 | Archivar estrategias negativas | P04-T05 | HECHA | (este commit) | ARCHIVADAS = RECHAZADO siempre; sin ledger ni sombra |
 | P05-T02 | Prerregistrar `ruptura_4h_regimen` | P04-T05 | PENDIENTE | | |
 | P05-T03 | Estabilidad y mesetas | P05-T02 | BLOQUEADA | | Necesita la muestra prerregistrada |
 | P05-T04 | Decisión de continuidad de ruptura | P05-T03 | BLOQUEADA | | Solo al cumplirse n y días prerregistrados |
@@ -77,7 +77,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P10-T04 | Cerrar `ResourceWarning` del panel | — | HECHA | 11e3b48 | 0 ResourceWarning en la batería |
 | P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | bc792d3 | batería OK con reloj −400/+365/+1500 días |
 | P11-T01 | Ficha obligatoria por experimento | P04-T04 | HECHA | 0ee2c82 | fichas; investigación nocturna congelada (ADR-002) |
-| P11-T02 | Cementerio de hipótesis | P11-T01 | HECHA | (este commit) | 846 lápidas importadas sin tocar registros; aviso de duplicados |
+| P11-T02 | Cementerio de hipótesis | P11-T01 | HECHA | 4e73dd0 | 846 lápidas importadas sin tocar registros; aviso de duplicados |
 | P11-T03 | Presupuesto de investigación | P00-T02 | PENDIENTE | | |
 | P11-T04 | Revisiones prefijadas | P11-T01 | PENDIENTE | | |
 | P11-T05 | Cuadro mensual mínimo | P07-T03 | PENDIENTE | | |

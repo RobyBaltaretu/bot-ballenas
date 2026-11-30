@@ -557,9 +557,13 @@ def validar(c, entorno=None, modulos=None):
                 errores.append(f"estados_estrategia.{k} = {v!r} no se puede configurar: usa uno de "
                                f"{', '.join(ESTADOS_CONFIGURABLES)} (CANDIDATO_TESTNET y PILOTO_REAL solo los da "
                                f"promocion.py con aprobación de Roberto)")
-        for x in ee["estrategias"]:
+        from estados_estrategia import ARCHIVADAS, RECHAZADO
+        for x, est in ee["estrategias"].items():
             if modulos is not None and x not in modulos:
                 errores.append(f"estados_estrategia.estrategias.{x}: estrategia desconocida")
+            if x in ARCHIVADAS and est != RECHAZADO:
+                errores.append(f"estados_estrategia.estrategias.{x}: está ARCHIVADA (P05-T01); reabrirla exige una "
+                               f"hipótesis nueva y cambiar estados_estrategia.ARCHIVADAS, no la configuración")
     # ---- estrategias
     if not isinstance(c.get("estrategias"), dict):
         errores.append('"estrategias" debe ser un objeto {clave: {"activa": true/false}}')

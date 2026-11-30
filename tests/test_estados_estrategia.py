@@ -101,5 +101,39 @@ class Configuracion(unittest.TestCase):
                     cp.aplicar_cambios(cfg, {ruta: valor}, entorno={})
 
 
+
+class Archivadas(unittest.TestCase):
+    """P05-T01: las estrategias negativas están archivadas; ninguna configuración heredada las reactiva."""
+
+    def test_siempre_rechazadas(self):
+        c = {"estados_estrategia": {"por_defecto": ee.SIMULADO_VALIDACION, "estrategias": {}}}
+        for clave in ee.ARCHIVADAS:
+            for modo in ("simulado", "shadow", "real"):
+                with self.subTest(clave=clave, modo=modo):
+                    self.assertEqual(ee.estado_efectivo(c, clave, modo, autorizada_real=True), ee.RECHAZADO)
+        self.assertEqual(ee.estado_efectivo(c, "ruptura_4h", "simulado"), ee.SIMULADO_VALIDACION)
+
+    def test_la_configuracion_no_puede_reactivarlas(self):
+        for clave in ("momentum_4h", "ruptura_1h", "retroceso_4h"):
+            for est in (ee.SOMBRA, ee.SIMULADO_VALIDACION, ee.INVESTIGACION):
+                c = copy.deepcopy(config())
+                c["estados_estrategia"]["estrategias"][clave] = est
+                with self.subTest(clave=clave, estado=est), self.assertRaises(conf.ErrorConfig):
+                    conf.validar(c, entorno={})
+        c = copy.deepcopy(config())
+        c["estados_estrategia"]["estrategias"]["momentum_4h"] = ee.RECHAZADO          # declararla rechazada, sí
+        conf.validar(c, entorno={})
+
+    def test_estan_en_el_cementerio(self):
+        import json
+        import os
+        import experimentos
+        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(raiz, "estrategia_elegida.json"), encoding="utf-8") as fh:
+            lapidas = {x["id"] for x in experimentos.importar_cementerio({}, json.load(fh))}
+        for clave in ("retroceso_4h", "reversion_4h", "funding_4h", "fuerza_4h", "momentum_4h"):
+            self.assertIn(f"lab:{clave}", lapidas)
+
+
 if __name__ == "__main__":
     unittest.main()

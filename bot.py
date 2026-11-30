@@ -832,6 +832,10 @@ class Bot:
             if cand.get("aspirante"):
                 self._seguir_aspirante(cand)       # solo observación: ni órdenes, ni límites, ni aprendizaje
                 continue
+            if estados_estrategia.estado_configurado(self.c, clave) == estados_estrategia.RECHAZADO:
+                # P05-T01: archivada (cementerio): ni se registra ni se sigue en sombra.
+                self.metricas["archivadas"] = self.metricas.get("archivadas", 0) + 1
+                continue
             es_cartera = bool(cand.get("cartera_funding"))
             if es_cartera and self.modo != "simulado":
                 continue                           # la cartera de funding solo existe en simulado

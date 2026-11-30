@@ -45,6 +45,13 @@ TRANSICIONES = {
 OPERA_EN = {SIMULADO_VALIDACION: ("simulado", "shadow"), PILOTO_REAL: ("real",)}
 
 
+# P05-T01: estrategias ARCHIVADAS (cementerio, experimentos.importar_cementerio). Ninguna superó el laboratorio:
+# retroceso, reversión, funding direccional, fuerza y momentum de 4 h sin validar, y todas las variantes de 1 h. Son
+# RECHAZADO pase lo que pase en config.json; reabrir una exige una hipótesis materialmente nueva y editar esta lista.
+# ruptura_4h sigue en SOMBRA: su variante con régimen (ruptura_4h_regimen) es la hipótesis prerregistrada activa.
+ARCHIVADAS = frozenset({"retroceso_4h", "reversion_4h", "funding_4h", "fuerza_4h", "momentum_4h",
+                        "ruptura_1h", "retroceso_1h", "reversion_1h", "funding_1h", "fuerza_1h", "liquidaciones_1h"})
+
 # P01-T03: módulos que solo se observan, sea cual sea su estado, hasta que una ablación demuestre que aportan.
 MODULOS_SOLO_OBSERVACION = frozenset({"ballenas"})
 
@@ -67,6 +74,8 @@ def transicion(origen, destino, aprobacion_humana=False):
 
 def estado_configurado(cfg, clave):
     """Estado declarado en la configuración (o el de por defecto). Un valor no configurable cae a SOMBRA."""
+    if clave in ARCHIVADAS:
+        return RECHAZADO                                   # P05-T01: ninguna configuración la reactiva
     ee = (cfg or {}).get("estados_estrategia") or {}
     est = (ee.get("estrategias") or {}).get(clave, ee.get("por_defecto", SOMBRA))
     return est if est in ESTADOS_CONFIGURABLES else SOMBRA

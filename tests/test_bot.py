@@ -493,10 +493,11 @@ class BotShadowYSimulado(ConCarpeta):
 
     @staticmethod
     def candidata(moneda="ETH", px=4000.0):
-        return {"moneda": moneda, "lado": "L", "estrategia": "ruptura_1h", "modulo": "ruptura", "version": "1",
+        # P05-T01: ruptura_1h está archivada; la mecánica se prueba con ruptura_4h (no archivada).
+        return {"moneda": moneda, "lado": "L", "estrategia": "ruptura_4h", "modulo": "ruptura", "version": "1",
                 "motivo": "prueba", "precio_senal": px, "sl_pct": 2.0, "duracion_min": 1800, "fuerza": 1.0,
                 "salida": dict(config()["salida"]), "rasgos": {"fuerza": 1.0}, "parametros": {}, "vela_ts": 0,
-                "intervalo": "1h"}
+                "intervalo": "4h"}
 
     def test_shadow_registra_intencion_sin_ninguna_orden(self):
         b, ledger = self.nuevo("shadow")
@@ -766,10 +767,13 @@ class BotShadowYSimulado(ConCarpeta):
 
     def test_estado_rechazado_no_opera_y_validacion_si(self):
         b, ledger, sombras = self._bot_listo({"por_defecto": "SIMULADO_VALIDACION",
-                                              "estrategias": {"ruptura_1h": "RECHAZADO"}})
+                                              "estrategias": {"ruptura_4h": "RECHAZADO"}})
         b.procesar_candidatas([self.candidata()])
         self.assertNotIn("ETH", b.estado["posiciones"])
-        self.assertIn("estado RECHAZADO", [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]["motivos"][0])
+        # P05-T01: RECHAZADO = archivada: ni decisión, ni sombra, ni orden (solo se cuenta).
+        self.assertEqual([e for e in ledger.leer()[0] if e["tipo"] in ("senal", "decision")], [])
+        self.assertEqual(sombras, [])
+        self.assertEqual(b.metricas["archivadas"], 1)
         b.c["estados_estrategia"]["estrategias"] = {}
         b.procesar_candidatas([self.candidata()])
         self.assertIn("ETH", b.estado["posiciones"], b.bloqueos)

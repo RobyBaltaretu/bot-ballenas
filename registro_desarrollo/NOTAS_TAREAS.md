@@ -298,3 +298,23 @@ ninguna.
 **Pruebas.**
 - Las cuatro suites del panel pasan con `-W error::ResourceWarning`.
 - Batería: `Ran 1055 tests` → `OK`, con **0** `ResourceWarning` en la salida. Antes había 8.
+
+---
+
+## P10-T05 — Sin dependencias del reloj real
+
+**Resumen.**
+- El arreglo de fecha de la revisión estaba en `tests/test_cartera_regimen.py`. Aquella prueba se sustituyó en
+  P01-T04, al archivar la cartera.
+- Para buscar casos parecidos he creado `tests/reloj_desplazado.py`, que pasa la batería entera con el reloj desplazado
+  N días, moviendo a la vez `time.time`, `datetime.now`/`utcnow` y `date.today`.
+- Con +365 días solo fallaba `test_un_archivo_muy_antiguo_sigue_ahi`: calculaba el nombre del archivo con
+  `time.gmtime()` y además podía fallar al cruzar la medianoche UTC. Ahora usa un reloj fijo, inyectado con
+  `mock.patch("mercado.time.time")`.
+
+**Pruebas.**
+- La batería pasa con desfases de −400, +365 y +1500 días.
+- Batería normal: `Ran 1055 tests` → `OK`.
+
+**Límites.** El desplazamiento no cubre el `mtime` de los archivos. Las pruebas que comparan `os.path.getmtime` con el
+reloj no se pueden comprobar así; con el reloj real pasan.

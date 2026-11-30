@@ -74,8 +74,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P10-T01 | Mutation testing de gates críticos | P09-T06 | PENDIENTE | | |
 | P10-T02 | Fixtures sintéticos conocidos | P06-T04 | PENDIENTE | | |
 | P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | HECHA | 31ab9c6 | .gitattributes mínimo; clon Windows comprobado |
-| P10-T04 | Cerrar `ResourceWarning` del panel | — | HECHA | (este commit) | 0 ResourceWarning en la batería |
-| P10-T05 | Eliminar dependencias del reloj real | P00-T03 | PENDIENTE | | |
+| P10-T04 | Cerrar `ResourceWarning` del panel | — | HECHA | 11e3b48 | 0 ResourceWarning en la batería |
+| P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | (este commit) | batería OK con reloj −400/+365/+1500 días |
 | P11-T01 | Ficha obligatoria por experimento | P04-T04 | PENDIENTE | | |
 | P11-T02 | Cementerio de hipótesis | P11-T01 | PENDIENTE | | |
 | P11-T03 | Presupuesto de investigación | P00-T02 | PENDIENTE | | |

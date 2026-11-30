@@ -6,6 +6,7 @@ import os
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from mercado import Mercado
 from tests.comunes import MercadoFalso, config
@@ -33,10 +34,14 @@ class SinBorrado(unittest.TestCase):
             with open(viejo, "w", encoding="utf-8") as fh:
                 fh.write('{"t": 1577836800, "d": {}}\n')
             c = config()
-            m = Mercado(c, logging.getLogger("prueba"), carpeta)
-            m.foto(MercadoFalso(), ["BTC", "ETH"])                     # graba la foto del minuto (antes: y limpiaba)
+            # P10-T05: reloj fijo. Antes el nombre esperado salía de time.gmtime() (reloj real, sin el desfase con el
+            # que se ejecutaba el bot) y la prueba podía fallar si cruzaba la medianoche UTC.
+            fijo = 1_795_000_000.0                                   # 18/11/2026 11:06 UTC
+            with mock.patch("mercado.time.time", return_value=fijo):
+                m = Mercado(c, logging.getLogger("prueba"), carpeta)
+                m.foto(MercadoFalso(), ["BTC", "ETH"])                 # graba la foto del minuto (antes: y limpiaba)
             self.assertTrue(os.path.exists(viejo))
-            hoy = time.strftime("%Y-%m-%d", time.gmtime())
+            hoy = time.strftime("%Y-%m-%d", time.gmtime(fijo))
             self.assertTrue(os.path.exists(os.path.join(carpeta, f"ctx_{hoy}.jsonl")))
 
     def test_la_clave_dias_guardar_ya_no_existe(self):

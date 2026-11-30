@@ -652,6 +652,31 @@ class BotShadowYSimulado(ConCarpeta):
         self.assertEqual([o["oid"] for o in papel.d["ordenes"] if o["tipo"] == "stop"], [s["oid"] for s in stops])
         self.assertIn("ETH", papel.d["posiciones"])
 
+    def test_simulado_sin_margen_entra_redimensionada_con_su_stop(self):
+        """RA-10: si el bot pide más de lo que cabe en el margen libre de la cuenta simulada, la entrada se abre
+        redimensionada (no se bloquea) y el stop cubre exactamente lo que entró."""
+        b, ledger = self.nuevo("simulado")
+        papel = b.ej.ex
+        papel.update_leverage(1, "SOL")
+        papel.order("SOL", True, 4.4, 210.0, {"limit": {"tif": "Ioc"}})       # ≈ 880 $ de margen de los 1000 $
+        b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
+        b.c["riesgo"]["exposicion_bruta_max_pct"] = 1000
+        eq = papel._margen_libre()[0]
+        b.equity = lambda: (eq, eq)                    # el bot cree que hay margen libre de sobra
+        b.procesar_candidatas([self.candidata()])
+        self.assertIn("ETH", b.estado["posiciones"], b.bloqueos)
+        op = b.estado["posiciones"]["ETH"]
+        tam_real = papel.d["posiciones"]["ETH"]["szi"]
+        self.assertEqual(papel.d["margen_excedido_n"], 1)
+        self.assertEqual(papel.d["margen_excedido"][-1]["accion"], "redimensionada")
+        self.assertLess(tam_real, papel.d["margen_excedido"][-1]["sz_pedido"])
+        stops = [o for o in papel.d["ordenes"] if o["tipo"] == "stop" and o["coin"] == "ETH"]
+        self.assertEqual(len(stops), 1)
+        self.assertAlmostEqual(stops[0]["sz"], tam_real)
+        self.assertAlmostEqual(abs(op.get("tam") or 0), tam_real)
+
 
 class LatidoExterno(BotShadowYSimulado):
     def test_envia_y_respeta_intervalo(self):

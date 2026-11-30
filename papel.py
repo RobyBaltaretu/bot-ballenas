@@ -28,9 +28,11 @@ Cómo se ejecutan las órdenes (se comprueba en cada ciclo del bot, ~15 s). Mode
   - Liquidación (ESTIMADA): margen aislado con la fórmula de Hyperliquid (margen de mantenimiento = mitad del
     margen inicial al apalancamiento máximo del mercado). Si la marca la cruza, la posición se cierra a ese
     precio y queda registrado. Es una estimación: en real manda el liquidationPx del exchange.
-  - Margen (CP-M13): una apertura que en Hyperliquid se rechazaría por falta de margen (margen inicial > valor de la
-    cuenta − margen ya usado) NO se rechaza aquí, para no reducir la operativa del simulado: se ejecuta y queda
-    anotada (fill con «margen_excedido», lista «margen_excedido» y contador en papel.json, aviso en el log).
+  - Margen (CP-M13 tal como se aprobó, RA-10 30/11/2026): una apertura cuyo margen inicial no cabe en el margen libre
+    (valor de la cuenta − margen ya usado) se REDIMENSIONA a lo que cabe, que es lo que Hyperliquid aceptaría. Solo
+    actúa en ese caso. Si no cabe ni la orden mínima (10 $), no se rechaza (no se bloquean entradas del simulado): se
+    ejecuta entera y queda anotada como imposible en real. Cada caso queda en el fill («margen_excedido»), en la lista
+    «margen_excedido» y en el contador «margen_excedido_n» de papel.json, con aviso en el log.
   - Funding: cada hora en punto con la tasa real vigente, sobre el nocional al precio del ORÁCULO (como en
     Hyperliquid; si no hay oráculo, la marca).
 Limitaciones (explícitas): mira el precio cada pocos segundos (no cada tick); no simula la cola ni la
@@ -39,14 +41,16 @@ mucho cada pocos segundos; la liquidación es estimada.
 """
 
 import json
+import math
 import threading
 import time
 
 from compat import reemplazar
 
-MODELO = 5                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
+MODELO = 6                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
                                # 4 (26/11/2026): funding de las horas perdidas tras un parón (CP-M15)
                                # 5 (28/11/2026): stops disparados por mechas de 1 min, como los objetivos (CP-M03)
+                               # 6 (30/11/2026): aperturas redimensionadas al margen libre (CP-M13 / RA-10)
 DESL_STOP_MECHA = 0.0005       # deslizamiento de un stop disparado por una mecha (riesgo.deslizamiento_estimado_pct)
 HUECO_MIN_S = 180              # sin procesar más de 3 min = el bot estuvo parado: se repasan las velas del hueco
 TOLERANCIA_MERCADO = 0.10     # las órdenes trigger de mercado de Hyperliquid admiten un 10 % de deslizamiento
@@ -92,6 +96,7 @@ class CuentaPapel:
         self.d.setdefault("historial_ordenes", {})     # oid -> {estado, coin, cloid, origSz, sz, ...}
         self.d.setdefault("funding", [])
         self.d.setdefault("ultima_hora_funding", int(time.time() // 3600))
+        self.d.setdefault("margen_excedido_n", 0)       # RA-10: el contador existe desde el principio (antes, None)
         self._guardar()
 
     # ---------------------------------------------------------------- base
@@ -123,7 +128,7 @@ class CuentaPapel:
                 ctx = {a["name"]: {"mark": float(x.get("markPx") or 0) or None,
                                    "oraculo": float(x.get("oraclePx") or 0) or None,
                                    "funding": float(x.get("funding") or 0),
-                                   "apal_max": a.get("maxLeverage")}
+                                   "apal_max": a.get("maxLeverage"), "sz_decimales": a.get("szDecimals")}
                        for a, x in zip(meta["universe"], ctxs)}
                 self._ctx_cache = (time.time(), ctx)
             except Exception:  # noqa: BLE001  (sin contexto: se usa el mid y se marca como aproximado)
@@ -372,26 +377,43 @@ class CuentaPapel:
             margen += abs(p["szi"]) * p["entrada"] / self.d["apalancamiento"].get(m, 1)
         return valor, valor - margen
 
-    def _anotar_margen(self, moneda, compra, sz, px):
-        """CP-M13: ¿esta apertura cabría en el margen libre? Si no, se anota (Hyperliquid la rechazaría) y se devuelve la
-        nota para el fill. No se rechaza: el simulado no reduce su operativa por esto (decisión de Roberto)."""
+    def _ajustar_a_margen(self, moneda, compra, sz, px):
+        """CP-M13 / RA-10: tamaño de esta apertura que cabe en el margen libre. Devuelve (tamaño, nota para el fill o None).
+        - Cabe entera (o reduce una posición): (sz, None). No se toca nada.
+        - No cabe: se redimensiona a lo que cabe (redondeado hacia abajo a los decimales de la moneda), que es lo que
+          Hyperliquid aceptaría, y se anota.
+        - No cabe ni la orden mínima de 10 $: se ejecuta entera y se anota como imposible en real (bloquear la entrada
+          reduciría la operativa del simulado; decide Roberto)."""
         pos = self.d["posiciones"].get(moneda)
         if pos and (pos["szi"] > 0) != compra:
-            return None                                   # reduce (o da la vuelta): no pide margen nuevo
+            return sz, None                               # reduce (o da la vuelta): no pide margen nuevo
         apal = max(float(self.d["apalancamiento"].get(moneda, 1) or 1), 1.0)
-        necesario = sz * px / apal
+        por_unidad = px / apal + px * max(self.taker, self.maker)     # margen inicial + comisión de la apertura
+        necesario = sz * por_unidad
         valor, libre = self._margen_libre()
         if necesario <= libre + 1e-9:
-            return None
+            return sz, None
+        cabe = max(0.0, libre) / por_unidad if por_unidad > 0 else 0.0
+        dec = (self._ctx().get(moneda) or {}).get("sz_decimales")
+        if isinstance(dec, int) and dec >= 0:
+            cabe = math.floor(cabe * 10 ** dec + 1e-9) / 10 ** dec
+        redimensiona = 0 < cabe < sz and cabe * px >= 10
         self.d["margen_excedido_n"] = self.d.get("margen_excedido_n", 0) + 1
-        self.d.setdefault("margen_excedido", []).append({"moneda": moneda, "ts": int(time.time() * 1000),
-                                                         "margen_necesario": round(necesario, 4),
-                                                         "margen_libre": round(libre, 4), "valor": round(valor, 4)})
+        self.d.setdefault("margen_excedido", []).append({
+            "moneda": moneda, "ts": int(time.time() * 1000), "margen_necesario": round(necesario, 4),
+            "margen_libre": round(libre, 4), "valor": round(valor, 4), "sz_pedido": sz,
+            "sz_ejecutado": cabe if redimensiona else sz, "accion": "redimensionada" if redimensiona else "anotada"})
         self.d["margen_excedido"] = self.d["margen_excedido"][-200:]
+        if redimensiona:
+            if self.log:
+                self.log.warning("Simulado: la apertura de %s necesita %.2f $ de margen y solo hay %.2f libres: la "
+                                 "redimensiono de %s a %s (lo que aceptaría Hyperliquid).", moneda, necesario, libre, sz, cabe)
+            return cabe, (f"margen libre insuficiente: redimensionada de {sz} a {cabe} (necesitaba {necesario:.2f} $ y "
+                          f"había {libre:.2f} $ libres; CP-M13)")
         if self.log:
-            self.log.warning("Simulado: la apertura de %s necesita %.2f $ de margen y solo hay %.2f libres; en real se "
-                             "rechazaría (se ejecuta igual y queda anotada).", moneda, necesario, libre)
-        return f"margen insuficiente en real: necesita {necesario:.2f} $ y hay {libre:.2f} $ libres (CP-M13)"
+            self.log.warning("Simulado: la apertura de %s necesita %.2f $ de margen y solo hay %.2f libres; no cabe ni la "
+                             "orden mínima: en real se rechazaría (se ejecuta igual y queda anotada).", moneda, necesario, libre)
+        return sz, f"margen insuficiente en real: necesita {necesario:.2f} $ y hay {libre:.2f} $ libres (CP-M13)"
 
     def _limite_llena(self, o):
         """¿Se habría llenado ENTERA esta orden límite en reposo? (MODELO 3). Nuestra orden no está en el libro real,
@@ -550,9 +572,11 @@ class CuentaPapel:
                 else:
                     llena = self._limite_llena(o)
                     if llena:
-                        nota = None if o["reduce_only"] else self._anotar_margen(m, o["compra"], sz, o["px"])
-                        self._ejecutar(m, o["compra"], sz, o["px"], self.maker, o["oid"], o.get("cloid"), nota)
-                        self._historial(o["oid"], status="filled", sz="0.0", avgPx=str(o["px"]))
+                        hecho, nota = (sz, None) if o["reduce_only"] else self._ajustar_a_margen(m, o["compra"], sz, o["px"])
+                        self._ejecutar(m, o["compra"], hecho, o["px"], self.maker, o["oid"], o.get("cloid"), nota)
+                        resto = sz - hecho                # RA-10: lo que no cabía en el margen se cancela
+                        self._historial(o["oid"], status="filled" if resto <= 1e-12 else "canceled",
+                                        sz=str(max(resto, 0.0)), avgPx=str(o["px"]))
                         cambio = True
                         continue
                 quedan.append(o)
@@ -679,10 +703,15 @@ class CuentaPapel:
                     self._historial(oid, coin=name, cloid=cloid, origSz=str(sz), sz=str(sz), status="canceled")
                     self._guardar()
                     return self._ok({"error": "Order could not immediately match against any resting orders."})
-                nota = None if reduce_only else self._anotar_margen(name, is_buy, hecho, precio)
+                nota, recortada = None, False
+                if not reduce_only:
+                    cabe, nota = self._ajustar_a_margen(name, is_buy, hecho, precio)
+                    if cabe < hecho:              # RA-10: solo lo que cabe en el margen libre (al recorrer menos, mejor precio)
+                        hecho, precio = self._barrer(name, is_buy, cabe, px, profundo=True)
+                        recortada = True
                 self._ejecutar(name, is_buy, hecho, precio, self.taker, oid, cloid, nota)
                 resto = sz - hecho
-                if resto > 1e-12 and tif == "Gtc":
+                if resto > 1e-12 and tif == "Gtc" and not recortada:
                     self.d["ordenes"].append({"oid": oid, "coin": name, "compra": is_buy, "sz": resto, "tipo": "limite",
                                               "px": px, "reduce_only": reduce_only, "cloid": cloid,
                                               "ts": int(time.time() * 1000)})

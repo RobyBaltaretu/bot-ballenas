@@ -51,7 +51,7 @@ class StopPorMecha(ConCarpeta):
         self.assertEqual(self.papel.d["ordenes"][0]["visto_ms"], self.siguiente)            # ya revisado hasta ahí
 
     def test_modelo_5(self):
-        self.assertEqual(papel.MODELO, 5)
+        self.assertGreaterEqual(papel.MODELO, 5)                         # 6 desde RA-10 (30/11/2026)
 
 
 if __name__ == "__main__":

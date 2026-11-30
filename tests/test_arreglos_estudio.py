@@ -85,6 +85,7 @@ class StopProfundo(ConCarpeta):
     def test_stop_usa_el_libro_agregado_si_el_visible_no_basta(self):
         m = LibroProfundo()
         papel, _ = nuevo_papel(self.dir, m)
+        papel.update_leverage(3, "ETH")                     # ~2000 $ en una cuenta de 1000 $: a 1x no cabría (RA-10)
         papel.order("ETH", True, 0.5, 4100.0, {"limit": {"tif": "Ioc"}})
         self.assertAlmostEqual(papel.d["posiciones"]["ETH"]["szi"], 0.5)      # la entrada también llega al agregado
         papel.order("ETH", False, 0.5, 3500.0, {"trigger": {"triggerPx": 3900.0, "isMarket": True, "tpsl": "sl"}},

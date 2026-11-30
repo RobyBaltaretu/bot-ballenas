@@ -497,3 +497,32 @@ cumplían.
 
 **Límites.** El funding casi no aparece en estas secuencias porque transcurren dentro de una misma hora. El invariante
 lo incluye, pero su cobertura de verdad está en las pruebas de funding que ya existen.
+
+---
+
+## P03-T01 — Modelo único de costes
+
+**Resumen.** `modelo_costes.py` (versión 1) pasa a ser la única fuente de costes. Tiene tres escenarios:
+- **optimista**: entrada maker y mitad del deslizamiento;
+- **central**: lo que ya suponía el bot;
+- **adverso**: todo taker, el doble de deslizamiento y deslizamiento severo si se sale por stop.
+
+Los costes se calculan por tamaño y mercado: el impacto sale del libro (`riesgo.impacto_pct`) o, si no hay libro, de
+una ley de raíz cuadrada sobre la profundidad; si no hay ningún dato, queda marcado `impacto_conocido: false`. El
+funding solo cuenta si va en contra. Ningún componente puede ser negativo: un coste nunca mejora el resultado.
+
+Ahora usan este modelo `estrategia.costes` (cuenta simulada y sombras), `riesgo.coste_esperado_pct` y las comisiones y
+el deslizamiento mínimo del laboratorio. **No cambia ninguna cifra**, y hay una prueba que lo exige.
+
+**Archivos.**
+- `modelo_costes.py` (nuevo, en `ARCHIVOS_CODIGO`).
+- `estrategia.py`, `riesgo.py` y `laboratorio.py`.
+
+**Pruebas.**
+- `tests/test_modelo_costes.py`: unidades calculadas a mano, escenarios ordenados, monotonía por tamaño (libro y raíz
+  cuadrada, infinito si el libro no alcanza), signo (el funding y la horquilla a favor no restan), coste en R y mismas
+  cifras que antes en todos los consumidores.
+- Batería: `Ran 1085 tests` → `OK`.
+
+**Límites.** Los escenarios optimista y adverso todavía no se publican en los informes del laboratorio; su
+`escenarios_estres` ya duplicaba los costes. Usarlos de forma sistemática y calibrarlos con datos es P03-T02/T03.

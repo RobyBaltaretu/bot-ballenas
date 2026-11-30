@@ -59,6 +59,7 @@ from datos import (
 import archivo
 import configuracion as conf
 import historia_externa
+import modelo_costes as _mc
 import validacion as vd
 from estrategia import SimSalida
 from riesgo import costes_excesivos
@@ -80,7 +81,7 @@ from senales import (
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DIR_ARCHIVO = os.path.join(AQUI, "datos_archivo")
 FRACCION_ENTRENAMIENTO = 0.7
-DESLIZAMIENTO = 0.0002     # 0,02 % peor en cada entrada (mínimo; crece con la volatilidad, ver deslizamiento_vela)
+DESLIZAMIENTO = _mc.DESLIZAMIENTO_LABORATORIO   # 0,02 % peor en cada entrada (mínimo; crece con la volatilidad; P03-T01)
 FACTOR_DESL_ATR = 0.05     # + 5 % del ATR (en % del precio) de la vela anterior: más volátil -> peor ejecución
 
 
@@ -1404,7 +1405,7 @@ def main():
     lab = c["laboratorio"]
     configurar_globales(c)
     api = Api(usar_cache=not args.sin_cache, presupuesto=max(50, min(1100, args.presupuesto)))
-    fees = (c["comisiones"]["taker_pct"] / 100, c["comisiones"]["maker_pct"] / 100)
+    fees = _mc.para_laboratorio(c)[:2]          # P03-T01: (taker, maker) del modelo único de costes
     run_id = "lab-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     fin = int(time.time() // 3600 * 3600)
     fin_ms = fin * 1000

@@ -65,10 +65,8 @@ def correlacion(velas_a, velas_b, n=60):
 def costes(c):
     """Comisiones (fracción) de entrada, salida a mercado y maker, desde el bloque único "comisiones".
     Para estimar el RIESGO se usa riesgo.costes_fraccion (supone lo peor: entrada a mercado)."""
-    com = c["comisiones"]
-    maker, taker = com["maker_pct"] / 100, com["taker_pct"] / 100
-    entrada = maker if c["ordenes"]["entrada_limite"] else taker
-    return entrada, taker, maker
+    import modelo_costes                       # P03-T01: una sola fuente de costes
+    return modelo_costes.para_simulacion(c)
 
 
 def factor_capital(saldo, saldo_maximo, ultimos_r, cfg, saldo_inicio_dia=None, saldo_inicio_semana=None):

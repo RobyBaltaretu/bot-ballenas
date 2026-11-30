@@ -92,9 +92,9 @@ def funding_adverso_frac(funding_contra_pct_h, duracion_min, minimo_pct_h=0.0012
 def coste_esperado_pct(cfg, spread_pct=0.0):
     """Coste ESPERADO de ida y vuelta en % del precio (no el peor caso): entrada maker si se entra con orden
     límite (taker si no), salida taker, media horquilla y un deslizamiento."""
-    com, r = cfg["comisiones"], cfg["riesgo"]
-    entrada = com["maker_pct"] if cfg["ordenes"].get("entrada_limite", True) else com["taker_pct"]
-    return entrada + com["taker_pct"] + max(0.0, spread_pct) / 2 + r["deslizamiento_estimado_pct"]
+    import modelo_costes                       # P03-T01: escenario central del modelo único de costes
+    c = modelo_costes.coste_ida_vuelta(cfg, "central", spread_pct=spread_pct)
+    return (c["comision_entrada"] + c["comision_salida"] + c["media_horquilla"] + c["deslizamiento"]) * 100
 
 
 def costes_excesivos(cfg, sl_pct, spread_pct=0.0):

@@ -32,8 +32,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P02-T03 | Tres referencias obligatorias | P02-T02 | HECHA | c32afb0 | referencias.py: no operar, todas, regla simple; IC y caída |
 | P02-T04 | Comparación homogénea aceptadas/rechazadas | P02-T03 | HECHA | edd26e2 | bruta −0,310 R reproducida; homogénea −0,011 [−0,52; +0,51] |
 | P02-T05 | Informes de concentración | P02-T02 | HECHA | f544600 | concentración: mejores 1/2/5, HHI, n efectivo; en el resumen |
-| P02-T06 | Invariantes contables y cierre incompleto | P02-T02 | HECHA | (este commit) | propiedades: patrimonio, sin doble conteo, fills, reinicio; incompleto = None |
-| P03-T01 | Modelo de costes por mercado y tamaño | P02-T01 | PENDIENTE | | |
+| P02-T06 | Invariantes contables y cierre incompleto | P02-T02 | HECHA | f2e0458 | propiedades: patrimonio, sin doble conteo, fills, reinicio; incompleto = None |
+| P03-T01 | Modelo de costes por mercado y tamaño | P02-T01 | HECHA | (este commit) | modelo_costes.py v1: 3 escenarios; mismas cifras que antes |
 | P03-T02 | Registrar precios ejecutables públicos | P03-T01 | PENDIENTE | | |
 | P03-T03 | Calibrar paper frente a ejecución observable | P03-T02 | BLOQUEADA | | Necesita snapshots acumulados durante semanas |
 | P03-T04 | Gaps, marca, mechas y stops | P03-T01 | PENDIENTE | | |

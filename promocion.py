@@ -57,7 +57,9 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
                    # P01-T01: estado formal de cada estrategia; decide si una estrategia puede crear órdenes.
                    "estados_estrategia.py",
                    # P08-T05: cerrojo del modo real durante la investigación.
-                   "cerrojo_real.py")
+                   "cerrojo_real.py",
+                   # P03-T01: modelo único de costes (laboratorio, sombras, simulado y riesgo).
+                   "modelo_costes.py")
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
                        "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py",
                        "comprobar.py", "config_panel.py",

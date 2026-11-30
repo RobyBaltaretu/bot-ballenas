@@ -472,3 +472,28 @@ panel muestra ya la concentración.
   HHI = 109/361 calculado a mano, y un caso repartido con n efectivo de 10.
 - `tests/test_sin_analista_ia.py`: el resumen lo avisa.
 - Batería: `Ran 1076 tests` → `OK`.
+
+---
+
+## P02-T06 — Invariantes contables y cierre incompleto
+
+**Resumen.** Pruebas de propiedades sobre la cuenta simulada: seis secuencias aleatorias de 40 pasos, con órdenes y
+movimientos de precio y semilla fija, para que sean reproducibles. Después de cada paso se comprueba:
+1. patrimonio = efectivo + resultado no realizado;
+2. **sin doble conteo**: variación del efectivo = PnL cerrado − comisiones + funding de los fills;
+3. cada posición sale de la suma de sus fills;
+4. al reiniciar (releer `papel.json`), efectivo y posiciones son idénticos y los invariantes se siguen cumpliendo.
+
+Una prueba de control comprueba que el invariante **detecta** un PnL sumado dos veces. Un cierre marcado como
+contabilidad incompleta deja PnL y R en `None` aunque haya fills: no se inventa.
+
+La conciliación entre panel y ledger con tolerancia ya existía (CP-A14, `conciliacion_pnl.py`, 5 USD) y tiene sus
+pruebas. No se ha tocado.
+
+**Archivos.** `tests/test_invariantes_contables.py` (nuevo). No hacía falta cambiar código: los invariantes ya se
+cumplían.
+
+**Pruebas.** Batería: `Ran 1079 tests` → `OK`.
+
+**Límites.** El funding casi no aparece en estas secuencias porque transcurren dentro de una misma hora. El invariante
+lo incluye, pero su cobertura de verdad está en las pruebas de funding que ya existen.

@@ -548,3 +548,31 @@ el deslizamiento mínimo del laboratorio. **No cambia ninguna cifra**, y hay una
 - Falta de precio: una sombra sin mid ni velas no avanza ni se cierra.
 
 **Pruebas.** Batería: `Ran 1089 tests` → `OK`. No hacía falta cambiar código.
+
+---
+
+## P03-T02 — Precio ejecutable público junto al fill simulado
+
+**Resumen.**
+- Cada decisión guarda una foto **pública** del libro (`plan.libro_publico`: bid, ask, profundidad de 5 niveles, hora
+  del libro y hora local). Es el mismo libro que el bot ya leía para decidir, así que no añade llamadas.
+- `ejecucion_publica.py` (offline, solo lee el ledger) cruza esa foto con el primer fill de entrada y mide el error del
+  simulador: positivo si el simulado llenó **peor** que el libro, negativo si llenó **mejor**, lo que sería optimista.
+- Da los percentiles 50, 90 y 99 y rechaza las fotos de más de 60 s antes del fill y las operaciones sin fill.
+- No aplica ningún multiplicador: eso es P03-T03, cuando haya muestra.
+
+Sin wallet, sin `/exchange` y sin red nueva.
+
+**Archivos.**
+- `bot.py` (`evaluar` y el plan de la decisión).
+- `ejecucion_publica.py` (nuevo, sin efecto).
+- `promocion.py`.
+
+**Pruebas.**
+- `tests/test_ejecucion_publica.py`: signo y percentiles con fills calculados a mano (peor, igual, mejor), fotos
+  caducadas y sin fill, y que el módulo no contiene red ni exchange.
+- `tests/test_bot.py`: la decisión aprobada lleva la foto y el resumen empareja la operación.
+- Batería: `Ran 1092 tests` → `OK`.
+
+**Límites.** Hoy, con todo en `SOMBRA` (ADR-001), no habrá fills simulados de las estrategias, así que no se acumulará
+muestra para P03-T03 hasta que alguna estrategia pase a `SIMULADO_VALIDACION`. Las sombras no tienen fill que comparar.

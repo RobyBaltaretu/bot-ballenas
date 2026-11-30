@@ -649,7 +649,7 @@ class Bot:
         s = 1 if lado == "L" else -1
         r = self.c["riesgo"]
         precio = self.mids.get(moneda)
-        fallos, spread = [], None
+        fallos, spread, libro_publico = [], None, None
         sl_pct = cand["sl_pct"]
         if not (r["sl_min_pct"] <= sl_pct <= r["sl_max_pct"]):
             fallos.append(f"stop {sl_pct:.2f}% fuera de límites ({r['sl_min_pct']}–{r['sl_max_pct']}%)")
@@ -672,6 +672,9 @@ class Bot:
             lado_libro = libro[1] if lado == "L" else libro[0]
             profundidad = sum(float(x["px"]) * float(x["sz"]) for x in lado_libro[:5])
             niveles = [(float(x["px"]), float(x["sz"])) for x in lado_libro]
+            # P03-T02: foto PÚBLICA del libro (solo lectura) para calibrar después el fill simulado frente a ella.
+            libro_publico = {"bid": bid, "ask": ask, "ts_libro_ms": l2.get("time"), "ts_local": time.time(),
+                             "profundidad_5_usd": round(profundidad, 2)}
         except Exception:  # noqa: BLE001
             fallos.append("no pude leer el libro de órdenes")
             profundidad, niveles = None, None
@@ -696,7 +699,8 @@ class Bot:
         plan = {"moneda": moneda, "lado": lado, "precio": precio, "sl_pct": sl_pct, "duracion_min": dur, "duracion_estrategia_min": cand["duracion_min"],
                 "salida": cand["salida"], "estrategia": cand["estrategia"], "modulo": cand["modulo"],
                 "version": cand.get("version"), "motivo": cand["motivo"], "precio_ref": cand["precio_senal"],
-                "origen": self.origen, "profundidad_usd": profundidad, "_niveles": niveles}
+                "origen": self.origen, "profundidad_usd": profundidad, "_niveles": niveles,
+                "libro_publico": libro_publico}
         return fallos, plan, spread
 
     def correlada(self, moneda, lado):
@@ -966,7 +970,7 @@ class Bot:
                         "plan": {k: plan.get(k) for k in ("tam", "apalancamiento", "riesgo_usd", "notional", "sl_pct",
                                                           "duracion_min", "duracion_estrategia_min", "factor",
                                                           "impacto_pct", "exploracion_amplia", "explorando",
-                                                          "cartera_funding", "estado_estrategia")},
+                                                          "cartera_funding", "estado_estrategia", "libro_publico")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
                         # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
                         "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},

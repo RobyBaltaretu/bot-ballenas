@@ -775,6 +775,11 @@ class BotShadowYSimulado(ConCarpeta):
         self.assertIn("ETH", b.estado["posiciones"], b.bloqueos)
         dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
         self.assertEqual(dec["plan"]["estado_estrategia"], "SIMULADO_VALIDACION")
+        libro = dec["plan"]["libro_publico"]                         # P03-T02: foto pública junto a la decisión
+        self.assertLess(libro["bid"], libro["ask"])
+        self.assertGreater(libro["profundidad_5_usd"], 0)
+        import ejecucion_publica
+        self.assertEqual(ejecucion_publica.resumen(ledger.leer()[0])["n"], 1)
 
     def test_estado_en_real_sin_promocion_no_opera_aunque_config_diga_validacion(self):
         """En real, SIMULADO_VALIDACION no vale: solo PILOTO_REAL derivado de una promoción vigente."""

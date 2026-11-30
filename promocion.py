@@ -95,7 +95,9 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        # P02-T02: trazabilidad por señal; solo lee el ledger.
                        "trazabilidad.py",
                        # P02-T03: referencias obligatorias de los informes; solo calcula.
-                       "referencias.py")
+                       "referencias.py",
+                       # P03-T02: precio ejecutable público frente al fill simulado; offline, solo lee el ledger.
+                       "ejecucion_publica.py")
 # Partes de config.json que NO deciden nada (no entran en la huella). Todo lo demás, sí (también
 # 'contexto_externo': fuentes, frecuencia y desviación máxima alteran los rasgos que ve el cerebro).
 # 'carry' tampoco: no cambia ninguna decisión de las estrategias; el carry tiene su propia huella (huella_carry).

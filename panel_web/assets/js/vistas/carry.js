@@ -107,6 +107,11 @@ function cuerpo(d) {
       "Funding medio reciente de cada moneda con contado verificado, en % anual (lo que cobraría un corto). La marca es el listón de entrada.",
       `Además debe ser positivo la mayor parte del tiempo, amortizar las comisiones (${num(d.coste_ida_vuelta_pct, 2)} % ida y vuelta) y tener poca base.`),
     radar(d),
+    // P06-T01: separa «no hay oportunidad» (datos buenos, no compensa) de «datos inválidos» (no se puede juzgar).
+    d.resumen_evaluaciones?.n ? h("p", {clase: "muy-tenue"},
+      `Última pasada: ${d.resumen_evaluaciones.por_categoria?.oportunidad ?? 0} oportunidad(es), ` +
+      `${d.resumen_evaluaciones.por_categoria?.sin_oportunidad ?? 0} sin oportunidad, ` +
+      `${d.resumen_evaluaciones.por_categoria?.datos_invalidos ?? 0} con datos inválidos.`) : null,
     Object.keys(d.descartadas || {}).length ? h("details", {clase: "plegable"}, h("summary", {}, "Por qué no entra cada moneda"),
       h("div", {clase: "cuerpo"}, h("ul", {clase: "lista-simple"}, Object.entries(d.descartadas).map(([c, m]) => h("li", {}, `${c}: ${m}`))))) : null),
     seccion("Cierres", tabla([

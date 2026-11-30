@@ -68,6 +68,57 @@ def horas_amortizacion(funding_h_pct, c=None):
     return coste_ida_vuelta_pct(c) / funding_h_pct
 
 
+# P06-T01: toda evaluación termina en una OPORTUNIDAD o en un rechazo con código. La categoría separa «no hay
+# oportunidad» (los datos son buenos y no compensa) de «datos inválidos» (no se puede juzgar).
+CATEGORIA = {"OPORTUNIDAD": "oportunidad", "YA_ABIERTA": "abierta",
+             "FUNDING_BAJO": "sin_oportunidad", "FUNDING_INESTABLE": "sin_oportunidad",
+             "AMORTIZACION_LENTA": "sin_oportunidad", "BASE_FUERA": "sin_oportunidad",
+             "SIN_DATOS_FUNDING": "datos_invalidos", "SIN_DATOS_BASE": "datos_invalidos"}
+
+
+def evaluar_moneda(coin, historial_h, base, c=None, abierta=False):
+    """Evaluación estructurada de UNA moneda (sin red): código, categoría y todas las cifras que la justifican."""
+    c = c or CFG_DEFECTO
+    f = funding_esperado(historial_h or [], c)
+    out = {"coin": coin, "funding_anual_pct": round(f["anual_pct"], 2) if f else None,
+           "funding_h_pct": f["h_pct"] if f else None, "positivas_pct": round(f["positivas_pct"], 1) if f else None,
+           "horas_datos": f["horas_datos"] if f else len([x for x in (historial_h or []) if x is not None]),
+           "base_pct": None if base is None else round(base, 4),
+           "costes_pct": {"perp_entrada": c["comision_perp_pct"] + c["deslizamiento_pct"],
+                          "perp_salida": c["comision_perp_pct"] + c["deslizamiento_pct"],
+                          "spot_entrada": c["comision_spot_pct"] + c["deslizamiento_pct"],
+                          "spot_salida": c["comision_spot_pct"] + c["deslizamiento_pct"]},
+           "horas_amortizacion": None, "umbral_anual_pct": c["funding_min_anual_pct"]}
+    if f is not None and f["h_pct"] > 0:
+        out["horas_amortizacion"] = round(horas_amortizacion(f["h_pct"], c), 1)
+    if abierta:
+        codigo = "YA_ABIERTA"
+    elif f is None:
+        codigo = "SIN_DATOS_FUNDING"
+    elif f["anual_pct"] < c["funding_min_anual_pct"]:
+        codigo = "FUNDING_BAJO"
+    elif f["positivas_pct"] < c["positivas_min_pct"]:
+        codigo = "FUNDING_INESTABLE"
+    elif horas_amortizacion(f["h_pct"], c) > c["horas_amortizacion_max"]:
+        codigo = "AMORTIZACION_LENTA"
+    elif base is None:
+        codigo = "SIN_DATOS_BASE"
+    elif abs(base) > c["base_max_pct"]:
+        codigo = "BASE_FUERA"
+    else:
+        codigo = "OPORTUNIDAD"
+    return dict(out, codigo=codigo, categoria=CATEGORIA[codigo])
+
+
+def resumen_evaluaciones(evaluaciones):
+    """{categoría: n} y {código: n}: cero entradas también es evidencia (cuántas por qué)."""
+    por_cat, por_cod = {}, {}
+    for e in evaluaciones:
+        por_cat[e["categoria"]] = por_cat.get(e["categoria"], 0) + 1
+        por_cod[e["codigo"]] = por_cod.get(e["codigo"], 0) + 1
+    return {"por_categoria": por_cat, "por_codigo": por_cod, "n": len(evaluaciones)}
+
+
 def oportunidades(funding_hist, base_pct, terreno, c=None, abiertas=()):
     """Monedas donde entrar. funding_hist: {coin: [tasas horarias %]}. base_pct: {coin: %}. terreno: {coin: datos de
     carry.terreno} con las monedas de contado aptas. Devuelve [{coin, ...}] de mejor a peor funding esperado, y los
@@ -95,7 +146,10 @@ def oportunidades(funding_hist, base_pct, terreno, c=None, abiertas=()):
         else:
             ok.append({"coin": coin, "funding_anual_pct": round(f["anual_pct"], 2), "funding_h_pct": f["h_pct"],
                        "positivas_pct": round(f["positivas_pct"], 1), "horas_amortizacion": round(h, 1), "base_pct": b})
-    return {"entrar": sorted(ok, key=lambda x: -x["funding_anual_pct"]), "descartadas": descartadas}
+    evaluaciones = [evaluar_moneda(coin, funding_hist.get(coin), base_pct.get(coin), c, abierta=coin in abiertas)
+                    for coin in sorted(terreno)]
+    return {"entrar": sorted(ok, key=lambda x: -x["funding_anual_pct"]), "descartadas": descartadas,
+            "evaluaciones": evaluaciones, "resumen": resumen_evaluaciones(evaluaciones)}
 
 
 def tamano(cuenta_usd, posiciones, coin, c=None):

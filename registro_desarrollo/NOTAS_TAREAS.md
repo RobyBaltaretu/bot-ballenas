@@ -833,3 +833,27 @@ Nada de esto la saca de la sombra.
 - `tests/test_prerregistro_ruptura.py`: valida el esquema (la potencia cuadra con n = 30), la huella y las reglas no
   han cambiado, y sigue en `SOMBRA`.
 - Batería: `Ran 1131 tests` → `OK`.
+
+---
+
+## P06-T01 — Cada oportunidad y cada rechazo del carry, instrumentados
+
+**Resumen.** `carry/logica.evaluar_moneda` termina siempre en un código: `OPORTUNIDAD`, `YA_ABIERTA`, `FUNDING_BAJO`,
+`FUNDING_INESTABLE`, `AMORTIZACION_LENTA`, `BASE_FUERA`, `SIN_DATOS_FUNDING` o `SIN_DATOS_BASE`. Cada código pertenece
+a una categoría: «oportunidad», «abierta», «sin oportunidad» o «datos inválidos». La evaluación guarda el funding
+previsto, el porcentaje de horas positivas, las horas de datos, la base, los **cuatro costes** por pata y sentido, las
+horas de amortización y el umbral. `oportunidades()` devuelve además todas las evaluaciones y su recuento. El motor lo
+guarda en `carry_estado.json` y el panel lo resume: «N oportunidades, M sin oportunidad, K con datos inválidos».
+**No se ha bajado ningún umbral**: el funding mínimo sigue en el 20 %/año.
+
+**Archivos.** `carry/logica.py`, `carry/motor.py` y `panel_web/assets/js/vistas/carry.js`.
+
+**Pruebas.**
+- `tests/test_carry_evaluacion.py`: cada código con su categoría; con cero entradas queda el recuento; la evaluación
+  coincide con la decisión de entrar; el umbral sigue intacto.
+- Batería: `Ran 1134 tests` → `OK`.
+
+**Límites.**
+- El bid/ask y la profundidad de las dos patas solo se leen de las monedas candidatas, al abrir o cerrar; no de todas
+  en cada pasada, para no multiplicar las llamadas públicas.
+- El funding realizado de lo abierto ya se registraba (`carry_funding`).

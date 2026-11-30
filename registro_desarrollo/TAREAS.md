@@ -44,10 +44,10 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P04-T05 | Pruebas automáticas de causalidad temporal | P04-T04 | HECHA | bc1eca4 | futuro alterado: pasado idéntico (ops, universo, particiones); control de fuga |
 | P04-T06 | Paquetes de datos reproducibles | P04-T01 | HECHA | 4df90ad | manifiesto v2: procedencia, UTC, esquema, regenerar, licencia, verificar |
 | P05-T01 | Archivar estrategias negativas | P04-T05 | HECHA | 01093b0 | ARCHIVADAS = RECHAZADO siempre; sin ledger ni sombra |
-| P05-T02 | Prerregistrar `ruptura_4h_regimen` | P04-T05 | HECHA | (este commit) | prerregistro formal sin cambiar reglas; detecta solo ≥ 0,73 R |
+| P05-T02 | Prerregistrar `ruptura_4h_regimen` | P04-T05 | HECHA | 3de1db3 | prerregistro formal sin cambiar reglas; detecta solo ≥ 0,73 R |
 | P05-T03 | Estabilidad y mesetas | P05-T02 | BLOQUEADA | | Necesita la muestra prerregistrada |
 | P05-T04 | Decisión de continuidad de ruptura | P05-T03 | BLOQUEADA | | Solo al cumplirse n y días prerregistrados |
-| P06-T01 | Instrumentar cada oportunidad y rechazo del carry | P03-T01 | PENDIENTE | | |
+| P06-T01 | Instrumentar cada oportunidad y rechazo del carry | P03-T01 | HECHA | (este commit) | evaluación estructurada: oportunidad / sin oportunidad / datos inválidos |
 | P06-T02 | Fórmula, signo, unidad y sincronía de la base | P06-T01 | PENDIENTE | | |
 | P06-T03 | Umbral derivado del beneficio neto | P06-T02 | PENDIENTE | | |
 | P06-T04 | Atomicidad de las dos patas | P06-T02 | PENDIENTE | | |

@@ -292,7 +292,7 @@ class MotorCarry:
                 "funding_anual_actual_pct": round(sum(recientes) / len(recientes) * logica.HORAS_ANIO, 2) if recientes else None,
                 "neto_estimado_usd": round(p.get("funding_usd", 0.0) + base_usd - p["comisiones_apertura"], 4),
                 "distancia_liquidacion_pct": round((p["entrada_perp"] * (1 + logica.distancia_liquidacion_pct(p["apalancamiento"], self.c) / 100) - marca) / marca * 100, 1)})
-        ops = getattr(self, "_ultimas_oportunidades", {"entrar": [], "descartadas": {}})
+        ops = getattr(self, "_ultimas_oportunidades", {"entrar": [], "descartadas": {}, "evaluaciones": [], "resumen": {}})
         radar = []
         for coin in sorted(hist or {}):
             f = logica.funding_esperado(hist[coin], self.c)
@@ -308,6 +308,8 @@ class MotorCarry:
                           "libre_usd": round(self.cartera["libre_usd"], 2),
                           "rendimiento_usd": round(equity - self.cartera["cuenta_inicial_usd"], 2)},
                "posiciones": posiciones, "radar": radar, "oportunidades": ops["entrar"], "descartadas": ops["descartadas"],
+               # P06-T01: evaluación estructurada de cada moneda y recuento (sin oportunidad frente a datos inválidos).
+               "evaluaciones": ops.get("evaluaciones", []), "resumen_evaluaciones": ops.get("resumen", {}),
                "congeladas": self.cartera["congeladas"], "cerradas": cer[-20:],
                "resumen": {"n_cerradas": len(cer), "pnl_neto_usd": round(sum(x["pnl_neto_usd"] for x in cer), 4),
                            "funding_cobrado_usd": round(sum(x["funding_cobrado_usd"] for x in cer) + sum(x["funding_usd"] for x in posiciones), 4),

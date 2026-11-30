@@ -50,5 +50,16 @@ class Agregados(unittest.TestCase):
         self.assertEqual(e["riesgo_desconocido"], ["SOL"])
 
 
+class SaltoConjunto(unittest.TestCase):
+    """Regresión de la auditoría externa: una mutación de esta barrera no la detectaban las 1002 pruebas."""
+
+    def test_riesgo_de_salto_desconocido_bloquea_otra_entrada_del_mismo_lado(self):
+        c = config()
+        abierta_sin_datos = pos("BTC", lado="L")
+        nueva = {"moneda": "ETH", "lado": "L", "riesgo_salto_usd": 1.0}
+        motivos = riesgo.comprobar_salto(nueva, [abierta_sin_datos], 1000.0, c)
+        self.assertTrue(any("riesgo de salto desconocido" in m and "BTC" in m for m in motivos), motivos)
+
+
 if __name__ == "__main__":
     unittest.main()

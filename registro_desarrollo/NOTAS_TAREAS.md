@@ -526,3 +526,25 @@ el deslizamiento mínimo del laboratorio. **No cambia ninguna cifra**, y hay una
 
 **Límites.** Los escenarios optimista y adverso todavía no se publican en los informes del laboratorio; su
 `escenarios_estres` ya duplicaba los costes. Usarlos de forma sistemática y calibrarlos con datos es P03-T02/T03.
+
+---
+
+## P03-T04 — Gaps, marca, mechas y stops
+
+**Política conservadora** (vigente, cada regla con su prueba):
+- Si en la misma vela se tocan el stop y el objetivo, cuenta el stop.
+- Si el precio abre más allá del stop (hueco), la salida se ejecuta a la apertura, que es peor.
+- Una mecha de 1 minuto que cruza el stop y vuelve lo cierra.
+- Los TP y SL se activan con el **precio de marca**, no con el mid.
+- El stop se ejecuta contra el libro, peor que el trigger.
+- La liquidación estimada va antes que el stop.
+- Sin historia de precios, no se inventa nada.
+
+**Lo nuevo.**
+- `tests/test_escenarios_stop.py` registra esas reglas con la ruta exacta de la prueba de cada una (si alguna se
+  borra o se renombra, falla).
+- Pruebas metamórficas de causalidad: cambiar las velas futuras no altera el estado después de la vela k, y la vela
+  aún abierta no se usa.
+- Falta de precio: una sombra sin mid ni velas no avanza ni se cierra.
+
+**Pruebas.** Batería: `Ran 1089 tests` → `OK`. No hacía falta cambiar código.

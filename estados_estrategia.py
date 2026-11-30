@@ -45,6 +45,10 @@ TRANSICIONES = {
 OPERA_EN = {SIMULADO_VALIDACION: ("simulado", "shadow"), PILOTO_REAL: ("real",)}
 
 
+# P01-T03: módulos que solo se observan, sea cual sea su estado, hasta que una ablación demuestre que aportan.
+MODULOS_SOLO_OBSERVACION = frozenset({"ballenas"})
+
+
 class TransicionIlegal(ValueError):
     pass
 

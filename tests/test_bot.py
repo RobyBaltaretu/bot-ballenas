@@ -3,6 +3,7 @@ Usa módulos FALSOS de hyperliquid/eth_account: ninguna prueba puede llegar a la
 
 import json
 import os
+import shutil
 import sys
 import time
 import types
@@ -540,7 +541,51 @@ class BotShadowYSimulado(ConCarpeta):
         b.procesar_candidatas([cand])
         dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"]
         self.assertFalse(dec[-1]["aprobada"])
-        self.assertIn("solo investigación", dec[-1]["motivos"][0])
+        self.assertTrue(any("solo investigación" in m for m in dec[-1]["motivos"]), dec[-1]["motivos"])
+
+    def test_ballenas_solo_observan_aunque_su_estado_sea_validacion(self):
+        """P01-T03: el módulo de ballenas no opera ni con SIMULADO_VALIDACION hasta superar una ablación."""
+        b, ledger = self.nuevo("simulado")
+        b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        b.c["ordenes"]["entrada_limite"] = False
+        b.c["estados_estrategia"] = {"por_defecto": "SIMULADO_VALIDACION", "estrategias": {"ballenas_1h": "SIMULADO_VALIDACION"}}
+        b.procesar_candidatas([dict(self.candidata(), estrategia="ballenas_1h", modulo="ballenas")])
+        self.assertEqual(b.estado["posiciones"], {})
+        dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+        self.assertIn("solo observación", dec["motivos"][0])
+
+    def test_datos_externos_opuestos_dan_la_misma_orden_base(self):
+        """P01-T03 (A/B): mismo mercado; en A las ballenas cargan muchísimo en contra (con el veto heredado activado) y
+        en B no hay ballenas ni contexto externo. La decisión y el tamaño de la orden deben ser idénticos."""
+        resultados = []
+        raiz = self.dir
+        self.addCleanup(lambda: setattr(self, "dir", raiz) or shutil.rmtree(raiz, ignore_errors=True))
+        for con_externos in (True, False):
+            self.dir = os.path.join(raiz, "ab_" + str(con_externos))     # carpeta, papel y ledger propios
+            os.makedirs(self.dir)
+            preparar_rutas(self.bot, self.dir)
+            b, ledger = self.nuevo("simulado")
+            b.leer_precios()
+            b.conciliacion_ok = b.conciliacion_inicial()
+            b.c["ordenes"]["entrada_limite"] = False
+            b.c["ballenas"]["usar_como_veto"] = True
+            if con_externos:
+                b.ballenas = ["0x" + "11" * 20]
+                b.ballenas_frescas = lambda: True
+                b.flujo.flujo = lambda *a, **k: -1e9
+            else:
+                b.ballenas = []
+                b.ballenas_frescas = lambda: False
+            b.procesar_candidatas([self.candidata()])
+            senal = [e for e in ledger.leer()[0] if e["tipo"] == "senal"][-1]
+            dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+            resultados.append((dec["aprobada"], dec["plan"]["tam"], dec["plan"]["riesgo_usd"]))
+            self.assertIn("externos", senal["contexto"])                # se registra disponibilidad y antigüedad
+            self.assertEqual(senal["contexto"]["externos"]["ballenas_frescas"], con_externos)
+            self.assertEqual(dec["observado"]["veto_ballenas_hipotetico"], con_externos)
+        self.assertTrue(resultados[0][0])
+        self.assertEqual(resultados[0], resultados[1])
 
     def test_aspirante_solo_se_observa(self):
         for modo in ("simulado", "shadow"):

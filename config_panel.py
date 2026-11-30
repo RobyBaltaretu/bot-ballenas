@@ -98,8 +98,7 @@ CAMPOS = [
     _c("ballenas.modo_senal", "ballenas", "Señales de ballenas", "opcion",
        "«investigación» solo las registra; «simulado» las opera en papel. Nunca operan en real sin aprobación.",
        opciones=["investigacion", "simulado"]),
-    _c("ballenas.usar_como_veto", "ballenas", "Usar ballenas como veto", "bool",
-       "Si una ballena grande va fuerte en contra, se descarta la señal de otra estrategia."),
+    # P01-T03: «usar como veto» retirado del panel: las ballenas ya no vetan (solo se registra el veto hipotético).
     _c("ballenas.aumento_min_usd", "ballenas", "Aumento mínimo para señal", "num", "", 1000, 1e9, 10000, "USD"),
     _c("ballenas.flujo_min_usd", "ballenas", "Flujo mínimo agregado para señal", "num", "", 1000, 1e9, 10000, "USD"),
     # ---- estrategias (se completan con las del motor: estrategias.<clave>.activa)

@@ -94,3 +94,31 @@ como cualquier posición. **El carry cubierto (`carry/`) no se toca.**
 
 **Límites.** El estado guardado de la cartera (`estado.json → cartera_funding`) se conserva tal cual: solo se lee
 para el panel.
+
+---
+
+## P01-T03 — Ballenas y contexto externo, solo observación
+
+**Resumen.**
+- Las ballenas ya no vetan entradas de otras estrategias, ni con `ballenas.usar_como_veto = true` (el `config.json`
+  actual lo tiene). En cada decisión se guarda si **habrían** vetado (`decision.observado.veto_ballenas_hipotetico`)
+  para poder medirlo.
+- Las señales del módulo de ballenas no operan ni aunque se declaren `SIMULADO_VALIDACION`
+  (`estados_estrategia.MODULOS_SOLO_OBSERVACION`), hasta que una ablación demuestre que aportan.
+- Binance/Bybit y el resto del contexto externo solo alimentaban al cerebro, que desde P01-T02 solo mide.
+- Cada señal registra ahora la disponibilidad y la antigüedad de los datos externos (`senal.contexto.externos`).
+
+**Archivos.**
+- `bot.py`: veto convertido en rasgo observado, bloqueo del módulo de ballenas y `_telemetria_externos`.
+- `estados_estrategia.py`: `MODULOS_SOLO_OBSERVACION`.
+- `config_panel.py`: se retira el interruptor «Usar ballenas como veto».
+- `promocion.py`: `ballenas.usar_como_veto` pasa a `CONFIG_SIN_EFECTO`.
+
+**Pruebas** (en `tests/test_bot.py`).
+- `test_datos_externos_opuestos_dan_la_misma_orden_base` (A/B): en A, las ballenas cargan en contra con el veto
+  heredado activo; en B no hay datos externos. La decisión, el tamaño y el riesgo son idénticos, y la telemetría
+  distingue los dos casos. Con el veto antiguo, A quedaría rechazada y la prueba fallaría.
+- `test_ballenas_solo_observan_aunque_su_estado_sea_validacion`.
+- Batería: `Ran 1028 tests` → `OK`.
+
+**Límites.** La ablación que podría devolver efecto a las ballenas y al contexto externo es P07-T04.

@@ -499,6 +499,17 @@ class Bot:
         else:
             self.sistema.marcar("ballenas", "correcto", f"{len(self.ballenas)} ballenas leídas", ts_dato=ahora)
 
+    def _telemetria_externos(self):
+        """P01-T03: disponibilidad y antigüedad de los datos externos en el momento de la señal (solo se registra)."""
+        ahora = time.time()
+        ultimas = [self.ballena_leida_ts.get(b, 0) for b in self.ballenas]
+        ts_ext = getattr(self.ctx_externo, "ts", None)
+        return {"ballenas_frescas": self.ballenas_frescas(), "ballenas_n": len(self.ballenas),
+                "ballenas_antiguedad_s": round(ahora - max(ultimas)) if ultimas and max(ultimas) else None,
+                "contexto_externo_activo": bool((self.c.get("contexto_externo") or {}).get("activo")),
+                "contexto_externo_antiguedad_s": round(ahora - ts_ext) if ts_ext else None,
+                "decide": False}
+
     def ballenas_frescas(self):
         lim = self.c["ballenas"]["datos_max_antiguedad_seg"]
         frescas = [b for b in self.ballenas if time.time() - self.ballena_leida_ts.get(b, 0) <= lim]
@@ -681,11 +692,12 @@ class Bot:
             rango = (c1.h[-1] - c1.l[-1]) / c1.atr[-1]
             if rango > r.get("volatilidad_extrema_atr", 4):
                 fallos.append(f"volatilidad extrema: la última vela midió {rango:.1f} ATR")
+        # P01-T03: las ballenas ya no vetan (ni con usar_como_veto = true heredado). Se registra si HABRÍAN vetado,
+        # como rasgo observado, para medirlo en una ablación antes de devolverle ningún efecto.
         cb = self.c["ballenas"]
-        if cand["modulo"] != "ballenas" and cb.get("usar_como_veto") and self.ballenas_frescas():
+        if cand["modulo"] != "ballenas" and self.ballenas_frescas():
             contra = self.flujo.flujo(moneda, lado, time.time(), cb["ventana_min"] * 60, self.motor.predictivas)
-            if contra <= -cb["veto_usd"]:
-                fallos.append(f"veto de ballenas: cargan {-contra / 1000:.0f}k USD en contra")
+            cand["rasgos"]["veto_ballenas_hipotetico"] = bool(contra <= -cb["veto_usd"])
         dur = min(cand["duracion_min"], r["duracion_max_global_h"] * 60)
         plan = {"moneda": moneda, "lado": lado, "precio": precio, "sl_pct": sl_pct, "duracion_min": dur, "duracion_estrategia_min": cand["duracion_min"],
                 "salida": cand["salida"], "estrategia": cand["estrategia"], "modulo": cand["modulo"],
@@ -841,7 +853,8 @@ class Bot:
             regimen = self._regimen_btc(cand)
             contexto = {"rasgos": cand["rasgos"], "vela_ts": cand.get("vela_ts"), "intervalo": cand.get("intervalo"),
                         "mid": self.mids.get(moneda), "mark": self.marks.get(moneda), "btc_alcista": regimen,
-                        "evidencia_ballenas": cand.get("evidencia_ballenas"), "etiqueta": cand.get("etiqueta")}
+                        "evidencia_ballenas": cand.get("evidencia_ballenas"), "etiqueta": cand.get("etiqueta"),
+                        "externos": self._telemetria_externos()}
             self.ledger.registrar("senal", tid, self.origen, moneda=moneda, lado=lado, estrategia=clave,
                                   version=cand.get("version"), motivo=cand["motivo"], precio=cand["precio_senal"],
                                   sl_pct=cand["sl_pct"], contexto=contexto)
@@ -883,6 +896,9 @@ class Bot:
                 autorizada = bool(d_est and self.promociones.autorizada_real(clave, self._huella(d_est)))
             estado_e = estados_estrategia.estado_efectivo(self.c, clave, self.modo, autorizada_real=autorizada)
             plan["estado_estrategia"] = estado_e
+            if cand.get("modulo") in estados_estrategia.MODULOS_SOLO_OBSERVACION:
+                # P01-T03: las señales de ballenas solo se observan hasta que una ablación demuestre que aportan.
+                fallos = [f"módulo {cand['modulo']}: solo observación (P01-T03, sin ablación superada)"] + fallos
             if es_cartera:
                 # P01-T04 / ADR-001: archivada. Ninguna configuración antigua puede reactivarla.
                 fallos = ["cartera direccional de funding ARCHIVADA (P01-T04): no opera"] + fallos
@@ -968,6 +984,8 @@ class Bot:
                                                           "impacto_pct", "exploracion_amplia", "explorando",
                                                           "cartera_funding", "estado_estrategia")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
+                        # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
+                        "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},
                         "cerebro": {k: dec.get(k) for k in ("hash_modelo", "version_rasgos", "version", "prediccion",
                                                             "exploracion", "rasgos", "faltan", "abstencion")}}
             if fallos:

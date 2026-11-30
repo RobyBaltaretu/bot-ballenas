@@ -158,3 +158,76 @@ def evaluar(clave, trades, fin_ts, estres, estado, ahora=None):
                .isoformat(timespec="seconds"))
     reg["veredicto"] = ver
     return dict(base, definitivo=True, **ver)
+
+
+# ================================================================== P04-T04: esquema y potencia obligatorios
+# Todo experimento nuevo se prerregistra con estos campos ANTES de mirar datos. Cambiar cualquier campo crea otro ID.
+CAMPOS_OBLIGATORIOS = {
+    "hipotesis": str,              # qué se espera y por qué (razón económica)
+    "metrica_principal": str,      # p. ej. "r_neto_medio_por_dia"
+    "ventaja_minima_r": float,     # efecto mínimo que merece la pena detectar (R por operación)
+    "desviacion_r": float,         # desviación típica SUPUESTA del R por operación (de dónde sale: "supuestos")
+    "alfa": float,                 # error de tipo I, una cola (ya corregido por el número de hipótesis)
+    "potencia": float,             # probabilidad de detectar la ventaja mínima si existe
+    "duracion_min_dias": int,      # días distintos mínimos
+    "costes": str,                 # escenario del modelo de costes (modelo_costes) con el que se juzga
+    "stop": str,                   # regla de salida/stop fija
+    "criterio_exito": str,
+    "criterio_abandono": str,      # SIN criterio de abandono no se admite (se rechaza)
+    "supuestos": str,              # de dónde salen la desviación y la ventaja mínima
+}
+
+
+def z_normal(p):
+    return vd._phi_inv(p)
+
+
+def n_para_potencia(ventaja, desviacion, alfa=0.05, potencia=0.8):
+    """Operaciones independientes necesarias para detectar 'ventaja' (una cola) con esa potencia, aproximación normal:
+    n = ((z_{1-α} + z_{potencia}) · σ / ventaja)²."""
+    if ventaja <= 0 or desviacion <= 0 or not 0 < alfa < 0.5 or not 0.5 <= potencia < 1:
+        raise ValueError("supuestos de potencia fuera de rango")
+    import math
+    return math.ceil(((z_normal(1 - alfa) + z_normal(potencia)) * desviacion / ventaja) ** 2)
+
+
+def ventaja_minima_detectable(n, desviacion, alfa=0.05, potencia=0.8):
+    """Efecto mínimo detectable con n operaciones independientes (inversa de n_para_potencia)."""
+    import math
+    return (z_normal(1 - alfa) + z_normal(potencia)) * desviacion / math.sqrt(n)
+
+
+def id_prerregistro(defn):
+    """ID del experimento: huella del contenido completo. Cualquier cambio da otro ID (otro experimento)."""
+    return "pre-" + hashlib.sha256(json.dumps(defn, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def validar_prerregistro(defn):
+    """Lista de problemas (vacía si se admite). Calcula y exige el tamaño de muestra con los supuestos visibles."""
+    problemas = []
+    for campo, tipo in CAMPOS_OBLIGATORIOS.items():
+        v = defn.get(campo)
+        if v is None or (isinstance(v, str) and not v.strip()):
+            problemas.append(f"falta {campo}")
+        elif tipo is float and not isinstance(v, (int, float)) or tipo is int and not isinstance(v, int) \
+                or tipo is str and not isinstance(v, str):
+            problemas.append(f"{campo}: tipo no válido")
+    if problemas:
+        return problemas
+    try:
+        n = n_para_potencia(defn["ventaja_minima_r"], defn["desviacion_r"], defn["alfa"], defn["potencia"])
+    except ValueError as e:
+        return [str(e)]
+    if defn.get("n_requerido") is not None and defn["n_requerido"] < n:
+        problemas.append(f"n_requerido {defn['n_requerido']} < {n} que exige la potencia con esos supuestos")
+    import modelo_costes
+    if defn["costes"] not in modelo_costes.ESCENARIOS:
+        problemas.append(f"costes: escenario desconocido {defn['costes']!r}")
+    return problemas
+
+
+def ficha_potencia(defn):
+    """Lo que se publica junto al prerregistro: ID, n necesario y efecto detectable, con los supuestos a la vista."""
+    n = n_para_potencia(defn["ventaja_minima_r"], defn["desviacion_r"], defn["alfa"], defn["potencia"])
+    return {"id": id_prerregistro(defn), "n_requerido": n, "supuestos": defn["supuestos"],
+            "formula": "n = ((z(1-α) + z(potencia)) · σ / ventaja)², aproximación normal, una cola"}

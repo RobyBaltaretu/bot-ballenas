@@ -654,3 +654,31 @@ falta. La pasan los tres veredictos que existen: estrategias del laboratorio, ce
 
 **Límites.** Las decisiones humanas sobre experimentos quedan en `registro_desarrollo/DECISIONES.md` y en el Brain, no
 en el laboratorio.
+
+---
+
+## P04-T04 — Prerregistro y potencia obligatorios
+
+**Resumen.** `preregistro.py` incorpora el esquema obligatorio (`CAMPOS_OBLIGATORIOS`) para todo experimento nuevo:
+- hipótesis, métrica principal, ventaja mínima, desviación supuesta, α y potencia;
+- días mínimos, escenario de costes del modelo único y stop;
+- criterio de éxito, **criterio de abandono** y de dónde salen los supuestos.
+
+`validar_prerregistro` rechaza lo que falte (sin criterio de abandono no se admite), los tipos erróneos, un escenario
+de costes desconocido y un `n_requerido` menor que el que exige la potencia. `n_para_potencia` y
+`ventaja_minima_detectable` usan la aproximación normal de una cola, con la fórmula a la vista. `id_prerregistro`
+cambia con cualquier campo: cambiar algo es otro experimento.
+
+**Comprobación cruzada con la auditoría.** Con σ ≈ 1,336 R:
+- detectar +0,10 R exige **≈ 1.103** operaciones;
+- con 32 operaciones, el efecto mínimo detectable es **≈ 0,587 R**.
+
+Son las dos cifras de la auditoría, así que el cálculo es coherente con ella.
+
+**Pruebas.**
+- `tests/test_prerregistro_potencia.py`: cifras de la auditoría, monotonía, esquema completo, rechazo sin abandono,
+  un cambio da otro ID, muestra insuficiente, costes desconocidos y tipos.
+- Batería: `Ran 1111 tests` → `OK`.
+
+**Límites.** Las tres hipótesis del 17/11 y del 29/11 se registraron antes de este esquema y no se reescriben, porque
+eso sería cambiar un prerregistro. La de ruptura se formaliza con el esquema nuevo en P05-T02, como experimento nuevo.

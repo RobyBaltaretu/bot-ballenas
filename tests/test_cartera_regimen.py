@@ -214,23 +214,27 @@ class BotCarteraYRegimen(ConCarpeta):
         b.motor.contexto = lambda info, m, iv: ctxs[m]
         b.motor.rasgos = lambda *a, **k: {"fuerza": 1.0}
 
-    def test_cartera_abre_patas_equilibradas_en_simulado(self):
+    def test_cartera_archivada_no_propone_ni_opera_aunque_config_la_active(self):
+        """P01-T04 / ADR-001: la cartera direccional de funding está archivada. Con activa=true heredada, ni propone
+        patas ni abre una candidata marcada como suya; deja constancia en el ledger."""
         b, ledger = self.nuevo()
         self.preparar_cartera(b)
-        cands = b._candidatas_cartera_funding(LUNES)
-        self.assertEqual(sorted((c["moneda"], c["lado"]) for c in cands),
-                         [("BTC", "L"), ("ETH", "L"), ("LLL", "S"), ("MMM", "S")])
-        self.assertTrue(all(c["cabe"] and c["cartera_funding"] and not c["validada"] for c in cands))
-        self.assertEqual(b._candidatas_cartera_funding(LUNES + 600), [])        # una vez por semana
-        b.cerebro = CerebroFalso(abre=False)                                    # no pasa por el cerebro
-        b.procesar_candidatas(cands)
-        pos = b.estado["posiciones"]
-        self.assertEqual(sorted(pos), ["BTC", "ETH", "LLL", "MMM"], b.bloqueos)
-        self.assertTrue(all(d["cartera_funding"] and d["explorando"] for d in pos.values()))
-        saldo = b.ej.ex.d["saldo_inicial"]
-        for d in pos.values():                                                  # 1 % por pata como mucho
-            self.assertLessEqual(d.get("riesgo_plan_usd") or 0, saldo * 0.01 * 1.01)
-        self.assertEqual(sum(1 for d in pos.values() if d["lado"] == "L"), 2)
+        self.assertTrue(b.c["cartera_funding"]["activa"])
+        self.assertEqual(b._candidatas_cartera_funding(LUNES), [])
+        papel = json.dumps(b.ej.ex.d, sort_keys=True, default=str)
+        b.procesar_candidatas([self.candidata("ETH", "L", cartera_funding=True, cabe=True,
+                                              estrategia=cartera.CLAVE, modulo=cartera.MODULO)])
+        self.assertEqual(b.estado["posiciones"], {})
+        self.assertEqual(json.dumps(b.ej.ex.d, sort_keys=True, default=str), papel)
+        self.assertIn("ARCHIVADA", self.ultima(ledger)["motivos"][0])
+
+    def test_panel_marca_la_cartera_como_archivada(self):
+        b, _ = self.nuevo()
+        self.preparar_cartera(b)
+        b.escribir_panel()
+        with open(self.bot.RUTA_PANEL, encoding="utf-8") as fh:
+            datos = json.load(fh)
+        self.assertEqual(datos["cartera_funding"], dict(datos["cartera_funding"], activa=False, archivada=True))
 
     def test_cartera_no_propone_fuera_de_simulado_ni_apagada(self):
         b, _ = self.nuevo("shadow")
@@ -245,58 +249,6 @@ class BotCarteraYRegimen(ConCarpeta):
         b.procesar_candidatas([self.candidata("ETH", "L", cartera_funding=True, cabe=True,
                                               estrategia=cartera.CLAVE, modulo=cartera.MODULO)])
         self.assertEqual(b.estado["posiciones"], {})
-
-    def test_sin_hueco_para_las_dos_patas_no_abre_ninguna(self):
-        b, ledger = self.nuevo()
-        self.preparar_cartera(b)
-        b.c["riesgo"]["max_mismo_lado"] = 4
-        for m in ("AAA", "BBB", "CCC", "DDD"):                                  # cuatro cortos ajenos: no caben más cortos
-            b.procesar_candidatas([self.candidata(m, "S", sl_pct=10.0)])
-        antes = json.loads(json.dumps(b.estado["posiciones"]))
-        self.assertEqual(len(antes), 4, b.bloqueos)
-        cands = b._candidatas_cartera_funding(LUNES)
-        self.assertTrue(cands and not any(c["cabe"] for c in cands))
-        b.procesar_candidatas(cands)
-        self.assertEqual(json.loads(json.dumps(b.estado["posiciones"])), antes)  # las ajenas, intactas; nada nuevo
-        self.assertIn("sin hueco para las dos patas", self.ultima(ledger)["motivos"][0])
-
-    def test_rebalanceo_solo_toca_las_patas_de_la_cartera(self):
-        b, _ = self.nuevo()
-        self.preparar_cartera(b)
-        b.procesar_candidatas([self.candidata("AAA", "L")])                     # posición ajena a la cartera
-        # (AAA: funding de 0,003 %/h; con CP-M14 el filtro de entrada lee el funding histórico, y el de DDD, 0,006 %/h
-        # en contra de un largo, ya lo veta)
-        ajena = json.loads(json.dumps(b.estado["posiciones"]["AAA"]))
-        b.procesar_candidatas(b._candidatas_cartera_funding(LUNES))
-        self.assertEqual(len(b._patas_cartera()), 4, b.bloqueos)
-        # Las patas se abren con el reloj real, pero el escenario es de la semana de LUNES: sin esto, desde el 30/11/2026
-        # el fin de la semana siguiente quedaba antes de la apertura y la duración salía negativa (prueba con fecha).
-        for d in b._patas_cartera():
-            d["abierta_ts"] = LUNES
-        # Semana siguiente: BTC deja de estar en el extremo bajo y ETH sigue.
-        fundings = {m: 0.001 * k for k, m in enumerate(MONEDAS)}
-        fundings["BTC"] = 0.0055
-        sig = LUNES + 7 * 86400
-        b.motor.funding_hist = {m: (sig, SerieFalsa(fundings[m], sig), []) for m in MONEDAS}
-        ctxs = {m: CtxFalso(100.0, sig) for m in MONEDAS}
-        b.motor.contexto = lambda info, m, iv: ctxs[m]
-        self.assertEqual(b._candidatas_cartera_funding(sig), [])                # primero salen las que sobran
-        pos = b.estado["posiciones"]
-        self.assertTrue(pos["BTC"].get("cartera_salir"))
-        self.assertFalse(pos["ETH"].get("cartera_salir"))
-        self.assertGreater(pos["ETH"]["duracion_min"], pos["BTC"]["duracion_min"])
-        self.assertEqual(json.loads(json.dumps(pos["AAA"])), ajena)             # la ajena no cambia en nada
-
-    def test_equilibrar_descarta_la_pata_sin_pareja(self):
-        b, ledger = self.nuevo()
-        self.preparar_cartera(b)
-        cands = b._candidatas_cartera_funding(LUNES)
-        b.ej.congelados["MMM"] = {"motivo": "prueba"}                           # una pata corta cae en los filtros
-        b.procesar_candidatas(cands)
-        pos = b.estado["posiciones"]
-        self.assertEqual(sum(1 for d in pos.values() if d["lado"] == "L"),
-                         sum(1 for d in pos.values() if d["lado"] == "S"), sorted(pos))
-        self.assertEqual(len(pos), 2)
 
 
 if __name__ == "__main__":

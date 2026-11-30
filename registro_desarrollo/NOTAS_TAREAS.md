@@ -67,3 +67,30 @@ Batería: `Ran 1026 tests` → `OK`.
 
 **Límites.** Las posiciones de exploración que ya estén abiertas cuando se fusione se gestionan y se cierran como
 siempre; no se abren nuevas. El panel todavía describe el cerebro como «el que decide»: se corrige en P09-T01/T06.
+
+---
+
+## P01-T04 — Cartera direccional de funding archivada
+
+**Resumen.** La cartera direccional de funding ya no rebalancea los lunes ni propone patas, aunque `config.json` diga
+`activa: true` (el `config.json` actual lo dice). Si alguna candidata marcada como suya llegara, se rechaza con
+«ARCHIVADA» en el ledger. El panel la muestra como archivada. No se borra nada: `cartera_funding.py` sigue en el
+repositorio y su historia sigue en el ledger. Las patas que estén abiertas cuando se fusione se gestionan y cierran
+como cualquier posición. **El carry cubierto (`carry/`) no se toca.**
+
+**Archivos.**
+- `bot.py`: se quita la llamada del ciclo, `_candidatas_cartera_funding` devuelve siempre `[]`, rechazo explícito en
+  `procesar_candidatas` y `cartera_funding.archivada = true` en `panel_datos.json`.
+- `panel_web/assets/js/vistas/estrategias.js`: tarjeta «Archivada».
+- `configuracion.py`: comentario.
+- `promocion.py`: `cartera_funding.py` pasa a los archivos sin efecto y `cartera_funding` a `CONFIG_SIN_EFECTO`.
+
+**Pruebas.**
+- En `tests/test_cartera_regimen.py`, cuatro pruebas exigían que la cartera abriera o rebalanceara. Se han sustituido
+  por `test_cartera_archivada_no_propone_ni_opera_aunque_config_la_active` (no cambia nada en `papel.json`) y
+  `test_panel_marca_la_cartera_como_archivada`.
+- Siguen las pruebas puras de `cartera_funding.py` (selección y equilibrio), por si se estudia como historia.
+- Batería: `Ran 1024 tests` → `OK`.
+
+**Límites.** El estado guardado de la cartera (`estado.json → cartera_funding`) se conserva tal cual: solo se lee
+para el panel.

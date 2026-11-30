@@ -786,10 +786,7 @@ class Bot:
         except Exception as e:  # noqa: BLE001
             self._reconectar_ws(f"suscripción al mercado: {e}")
         candidatas = self.motor.nuevas_senales(self.info, self.flujo if self.ballenas_frescas() else None)
-        try:
-            candidatas += self._candidatas_cartera_funding()
-        except Exception as e:  # noqa: BLE001
-            log_sis.warning("Cartera de funding: %s", e)
+        # P01-T04: la cartera direccional de funding está ARCHIVADA (ya no rebalancea ni propone patas).
         self.archivar()
         self.cerebro.recargar()          # un modelo nuevo del laboratorio se ve en el panel sin esperar a una señal
         try:
@@ -886,7 +883,10 @@ class Bot:
                 autorizada = bool(d_est and self.promociones.autorizada_real(clave, self._huella(d_est)))
             estado_e = estados_estrategia.estado_efectivo(self.c, clave, self.modo, autorizada_real=autorizada)
             plan["estado_estrategia"] = estado_e
-            if not es_cartera and not estados_estrategia.puede_operar(estado_e, self.modo):
+            if es_cartera:
+                # P01-T04 / ADR-001: archivada. Ninguna configuración antigua puede reactivarla.
+                fallos = ["cartera direccional de funding ARCHIVADA (P01-T04): no opera"] + fallos
+            elif not estados_estrategia.puede_operar(estado_e, self.modo):
                 fallos = [estados_estrategia.motivo_no_opera(estado_e, self.modo)] + fallos
             # Régimen de BTC: solo a favor de su tendencia. Va antes del cerebro y la exploración amplia NO lo salta.
             # Sin dato de BTC falla cerrado. La cartera de funding (un largo por cada corto) queda fuera del filtro.
@@ -897,15 +897,6 @@ class Bot:
                 elif (lado == "L") != regimen:
                     fallos = [f"contra el régimen de BTC ({'alcista' if regimen else 'bajista'} frente a su media de "
                               f"{reg.get('media', 200)} velas)"] + fallos
-            if es_cartera:
-                if not fallos:
-                    if not cand.get("cabe"):
-                        fallos = ["cartera de funding: sin hueco para las dos patas (se sigue en sombra)"]
-                    else:
-                        base = limites_efectivos(self.c)["riesgo_por_operacion_pct"]
-                        val = {"abrir": True, "factor": min(1.0, self.c["cartera_funding"]["riesgo_por_operacion_pct"] / base),
-                               "texto": "cartera de funding (simulado, sin validar)"}
-                        plan["explorando"] = plan["cartera_funding"] = True
             # P01-T02 / ADR-001 (aprobada por Roberto el 30/11/2026): el cerebro, la memoria y la exploración amplia
             # SOLO MIDEN. Su veredicto queda en plan["cerebro"] (ledger y sombra) para comparar aceptadas y
             # rechazadas, pero no abre, ni veta, ni cambia el tamaño, ni ocupa cupos. La exploración amplia ya no
@@ -1122,95 +1113,10 @@ class Bot:
         return [d for d in self.estado["posiciones"].values() if d.get("cartera_funding")]
 
     def _candidatas_cartera_funding(self, ahora=None):
-        """Rebalanceo semanal de la cartera del factor de funding (SOLO simulado). Devuelve las patas nuevas como
-        candidatas normales (pasan por los filtros y límites de siempre). Solo toca posiciones marcadas
-        «cartera_funding»: a las demás no les cambia nada."""
-        cf = self.c.get("cartera_funding") or {}
-        if self.modo != "simulado" or not cf.get("activa") or not self.gestor:
-            return []
-        ahora = ahora or time.time()
-        est = self.estado.setdefault("cartera_funding", {})
-        semana = cartera.toca_rebalanceo(ahora, est.get("semana"), cf["retraso_max_h"])
-        if semana is None:
-            return []
-        patas = self._patas_cartera()
-        if any(d.get("cartera_salir") for d in patas):
-            return []                              # aún se están cerrando las que salen: se rebalancea al terminar
-        eq, _ = self.equity()
-        if not eq:
-            return []
-        posiciones = self.estado["posiciones"]
-        filas, ctxs = [], {}
-        for m in self.motor.monedas:
-            ajena = m in posiciones and not posiciones[m].get("cartera_funding")
-            hist = self.motor.funding_hist.get(m)
-            if m not in self.meta or ajena or m in self.ej.congelados or not hist:
-                continue
-            try:
-                ctx = self.motor.contexto(self.info, m, cartera.INTERVALO)
-            except Exception:  # noqa: BLE001
-                ctx = None
-            f = cartera.fila(m, self.motor.volumen.get(m), hist[1], ctx.c, ahora) if ctx is not None else None
-            if f:
-                filas.append(f)
-                ctxs[m] = ctx
-        largos, cortos, n = cartera.seleccionar(filas, cf["max_por_lado"], cf["universo_max"])
-        if not largos or not cortos:
-            log_sis.info("Cartera de funding: solo %d monedas con datos suficientes; se reintenta en el próximo ciclo.", n)
-            return []
-        objetivo = {x["moneda"]: "L" for x in largos}
-        objetivo.update({x["moneda"]: "S" for x in cortos})
-        fin = semana + 7 * 86400 + cartera.GRACIA_CIERRE_MIN * 60
-        salen = []
-        for d in patas:
-            if objetivo.get(d["moneda"]) == d["lado"]:
-                d["duracion_min"] = (fin - d["abierta_ts"]) / 60          # sigue en la cartera otra semana
-            else:
-                d["cartera_salir"] = True                                  # el gestor la cierra por tiempo
-                d["duracion_min"] = max(1.0, (ahora - d["abierta_ts"]) / 60 - 1)
-                salen.append(d["moneda"])
-        if salen:
-            log_op.info("Cartera de funding: salen %s (ya no están en los extremos de funding).", ", ".join(salen))
-            self.guardar()
-            return []
-        # Huecos con los límites de siempre (las de exploración amplia tienen cupo aparte, como para el cerebro).
-        lim = limites_efectivos(self.c)
-        cuentan = [d for d in posiciones.values() if not d.get("exploracion_amplia")]
-        n_l = sum(1 for d in cuentan if d["lado"] == "L")
-        riesgo_pata = eq * cf["riesgo_por_operacion_pct"] / 100 * 1.05
-        riesgos = [riesgo_posicion(d) for d in cuentan]
-        # Un riesgo desconocido no cuenta como 0: sin saberlo no caben patas nuevas.
-        riesgo_libre = (0.0 if any(x is None for x in riesgos)
-                        else eq * lim["riesgo_abierto_max_pct"] / 100 - sum(riesgos))
-        nl, ns = cartera.patas_nuevas(
-            sum(1 for d in patas if d["lado"] == "L"), sum(1 for d in patas if d["lado"] == "S"), len(largos),
-            lim["max_mismo_lado"] - n_l, lim["max_mismo_lado"] - (len(cuentan) - n_l),
-            lim["max_posiciones_abiertas"] - len(cuentan), int(max(0.0, riesgo_libre) // riesgo_pata))
-        btc = (self.motor.contextos.get(("BTC", cartera.INTERVALO)) or (None, None))[1]
-        r = self.c["riesgo"]
-        candidatas = []
-        for lado, lista, caben in (("L", largos, nl), ("S", cortos, ns)):
-            for k, x in enumerate(y for y in lista if y["moneda"] not in posiciones):
-                m, ctx, fuerza = x["moneda"], ctxs[x["moneda"]], round(1.0 - 0.1 * k, 2)
-                candidatas.append({
-                    "moneda": m, "lado": lado, "estrategia": cartera.CLAVE, "modulo": cartera.MODULO,
-                    "version": str(cartera.VERSION), "intervalo": cartera.INTERVALO, "fuerza": fuerza,
-                    "sl_pct": cartera.stop_pct(x["vol"], cf["stop_vol_diarias"], r["sl_min_pct"], r["sl_max_pct"]),
-                    "motivo": f"cartera de funding: funding medio de 7 días {x['funding']:+.4f} %/h, de los más "
-                              f"{'bajos' if lado == 'L' else 'altos'} entre {n} monedas",
-                    "parametros": {k2: cf.get(k2) for k2 in ("max_por_lado", "stop_vol_diarias", "universo_max")},
-                    "salida": dict(self.cs, **cartera.SALIDA), "duracion_min": max(60.0, (fin - ahora) / 60),
-                    "validada": False, "precio_senal": ctx.c[-1], "vela_ts": ctx.t[-1],
-                    "rasgos": self.motor.rasgos(ctx, len(ctx) - 1, lado, m, fuerza, self.flujo, btc, ahora),
-                    "cartera_funding": True, "cabe": k < caben,
-                })
-        est.update(semana=semana, ts=ahora, universo=n, caben={"L": nl, "S": ns},
-                   largos=[{"moneda": x["moneda"], "funding": round(x["funding"], 5)} for x in largos],
-                   cortos=[{"moneda": x["moneda"], "funding": round(x["funding"], 5)} for x in cortos])
-        log_op.info("Cartera de funding: rebalanceo semanal. Largos %s · cortos %s · caben %d + %d patas nuevas.",
-                    [x["moneda"] for x in largos], [x["moneda"] for x in cortos], nl, ns)
-        self.guardar()
-        return candidatas
+        """P01-T04 (ADR-001, 30/11/2026): la cartera direccional de funding está ARCHIVADA. Su estudio (V02) fue negativo y
+        su única operación cerró en -1,005 R. No rebalancea ni propone patas aunque config.json diga activa=true. Las
+        patas que sigan abiertas se gestionan y cierran como cualquier posición; su historia queda en el ledger."""
+        return []
 
     def _equilibrar_cartera(self, aprobadas):
         """Si a la cartera de funding le ha caído una pata en los filtros, descarta la sobrante del otro lado:
@@ -1905,8 +1811,7 @@ class Bot:
                 "investigacion": self.resumen_investigacion(),
                 "contexto_externo": self.ctx_externo.resumen(),
                 "cerebro": self.cerebro.resumen(),
-                "cartera_funding": dict(self.estado.get("cartera_funding") or {},
-                                        activa=bool((self.c.get("cartera_funding") or {}).get("activa"))),
+                "cartera_funding": dict(self.estado.get("cartera_funding") or {}, activa=False, archivada=True),
                 "carry": self.resumen_carry(),
                 "regimen_btc": dict(self.f.get("regimen_btc") or {},
                                     alcista=self._regimen_btc({"intervalo": "4h"})),

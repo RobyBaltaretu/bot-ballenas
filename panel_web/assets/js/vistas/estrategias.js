@@ -87,6 +87,8 @@ function regimenBtc(b) {
 
 function carteraFunding(b) {
   const c = b.cartera_funding || {};
+  if (c.archivada) return seccion("Cartera de funding", vacio("Archivada (P01-T04): ya no rebalancea ni abre patas. " +
+    "Su estudio fue negativo; su historia sigue en el registro."));
   if (!c.activa) return seccion("Cartera de funding", vacio("Módulo apagado."));
   const ahora = new Date();
   const dias = (8 - ahora.getUTCDay()) % 7 || 7;

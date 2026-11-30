@@ -126,6 +126,8 @@ DEFECTOS = {
     # regimen_btc: solo se entra a favor de la tendencia de BTC (cierre frente a su media exponencial de 'media'
     # velas, en el intervalo de la señal). Sin dato de BTC no se entra. La cartera de funding (neutral) queda fuera.
     "filtros_entrada": {"funding_max_en_contra_pct": 0.005, "regimen_btc": {"activo": False, "media": 200}},
+    # Cartera direccional de funding: ARCHIVADA (P01-T04 / ADR-001, 30/11/2026). Sin efecto aunque activa=true;
+    # el bloque se conserva para no romper config.json antiguos (promocion.CONFIG_SIN_EFECTO).
     # Cartera del factor de funding (SOLO simulado, cartera_funding.py): cada lunes 00:00 UTC, largo en las monedas
     # de funding más bajo y corto en las de más alto, mismas patas por lado. Usa los límites de riesgo de siempre.
     "cartera_funding": {"activa": False, "riesgo_por_operacion_pct": 1.0, "max_por_lado": 2, "stop_vol_diarias": 3.0,

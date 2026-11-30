@@ -54,8 +54,6 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
                    "mercado_unificado.py",
                    # Lector de Binance/Bybit en vivo: sus filtros, antigüedad y fuentes cambian los rasgos del cerebro.
                    "contexto_externo.py",
-                   # Cartera del factor de funding (solo simulado): elige monedas y lado, luego decide.
-                   "cartera_funding.py",
                    # P01-T01: estado formal de cada estrategia; decide si una estrategia puede crear órdenes.
                    "estados_estrategia.py")
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
@@ -87,7 +85,9 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        # Sónar de sombras (panel): resume lo descartado y seguido en papel; no decide nada.
                        "sombras.py",
                        # Curva de valor diaria (CP-M17): solo escribe un informe.
-                       "curva_valor.py")
+                       "curva_valor.py",
+                       # P01-T04: cartera direccional de funding ARCHIVADA; el bot ya no la usa para decidir.
+                       "cartera_funding.py")
 # Partes de config.json que NO deciden nada (no entran en la huella). Todo lo demás, sí (también
 # 'contexto_externo': fuentes, frecuencia y desviación máxima alteran los rasgos que ve el cerebro).
 # 'carry' tampoco: no cambia ninguna decisión de las estrategias; el carry tiene su propia huella (huella_carry).
@@ -97,7 +97,9 @@ CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "f
                      "aprendizaje.explorar_en_simulado", "aprendizaje.factor_exploracion",
                      # P01-T02 (ADR-001): la exploración amplia ya no opera y la exploración del cerebro solo cambia
                      # lo que el cerebro predice en sombra.
-                     "exploracion_amplia", "cerebro.exploracion_simulado")
+                     "exploracion_amplia", "cerebro.exploracion_simulado",
+                     # P01-T04: cartera direccional de funding archivada.
+                     "cartera_funding")
 # v3: la huella incluye la identidad del modelo del cerebro (cerebro_vivo.identidad_modelo) y contexto_externo.
 VERSION_HUELLA = 3
 LARGO_HUELLA = 20

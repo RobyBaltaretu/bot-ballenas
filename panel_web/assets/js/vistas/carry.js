@@ -64,9 +64,24 @@ function radar(d) {
   }));
 }
 
+/** Estado del hilo del carry dentro del bot (RA-09): si murió, carry_estado.json se queda con la última pasada. */
+function chipHilo(hilo) {
+  if (!hilo || !hilo.en_bot) return null;
+  if (hilo.vivo === false) {
+    return chip(`Hilo del carry PARADO dentro del bot${hilo.motivo ? `: ${hilo.motivo}` : ""}`, "mal",
+      {titulo: "Lo que ves abajo es la última pasada. Se recupera con un reinicio ordenado del bot (/aplicarconfig)."});
+  }
+  if (hilo.estado === "fallo" || hilo.estado === "otro_proceso") {
+    return chip(`Hilo vivo, pero ${hilo.estado === "fallo" ? "con fallo" : "esperando"}: ${hilo.motivo || ""}`, "aviso",
+      {titulo: "Lo reintenta en la siguiente vuelta."});
+  }
+  return hilo.vivo ? chip("Hilo del carry vivo en el bot", "ok") : null;
+}
+
 function cuerpo(d) {
   if (!d || !d.ts) {
-    return [queEs(), vacio("El motor del carry aún no ha escrito nada. Arranca con INICIAR.bat o con: python -m carry.motor")];
+    return [queEs(), d && d.hilo ? h("p", {}, chipHilo(d.hilo)) : null,
+      vacio("El motor del carry aún no ha escrito nada. Arranca con INICIAR.bat o con: python -m carry.motor")];
   }
   const edad = Date.now() / 1000 - d.ts;
   const vivo = d.estado === "activo" && edad < 3 * (d.intervalo_s || 600);
@@ -76,7 +91,8 @@ function cuerpo(d) {
     : chip(`${d.estado}: ${d.motivo || ""}`, "aviso");
   return [
     queEs(),
-    h("p", {}, estado, " ", chip("Dinero ficticio · precios y funding reales", null), " ", h("span", {clase: "muy-tenue"}, `última pasada ${fecha(d.ts)}`)),
+    h("p", {}, estado, " ", chipHilo(d.hilo), " ", chip("Dinero ficticio · precios y funding reales", null), " ",
+      h("span", {clase: "muy-tenue"}, `última pasada ${fecha(d.ts)}`)),
     h("section", {clase: "embudo kpis", "aria-label": "Resumen del carry"},
       kpi("Cuenta simulada", `${num(cuenta.equity_usd, 2)} $`, [resultado(cuenta.rendimiento_usd, 2, " $"), ` desde ${num(cuenta.inicial_usd, 0)} $`]),
       kpi("Funding cobrado", `${num(res.funding_cobrado_usd, 3)} $`, "real, de las tasas de Hyperliquid"),

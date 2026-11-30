@@ -395,6 +395,16 @@ def resumen_piloto():
     return datos
 
 
+def datos_carry():
+    """carry_estado.json (lo escribe el motor en cada pasada) + el estado del hilo dentro del bot (panel_datos.carry,
+    con «vivo»: RA-09). Si el hilo murió, carry_estado.json se queda con la última pasada; «hilo» lo dice."""
+    d = leer_json("carry_estado.json", {}) or {}
+    hilo = (leer_json("panel_datos.json", {}) or {}).get("carry")
+    if isinstance(hilo, dict):
+        d = dict(d, hilo={k: hilo.get(k) for k in ("en_bot", "vivo", "estado", "motivo", "ts")})
+    return d
+
+
 def resumen_sombras(modo):
     """Vista «Sónar de sombras»: lo que el bot descartó y siguió en papel (aprendizaje.json), desde la última puesta a
     cero. El precio de las abiertas es el último cierre de 1 h archivado (sin pedir nada al exchange). Solo describe."""
@@ -1108,8 +1118,8 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200, limpio(resumen_piloto()))
             elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
                 self._json(200, limpio(leer_json("agresiva_estado.json", {})))
-            elif url.path == "/api/carry":       # lo escribe el motor del carry (proceso aparte); aquí solo se lee
-                self._json(200, limpio(leer_json("carry_estado.json", {})))
+            elif url.path == "/api/carry":       # lo escribe el motor del carry; aquí solo se lee
+                self._json(200, limpio(datos_carry()))
             elif url.path == "/api/velas":
                 d = velas_moneda(q)
                 self._json(200 if d else 400, d if d else {"error": "moneda o intervalo no válidos"})

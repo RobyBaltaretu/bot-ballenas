@@ -360,6 +360,10 @@ class HiloCarry:
             self.estado = {"estado": "otro_proceso", "ts": time.time(),
                            "motivo": f"ya hay un motor de carry aparte en marcha ({e}); lo vuelvo a intentar en la siguiente vuelta"}
             return False
+        except Exception as e:  # noqa: BLE001  (RA-09: disco lleno, permisos… al crear o abrir carry.lock)
+            self.estado = {"estado": "fallo", "ts": time.time(),
+                           "motivo": f"no pude tomar carry.lock ({type(e).__name__}: {e}); lo vuelvo a intentar en la siguiente vuelta"}
+            return False
 
     def vuelta(self):
         """Una vuelta: toma el bloqueo si aún no lo tiene y, si lo tiene, hace una pasada. Devuelve la espera."""
@@ -391,7 +395,12 @@ class HiloCarry:
 
     def _correr(self):
         while not self.parar.is_set():
-            espera = self.vuelta()
+            try:
+                espera = self.vuelta()
+            except Exception as e:  # noqa: BLE001  (RA-09: el hilo nunca muere por un fallo; lo reintenta)
+                self.estado = {"estado": "fallo", "ts": time.time(),
+                               "motivo": f"fallo en la vuelta: {type(e).__name__}: {e}; lo vuelvo a intentar"}
+                espera = INTERVALO_DEFECTO_S
             if self.parar.wait(espera):
                 break
         self.soltar()
@@ -405,7 +414,8 @@ class HiloCarry:
     def resumen(self):
         """Lo esencial para panel_datos.json (el detalle sigue en carry_estado.json → /api/carry)."""
         u = self.ultimo or {}
-        return {"en_bot": True, "estado": self.estado.get("estado"), "motivo": self.estado.get("motivo"),
+        return {"en_bot": True, "vivo": bool(self.hilo is not None and self.hilo.is_alive()),
+                "estado": self.estado.get("estado"), "motivo": self.estado.get("motivo"),
                 "ts": self.estado.get("ts"), "cuenta": u.get("cuenta"), "abiertas": len(u.get("posiciones") or []),
                 "resumen": u.get("resumen"), "monedas_verificadas": u.get("monedas_verificadas"),
                 "huella": self.huella, "promocion": self.promocion,

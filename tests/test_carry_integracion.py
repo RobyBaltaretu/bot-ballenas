@@ -192,6 +192,84 @@ class Hilo(Base):
         from instancia import _Bloqueo
         _Bloqueo(os.path.join(self.raiz, "carry.lock")).tomar().soltar()      # libre otra vez
 
+    def test_oserror_al_tomar_el_bloqueo_deja_fallo_y_reintenta(self):
+        """RA-09: un OSError al crear o abrir carry.lock (disco lleno, permisos) no sale de vuelta(): estado «fallo» y la
+        siguiente vuelta lo reintenta."""
+        import instancia
+        self.escribir("config.json", {"modo": "simulado"})
+        h = cm.HiloCarry(self.raiz, crear=lambda: self.motor(huella="carry-x"))
+        try:
+            with mock.patch.object(instancia._Bloqueo, "tomar", side_effect=[OSError("disco lleno"), None]):
+                self.assertEqual(h.vuelta(), cm.INTERVALO_DEFECTO_S)
+                self.assertEqual(h.estado["estado"], "fallo")
+                self.assertIn("disco lleno", h.estado["motivo"])
+                self.assertIsNone(h.motor)
+                h.vuelta()                                                   # reintento: ahora sí
+            self.assertEqual(h.estado["estado"], "activo")
+            self.assertIsNotNone(h.motor)
+        finally:
+            h.soltar()
+
+    def test_el_hilo_sigue_vivo_con_oserror_al_tomar(self):
+        import instancia
+        parar = threading.Event()
+        h = cm.HiloCarry(self.raiz, parar=parar, crear=lambda: self.fail("no debe crear el motor sin bloqueo"))
+        try:
+            with mock.patch.object(instancia._Bloqueo, "tomar", side_effect=OSError("permiso denegado")):
+                h.iniciar()
+                for _ in range(100):
+                    if h.estado["estado"] == "fallo":
+                        break
+                    threading.Event().wait(0.02)
+                self.assertEqual(h.estado["estado"], "fallo")
+                self.assertTrue(h.hilo.is_alive())
+                self.assertTrue(h.resumen()["vivo"])
+        finally:
+            parar.set()
+            h.hilo.join(5)
+        self.assertFalse(h.resumen()["vivo"])
+
+    def test_una_excepcion_en_la_vuelta_no_mata_el_hilo(self):
+        parar = threading.Event()
+        h = cm.HiloCarry(self.raiz, parar=parar)
+        llamadas = []
+
+        def vuelta():
+            llamadas.append(1)
+            raise RuntimeError("inesperado")
+        h.vuelta = vuelta
+        try:
+            h.iniciar()
+            for _ in range(100):
+                if llamadas and h.estado["estado"] == "fallo":
+                    break
+                threading.Event().wait(0.02)
+            self.assertTrue(h.hilo.is_alive())
+            self.assertEqual(h.estado["estado"], "fallo")
+            self.assertIn("inesperado", h.estado["motivo"])
+        finally:
+            parar.set()
+            h.hilo.join(5)
+
+    def test_resumen_dice_si_el_hilo_esta_vivo(self):
+        h = cm.HiloCarry(self.raiz)
+        self.assertFalse(h.resumen()["vivo"])                               # sin arrancar
+
+    def test_el_panel_muestra_si_el_hilo_esta_vivo(self):
+        import panel
+        self.escribir("carry_estado.json", {"ts": 1, "estado": "activo"})
+        self.escribir("panel_datos.json", {"carry": {"en_bot": True, "vivo": False, "estado": "fallo",
+                                                     "motivo": "no pude tomar carry.lock", "ts": 2, "cuenta": {}}})
+        viejo = panel.AQUI
+        try:
+            panel.AQUI = self.raiz
+            d = panel.datos_carry()
+        finally:
+            panel.AQUI = viejo
+        self.assertEqual(d["estado"], "activo")                             # la última pasada sigue ahí
+        self.assertEqual(d["hilo"], {"en_bot": True, "vivo": False, "estado": "fallo",
+                                     "motivo": "no pude tomar carry.lock", "ts": 2})
+
 
 class EnElBot(unittest.TestCase):
     def falso(self, modo="simulado", **carry):

@@ -158,8 +158,9 @@ class CodigoDelNavegador(PanelWeb.__mro__[2]):         # unittest.TestCase (sin 
         # Comandos literales ({cmd: "/pausa"}) y los de ajuste manual del stop/objetivo de UNA operación (14/11/2026,
         # pedido por Roberto; viven en operaciones.js, solo simulado; el servidor y el bot lo vuelven a validar).
         comandos = set(re.findall(r"cmd:\s*['\"](/[a-z]+)['\"]", codigo)) | set(re.findall(r"pedir\(\s*['\"](/[a-z]+)['\"]", codigo))
-        self.assertNotIn("/stopmanual", open(os.path.join(WEB, "assets", "js", "vistas", "inicio.js"), encoding="utf-8").read(),
-                         "el ajuste es por operación: no debe haber un control general en la portada")
+        with open(os.path.join(WEB, "assets", "js", "vistas", "inicio.js"), encoding="utf-8") as fh:     # P10-T04
+            portada = fh.read()
+        self.assertNotIn("/stopmanual", portada, "el ajuste es por operación: no debe haber un control general en la portada")
         # Arreglos del Taller (18/11/2026): una lista cerrada en taller.js; el servidor los vuelve a filtrar y solo
         # los acepta desde este equipo (panel.COMANDOS_TALLER).
         with open(os.path.join(WEB, "assets", "js", "vistas", "taller.js"), encoding="utf-8") as fh:

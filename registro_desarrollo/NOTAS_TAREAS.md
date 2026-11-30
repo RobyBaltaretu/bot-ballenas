@@ -284,3 +284,17 @@ ninguna.
 **Archivos.** `.gitattributes` y `tests/test_codificacion.py`.
 
 **Pruebas.** `test_gitattributes_fija_lf_en_codigo_y_crlf_en_bat`. Batería: `Ran 1055 tests` → `OK`.
+
+---
+
+## P10-T04 — Sin `ResourceWarning` en la batería
+
+**Resumen.**
+- `tests/test_panel_web.py:161` abre `inicio.js` con un gestor de contexto.
+- Los ayudantes `get` y `post` de `tests/test_panel_observabilidad.py` cierran las respuestas `HTTPError`, que eran el
+  origen de los otros siete avisos.
+- No se silencia ningún aviso globalmente.
+
+**Pruebas.**
+- Las cuatro suites del panel pasan con `-W error::ResourceWarning`.
+- Batería: `Ran 1055 tests` → `OK`, con **0** `ResourceWarning` en la salida. Antes había 8.

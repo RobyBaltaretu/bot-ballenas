@@ -62,7 +62,8 @@ class Panel(ConCarpeta):
             with urllib.request.urlopen(req) as r:
                 return r.status, r.read().decode("utf-8"), dict(r.headers)
         except urllib.error.HTTPError as e:
-            return e.code, e.read().decode("utf-8"), dict(e.headers)
+            with e:                                  # P10-T04: cerrar la respuesta de error (sin ResourceWarning)
+                return e.code, e.read().decode("utf-8"), dict(e.headers)
 
     def post(self, cuerpo, cab=None, ruta="/api/comando"):
         h = {"Content-Type": "application/json", "X-Panel-Token": panel.Manejador.token}
@@ -72,7 +73,8 @@ class Panel(ConCarpeta):
             with urllib.request.urlopen(req) as r:
                 return r.status, json.loads(r.read())
         except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read() or b"{}")
+            with e:
+                return e.code, json.loads(e.read() or b"{}")
 
     # ------------------------------------------------------------ lectura
     def test_detalle_de_operacion(self):

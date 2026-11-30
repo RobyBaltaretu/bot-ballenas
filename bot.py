@@ -838,6 +838,7 @@ class Bot:
             cand["rasgos"]["funding_contra"] = round(self.motor.funding_contra_vivo(moneda, lado, t_senal), 6)
             cand["rasgos"].update(self.mercado.rasgos(moneda, lado))
             regimen = self._regimen_btc(cand)
+            cand["rasgos"]["btc_alcista"] = regimen    # P02-T03: para la referencia «regla simple» (solo se registra)
             contexto = {"rasgos": cand["rasgos"], "vela_ts": cand.get("vela_ts"), "intervalo": cand.get("intervalo"),
                         "mid": self.mids.get(moneda), "mark": self.marks.get(moneda), "btc_alcista": regimen,
                         "evidencia_ballenas": cand.get("evidencia_ballenas"), "etiqueta": cand.get("etiqueta"),

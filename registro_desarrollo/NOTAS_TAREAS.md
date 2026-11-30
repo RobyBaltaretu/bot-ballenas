@@ -382,3 +382,39 @@ guarda en cada señal la huella de la definición de la estrategia (`huella_estr
 **Límites.**
 - Las señales de antes de este cambio no tienen huella (`None`).
 - La base solo aparece si la estrategia la tenía entre sus rasgos.
+
+---
+
+## P02-T03 — Tres referencias obligatorias
+
+**Resumen.** `referencias.py` compara cualquier política con tres referencias:
+- **no operar**;
+- **todas las señales válidas**;
+- **regla simple**: solo las señales a favor del régimen de BTC, sin cerebro ni contexto.
+
+Las cuatro se calculan sobre el mismo conjunto de señales y con el mismo R por señal. Para cada referencia da el exceso
+emparejado (total y medio), un IC95 bootstrap con semilla fija y la caída máxima. Para que la regla simple tenga datos
+a partir de ahora, el bot guarda en los rasgos de cada señal el régimen de BTC (`btc_alcista`); solo se registra.
+
+**Cifras con la instantánea de git** (`aprendizaje.json` del 29/11, SHA-256 `59cbca9c…`;
+comando: `python referencias.py aprendizaje.json`).
+
+| | n | R total | Exceso frente a todas las válidas (n = 905) | IC95 del exceso medio |
+|---|---|---|---|---|
+| Lo operado | 41 | −4,98 R | −61,4 R | [−0,135; +0,000] R |
+| Lo que el cerebro aceptaría | 36 | +11,06 R | −45,4 R | [−0,118; +0,018] R |
+
+37 señales sin resultado no se cuentan. La regla simple no tiene datos históricos: el régimen no se guardaba (n = 0).
+**Ojo:** en esta instantánea, el R de lo no operado sale de la simulación de la sombra y el de lo operado, de fills
+simulados. No es todavía «la misma ejecución». Por eso estas cifras **no son concluyentes** y no deben usarse para
+decidir nada. La comparación homogénea es P02-T04.
+
+**Archivos.**
+- `referencias.py` (nuevo, sin efecto, con `main`).
+- `bot.py`: `rasgos.btc_alcista`.
+- `promocion.py`: clasificación del nuevo archivo.
+
+**Pruebas.**
+- `tests/test_referencias.py`: excesos conocidos de antemano (+3 frente a no operar, +2 frente a todas, 0 frente a la
+  regla simple), caída máxima, IC reproducible, señales sin R y conversión desde la memoria.
+- Batería: `Ran 1070 tests` → `OK`.

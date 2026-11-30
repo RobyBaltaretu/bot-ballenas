@@ -698,7 +698,12 @@ const NOMBRES_NIVEL = {
 };
 const NIVELES_PILOTO = ["universo", "con_limites", "reglas_real"];
 const NOMBRES_DESCARTE = {sin_hueco: "sin hueco (máx. posiciones)", riesgo_abierto: "riesgo abierto lleno",
-  perdida_diaria: "freno por pérdida del día", piloto_parado: "piloto ya parado por pérdida máxima"};
+  perdida_diaria: "freno por pérdida del día", perdida_semanal: "freno por pérdida de la semana",
+  caida_maxima: "freno por caída desde el máximo", max_operaciones_dia: "máximo de operaciones del día",
+  pausa_racha: "pausa tras pérdidas seguidas", mismo_lado: "máximo en la misma dirección",
+  exposicion: "exposición máxima (mercado, bruta o neta)", tamano: "no cabe con el tamaño del real (stop o margen)",
+  sin_stop: "sin datos del stop", piloto_parado: "piloto ya parado por pérdida máxima"};
+const NOMBRES_LIMITE = {margen: "margen", severo: "stop severo", limite: "stop a precio límite"};
 
 function pestanaPiloto() {
   const zona = h("div", {}, h("p", {clase: "cargando"}, "Cargando la réplica del piloto real…"));
@@ -725,13 +730,18 @@ function pestanaPiloto() {
     }
     const rr = d.reglas_real || {};
     const ops = (d.universo || {}).operaciones || [];
+    const cl = d.con_limites || {};
+    const enPiloto = new Map((cl.operaciones || []).map((o) => [o.trade_id, o]));
     reemplazar(zona,
       h("div", {clase: "encabezado"}, h("h2", {}, "Réplica del piloto real"), chip("solo mide", null)),
       h("p", {clase: "muy-tenue"},
         `De lo que ha operado el simulado, lo que habría podido abrir el piloto real: mercados ${(lim.mercados || []).join(", ") || "—"}, `
         + `riesgo ${num(lim.riesgo_pct, 1)} % por operación y ${num(lim.riesgo_abierto_pct, 1)} % abierto, `
-        + `${lim.max_posiciones ?? "—"} posiciones, apalancamiento ${lim.apalancamiento_max ?? "—"}×, freno del día −${num(lim.perdida_diaria_pct, 1)} % `
-        + `y parada a −${usd(lim.perdida_max_usd)}. El resultado de los niveles 2 y 3 está escalado a un capital de ${usd(lim.capital_usd)}. `
+        + `${lim.max_posiciones ?? "—"} posiciones, apalancamiento ${lim.apalancamiento_max ?? "—"}× con margen máximo del `
+        + `${num(lim.margen_max_por_operacion_pct, 0)} % por operación, frenos del día −${num(lim.perdida_diaria_pct, 1)} %, `
+        + `de la semana −${num(lim.perdida_semanal_pct, 1)} % y de caída desde el máximo ${num(lim.caida_max_pct, 1)} %, `
+        + `${lim.max_operaciones_dia ?? "—"} operaciones al día y parada a −${usd(lim.perdida_max_usd)}. `
+        + `En los niveles 2 y 3 cada operación tiene el tamaño que le daría el real sobre un capital de ${usd(lim.capital_usd)}. `
         + `${d.desde ? `Desde la puesta a cero del ${fecha(d.desde)}. ` : ""}${d.nota || ""}`),
       h("div", {clase: "kpis-ops"},
         kpi("Simulado entero", String(st.cerradas ?? 0), hay(st.r_medio) ? `${conSigno(st.r_medio, 2)} R de media · ${usd(st.pnl_usd)}` : null),
@@ -746,13 +756,23 @@ function pestanaPiloto() {
       ], descartes)) : null,
       h("p", {clase: "muy-tenue"},
         `Nivel 3: ${rr.fuera_por_via ?? 0} operaciones entraron por vías que no existen en real (exploración o cartera de funding) `
-        + `y ${rr.fuera_por_promocion ?? 0} eran de estrategias sin promoción a real.`),
+        + `y ${rr.fuera_por_promocion ?? 0} eran de estrategias sin promoción a real.`
+        + (cl.cerradas_por_parada ? ` Nivel 2: ${cl.cerradas_por_parada} seguían abiertas al llegar a la pérdida máxima y se dan por cerradas en ese momento (resultado desconocido).` : "")),
+      (d.no_replica || []).length ? seccion("Lo que esta réplica no reproduce",
+        h("ul", {}, ...(d.no_replica || []).map((t) => h("li", {clase: "muy-tenue"}, t)))) : null,
       seccion("Operaciones en los mercados del piloto", tabla([
         {t: "Apertura", v: (x) => fecha(x.abierta_ts)},
         {t: "Moneda", v: (x) => h("a", {href: `#/operacion/${encodeURIComponent(x.trade_id)}`}, h("strong", {}, x.moneda || "—"))},
         {t: "Lado", v: (x) => lado(x.lado)}, {t: "Estrategia", v: (x) => x.estrategia || "—"},
         {t: "Vía", v: (x) => x.via || "—"},
         {t: "R", v: (x) => hay(x.r_neto) ? conSigno(x.r_neto, 2) : (x.estado === "cerrada" ? "—" : "abierta"), der: true},
+        {t: "En el piloto", v: (x) => {
+          const p = enPiloto.get(x.trade_id);
+          if (!p) return "no habría entrado";
+          const riesgo = hay(p.riesgo_pct) ? `${num(p.riesgo_pct, 2)} % de riesgo` : "—";
+          return p.limitado_por ? `${riesgo} (recortada por ${NOMBRES_LIMITE[p.limitado_por] || p.limitado_por})` : riesgo;
+        }},
+        {t: "Resultado piloto", v: (x) => { const p = enPiloto.get(x.trade_id); return p ? resultado(p.pnl_piloto) : "—"; }, der: true},
       ], ops, {vacioTexto: "El simulado aún no ha operado en estos mercados."})));
   })();
   return zona;

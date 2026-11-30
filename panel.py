@@ -389,7 +389,8 @@ def resumen_piloto():
     promovidas = [e["clave"] for e in pd.get("estrategias") or []
                   if e.get("etapa") == "real_habilitado" and not e.get("invalidada")]
     ops, _ = CACHE.obtener()
-    datos = replica_piloto.calcular(list(ops.values()), piloto, TECHOS_REAL, promovidas, _ultima_puesta_a_cero())
+    datos = replica_piloto.calcular(list(ops.values()), piloto, TECHOS_REAL, promovidas, _ultima_puesta_a_cero(),
+                                    cfg=c)
     datos["modo"] = pd.get("modo") or "simulado"
     return datos
 

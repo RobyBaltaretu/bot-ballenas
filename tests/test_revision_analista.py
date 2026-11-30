@@ -68,13 +68,9 @@ class BarrerasDelCarry(unittest.TestCase):
 
 
 class ReplicaPilotoMargen(unittest.TestCase):
-    """Marcada expectedFailure para no poner la batería en rojo: documenta el hallazgo. Cuando se arregle la réplica,
-    unittest la dará como «unexpected success» y habrá que quitar la marca.
-
-    RA-03: con un stop del 1 %, el real (riesgo.dimensionar en modo real) no puede pasar del margen máximo por
+    """RA-03 (arreglado el 30/11/2026: la réplica dimensiona con riesgo.dimensionar en modo real): con un stop del 1 %, el real (riesgo.dimensionar en modo real) no puede pasar del margen máximo por
     operación (35 % × 2× = 70 % del capital de nocional, ≈ 0,7 % de riesgo); la réplica le asigna el 1 % entero."""
 
-    @unittest.expectedFailure
     def test_riesgo_de_la_replica_no_supera_lo_que_dimensiona_el_real(self):
         c = config()
         c["modo"] = "real"

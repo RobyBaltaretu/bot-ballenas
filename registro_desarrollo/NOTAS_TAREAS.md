@@ -418,3 +418,38 @@ decidir nada. La comparación homogénea es P02-T04.
 - `tests/test_referencias.py`: excesos conocidos de antemano (+3 frente a no operar, +2 frente a todas, 0 frente a la
   regla simple), caída máxima, IC reproducible, señales sin R y conversión desde la memoria.
 - Batería: `Ran 1070 tests` → `OK`.
+
+---
+
+## P02-T04 — Comparación homogénea de aceptadas y rechazadas
+
+**Resumen.** `referencias.comparar_cerebro` reproduce la cifra bruta del probador y la descompone.
+
+**Bruta** (instantánea de git del 29/11, `aprendizaje.json` `59cbca9c…`): aceptadas n = 36, +0,307 R; rechazadas
+n = 103, +0,617 R; diferencia **−0,310 R**. Coincide con la auditoría.
+
+**Confusores encontrados:**
+- **Ejecución distinta:** 17 de las 36 aceptadas son fills (se operaron); 101 de las 103 rechazadas son sombras
+  modeladas.
+- **Mezcla de estrategias:** el 62 % de las rechazadas son `momentum_4h` (64); entre las aceptadas domina
+  `ruptura_4h` (24).
+
+**Homogénea:** solo sombras (la misma ejecución modelada), por estrategia (solo los estratos que tienen las dos ramas),
+en la ventana temporal común, ponderada e IC bootstrap estratificado. Resultado: n = 109, diferencia **−0,011 R**,
+IC95 **[−0,525; +0,513]**. Por estrato:
+- `ruptura_4h`: +0,56 (11 frente a 21);
+- `momentum_4h`: −1,27 (4 frente a 64);
+- `funding_4h`: +0,69 (1 frente a 8).
+
+Excluidas: 19 por ejecución distinta, 3 fuera de la ventana y 8 de estrategias sin pareja.
+
+**Lectura honesta:** el −0,31 bruto venía sobre todo de los confusores. Ajustado, **no hay evidencia ni de que el
+cerebro filtre bien ni de que filtre mal**: el intervalo incluye de sobra tanto 0 como ±0,5 R. Es una correlación, no
+causalidad, y hay muy pocos casos por estrato.
+
+**Pruebas.**
+- `tests/test_referencias.py`, clase `AceptadasRechazadas`: un caso de la paradoja de Simpson en el que la bruta da
+  < −1 R y la homogénea, 0 exacto, contando cada exclusión; sin pareja no se fuerza; misma cifra bruta que el probador.
+- Batería: `Ran 1073 tests` → `OK`.
+
+**Comando:** `python referencias.py aprendizaje.json` (línea `cerebro_aceptadas_rechazadas`).

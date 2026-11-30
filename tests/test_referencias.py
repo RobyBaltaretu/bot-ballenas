@@ -55,5 +55,48 @@ class Referencias(unittest.TestCase):
         self.assertEqual(out["referencias"]["todas_validas"]["exceso_r_total"], 0.5)
 
 
+
+def _reg(modulo, abrir, r, tipo="sombra", ts=100):
+    return {"tipo": tipo, "modulo": modulo, "resultado_r": r, "ts": ts,
+            "cerebro": {"abrir": abrir, "prediccion": 0.1 if abrir else -0.1, "abstencion": False}}
+
+
+class AceptadasRechazadas(unittest.TestCase):
+    """P02-T04: una diferencia bruta que solo viene de la mezcla de estrategias (paradoja de Simpson) desaparece en
+    la comparación homogénea; lo que no se puede emparejar se cuenta."""
+    REGS = ([_reg("A", True, 2.0)] + [_reg("A", False, 2.0)] * 9 + [_reg("B", True, 0.0)] * 9 + [_reg("B", False, 0.0)]
+            + [_reg("A", True, 5.0, tipo="real")]                 # otra ejecución: fuera
+            + [_reg("C", False, 1.0)]                             # estrategia sin pareja: fuera
+            + [_reg("A", False, 9.0, ts=999)]                     # fuera de la ventana común
+            + [dict(_reg("A", True, 9.0), cerebro={"abrir": True, "prediccion": None})])   # sin juicio: fuera
+
+    def test_bruta_reproduce_la_mezcla_y_homogenea_la_corrige(self):
+        out = ref.comparar_cerebro(self.REGS)
+        self.assertEqual(out["bruta"]["aceptadas"]["n"], 11)
+        self.assertLess(out["bruta"]["diferencia"], -1.0)
+        h = out["homogenea"]
+        self.assertEqual(h["diferencia"], 0.0)
+        self.assertEqual(h["excluidas"], {"ejecucion_distinta": 1, "fuera_de_ventana_comun": 1, "estrategia_sin_pareja": 1})
+        self.assertEqual(h["n"], 20)
+        self.assertEqual(sorted(h["estratos"]), ["A", "B"])
+
+    def test_sin_pareja_no_se_fuerza(self):
+        out = ref.comparar_cerebro([_reg("A", True, 1.0), _reg("B", False, -1.0)])
+        self.assertIsNone(out["homogenea"]["diferencia"])
+        self.assertIsNone(out["homogenea"]["ic95"])
+        self.assertIn("no causalidad", out["nota"])
+
+    def test_reproduce_la_cifra_del_probador(self):
+        from aprendizaje import Memoria
+        from tests.comunes import config
+        c = config()
+        m = Memoria(None, c["aprendizaje"], c["salida"], (0, 0, 0))
+        m.datos["registros"] = [dict(r, lado="L", moneda="ETH", rasgos={}) for r in self.REGS]
+        p = m.probador()["cerebro"]
+        b = ref.comparar_cerebro(self.REGS)["bruta"]
+        self.assertEqual((p["aceptadas"]["n"], p["rechazadas"]["n"]), (b["aceptadas"]["n"], b["rechazadas"]["n"]))
+        self.assertAlmostEqual(p["aceptadas"]["r_medio"] - p["rechazadas"]["r_medio"], b["diferencia"], places=2)
+
+
 if __name__ == "__main__":
     unittest.main()

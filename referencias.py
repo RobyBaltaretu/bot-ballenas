@@ -87,6 +87,79 @@ def senales_de_memoria(registros):
     return out
 
 
+# ------------------------------------------------------------------ P02-T04: aceptadas frente a rechazadas
+def _media(xs):
+    return round(sum(xs) / len(xs), 4) if xs else None
+
+
+def juzgadas_del_cerebro(registros):
+    """Las mismas que usa el probador: real o sombra, cerradas, con predicción y sin abstención."""
+    return [r for r in registros if r.get("tipo") in ("real", "sombra") and r.get("cerebro")
+            and r.get("resultado_r") is not None and r["cerebro"].get("prediccion") is not None
+            and not r["cerebro"].get("abstencion")]
+
+
+def comparar_cerebro(registros, iteraciones=2000, semilla=12345):
+    """Comparación aceptadas/rechazadas del cerebro.
+    bruta:     como el probador (mezcla ejecuciones, estrategias y periodos): solo para reproducir la cifra observada.
+    homogenea: misma ejecución (solo sombras: las dos ramas modeladas igual), misma estrategia (estratos con las dos
+               ramas) y misma ventana temporal (solapamiento de las dos ramas). Diferencia por estrato ponderada por
+               n_a·n_r/(n_a+n_r), con IC bootstrap estratificado. Lo que no se puede emparejar se cuenta, no se fuerza.
+    Es una CORRELACIÓN: no demuestra que el cerebro cause nada."""
+    regs = juzgadas_del_cerebro(registros)
+    acep = [r["resultado_r"] for r in regs if r["cerebro"].get("abrir")]
+    rech = [r["resultado_r"] for r in regs if not r["cerebro"].get("abrir")]
+    bruta = {"aceptadas": {"n": len(acep), "r_medio": _media(acep)}, "rechazadas": {"n": len(rech), "r_medio": _media(rech)},
+             "diferencia": round(_media(acep) - _media(rech), 4) if acep and rech else None}
+    confusores = {}
+    for r in regs:
+        k = ("aceptada" if r["cerebro"].get("abrir") else "rechazada", r["tipo"], r.get("modulo") or "?")
+        confusores[k] = confusores.get(k, 0) + 1
+    excluidas = {"ejecucion_distinta": sum(1 for r in regs if r["tipo"] != "sombra")}
+    sombras = [r for r in regs if r["tipo"] == "sombra"]
+    ts_a = [r.get("ts") or 0 for r in sombras if r["cerebro"].get("abrir")]
+    ts_r = [r.get("ts") or 0 for r in sombras if not r["cerebro"].get("abrir")]
+    if ts_a and ts_r:
+        ini, fin = max(min(ts_a), min(ts_r)), min(max(ts_a), max(ts_r))
+        dentro = [r for r in sombras if ini <= (r.get("ts") or 0) <= fin]
+    else:
+        dentro = []
+    excluidas["fuera_de_ventana_comun"] = len(sombras) - len(dentro)
+    estratos = {}
+    for r in dentro:
+        e = estratos.setdefault(r.get("modulo") or "?", {"a": [], "r": []})
+        e["a" if r["cerebro"].get("abrir") else "r"].append(r["resultado_r"])
+    validos = {k: v for k, v in estratos.items() if v["a"] and v["r"]}
+    excluidas["estrategia_sin_pareja"] = sum(len(v["a"]) + len(v["r"]) for k, v in estratos.items() if k not in validos)
+
+    def combinada(est):
+        num = den = 0.0
+        for v in est.values():
+            w = len(v["a"]) * len(v["r"]) / (len(v["a"]) + len(v["r"]))
+            num += w * (sum(v["a"]) / len(v["a"]) - sum(v["r"]) / len(v["r"]))
+            den += w
+        return num / den if den else None
+
+    dif = combinada(validos)
+    ic = None
+    if dif is not None:
+        rng = random.Random(semilla)
+        muestras = []
+        for _ in range(iteraciones):
+            est = {k: {"a": [rng.choice(v["a"]) for _ in v["a"]], "r": [rng.choice(v["r"]) for _ in v["r"]]}
+                   for k, v in validos.items()}
+            muestras.append(combinada(est))
+        muestras.sort()
+        ic = [round(muestras[int(0.025 * iteraciones)], 4), round(muestras[int(0.975 * iteraciones) - 1], 4)]
+    homogenea = {"estratos": {k: {"n_aceptadas": len(v["a"]), "n_rechazadas": len(v["r"]),
+                                  "diferencia": round(sum(v["a"]) / len(v["a"]) - sum(v["r"]) / len(v["r"]), 4)}
+                              for k, v in sorted(validos.items())},
+                 "n": sum(len(v["a"]) + len(v["r"]) for v in validos.values()),
+                 "diferencia": round(dif, 4) if dif is not None else None, "ic95": ic, "excluidas": excluidas}
+    return {"bruta": bruta, "confusores": {"|".join(k): n for k, n in sorted(confusores.items())},
+            "homogenea": homogenea, "nota": "correlación, no causalidad; con pocos casos por estrato no es concluyente"}
+
+
 def main(argv=None):
     """python referencias.py [aprendizaje.json]: compara lo operado y lo que el cerebro aceptaría con las referencias."""
     import json
@@ -97,6 +170,9 @@ def main(argv=None):
         senales = senales_de_memoria(json.load(fh).get("registros", []))
     for nombre, politica in (("operadas", lambda s: s["operada"]), ("cerebro_aceptaria", lambda s: s["cerebro_abrir"] is True)):
         print(nombre, json.dumps(comparar(senales, politica), ensure_ascii=False))
+    with open(ruta, encoding="utf-8") as fh:
+        print("cerebro_aceptadas_rechazadas", json.dumps(comparar_cerebro(json.load(fh).get("registros", [])),
+                                                         ensure_ascii=False))
 
 
 if __name__ == "__main__":

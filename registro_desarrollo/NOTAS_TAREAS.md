@@ -682,3 +682,26 @@ Son las dos cifras de la auditoría, así que el cálculo es coherente con ella.
 
 **Límites.** Las tres hipótesis del 17/11 y del 29/11 se registraron antes de este esquema y no se reescriben, porque
 eso sería cambiar un prerregistro. La de ruptura se formaliza con el esquema nuevo en P05-T02, como experimento nuevo.
+
+---
+
+## P04-T05 — Pruebas automáticas de causalidad temporal
+
+**Resumen.** `tests/test_lookahead.py` ya cortaba la historia y comprobaba señales de todos los módulos, rasgos del
+aprendizaje y del cerebro, el ranking de fuerza y el régimen de BTC. Lo nuevo, en
+`tests/test_causalidad_metamorfica.py`: se **altera el futuro** desde la vela K (mismas horas, otro camino de precio y
+otros volúmenes) y se comparan las huellas SHA-256 de lo anterior:
+- las operaciones simuladas del laboratorio que ya habían cerrado antes de K (todos los módulos que se pueden simular
+  solos, con varios parámetros de cada rejilla);
+- el universo point-in-time de los días anteriores;
+- las particiones.
+
+Una prueba de control demuestra que la comparación detecta una fuga sembrada a propósito (un rasgo que mira la vela
+siguiente).
+
+**Pruebas.** Batería: `Ran 1114 tests` → `OK`. No hacía falta cambiar código.
+
+**Límites.**
+- La normalización y el ajuste del cerebro contra fugas se comprueban en P07-T05.
+- Las particiones dependen del inicio y del final del periodo: **ampliar** los datos las desplaza. Es así por diseño y
+  lo compensa el holdout acumulativo con `visto_hasta`.

@@ -252,3 +252,51 @@ def evaluar_salida(pos, mercado, c=None, ahora=0):
     if spread is not None and spread > 3 * 0.05:
         return True, f"la liquidez del contado empeoró (horquilla {spread:.3f} %)"
     return False, None
+
+
+# ================================================================== P06-T05: ¿compensa con el capital disponible?
+# Supuestos a la vista (cámbialos si no te sirven; cambiar el criterio es una decisión de Roberto, no del código):
+VIABILIDAD = {
+    "horas_humanas_mes": 2.0,          # revisar alertas, desequilibrios, conciliar: estimación, no medida
+    "valor_hora_usd": 10.0,            # SUPUESTO: valor de una hora de Roberto, solo para comparar
+    "rotaciones_mes": 4,               # entradas y salidas al mes (cada una paga las 4 comisiones)
+    "fraccion_tiempo_invertido": 0.5,  # parte del mes con carry abierto (el funding alto no dura siempre)
+}
+# Criterio explícito: NO COMPENSA si el beneficio neto mensual del escenario CENTRAL no supera el coste humano mensual
+# (horas × valor), o si el del escenario ADVERSO es negativo.
+
+
+def viabilidad(capital_usd, funding_anual_pct, c=None, v=None):
+    """Dólares netos al mes esperados con este capital y este funding anual, frente al coste humano. Sin red."""
+    c = c or CFG_DEFECTO
+    v = dict(VIABILIDAD, **(v or {}))
+    tam = tamano(capital_usd, [], "X", dict(c, max_por_moneda_pct=c["capital_max_pct"]))
+    if not tam["ok"]:
+        return {"compensa": False, "motivo": tam["motivo"], "capital_usd": capital_usd}
+    n = tam["notional_usd"]
+    horas = 730 * v["fraccion_tiempo_invertido"]
+    funding_usd = n * funding_anual_pct / 100 / HORAS_ANIO * horas
+    costes_central = n * coste_ida_vuelta_pct(c) / 100 * v["rotaciones_mes"]
+    costes_adverso = costes_central * c["multiplicador_costes_adverso"] + n * c["base_adversa_pct"] / 100 * v["rotaciones_mes"]
+    central, adverso = funding_usd - costes_central, funding_usd - costes_adverso
+    humano = v["horas_humanas_mes"] * v["valor_hora_usd"]
+    compensa = central > humano and adverso > 0
+    motivo = ("compensa" if compensa else
+              f"no compensa: {central:+.2f} $/mes central frente a {humano:.0f} $/mes de coste humano"
+              + ("" if adverso > 0 else f"; {adverso:+.2f} $/mes en adverso"))
+    return {"compensa": compensa, "motivo": motivo, "capital_usd": capital_usd, "notional_por_pata_usd": n,
+            "capital_inmovilizado_usd": tam["capital_usd"], "funding_anual_pct": funding_anual_pct,
+            "funding_usd_mes": round(funding_usd, 2), "costes_usd_mes": round(costes_central, 2),
+            "neto_central_usd_mes": round(central, 2), "neto_adverso_usd_mes": round(adverso, 2),
+            "coste_humano_usd_mes": round(humano, 2), "supuestos": v}
+
+
+def tabla_viabilidad(capitales=(200.0, 232.0), fundings=(0.29, 7.56, 20.0, 124.1, 200.0), c=None):
+    return [viabilidad(k, f, c) for k in capitales for f in fundings]
+
+
+if __name__ == "__main__":
+    for fila in tabla_viabilidad():
+        print(f"{fila['capital_usd']:>6.0f} $ · funding {fila['funding_anual_pct']:>6.2f} %/año · neto central "
+              f"{fila.get('neto_central_usd_mes', 0):+7.2f} $/mes · adverso {fila.get('neto_adverso_usd_mes', 0):+7.2f} "
+              f"$/mes · {fila['motivo']}")

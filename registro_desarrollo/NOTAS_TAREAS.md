@@ -944,3 +944,39 @@ parciales y congelaba la moneda si quedaba desequilibrado. Lo nuevo:
 - El rebalanceo de patas abiertas no existe en el carry actual: no rebalancea.
 - La reanudación tras reiniciar con un desequilibrio no se ha probado de punta a punta con el motor; se cubre con la
   persistencia de la cartera, que ya tenía su prueba.
+
+---
+
+## P06-T05 — Viabilidad del carry con 200–230 USD
+
+**Resumen.** `carry.logica.viabilidad` calcula, con el capital disponible, los dólares netos al mes en el escenario
+central y en el adverso, el capital inmovilizado y el coste humano. Los supuestos están a la vista en
+`VIABILIDAD`:
+- 2 h al mes de atención (estimación, no medida);
+- 10 USD por hora como valor **supuesto** para poder comparar;
+- 4 rotaciones al mes;
+- carry abierto la mitad del tiempo.
+
+**Criterio explícito: no compensa** si el neto central no supera el coste humano mensual, o si el adverso es negativo.
+
+Comando: `python -m carry.logica`.
+
+| Capital | Funding/año | Neto central | Neto adverso | ¿Compensa? |
+|---|---|---|---|---|
+| 232 $ | 0,29 % | −0,95 $/mes | −2,84 $/mes | no |
+| 232 $ | 7,56 % | −0,72 $/mes | −2,60 $/mes | no |
+| 232 $ | 20 % | −0,31 $/mes | −2,20 $/mes | no |
+| 232 $ | 124 % | +3,04 $/mes | +1,15 $/mes | no (coste humano: 20 $/mes) |
+| 232 $ | 200 % | +5,49 $/mes | +3,60 $/mes | no |
+
+**Lectura:** con 200–230 USD, el carry **no compensa ni con un funding del 200 %/año**. Para empatar con 20 USD al mes
+de coste humano harían falta unos **1.526 USD** con un funding del 124 %/año, o unos **845 USD** con un 200 %/año. Con
+los fundings que se han observado (0,29–7,56 %/año) pierde dinero aunque el tiempo de Roberto no valga nada.
+
+**Pruebas.**
+- `tests/test_carry_viabilidad.py`: con los fundings observados pierde; monotonía; el criterio usa el coste humano;
+  capital mínimo para compensar.
+- Batería: `Ran 1149 tests` → `OK`.
+
+**Límites.** Las horas y el valor por hora son supuestos para comparar, no medidas. Roberto puede cambiarlos, pero
+cambiar el criterio es una decisión suya, no del código.

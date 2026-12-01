@@ -46,6 +46,7 @@ import cerrojo_real
 import curva_valor
 import estados_estrategia
 import experimentos
+import parada_experimental
 import vigilancia
 from aprendizaje import Memoria
 from ballenas import FlujoBallenas, moneda_valida
@@ -611,6 +612,29 @@ class Bot:
             self.actualizar_websocket()
 
     # ------------------------------------------------------------ bloqueos de entrada
+    def _parada_experimental(self, equity):
+        """P08-T03: estado de la parada experimental (persistido en el ledger) y, si salta un motivo nuevo, la activa."""
+        if getattr(self, "_parada", None) is None:
+            eventos, _ = self.ledger.leer()
+            self._parada = parada_experimental.estado_parada(eventos)
+        cp = getattr(self, "conciliacion_pnl", None) or {}
+        m = parada_experimental.motivos(self.estado, equity, self.c, limites_efectivos(self.c), self.ej.degradado,
+                                        {"fuera_de_tolerancia": cp.get("estado") == "diferencia",
+                                         "diferencia_usd": cp.get("diferencia")})
+        self._parada["reconocidos"] = set(self._parada.get("reconocidos") or set()) & set(m)
+        if not self._parada["activa"]:
+            nuevas = parada_experimental.nuevos(m, self._parada["reconocidos"])
+            if nuevas:
+                motivos = {k: m[k] for k in nuevas}
+                ev = parada_experimental.activar(self.ledger, self.origen, motivos)
+                self._parada = {"activa": True, "desde": ev.get("ts"), "motivos": motivos, "reconocidos": set()}
+                log_sis.error("PARADA EXPERIMENTAL: %s. Todo vuelve a sombra hasta que se revise.", "; ".join(motivos.values()))
+                self.sistema.incidente("riesgo", "parada_experimental", "error", "; ".join(motivos.values()),
+                                       "No se abre nada nuevo: todo se mide en sombra.",
+                                       f"Revisa la causa y envía /revisarparada {parada_experimental.CONFIRMACION}.")
+        self._parada["actuales"] = m
+        return self._parada
+
     def bloqueos_entrada(self, equity):
         motivos = []
         if self.estado.get("pausa_manual"):
@@ -823,6 +847,7 @@ class Bot:
         eq, libre = self.equity()
         bloqueos = self.bloqueos_entrada(eq)
         self.bloqueos = bloqueos
+        parada = self._parada_experimental(eq)                      # P08-T03
         lim = limites_efectivos(self.c)
         aprobadas = []
         for cand in candidatas:
@@ -901,6 +926,8 @@ class Bot:
                 fallos = ["cartera direccional de funding ARCHIVADA (P01-T04): no opera"] + fallos
             elif not estados_estrategia.puede_operar(estado_e, self.modo):
                 fallos = [estados_estrategia.motivo_no_opera(estado_e, self.modo)] + fallos
+            elif parada["activa"]:
+                fallos = ["parada experimental activa (revisión pendiente): " + "; ".join(parada["motivos"].values())] + fallos
             # Régimen de BTC: solo a favor de su tendencia. Va antes del cerebro y la exploración amplia NO lo salta.
             # Sin dato de BTC falla cerrado. La cartera de funding (un largo por cada corto) queda fuera del filtro.
             reg = self.f.get("regimen_btc") or {}
@@ -1436,7 +1463,7 @@ class Bot:
             if isinstance(c, str):
                 c = {"cmd": c, "id": None}
             if isinstance(c, dict) and c.get("cmd") in COMANDOS_PERMITIDOS + ("/cerrartodo", "/aplicarconfig", "/laboratorio", "/investigacion",
-                                                                              "/stopmanual", "/tpmanual"):
+                                                                              "/stopmanual", "/tpmanual", "/revisarparada"):
                 c["origen"] = "panel"
                 out.append(c)
         return out
@@ -1486,6 +1513,17 @@ class Bot:
             for m, d in self.estado["posiciones"].items():
                 lineas.append(f"• {nombre_op(d['lado'], m)} {d.get('tam')} desde {d.get('entrada')} · stop {d.get('sl')}")
             return True, "\n".join(lineas)
+        if cmd == "/revisarparada":
+            # P08-T03: solo desde el propio equipo (comandos_panel.json) y con confirmación expresa.
+            if parada_experimental.CONFIRMACION not in (c.get("args") or []):
+                return False, f"Para dar por revisada la parada experimental envía /revisarparada {parada_experimental.CONFIRMACION}."
+            p = self._parada_experimental(self.equity()[0])
+            if not p["activa"]:
+                return False, "No hay ninguna parada experimental activa."
+            parada_experimental.revisar(self.ledger, self.origen, c.get("origen") or "panel", p.get("actuales") or {})
+            self._parada = dict(activa=False, desde=None, motivos={}, reconocidos=set(p.get("actuales") or {}),
+                                actuales=p.get("actuales") or {})
+            return True, "Parada experimental revisada. Vuelve a operar solo lo que permitan los estados de estrategia."
         if cmd == "/pausa":
             self.estado["pausa_manual"] = True
             self.guardar()

@@ -59,7 +59,9 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
                    # P08-T05: cerrojo del modo real durante la investigación.
                    "cerrojo_real.py",
                    # P03-T01: modelo único de costes (laboratorio, sombras, simulado y riesgo).
-                   "modelo_costes.py")
+                   "modelo_costes.py",
+                   # P08-T03: parada experimental persistente; decide si algo puede operar.
+                   "parada_experimental.py")
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
                        "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py",
                        "comprobar.py", "config_panel.py",

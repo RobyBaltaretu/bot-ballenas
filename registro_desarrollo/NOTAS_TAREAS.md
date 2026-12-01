@@ -1148,3 +1148,34 @@ probado en `tests/test_riesgo_desconocido.py`.
 la prueba en los tres casos.
 
 **Pruebas.** Batería: `Ran 1170 tests` → `OK`. No hacía falta cambiar código.
+
+---
+
+## P08-T03 — Límites y parada experimental
+
+**Resumen.** `parada_experimental.py` salta con cualquiera de estos motivos:
+- pérdida del día, de la semana o caída desde el máximo por encima de su límite;
+- error operativo (ejecución degradada);
+- divergencia de la conciliación del PnL.
+
+Al saltar, **todo vuelve a sombra**: ninguna estrategia opera. Además lo registra en el **ledger** como evento
+`alerta` con `parada_experimental = activada` y abre un incidente.
+
+**No se reinicia sola.** Su estado es el último evento del ledger, así que no le afecta reiniciar, borrar
+`estado.json`, cambiar de día o de semana ni cambiar la hora. Solo se levanta con `/revisarparada CONFIRMAR-REVISION`
+desde el propio equipo (vía `comandos_panel.json`; no está en Telegram). La revisión deja constancia de quién y de qué
+motivos dio por vistos. Esos motivos no vuelven a parar mientras sigan presentes, pero **uno nuevo sí**.
+
+**Archivos.**
+- `parada_experimental.py` (nuevo, en `ARCHIVOS_CODIGO`).
+- `bot.py`: `_parada_experimental`, la barrera en `procesar_candidatas` y el comando.
+- `promocion.py`.
+
+**Pruebas.**
+- `tests/test_parada_experimental.py`: motivos por clave; estado leído del ledger desde otro proceso; en el bot, salta
+  y no abre nada; sigue activa tras reiniciar, con el estado borrado y la hora cambiada; sin confirmación no se
+  levanta; con ella, sí, y sigue revisada tras reiniciar; un motivo nuevo vuelve a parar.
+- Batería: `Ran 1174 tests` → `OK`.
+
+**Límites.** Si un motivo revisado desaparece y vuelve a aparecer **después de reiniciar**, la lista de reconocidos
+puede seguir conteniéndolo hasta que desaparezca una vez con el bot en marcha.

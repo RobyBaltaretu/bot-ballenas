@@ -239,24 +239,46 @@ def datos_carry(raiz):
             "exposicion_desnuda": cartera.get("exposicion_desnuda") or {}, "ts": est.get("ts")}
 
 
+ESTADOS_FALLO_ORDEN = ("rechazada", "error", "fallida")
+ACCIONES_FALLO_STOP = ("ausente_o_incorrecto", "fallo", "no_enviado", "no_verificado")
+
+
 def incidencias_ledger(ops, eventos):
-    """Por estrategia: huérfanas (contabilidad incompleta), fallos de stop y fallos de ejecución, y contaminación
-    (una sombra con fills). ops/eventos: ledger.operaciones() y ledger.leer()."""
+    """Por estrategia, la LISTA de incidencias con su hora (epoch o None si no se conoce):
+      huerfana        operación cerrada con contabilidad incompleta (hora del cierre);
+      stop_error      evento «proteccion» de stop ausente, fallido, no enviado o no verificado;
+      fallo_ejecucion evento «orden_estado» rechazado (el ledger escribe «orden_estado»; «orden» se admite por si
+                      algún registro antiguo lo usó).
+    La atribución a la estrategia sale del propio evento o de su trade_id (ops). Se cuentan después por ventana con
+    contar_incidencias: una incidencia de una versión anterior NO bloquea a la versión actual (H1)."""
     out = {}
     est_de = {tid: o.get("estrategia") for tid, o in (ops or {}).items()}
+
+    def anotar(clave, tipo, ts, tid):
+        out.setdefault(clave or "?", []).append({"tipo": tipo, "ts": _epoch(ts) if ts is not None else None,
+                                                 "trade_id": tid})
     for tid, o in (ops or {}).items():
-        e = out.setdefault(o.get("estrategia") or "?", {"huerfanas": 0, "stop_error": 0, "fallos_ejecucion": 0})
         if o.get("estado") == "cerrada" and o.get("contabilidad") == "incompleta":
-            e["huerfanas"] += 1
+            anotar(o.get("estrategia"), "huerfana", o.get("cerrada_ts"), tid)
     for ev in eventos or ():
-        if ev.get("tipo") == "proteccion" and ev.get("clase") == "stop" and ev.get("accion") in (
-                "ausente_o_incorrecto", "fallo", "no_enviado", "no_verificado"):
-            k = ev.get("estrategia") or est_de.get(ev.get("trade_id")) or "?"
-            out.setdefault(k, {"huerfanas": 0, "stop_error": 0, "fallos_ejecucion": 0})["stop_error"] += 1
-        elif ev.get("tipo") == "orden" and ev.get("estado") in ("rechazada", "error"):
-            k = ev.get("estrategia") or est_de.get(ev.get("trade_id")) or "?"
-            out.setdefault(k, {"huerfanas": 0, "stop_error": 0, "fallos_ejecucion": 0})["fallos_ejecucion"] += 1
+        tid = ev.get("trade_id")
+        clave = ev.get("estrategia") or est_de.get(tid)
+        if ev.get("tipo") == "proteccion" and ev.get("clase") == "stop" and ev.get("accion") in ACCIONES_FALLO_STOP:
+            anotar(clave, "stop_error", ev.get("ts"), tid)
+        elif ev.get("tipo") in ("orden_estado", "orden") and ev.get("estado") in ESTADOS_FALLO_ORDEN:
+            anotar(clave, "fallo_ejecucion", ev.get("ts"), tid)
     return out
+
+
+def contar_incidencias(lista, desde):
+    """Cuenta las incidencias desde «desde» (epoch). Una incidencia SIN hora cuenta siempre: si no se sabe cuándo
+    pasó, no se puede dar por antigua (cerrado por defecto)."""
+    c = {"huerfanas": 0, "stop_error": 0, "fallos_ejecucion": 0}
+    nombre = {"huerfana": "huerfanas", "stop_error": "stop_error", "fallo_ejecucion": "fallos_ejecucion"}
+    for x in lista or ():
+        if x.get("ts") is None or desde is None or x["ts"] >= desde:
+            c[nombre[x["tipo"]]] += 1
+    return c
 
 
 def contaminacion(registros, ops):
@@ -579,11 +601,12 @@ class Liga:
 
     def _extra(self, reg, v, m, fuentes, incid):
         disc = fuentes.get("discrepancia_global")
-        inc = incid.get(reg.get("clave_operativa") or reg["id"]) or {}
+        # H1: solo las incidencias desde que empezó la muestra de esta puerta (no las de versiones anteriores).
+        inc = contar_incidencias(incid.get(reg.get("clave_operativa") or reg["id"]), self._desde(reg, v, fuentes))
         if inc.get("huerfanas"):
-            disc = disc or f"{inc['huerfanas']} operación(es) huérfana(s) con contabilidad incompleta"
-        if fuentes.get("_contaminacion"):
-            disc = disc or f"sombras con fills en la cuenta principal: {fuentes['_contaminacion'][:3]}"
+            disc = disc or f"{inc['huerfanas']} operación(es) huérfana(s) con contabilidad incompleta en la muestra"
+        if m.get("_contaminadas"):
+            disc = disc or f"sombras con fills en la cuenta principal: {m['_contaminadas'][:3]}"
         fam_pol = ((v.get("preregistro") or {}).get("politica") or {}).get("reglas")
         prom = bool(reg.get("promocionable")) and bool(fam_pol and fam_pol.get("promocionable"))
         motivo = reg.get("motivo_no_promocionable") or (fam_pol or {}).get("motivo") or \
@@ -618,7 +641,7 @@ class Liga:
         props = self._propuestas(fuentes, ahora)
         self._ultimas_props = props
         incid = incidencias_ledger(fuentes.get("ops"), fuentes.get("eventos"))
-        fuentes = dict(fuentes, _contaminacion=contaminacion(fuentes.get("registros"), fuentes.get("ops")))
+        self._contaminadas = set(contaminacion(fuentes.get("registros"), fuentes.get("ops")))
         autoprom = bool(self.lg.get("autopromocion")) and bool(self.lg.get("activa", True))
         enfr = float(self.lg.get("enfriamiento_dias", 7)) * 86400
         cambios = []
@@ -632,6 +655,9 @@ class Liga:
             else:
                 muestra = self._muestra(reg, v, props, fuentes)
                 m = self._metricas(reg, v, muestra, fuentes, ahora)
+                # H1: solo contamina a esta versión una sombra de SU muestra con fills en la cuenta principal.
+                m["_contaminadas"] = sorted(p["trade_id"] for p in muestra if p.get("tipo") == "hipotetica"
+                                            and p.get("trade_id") in self._contaminadas)
                 extra = self._extra(reg, v, m, fuentes, incid)
                 sig = self._siguiente(reg, v)
                 puerta = (fam_pol.get("puertas") or {}).get(sig) if sig else None
@@ -662,9 +688,10 @@ class Liga:
             motivos.append("lookahead: una propuesta usa información posterior a la señal")
         if fuentes.get("discrepancia_global"):
             motivos.append(f"fallo contable: {fuentes['discrepancia_global']}")
-        if fuentes.get("_contaminacion"):
+        if m.get("_contaminadas"):
             motivos.append("una sombra aparece con fills en la cuenta principal (contaminación)")
-        inc = incid.get(reg.get("clave_operativa") or "") or {}
+        # H1: incidencias desde que la versión entró en su nivel actual.
+        inc = contar_incidencias(incid.get(reg.get("clave_operativa") or ""), v.get("nivel_desde"))
         if v["estado"] in ee.NIVELES_SIMULADOS:
             if inc.get("stop_error"):
                 motivos.append(f"{inc['stop_error']} error(es) de stop")

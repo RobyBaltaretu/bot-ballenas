@@ -58,7 +58,7 @@ def desde_sombra(r, op=None, max_edad_s=900):
     calidad = "buena" if (fresca and r.get("muestreo", "ohlc_1h") in ("ohlc_1h", None) or simulada and fresca) \
         else ("desconocida" if edad is None else "pobre")
     return {
-        "id": r.get("id"), "participante": r.get("modulo"), "version": lg.get("version"),
+        "id": r.get("id"), "participante": r.get("modulo"), "version": lg.get("version"), "trade_id": r.get("trade_id"),
         "experimento": lg.get("experimento"), "tipo": "simulada" if simulada else "hipotetica",
         "ts_info": ts_info, "ts_senal": ts_senal, "ts_entrada": ts_ent, "cierre_ts": r.get("cierre_ts"),
         "moneda": r.get("moneda"), "lado": r.get("lado"),

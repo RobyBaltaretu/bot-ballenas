@@ -279,6 +279,13 @@ class MotorCarry:
             except Exception as e:
                 self.registro.anotar("carry_alerta", coin=coin, mensaje=f"no pude leer los libros para abrir ({e})")
                 continue
+            # P13 §14: puerta de la OPORTUNIDAD (dos patas, libros válidos y frescos, profundidad, neto adverso...).
+            puerta = self._puerta_oportunidad(coin, op, tam, l_spot, l_perp, ahora)
+            self._ultima_puerta = puerta
+            if not puerta["ok"]:
+                self.registro.anotar("carry_oportunidad_rechazada", coin=coin, motivo=puerta["motivo"],
+                                     condiciones=puerta["condiciones"])
+                continue
             self.cartera["libre_usd"] -= nec
             self.spot.traspasar(nec, "dinero simulado para comprar el contado del carry")
             self.perp.libro = libro_simple(l_perp)
@@ -299,6 +306,36 @@ class MotorCarry:
         return None
 
     # ------------------------------------------------------------ estado para el panel
+    def _politica_oportunidad(self):
+        """liga.carry_oportunidad de config.json; sin ella, la de liga_politica.DEFECTO."""
+        import liga_politica
+        cfg = _leer_json(os.path.join(self.raiz, "config.json"), {}) or {}
+        pol = dict(liga_politica.DEFECTO["carry_oportunidad"])
+        pol.update(((cfg.get("liga") or {}) if isinstance(cfg, dict) else {}).get("carry_oportunidad") or {})
+        return pol
+
+    def _puerta_oportunidad(self, coin, op, tam, l_spot, l_perp, ahora):
+        from carry import politica
+        ls, lpp = libro_simple(l_spot), libro_simple(l_perp)
+
+        def ts(l2):
+            t = (l2 or {}).get("time") if isinstance(l2, dict) else None
+            return t / 1000 if isinstance(t, (int, float)) else ahora      # leído ahora mismo si no trae hora
+        mejor_compra = ls["compras"][0][0] if ls["compras"] else None
+        mejor_venta_perp = lpp["compras"][0][0] if lpp["compras"] else None
+        base = logica.base_pct(mejor_compra, mejor_venta_perp) if mejor_compra and mejor_venta_perp else None
+        datos = {"coin": coin, "ahora": ahora, "notional_usd": tam["notional_usd"],
+                 "capital_libre_usd": self.cartera["libre_usd"], "margen_perp_usd": tam.get("margen_perp_usd", 0.0),
+                 "exposicion_desnuda_usd": sum(float(x or 0) for x in
+                                               (self.cartera.get("exposicion_desnuda") or {}).values()),
+                 "spot": {"existe": bool(ls["compras"] or ls["ventas"]), "comprable": bool(ls["ventas"]), "libro": ls,
+                          "ts": ts(l_spot)},
+                 "perp": {"existe": bool(lpp["compras"] or lpp["ventas"]), "libro": lpp, "ts": ts(l_perp)},
+                 "funding_h_pct": op.get("funding_h_pct"), "funding_valido": op.get("funding_h_pct") is not None,
+                 "base_pct": op.get("base_pct") if op.get("base_pct") is not None else base,
+                 "base_calculada": op.get("base_pct") is not None or base is not None}
+        return politica.evaluar_oportunidad(datos, self._politica_oportunidad(), self.c)
+
     def _estado(self, ahora, estado, motivo, aptas=None, hist=None, bases=None, marcas=None, mids=None, cierres=None, apertura=None):
         marcas, mids, bases = marcas or {}, mids or {}, bases or {}
         posiciones = []

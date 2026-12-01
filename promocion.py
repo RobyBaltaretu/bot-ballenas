@@ -61,7 +61,9 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
                    # P03-T01: modelo único de costes (laboratorio, sombras, simulado y riesgo).
                    "modelo_costes.py",
                    # P08-T03: parada experimental persistente; decide si algo puede operar.
-                   "parada_experimental.py")
+                   "parada_experimental.py",
+                   # P13: liga de estrategias; su nivel simulado decide qué opera en simulado y con qué riesgo.
+                   "liga.py", "liga_metricas.py", "liga_politica.py")
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
                        "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py",
                        "comprobar.py", "config_panel.py",
@@ -151,7 +153,7 @@ REQUISITOS_APTA = {
 # cuando cumple REQUISITOS_CARRY con la MISMA huella. NUNCA real: no existe código de órdenes reales para el carry (una
 # prueba lo exige). Pasar a real exigiría escribirlo, auditarlo y la aprobación expresa de Roberto.
 ARCHIVOS_CARRY = ("carry/__init__.py", "carry/logica.py", "carry/terreno.py", "carry/ejecucion.py",
-                  "carry/papel_perp.py", "carry/papel_spot.py", "carry/motor.py")
+                  "carry/papel_perp.py", "carry/papel_spot.py", "carry/motor.py", "carry/politica.py")
 ETAPAS_CARRY = ("paper", "apta_revision")
 REQUISITOS_CARRY = {
     "min_cierres": 30,              # cierres de carry (las dos patas) con la misma huella

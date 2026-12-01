@@ -42,6 +42,8 @@ class ErrorConfig(Exception):
 
 
 # ============================================================ valores por defecto (instalación nueva)
+from liga_politica import DEFECTO as _LIGA_DEFECTO  # noqa: E402  (P13: sin dependencias circulares)
+
 DEFECTOS = {
     "version_config": VERSION_CONFIG,
     "modo": "simulado",
@@ -150,6 +152,9 @@ DEFECTOS = {
     # Por defecto SOMBRA: nada sin validar opera, ni siquiera en simulado; se mide en sombra. Solo se pueden escribir
     # INVESTIGACION, SOMBRA, SIMULADO_VALIDACION o RECHAZADO; PILOTO_REAL solo nace de una promoción (promocion.py).
     "estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {}},
+    # P13: liga de estrategias en sombra con autopromoción SOLO a niveles simulados (liga.py). Los valores por defecto
+    # viven en liga_politica.DEFECTO (una sola fuente; config.json solo los sobrescribe si hace falta).
+    "liga": _LIGA_DEFECTO,
     "aprendizaje": {"activo": True, "min_casos_parecidos": 8, "vecinos": 20, "distancia_max": 3.0,
                     "r_minimo_para_entrar": 0.05, "peso_sombras": 0.7, "peso_backtest": 0.5, "vida_media_dias": 21,
                     "factor_tamano_sin_datos": 1.0, "min_casos_ballena": 10, "r_minimo_ballena": -0.2,
@@ -551,6 +556,9 @@ def validar(c, entorno=None, modulos=None):
 
     if (c.get("simulado") or {}).get("limites") not in ("piloto", "estres"):
         errores.append('simulado.limites debe ser "piloto" (como el piloto real) o "estres" (prueba de estrés)')
+    # ---- liga de estrategias (P13): validaciones cruzadas en liga_politica.validar
+    import liga_politica
+    liga_politica.validar(c.get("liga"), errores)
     # ---- estados formales de estrategia (P01-T01)
     from estados_estrategia import ESTADOS_CONFIGURABLES
     ee = c.get("estados_estrategia")

@@ -527,6 +527,20 @@ class PanelYRiesgo(Base):
         self.assertNotIn("/api/liga", post)                   # solo GET
         self.assertTrue(callable(panel.datos_liga))
 
+    def test_27c_el_panel_lee_la_politica_con_sus_valores_por_defecto(self):
+        import panel
+        from unittest import mock
+        capturado = {}
+
+        def falsa(raiz, cfg, ahora=None):
+            capturado["cfg"] = cfg
+            return {"filas": [], "eventos": []}
+        with mock.patch.object(liga, "tabla_guardada", falsa):
+            panel.datos_liga()
+        pol = capturado["cfg"]["liga"]["politica"]
+        self.assertEqual((pol["id"], pol["version"]), (lp.ID_POLITICA, lp.VERSION_POLITICA))
+        self.assertTrue(capturado["cfg"]["liga"]["autopromocion"])
+
     def test_informe_determinista_sin_ia(self):
         import veredicto
         lg = self.preparar()

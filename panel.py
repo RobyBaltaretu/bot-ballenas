@@ -395,9 +395,10 @@ def resumen_piloto():
 def datos_liga():
     """P13: tabla de la liga guardada por el bot (liga_estado.json + registro/liga_eventos.jsonl). Solo lectura."""
     import liga
-    import configuracion as conf
+    import manual
     try:
-        c, _ = conf.migrar(conf.cargar(ruta("config.json")))
+        # Con los valores por defecto aplicados (la política de la liga vive en DEFECTOS, no en config.json).
+        c = manual.cargar(ruta("config.json"))
     except Exception:  # noqa: BLE001
         c = {}
     try:

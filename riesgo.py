@@ -537,6 +537,13 @@ TECHOS_REAL = {"riesgo_por_operacion_pct": 1.0, "riesgo_abierto_max_pct": 3.0, "
 def limites_efectivos(cfg, equity=None):
     """En real se aplican además los límites del piloto (gana el más prudente). Devuelve dict tipo cfg["riesgo"]."""
     r = dict(cfg["riesgo"])
+    if cfg["modo"] in ("simulado", "shadow") and (cfg.get("simulado") or {}).get("limites", "piloto") == "piloto":
+        # P08-T01: la cuenta simulada CONFIRMATORIA usa los mismos límites que el futuro piloto real (el más prudente
+        # de los dos). «estres» conserva los del bloque riesgo, pero es una prueba de estrés: no es evidencia.
+        p = cfg["piloto_real"]
+        for k in ("riesgo_por_operacion_pct", "riesgo_abierto_max_pct", "max_posiciones_abiertas"):
+            r[k] = min(r[k], p[k])
+        r["apalancamiento_max"] = min(r["apalancamiento_max"], p.get("apalancamiento_max", APALANCAMIENTO_MAX_PILOTO))
     if cfg["modo"] == "real":
         p = cfg["piloto_real"]
         for k in ("riesgo_por_operacion_pct", "riesgo_abierto_max_pct", "max_posiciones_abiertas"):

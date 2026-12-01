@@ -28,6 +28,9 @@ def config(**cambios):
     # P01-T01: las pruebas de mecánica de ejecución necesitan estrategias que operen en simulado; las de estados
     # (test_estados_estrategia) usan el valor de producción (SOMBRA).
     c["estados_estrategia"] = {"por_defecto": "SIMULADO_VALIDACION", "estrategias": {}}
+    # P08-T01: la mecánica se prueba con los límites del bloque riesgo («estres»); test_simulado_confirmatorio usa el
+    # valor de producción («piloto»).
+    c["simulado"] = {"limites": "estres"}
     c["motor"] = dict(c["motor"], descarga_en_segundo_plano=False)           # síncrona salvo en su prueba (CP-M12)
     for ruta, valor in cambios.items():
         d = c

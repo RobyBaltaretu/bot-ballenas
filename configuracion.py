@@ -54,6 +54,9 @@ DEFECTOS = {
                     # "mercados": ["*"] = todo el universo del bot (igual que en simulado).
                     "apalancamiento_max": 3},
     "shadow": {"saldo_teorico_usd": 58},
+    # P08-T01: límites de la cuenta simulada. «piloto» (por defecto) = los de piloto_real: la simulación confirma lo
+    # que se haría en real. «estres» = los del bloque riesgo, rotulado como prueba de estrés (nunca evidencia).
+    "simulado": {"limites": "piloto"},
     "riesgo": {
         "riesgo_por_operacion_pct": 1.0,        # pérdida máxima prevista por operación (stop + costes + estrés)
         "riesgo_abierto_max_pct": 4.0,          # suma del riesgo de todas las posiciones del bot
@@ -546,6 +549,8 @@ def validar(c, entorno=None, modulos=None):
     _num(c, ("piramide", "riesgo_max_frac_original"), 0, 2, errores=errores, minimo_excl=True)
     _num(c, ("piramide", "avance_tras_tp1_r"), 0, 10, errores=errores)
 
+    if (c.get("simulado") or {}).get("limites") not in ("piloto", "estres"):
+        errores.append('simulado.limites debe ser "piloto" (como el piloto real) o "estres" (prueba de estrés)')
     # ---- estados formales de estrategia (P01-T01)
     from estados_estrategia import ESTADOS_CONFIGURABLES
     ee = c.get("estados_estrategia")
@@ -617,6 +622,12 @@ def efectiva(c, estrategias=None):
     de estrategias del motor (con su duración propia) para mostrar la duración efectiva de cada una."""
     r = dict(c["riesgo"])
     fuentes = {k: "riesgo" for k in r}
+    if c["modo"] in ("simulado", "shadow") and (c.get("simulado") or {}).get("limites", "piloto") == "piloto":
+        p = c["piloto_real"]
+        for k in ("riesgo_por_operacion_pct", "riesgo_abierto_max_pct", "max_posiciones_abiertas", "apalancamiento_max"):
+            if k in p and p[k] < r[k]:
+                r[k] = p[k]
+                fuentes[k] = "piloto_real (simulado confirmatorio, P08-T01)"
     if c["modo"] == "real":
         p = c["piloto_real"]
         for k in ("riesgo_por_operacion_pct", "riesgo_abierto_max_pct", "max_posiciones_abiertas"):

@@ -57,9 +57,9 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P07-T02 | Modelos base triviales | P02-T03 | HECHA | 9625a38 | media por estrategia y regla de régimen, mismas candidatas y trato |
 | P07-T03 | Métrica económica de uplift | P07-T02 | HECHA | 13fafbd | uplift −0,46 R/señal [−0,64; −0,27]; en sombra −0,53 |
 | P07-T04 | Ablaciones de fuentes | P07-T03 | HECHA | dfb0d27 | ablaciones implementadas y en el informe; cifras reales en el próximo laboratorio |
-| P07-T05 | Fugas, caducidad y rollback | P04-T05 | HECHA | (este commit) | caducidad 14 días, manifiesto, rollback a sin cerebro; sin fugas |
+| P07-T05 | Fugas, caducidad y rollback | P04-T05 | HECHA | 5f2a7d4 | caducidad 14 días, manifiesto, rollback a sin cerebro; sin fugas |
 | P07-T06 | Criterio de promoción del cerebro | P07-T05 | BLOQUEADA | | Necesita muestra; nunca automático |
-| P08-T01 | Paper confirmatorio igual al piloto | P01-T02 | PENDIENTE | | |
+| P08-T01 | Paper confirmatorio igual al piloto | P01-T02 | HECHA | (este commit) | simulado = límites del piloto (1/3/2x); estrés rotulado |
 | P08-T02 | Riesgo conjunto y correlación | P02-T01 | PENDIENTE | | |
 | P08-T03 | Límites y parada experimental | P01-T02 | PENDIENTE | | |
 | P08-T04 | Campaña de recuperación ante fallos | P06-T04 | PENDIENTE | | |

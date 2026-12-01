@@ -1101,3 +1101,30 @@ conclusión sobre qué fuente aporta.
 
 **Efecto al fusionar:** el modelo de la instantánea de git es del 29/11. Si el laboratorio no lo renueva antes del
 13/12, el cerebro dejará de medir hasta el siguiente laboratorio. No afecta a ninguna orden.
+
+---
+
+## P08-T01 — Cuenta simulada confirmatoria con los límites del piloto
+
+**Resumen.** Nueva clave `simulado.limites`:
+- `"piloto"`, por defecto: la cuenta simulada usa los límites de `piloto_real` (el más prudente de cada par). Con el
+  `config.json` actual pasa de **3 %/9 %/5x y 6 posiciones** a **1 %/3 %/2x y 3 posiciones**: lo mismo que se usaría en
+  real.
+- `"estres"`: conserva el bloque `riesgo` y queda rotulado como prueba de estrés, que nunca cuenta como evidencia.
+
+`--validar-config` muestra la fuente de cada límite (`piloto_real (simulado confirmatorio, P08-T01)`). **No toca
+`TECHOS_REAL`, las promociones ni el modo real.**
+
+**Aviso para Roberto:** es la decisión 5 del informe de la auditoría («igualar el paper confirmatorio al piloto»), que
+no estaba entre las ADR-001…004 que contestaste. La he aplicado porque pediste seguir con todo el plan. Hoy no tiene
+efecto práctico, porque con ADR-001 todo está en `SOMBRA`. Si prefieres los límites de antes, basta con poner
+`"simulado": {"limites": "estres"}` en `config.json`.
+
+**Archivos.**
+- `riesgo.py` (`limites_efectivos`) y `configuracion.py` (`DEFECTOS`, validación y `efectiva`).
+- `tests/comunes.py`: la mecánica se sigue probando con `estres`.
+
+**Pruebas.**
+- `tests/test_simulado_confirmatorio.py`: con el `config.json` real salen 1/3/2x y 3 posiciones; `estres` conserva
+  3/9/5x; un valor desconocido no se admite; `TECHOS_REAL` intactos.
+- Batería: `Ran 1166 tests` → `OK`.

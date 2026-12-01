@@ -321,6 +321,8 @@ function juego(d) {
       ["Agresiva", `riesgo fijo del ${c.riesgo_pct} % de la cuenta hasta el stop (con comisiones). El apalancamiento (${c.apalancamiento}×, recortado al máximo de cada moneda y a sus tramos) solo decide el margen aislado: como mucho ${c.margen_max_pct} % por operación y ${c.margen_total_max_pct} % en total; si no cabe, se arriesga menos. Máx. ${c.max_abiertas} abiertas.`],
       ["Órdenes", `mínimo ${usd(c.min_orden_usd, 0)} por orden, como en Hyperliquid; cantidades redondeadas a lo que admite cada moneda`],
       ["Reglas de entrada", (c.reglas || []).map(nombreRegla).join(" · ")],
+      Object.keys(c.reglas_archivadas || {}).length ? ["Reglas archivadas (no se operan)",
+        Object.entries(c.reglas_archivadas).map(([r, m]) => `${nombreRegla(r)}: ${m}`).join(" · ")] : null,
       ["Stop", `${c.stop_atr} × ATR(14), entre ${c.stop_min_pct} % y ${c.stop_max_pct} %`],
       ["Objetivos", `${(c.objetivos_r || []).join(" / ")} veces la distancia del stop; 20 % en cada uno; stop a la entrada tras el primero`],
       ["Cierre por tiempo", `${c.horas_max} h`],

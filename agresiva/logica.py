@@ -66,14 +66,18 @@ CFG_DEFECTO = {
     "reparto_objetivos": [0.2, 0.2, 0.2, 0.2, 0.2],
     "horas_max": 48,
     # v4 (29/11/2026): giro_15m fuera (con stop ≥ 2 % pierde en los dos lados, −0,07 / −0,06 R en 2021-2026).
-    "reglas": ["ruptura_15m", "retroceso_15m"],
+    # v5 (01/12/2026, decisión de Roberto): retroceso_15m fuera; queda ARCHIVADA (ver reglas_archivadas).
+    "reglas": ["ruptura_15m"],
+    # Reglas archivadas: se siguen DETECTANDO, pero cada señal se descarta con su motivo («senal_descartada»), igual que
+    # los patrones perdedores; así se sabe cuántas habrían salido sin operarlas. {regla: motivo}.
+    "reglas_archivadas": {"retroceso_15m": "regla archivada (v5, 01/12/2026): retroceso a la media no pasa el filtro"},
     # Patrones perdedores. v3 (29/11/2026): largos de retroceso_15m y stop < 1,2 %. v4 (29/11/2026, estudio de 2021-2026,
     # 21 042 operaciones): antes de costes las señales no tienen ventaja (+0,00..+0,04 R) y las comisiones y el
     # deslizamiento pesan más cuanto más corto es el stop; solo con stop ≥ 2 % (monedas que se mueven mucho) el resultado
     # queda cerca de cero. Dentro de eso, los cortos de ruptura y los largos de retroceso pierden casi todos los años.
     # Con todo (solo largos de ruptura y cortos de retroceso, stop ≥ 2 %): −0,013 R en 2021-23 y −0,028 R en 2024-26
     # sobre 241 165 señales (sin filtros, −0,12 R). Pierde poco, pero no gana. Vacíos / 0 = sin filtro.
-    "excluir_regla_lado": [["retroceso_15m", 1], ["ruptura_15m", -1]],
+    "excluir_regla_lado": [["ruptura_15m", -1]],
     "stop_min_operar_pct": 2.0,
     "universo_n": 25,
     "volumen_min_usd": 20_000_000.0,
@@ -95,6 +99,8 @@ def cfg(**cambios):
     if c["stop_min_pct"] > c["stop_max_pct"]:
         raise ValueError("stop_min_pct > stop_max_pct")
     c["reglas"] = [r for r in c["reglas"] if r in REGLAS]
+    c["reglas_archivadas"] = {r: m for r, m in (c.get("reglas_archivadas") or {}).items()
+                              if r in REGLAS and r not in c["reglas"]}
     return c
 
 
@@ -194,6 +200,12 @@ def detectar_en(velas, i, ind, c):
                 det["filtrada"] = (f"patrón perdedor: stop {stop:.2f} % < {c['stop_min_operar_pct']:g} % "
                                    f"(moneda con poco movimiento)")
             return det
+    # Reglas archivadas (v5): solo si ninguna regla activa dio señal; se anotan como descartadas y NUNCA se operan.
+    for regla, motivo in (c.get("reglas_archivadas") or {}).items():
+        lado = REGLAS[regla](velas, i, cl, ind["e20"], ind["e50"], a, ind["rsi"])
+        if lado:
+            return {"regla": regla, "lado": lado, "precio": cl[i], "atr": a[i], "t": velas[i]["t"], "filtrada": motivo,
+                    "archivada": True}
     return None
 
 

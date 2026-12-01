@@ -19,7 +19,11 @@ from agresiva import logica
 
 MAX_CERRADAS = 5000
 MAX_CURVA = 3000
-VERSION = 4
+VERSION = 5
+CAMBIOS_V5 = ("Decisión de Roberto del 01/12/2026: se apaga retroceso_15m (retroceso a la media) y queda ARCHIVADA por no "
+              "pasar el filtro. En vivo, 24 cierres: cortos −0,01 R (16) y largos −0,53 R (8), −40,52 $ en total; en la "
+              "historia pierde en las dos mitades. Solo se opera ruptura_15m en largo con stop ≥ 2 %. Las señales de "
+              "retroceso se siguen detectando y se anotan como descartadas («regla archivada»), sin operarlas.")
 CAMBIOS_V4 = ("Estudio del 29/11/2026 (2021-2026, 241 165 señales): solo se opera con stop ≥ 2 % (monedas que se mueven "
               "mucho: con stops cortos las comisiones se comen el resultado), solo largos de ruptura_15m y cortos de "
               "retroceso_15m (giro_15m fuera). En la historia pierde −0,01 a −0,03 R por operación (antes −0,12): pierde "
@@ -61,6 +65,8 @@ def migrar_estado(d, ahora):
         nuevos.append({"ts": ahora, "version": 3, "texto": CAMBIOS_V3})
     if d.get("version", 1) < 4:
         nuevos.append({"ts": ahora, "version": 4, "texto": CAMBIOS_V4})
+    if d.get("version", 1) < 5:
+        nuevos.append({"ts": ahora, "version": 5, "texto": CAMBIOS_V5})
     d["version"] = max(d.get("version", 1), VERSION)
     d.setdefault("cambios_reglas", []).extend(nuevos)
     d["contadores"].setdefault("solo_agresiva", 0)

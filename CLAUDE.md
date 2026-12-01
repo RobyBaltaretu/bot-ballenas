@@ -673,6 +673,14 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   nada promovible). Para aplicarlo, tras fusionar: `/aplicarconfig` (no toca `piloto_real`); el panel es otro proceso
   y hay que reiniciarlo aparte para ver RA-03 y RA-09. 1002 pruebas.
 
+## Cuenta agresiva: reglas v5 (01/12/2026, decisión de Roberto)
+
+- `retroceso_15m` (retroceso a la media) **apagada y archivada por no pasar el filtro**: en vivo 24 cierres, cortos
+  −0,01 R (16) y largos −0,53 R (8), −40,52 $. Solo opera `ruptura_15m` en largo con stop ≥ 2 %.
+- `agresiva.logica.CFG_DEFECTO["reglas_archivadas"]`: la regla se sigue detectando y cada señal se anota como
+  `senal_descartada` («regla archivada…»), nunca se opera. `agresiva.cuenta.VERSION` 5 (`CAMBIOS_V5`, evento
+  `cambio_reglas`). En la liga nace una versión nueva de la agresiva con muestra cero (la anterior se conserva).
+
 ## Cuenta agresiva: estudio 2021-2026 y reglas v4 (29/11/2026, pedido por Roberto)
 
 - Informe: `audit/agresiva/ESTUDIO_2021_2026.md` (scripts en `audit/agresiva/estudio/`; velas en caché en

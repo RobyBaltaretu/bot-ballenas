@@ -9,7 +9,7 @@ sin prerregistro no se juzga nada (`preregistro.py`).
 | `ruptura_4h_regimen` | Acumulando muestra | Con la muestra fija (30 operaciones, 20 días): media > 0, t por días ≥ umbral (α 5 %/3) y > 0 con costes ×2 | Si falla cualquiera, rechazada y al cementerio; si en 3 meses no reúne la muestra, se archiva |
 | Carry cubierto | Activo en su cuenta ficticia | Entradas con beneficio neto adverso > 0 (criterio `carry-neto-v1`) | Si en 3 meses no hay ninguna entrada válida o la economía no compensa, se archiva |
 | Investigación nocturna | Congelada (ADR-002) | — | Le faltan la hipótesis y el criterio de abandono |
-| Cuenta agresiva | Sigue, `SIMULADO_EXPERIMENTAL` (ADR-003; ADR-005 propuesta) | Etiqueta confirmatoria: ≥ 200 cierres forward de la versión actual, ≥ 60 días, R neto > 0 con IC90 > 0, mejor que su gemela, meses estables | Decisión de Roberto (la liga no la cierra ni la lleva a real) |
+| Cuenta agresiva (reglas v5: solo ruptura en largo; retroceso archivado el 01/12 por no pasar el filtro) | Sigue, `SIMULADO_EXPERIMENTAL` (ADR-003; ADR-005 propuesta) | Etiqueta confirmatoria: ≥ 200 cierres forward de la versión actual, ≥ 60 días, R neto > 0 con IC90 > 0, mejor que su gemela, meses estables | Decisión de Roberto (la liga no la cierra ni la lleva a real) |
 | Liga de estrategias (P13) | Activa: todas en sombra con muestra cero | Puertas versionadas de `liga_politica` (ver `CRITERIOS_DE_PROMOCION.md`) | Rechazo automático de la versión con ≥ 100 cierres y el IC90 entero por debajo de 0; caducidad a los 365 días |
 
 ## Cómo se mide

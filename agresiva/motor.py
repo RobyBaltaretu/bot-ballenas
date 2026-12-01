@@ -548,7 +548,8 @@ def resumen_panel(cuenta, marcas, c, ahora):
                                          "min_orden_usd", "freno_caida_pct", "pausa_freno_h", "freno_diario_pct", "quiebra_pct",
                                          "gemela_riesgo_pct", "gemela_apal_max", "comision_taker_pct", "comision_maker_pct",
                                          "desliz_pct", "stop_atr", "stop_min_pct", "stop_max_pct", "objetivos_r", "reparto_objetivos",
-                                         "horas_max", "reglas", "universo_n", "volumen_min_usd", "cuenta_inicial_usd")},
+                                         "horas_max", "reglas", "reglas_archivadas", "excluir_regla_lado", "stop_min_operar_pct",
+                                         "universo_n", "volumen_min_usd", "cuenta_inicial_usd")},
         "cambios_reglas": d.get("cambios_reglas") or [],
         "nombres_reglas": logica.NOMBRES,
     }

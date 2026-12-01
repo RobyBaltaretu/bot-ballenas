@@ -96,6 +96,20 @@ def avanzar_ohlc(sim, velas, desde, ahora):
     return False, None, ultima
 
 
+def costes_sombra(r, sim, cierre_ts, desl_entrada_r):
+    """P13: desglose de costes de una sombra en R, con el MISMO modelo que la simulación. El funding se ESTIMA con la
+    tasa en contra registrada en la señal (media de 8 h) por las horas abiertas; a favor no se resta (como
+    modelo_costes). resultado_r ya descuenta comisiones y deslizamiento; el funding se descuenta en la liga."""
+    sl = r.get("sl_pct") or 0
+    fc = (r.get("liga") or {}).get("funding_contra_pct_h")
+    horas = max(0.0, ((cierre_ts or r["ts"]) - r["ts"]) / 3600)
+    funding = (max(0.0, fc) * horas / sl) if (fc is not None and sl) else None
+    return {"comisiones_r": round(getattr(sim, "comisiones_r", 0.0), 6),
+            "deslizamiento_r": round(getattr(sim, "deslizamiento_r", 0.0) + desl_entrada_r, 6),
+            "funding_r": None if funding is None else round(funding, 6), "adicionales_r": 0.0,
+            "funding_modelo": "tasa en contra de la señal × horas (estimado)", "horas": round(horas, 2)}
+
+
 class Memoria:
     def __init__(self, ruta, cfg_aprendizaje, cfg_salida, costes, desl_mercado=0.0):
         """costes = (fee_entrada, fee_taker, fee_maker) en fracción. desl_mercado: deslizamiento de las salidas a mercado
@@ -151,6 +165,8 @@ class Memoria:
             r["exploracion_amplia"] = True
         if plan.get("cartera_funding"):
             r["cartera_funding"] = True
+        if plan.get("liga"):
+            r["liga"] = dict(plan["liga"])     # P13: versión, experimento, tiempos y antigüedad de datos de la propuesta
         if plan.get("cerebro"):
             c = plan["cerebro"]
             r["cerebro"] = {"abrir": c.get("abrir"), "prediccion": c.get("prediccion"), "exploracion": c.get("exploracion"),
@@ -169,9 +185,12 @@ class Memoria:
                     r["pnl_usd"] = round(pnl_usd, 4)
                 return
 
-    def hay_sombra_abierta(self, moneda, lado):
+    def hay_sombra_abierta(self, moneda, lado, modulo=None):
+        """¿Ya hay una sombra abierta en esa moneda y lado? Con «modulo», solo de ESA estrategia (P13: cada estrategia
+        de la liga genera su propia evidencia aunque otra ya siga la misma moneda)."""
         return any(r["tipo"] in ("sombra", "shadow") and r["resultado_r"] is None and r["moneda"] == moneda
-                   and r["lado"] == lado for r in self.datos["registros"])
+                   and r["lado"] == lado and (modulo is None or r.get("modulo") == modulo)
+                   for r in self.datos["registros"])
 
     def abrir_sombra(self, moneda, lado, rasgos, ballenas, plan, motivos, ts=None, tipo="sombra"):
         """Sigue en papel una señal descartada ('sombra') o una intención del modo shadow ('shadow').
@@ -180,7 +199,7 @@ class Memoria:
             if any(r["tipo"] == "aspirante" and r["resultado_r"] is None and r["moneda"] == moneda
                    and r.get("modulo") == plan.get("estrategia") for r in self.datos["registros"]):
                 return None
-        elif self.hay_sombra_abierta(moneda, lado):
+        elif self.hay_sombra_abierta(moneda, lado, plan.get("estrategia") if plan.get("liga") else None):
             return None
         ts = ts or time.time()
         r = self._nuevo(tipo, moneda, lado, rasgos, ballenas, plan, motivos, ts)
@@ -189,6 +208,12 @@ class Memoria:
         r["sim"] = sim.a_dict()
         r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts
         return r
+
+    @staticmethod
+    def desl_entrada_r(r):
+        """Media horquilla pagada al entrar (la sombra entra al mid empeorado MEDIA_HORQUILLA), en R."""
+        sl = r.get("sl_pct") or 0
+        return MEDIA_HORQUILLA * 100 / sl if sl else 0.0
 
     def actualizar_sombras(self, mids, ahora=None, velas=None):
         """Avanza las operaciones en papel. Devuelve las que se cerraron en este paso.
@@ -220,6 +245,8 @@ class Memoria:
                 continue
             if cerrada:
                 r["resultado_r"], r["cierre"], r["cierre_ts"] = sim.resultado_r(), sim.motivo, cuando
+                if r.get("liga") is not None:
+                    r["liga_costes"] = costes_sombra(r, sim, cuando, self.desl_entrada_r(r))
                 r["sim"] = None
                 cerradas.append(r)
             else:

@@ -169,6 +169,9 @@ class SimSalida:
     def _realizar(self, fraccion, precio, fee_salida):
         mov_r = self.s * (precio - self.entrada) / self.r_dist
         self.realizado_r += fraccion * (mov_r - self._fee_r(self.fee_entrada) - self._fee_r(fee_salida))
+        # P13: desglose de costes (solo informa; el resultado no cambia). Las simulaciones guardadas antes no lo tienen.
+        self.comisiones_r = getattr(self, "comisiones_r", 0.0) + fraccion * (self._fee_r(self.fee_entrada)
+                                                                              + self._fee_r(fee_salida))
         self.restante -= fraccion
 
     def _cerrar(self, precio, fee, motivo, ts):
@@ -188,6 +191,8 @@ class SimSalida:
         if apertura is not None and self.s * (apertura - self.sl) < 0:
             precio = apertura  # el precio abrió ya más allá del stop (hueco): se ejecuta peor
         precio *= 1 - self.s * getattr(self, "desl_mercado", 0.0)     # salida a mercado: algo peor que el trigger
+        self.deslizamiento_r = getattr(self, "deslizamiento_r", 0.0) + self.restante * getattr(self, "desl_mercado", 0.0) \
+            * 100 / self.sl_pct
         motivo = "stop dinámico" if self.tp1_hecho and self.sl != self.precio_breakeven() else \
             ("stop sin pérdidas" if self.en_breakeven else "stop-loss")
         self._cerrar(precio, self.fee_taker, motivo, ts)
@@ -247,6 +252,8 @@ class SimSalida:
                 self.sl = nuevo
 
         if ts >= self.limite_ts:
+            self.deslizamiento_r = getattr(self, "deslizamiento_r", 0.0) + self.restante * \
+                getattr(self, "desl_mercado", 0.0) * 100 / self.sl_pct
             self._cerrar(cierre * (1 - s * getattr(self, "desl_mercado", 0.0)), self.fee_taker, "tiempo máximo", ts)
             return True
         return False

@@ -48,6 +48,8 @@ import estados_estrategia
 import alertas
 import experimentos
 import revisiones
+import liga as liga_mod
+import liga_politica
 import parada_experimental
 import vigilancia
 from aprendizaje import Memoria
@@ -98,6 +100,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RUTA_CONFIG = os.path.join(AQUI, "config.json")
 RUTA_ESTADO = os.path.join(AQUI, "estado.json")
 RUTA_MEMORIA = os.path.join(AQUI, "aprendizaje.json")
+RAIZ_LIGA = AQUI          # P13: dónde viven liga_estado.json y registro/liga_eventos.jsonl (las pruebas lo cambian)
 RUTA_PANEL = os.path.join(AQUI, "panel_datos.json")
 RUTA_COMANDOS_PANEL = os.path.join(AQUI, "comandos_panel.json")
 RUTA_RESULTADOS_COMANDOS = os.path.join(AQUI, "comandos_resultado.json")
@@ -304,6 +307,11 @@ class Bot:
         # El cerebro: ÚNICO que decide qué candidata se opera (la protección va después, igual que siempre).
         self.cerebro = CerebroVivo(c.get("cerebro"), os.path.join(AQUI, "cerebro_modelo.json"), logging.getLogger("bot.cerebro"),
                                    modo=self.modo)
+        # P13: liga de estrategias en sombra (liga.py). Su ÚNICO efecto sobre el bot es el nivel SIMULADO de cada
+        # estrategia (estados_operativos), con los topes de liga_politica.limites_nivel; en real no cuenta. Si falla,
+        # todo sigue en SOMBRA (cerrado por defecto).
+        self.liga, self.liga_niveles, self._liga_ts, self.discrepancia_pnl = None, {}, 0.0, None
+        self._iniciar_liga()
         self.gestor = None
         if self.modo != "shadow":
             self.gestor = Gestor(c, ejecutor, info, cuenta, ledger, self.estado, self.meta, log_op, self.origen,
@@ -852,6 +860,7 @@ class Bot:
                 log_op.exception("Error al ampliar ganadoras: %s", e)
         self._cerrar_huerfanas()
         self._conciliar_pnl()
+        self._evaluar_liga()
         self._vigilar_limite_direccion()
         self.actualizar_shadow()
         self.vigilar_estrategias()
@@ -915,9 +924,11 @@ class Bot:
                 self._seguir_aspirante(cand)       # solo observación: ni órdenes, ni límites, ni aprendizaje
                 continue
             if estados_estrategia.estado_configurado(self.c, clave) == estados_estrategia.RECHAZADO:
-                # P05-T01: archivada (cementerio): ni se registra ni se sigue en sombra.
+                # P05-T01: archivada (cementerio): nunca opera. P13: con la liga activa se sigue en SOMBRA para que
+                # genere evidencia comparable (sin capital); sin liga, ni se registra.
                 self.metricas["archivadas"] = self.metricas.get("archivadas", 0) + 1
-                continue
+                if not self.liga:
+                    continue
             es_cartera = bool(cand.get("cartera_funding"))
             if es_cartera and self.modo != "simulado":
                 continue                           # la cartera de funding solo existe en simulado
@@ -943,6 +954,9 @@ class Bot:
                                   sl_pct=cand["sl_pct"], contexto=contexto, huella_estrategia=huella_e)
             fallos, plan, spread = self.evaluar(cand)
             plan["trade_id"] = tid
+            sello = self._sello_liga(clave, cand)
+            if sello:
+                plan["liga"] = sello                  # P13: versión, experimento y tiempos de la propuesta
             val = None
             # P01-T08: la memoria por vecinos está retirada (vía memoria n=7, −0,822 R). La memoria solo guarda cada
             # señal y su resultado para el probador (cerebro aceptadas frente a rechazadas).
@@ -973,7 +987,8 @@ class Bot:
             if self.modo == "real":
                 d_est = self.motor.definicion(clave)
                 autorizada = bool(d_est and self.promociones.autorizada_real(clave, self._huella(d_est)))
-            estado_e = estados_estrategia.estado_efectivo(self.c, clave, self.modo, autorizada_real=autorizada)
+            estado_e = estados_estrategia.estado_efectivo(self.c, clave, self.modo, autorizada_real=autorizada,
+                                                          liga=self.liga_niveles if self.modo != "real" else None)
             plan["estado_estrategia"] = estado_e
             if cand.get("modulo") in estados_estrategia.MODULOS_SOLO_OBSERVACION:
                 # P01-T03: las señales de ballenas solo se observan hasta que una ablación demuestre que aportan.
@@ -985,6 +1000,8 @@ class Bot:
                 fallos = [estados_estrategia.motivo_no_opera(estado_e, self.modo)] + fallos
             elif parada["activa"]:
                 fallos = ["parada experimental activa (revisión pendiente): " + "; ".join(parada["motivos"].values())] + fallos
+            elif estado_e in estados_estrategia.NIVELES_SIMULADOS:
+                fallos = self._limites_liga(clave, estado_e, eq) + fallos
             # Régimen de BTC: solo a favor de su tendencia. Va antes del cerebro y la exploración amplia NO lo salta.
             # Sin dato de BTC falla cerrado. La cartera de funding (un largo por cada corto) queda fuera del filtro.
             reg = self.f.get("regimen_btc") or {}
@@ -1022,6 +1039,14 @@ class Bot:
                 elif time.time() < self.estado["enfriamiento"].get(moneda, 0):
                     fallos = ["enfriamiento tras cerrar en esa moneda"]
             dim = None
+            lim_op = lim
+            if not fallos and estado_e in estados_estrategia.NIVELES_SIMULADOS:
+                # P13: topes del nivel simulado de la liga (nunca más que liga_politica.TOPES_NIVEL).
+                ln = liga_politica.limites_nivel(self.c, estado_e)
+                lim_op = dict(lim, riesgo_por_operacion_pct=min(lim["riesgo_por_operacion_pct"],
+                                                                 ln["riesgo_por_operacion_pct"]),
+                              apalancamiento_max=min(lim["apalancamiento_max"], ln["apalancamiento_max"]))
+                plan["nivel_liga"] = estado_e
             if not fallos:
                 f_cap, motivos_cap = self.factor_capital(eq)
                 factor = min(1.0, (val or {}).get("factor", 1.0) * f_cap)
@@ -1031,7 +1056,7 @@ class Bot:
                 plan["funding_previsto_pct"] = round(fund * 100, 4)
                 dim = dimensionar_con_tramos(self.tramos.get(moneda), eq, libre, plan["precio"], plan["sl_pct"],
                                              self.meta[moneda]["szDecimals"], self.meta[moneda].get("maxLeverage", 1),
-                                             self.c, spread or 0.0, factor, limites=lim, funding_frac=fund)
+                                             self.c, spread or 0.0, factor, limites=lim_op, funding_frac=fund)
                 if not dim["ok"]:
                     fallos = [dim["motivo"]]
                 elif plan.get("profundidad_usd") is not None and plan["profundidad_usd"] < 3 * dim["notional"]:
@@ -1048,7 +1073,7 @@ class Bot:
                         plan["impacto_pct"] = round(imp, 4)
                         dim = dimensionar_con_tramos(self.tramos.get(moneda), eq, libre, plan["precio"], plan["sl_pct"],
                                                      self.meta[moneda]["szDecimals"], self.meta[moneda].get("maxLeverage", 1),
-                                                     self.c, (spread or 0.0) + 2 * imp, factor, limites=lim, funding_frac=fund)
+                                                     self.c, (spread or 0.0) + 2 * imp, factor, limites=lim_op, funding_frac=fund)
                         if not dim["ok"]:
                             fallos = [dim["motivo"]]
                 if not fallos:
@@ -1059,7 +1084,8 @@ class Bot:
                         "plan": {k: plan.get(k) for k in ("tam", "apalancamiento", "riesgo_usd", "notional", "sl_pct",
                                                           "duracion_min", "duracion_estrategia_min", "factor",
                                                           "impacto_pct", "exploracion_amplia", "explorando",
-                                                          "cartera_funding", "estado_estrategia", "libro_publico")},
+                                                          "cartera_funding", "estado_estrategia", "libro_publico",
+                                                          "nivel_liga")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
                         # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
                         "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},
@@ -2104,6 +2130,7 @@ class Bot:
             return
         self.conciliacion_pnl = res
         if res["estado"] == "diferencia":
+            self.discrepancia_pnl = res["texto"]            # P13: bloquea de inmediato los niveles de la liga
             self.sistema.incidente("conciliacion", "pnl_24h", "aviso", "El PnL atribuido no cuadra con la cuenta: " + res["texto"],
                                    "Algo movió la cuenta sin quedar en el ledger (un fill sin atribuir, una operación a "
                                    "mano, un ajuste...).", "Solo es un aviso: el bot sigue operando. Revisa el ledger.")
@@ -2111,7 +2138,94 @@ class Bot:
                 self.estado["pnl_aviso_ts"] = ahora
                 self.avisar("⚠️ Conciliación de 24 h: " + res["texto"] + ". Sigue operando igual (solo aviso).", "aviso")
         elif res["estado"] == "ok":
+            self.discrepancia_pnl = None
             self.sistema.resolver("conciliacion", "pnl_24h")
+
+    # ------------------------------------------------------------ P13: liga de estrategias
+    def _iniciar_liga(self):
+        lgc = self.c.get("liga") or {}
+        if not lgc.get("activa") or lgc.get("evaluacion") != "runtime":
+            return
+        try:
+            self.liga = liga_mod.Liga(RAIZ_LIGA, self.c)
+            self._registrar_liga()
+            self.liga.guardar()
+            self.liga_niveles = self.liga.estados_operativos()
+        except Exception as e:  # noqa: BLE001  (sin liga, todo sigue en sombra: cerrado por defecto)
+            log.warning("Liga de estrategias no disponible (todo sigue en SOMBRA): %s", e)
+            self.liga, self.liga_niveles = None, {}
+
+    def _registrar_liga(self, ahora=None):
+        import validacion as vd
+        defs = {e["clave"]: e for e in self.motor.todas_las_estrategias()}
+        vistas = {r.get("modulo") for r in self.memoria.datos["registros"] if r.get("modulo")}
+        try:                       # número REAL de variantes probadas (todas las del laboratorio): corrige el DSR
+            n_var = max(1, vd.RegistroVariantes(os.path.join(AQUI, "laboratorio_variantes.json")).total())
+        except Exception:  # noqa: BLE001
+            n_var = None
+        return self.liga.registrar(liga_mod.catalogo(
+            self.c, defs, vistas, identidad_cerebro=dict(getattr(self.cerebro, "identidades", None) or {}),
+            carpeta=AQUI, n_variantes={k: n_var for k in defs} if n_var else None), ahora)
+
+    def _sello_liga(self, clave, cand, ahora=None):
+        """P13: campos comunes de la propuesta (versión, experimento, tiempos, antigüedad de datos)."""
+        if not self.liga:
+            return None
+        ahora = ahora or time.time()
+        iv = cand.get("intervalo")
+        seg = {"15m": 900, "1h": 3600, "4h": 14400}.get(iv, 3600)
+        t_senal = cand["vela_ts"] + seg if cand.get("vela_ts") else ahora
+        return {"version": self.liga.version_activa(clave),
+                "selector": self.liga.version_activa(f"cerebro_{iv}") if iv else None,
+                "experimento": liga_mod.EXPERIMENTO, "ts_info": t_senal, "ts_senal": t_senal,
+                "entrada_teorica": self.mids.get(cand["moneda"]),
+                "edad_datos_s": round(ahora - self.mids_ts, 1) if self.mids_ts else None,
+                "funding_contra_pct_h": (cand.get("rasgos") or {}).get("funding_contra")}
+
+    def _limites_liga(self, clave, nivel, eq):
+        """P13: cupos del nivel simulado. Posiciones de ESTA estrategia y riesgo agregado del nivel (y de toda la
+        liga para el aprobado). Devuelve la lista de motivos (vacía = cabe)."""
+        ln = liga_politica.limites_nivel(self.c, nivel)
+        if not ln or not eq:
+            return [f"nivel {nivel}: sin límites o sin valor de cuenta"]
+        posiciones = list(self.estado["posiciones"].values())
+        propias = [d for d in posiciones if d.get("estrategia") == clave]
+        if len(propias) >= ln["max_posiciones_por_estrategia"]:
+            return [f"nivel {nivel}: {clave} ya tiene {len(propias)} posición(es) (máx. "
+                    f"{ln['max_posiciones_por_estrategia']})"]
+        del_nivel = sum(riesgo_posicion(d) or 0 for d in posiciones if d.get("nivel_liga") == nivel)
+        nueva = eq * ln["riesgo_por_operacion_pct"] / 100
+        if (del_nivel + nueva) / eq * 100 > ln["riesgo_agregado_pct"] + 1e-9:
+            return [f"nivel {nivel}: riesgo agregado {del_nivel / eq * 100:.2f} % + nueva > {ln['riesgo_agregado_pct']} %"]
+        tope_total = liga_politica.limites_nivel(self.c, "SIMULADO_APROBADO")["riesgo_agregado_pct"]
+        total_liga = sum(riesgo_posicion(d) or 0 for d in posiciones if d.get("nivel_liga"))
+        if (total_liga + nueva) / eq * 100 > tope_total + 1e-9:
+            return [f"liga: riesgo agregado de todas las promovidas > {tope_total} %"]
+        return []
+
+    def _evaluar_liga(self, ahora=None, forzar=False):
+        """P13: cada liga.frecuencia_min, registra versiones y evalúa puertas. Nunca toca órdenes ni capital."""
+        if not self.liga:
+            return None
+        ahora = ahora or time.time()
+        if not forzar and ahora - self._liga_ts < float((self.c.get("liga") or {}).get("frecuencia_min", 60)) * 60:
+            return None
+        self._liga_ts = ahora
+        try:
+            self._registrar_liga(ahora)
+            eventos, _ = self.ledger.leer()
+            ops, _ = self.ledger.operaciones()
+            res = self.liga.evaluar({"registros": self.memoria.datos["registros"], "ops": ops, "eventos": eventos,
+                                     "agresiva": liga_mod.datos_agresiva(AQUI), "carry": liga_mod.datos_carry(AQUI),
+                                     "discrepancia_global": self.discrepancia_pnl}, ahora)
+            self.liga_niveles = self.liga.estados_operativos() if self.modo != "real" else {}
+            for cmb in res.get("cambios") or ():
+                log.info("LIGA %s: %s -> %s", cmb["participante"], cmb["de"], cmb["a"])
+                self.avisar(f"🏟️ Liga: {cmb['participante']} pasa de {cmb['de']} a {cmb['a']} (solo simulado).", "info")
+            return res
+        except Exception as e:  # noqa: BLE001  (la liga solo mide: un fallo no puede tocar la operativa)
+            log.warning("No pude evaluar la liga de estrategias: %s", e)
+            return None
 
     def _cerrar_huerfanas(self, cada_seg=6 * 3600):
         """Cierra en el ledger las operaciones que ya no existen en el bot (gestor.cerrar_huerfanas_ledger): al arrancar
@@ -2468,6 +2582,15 @@ def main(argv=None):
         print(f"Configuración válida. Modo: {c['modo']}.")
         for k, v in ef["riesgo"].items():
             print(f"  riesgo.{k} = {v}  (fuente: {ef['fuente'][k]})")
+        lgc = c.get("liga") or {}
+        print(f"  liga.activa = {lgc.get('activa')}  liga.autopromocion = {lgc.get('autopromocion')}  "
+              f"(P13: solo niveles SIMULADOS; nunca testnet ni real)")
+        print(f"  liga.politica = {lgc.get('politica', {}).get('id')} v{lgc.get('politica', {}).get('version')} "
+              f"desde {lgc.get('politica', {}).get('vigente_desde')} hash {liga_politica.hash_politica(lgc.get('politica') or {})}")
+        for nivel in liga_politica.ORDEN_NIVELES:
+            print(f"  liga.riesgo_niveles.{nivel} = {liga_politica.limites_nivel(c, nivel)}")
+        print(f"  liga.evaluacion = {lgc.get('evaluacion')} cada {lgc.get('frecuencia_min')} min · caducidad "
+              f"{lgc.get('caducidad_dias')} d · enfriamiento {lgc.get('enfriamiento_dias')} d · IC{int(lgc.get('nivel_confianza', 0.9) * 100)}")
         ee = c["estados_estrategia"]
         print(f"  estados_estrategia.por_defecto = {ee['por_defecto']}  (P01-T01: solo SIMULADO_VALIDACION opera en simulado)")
         for k, v in sorted(ee["estrategias"].items()):

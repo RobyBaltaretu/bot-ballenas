@@ -1014,7 +1014,9 @@ class Gestor:
               "riesgo_plan_usd": plan.get("riesgo_usd"), "tam_plan": plan["tam"], "parcial": False, "tp1_hecho": False,
               "exploracion_amplia": bool(plan.get("exploracion_amplia")),
               "cartera_funding": bool(plan.get("cartera_funding")),
-              "en_breakeven": False, "huella": plan.get("huella")}
+              "en_breakeven": False, "huella": plan.get("huella"),
+              # P13: nivel simulado de la liga con el que se abrió (cupos y riesgo agregado por nivel).
+              "estado_estrategia": plan.get("estado_estrategia"), "nivel_liga": plan.get("nivel_liga")}
         # Se registra ANTES de enviar nada: si el proceso cae a mitad, la posición tiene dueño conocido.
         self.ops[moneda] = op
         self.guardar()

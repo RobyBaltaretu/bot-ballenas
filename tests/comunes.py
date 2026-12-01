@@ -25,6 +25,7 @@ def config(**cambios):
     c["modo"] = "simulado"
     c["agenda"] = {"activa": False}          # las pruebas nunca lanzan procesos de laboratorio
     c["exploracion_amplia"] = dict(c["exploracion_amplia"], activa=False)   # cada prueba la activa si la necesita
+    c["liga"] = dict(c["liga"], activa=False)       # P13: la liga escribe archivos; se activa en su prueba
     # P01-T01: las pruebas de mecánica de ejecución necesitan estrategias que operen en simulado; las de estados
     # (test_estados_estrategia) usan el valor de producción (SOMBRA).
     c["estados_estrategia"] = {"por_defecto": "SIMULADO_VALIDACION", "estrategias": {}}

@@ -1403,3 +1403,19 @@ que la campaña no se quede obsoleta en silencio.
 
 **Pruebas.** Batería: `Ran 1187 tests` → `OK`. Los archivos mutados quedan restaurados (`git status` limpio salvo los
 archivos nuevos).
+
+---
+
+## P10-T02 — Fixtures sintéticos conocidos
+
+**Resumen.** `tests/fixtures_sinteticos.py` es un paquete pequeño y determinista, sin red ni reloj real (todo parte de
+`T0`), con estos escenarios: tendencia, rango, gap, funding constante, base, fill parcial, datos ausentes, camino de
+liquidación y series correlacionadas. `tests/test_fixtures_sinteticos.py` los usa en las cuatro áreas, con resultados
+calculados a mano:
+- **Laboratorio:** la tendencia llega al objetivo en exactamente 2,5 R; el gap sale a la apertura, −5 R y no −1; el
+  rango tiene media 100 y extremos 101/99; el manifiesto cuenta 2 velas ausentes.
+- **Carry:** base −1 %; 0,01 %/h durante 100 h suman 1 %; 0,01 %/h equivalen a 87,6 %/año.
+- **Paper:** fill parcial; la liquidación cruza el umbral a 5x.
+- **Riesgo:** correlación 1 y beta 2 exactas.
+
+**Pruebas.** Batería: `Ran 1195 tests` → `OK`.

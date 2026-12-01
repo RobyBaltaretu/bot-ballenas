@@ -71,8 +71,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P09-T04 | Un supervisor y mapa de hilos | P01-T07 | HECHA | c218f7b | mapa de 12 hilos y procesos; ningún hilo sin registrar |
 | P09-T05 | Alertas únicamente accionables | P08-T03 | HECHA | fb486fe | catálogo accionable con dedup, escalado y resuelta; parada lo usa |
 | P09-T06 | Manual vigente breve e historial separado | P09-T05 | HECHA | 948027f | 5 documentos vigentes; configuración generada y comprobada; contradicciones corregidas |
-| P10-T01 | Mutation testing de gates críticos | P09-T06 | HECHA | (este commit) | 14/14 mutaciones de barreras detectadas; aplicabilidad comprobada |
-| P10-T02 | Fixtures sintéticos conocidos | P06-T04 | PENDIENTE | | |
+| P10-T01 | Mutation testing de gates críticos | P09-T06 | HECHA | cfaf3fc | 14/14 mutaciones de barreras detectadas; aplicabilidad comprobada |
+| P10-T02 | Fixtures sintéticos conocidos | P06-T04 | HECHA | (este commit) | paquete determinista usado en laboratorio, carry, paper y riesgo |
 | P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | HECHA | 31ab9c6 | .gitattributes mínimo; clon Windows comprobado |
 | P10-T04 | Cerrar `ResourceWarning` del panel | — | HECHA | 11e3b48 | 0 ResourceWarning en la batería |
 | P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | bc792d3 | batería OK con reloj −400/+365/+1500 días |

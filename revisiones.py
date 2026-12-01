@@ -73,6 +73,7 @@ def revision_mensual(raiz, ahora=None):
     except (OSError, ValueError) as e:
         out["evidencia"] = f"no disponible: {type(e).__name__}"
     out["presupuesto"] = experimentos.medir_presupuesto(raiz)
+    out["cuadro"] = cuadro_mensual(raiz, ahora=ahora)                    # P11-T05
     mes = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y-%m")
     out["ruta"] = _escribir(raiz, f"revision_mensual_{mes}.json", out)
     return out
@@ -84,3 +85,78 @@ def toca(ultima_ts, ahora, tipo):
     if tipo == "semanal":
         return d.weekday() == 0 and ahora - (ultima_ts or 0) > 6 * 86400
     return d.day == 1 and ahora - (ultima_ts or 0) > 25 * 86400
+
+
+# ================================================================== P11-T05: cuadro mensual mínimo
+def cuadro_mensual(raiz, desde_ts=None, ahora=None):
+    """Cifras del mes, cada una con su fuente, SIN puntuación compuesta (no se mezcla nada que pueda ocultar un
+    resultado negativo). Lo que no se puede calcular queda como None con el motivo."""
+    import estados_estrategia as ee
+    import ejecucion_publica as ep
+    import experimentos
+    import referencias as rf
+    import supervisor
+    from ledger import Ledger, iso_a_epoch, sumable_al_principal
+    ahora = ahora or time.time()
+    desde_ts = desde_ts if desde_ts is not None else ahora - 30 * 86400
+    c = {}
+
+    def fila(nombre, valor, fuente):
+        c[nombre] = {"valor": valor, "fuente": fuente}
+
+    try:
+        lg = Ledger(os.path.join(raiz, "registro"))
+        eventos, _ = lg.leer()
+        ops, _ = lg.operaciones()
+        mes = [o for o in ops.values() if o.get("estado") == "cerrada" and sumable_al_principal(o)
+               and (iso_a_epoch(o.get("cerrada_ts")) or 0) >= desde_ts]
+        rs = [o["r_neto"] for o in mes if o.get("r_neto") is not None]
+        fila("operaciones_cerradas", len(mes), "ledger (principal, FILL_REALISTA)")
+        fila("pnl_neto_usd", round(sum(o["pnl_neto"] or 0 for o in mes), 2), "ledger")
+        fila("r_medio", round(sum(rs) / len(rs), 4) if rs else None, "ledger")
+        fila("ic95_r_medio", rf.ic_bootstrap(rs), "bootstrap (referencias.ic_bootstrap)")
+        fila("caida_max_r", rf.caida_maxima(rs), "ledger")
+        bruto = sum(abs(o.get("pnl_bruto") or 0) for o in mes)
+        fila("costes_sobre_bruto", round(sum(o.get("comisiones") or 0 for o in mes) / bruto, 4) if bruto else None,
+             "ledger (comisiones / |PnL bruto|)")
+        conc = rf.concentracion([{"r_neto": o.get("r_neto"), "lado": o.get("lado"), "moneda": o.get("moneda"),
+                                  "estrategia": o.get("estrategia"),
+                                  "cerrada_ts": iso_a_epoch(o.get("cerrada_ts"))} for o in mes])
+        fila("n_efectivo", conc["n_efectivo"], "referencias.concentracion")
+        fila("depende_de_una_operacion", conc["depende_de_una"], "referencias.concentracion")
+        ej = ep.resumen(eventos)
+        fila("error_ejecucion_pct", ej["error_pct"], "ejecucion_publica (fill simulado frente a libro público)")
+    except Exception as e:  # noqa: BLE001
+        fila("ledger", None, f"no legible: {type(e).__name__}")
+    try:
+        with open(os.path.join(raiz, "aprendizaje.json"), encoding="utf-8") as fh:
+            regs = json.load(fh).get("registros", [])
+        juzg = sorted((r for r in rf.juzgadas_del_cerebro(regs) if (r.get("ts") or 0) >= desde_ts),
+                      key=lambda r: r.get("ts") or 0)
+        u = rf.uplift_cerebro([{"r": r["resultado_r"], "abrir": bool(r["cerebro"].get("abrir")),
+                                "prediccion": r["cerebro"].get("prediccion")} for r in juzg])
+        fila("uplift_cerebro_r_medio", u.get("r_incremental_medio"), "aprendizaje.json (referencias.uplift_cerebro)")
+        fila("uplift_cerebro_ic95", u.get("ic95_r_incremental_medio"), "aprendizaje.json")
+    except (OSError, ValueError) as e:
+        fila("uplift_cerebro_r_medio", None, f"no disponible: {type(e).__name__}")
+    try:
+        with open(os.path.join(raiz, "carry_estado.json"), encoding="utf-8") as fh:
+            ce = json.load(fh)
+        fila("carry_evaluaciones", (ce.get("resumen_evaluaciones") or {}).get("por_categoria"), "carry_estado.json")
+        fila("carry_cierres", (ce.get("resumen") or {}).get("n_cerradas"), "carry_estado.json")
+    except (OSError, ValueError):
+        fila("carry_evaluaciones", None, "carry_estado.json no disponible")
+    try:
+        with open(os.path.join(raiz, "incidentes.json"), encoding="utf-8") as fh:
+            inc = json.load(fh).get("incidentes") or []
+        lista = inc.values() if isinstance(inc, dict) else inc
+        fila("incidentes_activos", sum(1 for i in lista if i.get("estado") == "activo"), "incidentes.json")
+    except (OSError, ValueError):
+        fila("incidentes_activos", None, "incidentes.json no disponible")
+    fila("horas_roberto", None, "no medido")
+    fila("componentes_retirados", sorted(set(supervisor.ARCHIVADOS) | {f"estrategia:{k}" for k in ee.ARCHIVADAS}
+                                         | {"panel clásico", "Mesa", "Sónar", "analista IA"}),
+         "supervisor.ARCHIVADOS + estados_estrategia.ARCHIVADAS + P09")
+    fila("presupuesto", experimentos.medir_presupuesto(raiz), "experimentos.medir_presupuesto")
+    return {"desde": desde_ts, "hasta": ahora, "cifras": c,
+            "nota": "sin puntuación compuesta: cada cifra se lee por separado, con su fuente"}

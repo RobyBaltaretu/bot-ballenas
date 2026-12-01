@@ -1467,3 +1467,32 @@ Ninguna revisión cambia la configuración, los estados, las promociones, los pr
 - `tests/test_revisiones.py`: tras las dos revisiones, las huellas de los 7 archivos protegidos son idénticas y los
   informes existen; calendario de cuándo toca; el código no escribe archivos protegidos.
 - Batería: `Ran 1200 tests` → `OK`.
+
+---
+
+## P11-T05 — Cuadro mensual mínimo
+
+**Resumen.** `revisiones.cuadro_mensual` (incluido en la revisión mensual) calcula offline, **cada cifra con su fuente
+y sin ninguna puntuación compuesta**, para que nada negativo quede escondido:
+- operaciones cerradas, PnL neto, R medio con IC, caída máxima y costes frente al bruto;
+- n efectivo y si el resultado depende de una sola operación;
+- error de ejecución frente al libro público;
+- uplift del cerebro con IC;
+- evaluaciones y cierres del carry;
+- incidentes activos;
+- horas de Roberto («no medido»);
+- componentes retirados y presupuesto.
+
+**Con la instantánea de git (todo el historial, `desde = 0`):**
+- 44 operaciones cerradas de la cuenta principal, **+18,17 USD**, pero **R medio −0,117** con IC95 **[−0,459; +0,236]**.
+  El dinero sale positivo y el R negativo por los distintos tamaños de cada operación: ni lo uno ni lo otro es
+  evidencia.
+- n efectivo 31,6; no depende de una sola operación.
+- Uplift del cerebro: −0,46 R por señal [−0,64; −0,27].
+- Error de ejecución: sin datos todavía, porque las fotos del libro empezaron en P03-T02.
+- Carry: 0 cierres.
+
+**Pruebas.**
+- `tests/test_revisiones.py` (`CuadroMensual`): todas las cifras llevan fuente, no hay puntuación, el PnL negativo
+  aparece tal cual y lo no medido es `None`.
+- Batería: `Ran 1201 tests` → `OK`.

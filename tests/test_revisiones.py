@@ -59,5 +59,34 @@ class Revisiones(unittest.TestCase):
         self.assertNotIn("promocion.", texto)
 
 
+
+class CuadroMensual(unittest.TestCase):
+    """P11-T05: cada cifra con fuente; sin puntuación compuesta; lo negativo se ve tal cual."""
+
+    def test_cifras_con_fuente_y_sin_puntuacion(self):
+        import json
+        from ledger import Ledger
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        L = Ledger(os.path.join(d, "registro"))
+        for i, (r, pnl) in enumerate(((-1.0, -10.0), (-1.0, -10.0), (0.5, 5.0))):
+            tid = f"op-{i}"
+            L.registrar("senal", tid, "simulado", moneda="ETH", lado="L", estrategia="x", precio=100.0)
+            L.registrar("fill", tid, "simulado", rol="entrada", px=100.0, sz=1.0, comision=0.1, fill_id=tid + "e")
+            L.registrar("proteccion", tid, "simulado", clase="stop", accion="colocado", trigger=90.0)
+            L.registrar("fill", tid, "simulado", rol="salida", px=100.0 + pnl, sz=1.0, comision=0.1, pnl_cerrado=pnl,
+                        fill_id=tid + "s")
+            L.registrar("cierre", tid, "simulado", causa="x", cierre_id=tid + "c")
+        q = revisiones.cuadro_mensual(d, desde_ts=0)
+        cifras = q["cifras"]
+        self.assertTrue(all("fuente" in v for v in cifras.values()))
+        self.assertFalse(any("puntuacion" in k or "score" in k for k in cifras))
+        self.assertEqual(cifras["operaciones_cerradas"]["valor"], 3)
+        self.assertLess(cifras["pnl_neto_usd"]["valor"], 0)                     # lo negativo, tal cual
+        self.assertEqual(cifras["horas_roberto"]["valor"], None)
+        self.assertIn("panel clásico", cifras["componentes_retirados"]["valor"])
+        json.dumps(q, default=str)                                             # serializable para el informe
+
+
 if __name__ == "__main__":
     unittest.main()

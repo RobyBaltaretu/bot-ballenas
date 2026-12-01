@@ -980,3 +980,21 @@ los fundings que se han observado (0,29–7,56 %/año) pierde dinero aunque el t
 
 **Límites.** Las horas y el valor por hora son supuestos para comparar, no medidas. Roberto puede cambiarlos, pero
 cambiar el criterio es una decisión suya, no del código.
+
+---
+
+## P07-T01 — Frontera permanente de sombra del cerebro
+
+**Resumen.** Prueba A/B en `tests/test_cerebro_sombra.py`: el mismo mercado y la misma candidata, con cinco cerebros
+distintos (sí con predicción 2,5; no con −3; sí con 0; abstención; y uno con error). La orden resultante (aprobada,
+tamaño, riesgo y factor) es **idéntica** en los cinco, y la opinión de cada cerebro queda registrada. En real sigue
+fallando cerrado: el estado `PILOTO_REAL` necesita promoción y el cerrojo de P08-T05 bloquea el arranque.
+
+**Mutaciones comprobadas a mano:**
+1. volver a dejar que el cerebro vete;
+2. dimensionar con su predicción.
+
+Con cualquiera de las dos, la prueba falla. Sin ellas, pasa.
+
+**Pruebas.** Batería: `Ran 1150 tests` → `OK`. No hacía falta cambiar código: la frontera la había creado P01-T02 y
+esta tarea la fija con una prueba.

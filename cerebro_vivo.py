@@ -24,6 +24,14 @@ import cerebro as cb
 import mercado_unificado as mu
 
 
+def _iso_a_ts(v):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
 def _rechazar_no_finito(valor):
     raise ValueError(f"valor no numérico en el modelo ({valor})")
 
@@ -37,6 +45,10 @@ def identidad_modelo(doc, intervalo):
         return None
     base = {"modelo": d, "version_rasgos": mu.VERSION_RASGOS, "doc": (doc or {}).get("version")}
     return hashlib.sha256(json.dumps(base, sort_keys=True, allow_nan=False).encode()).hexdigest()[:20]
+
+# P07-T05: un modelo caduca a los MAX_DIAS_MODELO días de generarse (el laboratorio lo rehace cada semana). Caducado o
+# sin fecha válida = sin modelo (se abstiene): la vuelta atrás segura es «sin cerebro», nunca un modelo viejo.
+MAX_DIAS_MODELO = 14
 
 DEFECTOS = {"decide": True, "umbral_r": cb.UMBRAL_R, "max_antiguedad_externos_min": 20,
             # Solo decide con un modelo que el laboratorio no ha suspendido; si no, se abstiene en ese intervalo.
@@ -54,6 +66,8 @@ class CerebroVivo:
         self.modelos, self.version, self.huella, self.error = {}, None, None, None
         self.identidades = {}
         self._hash_archivo = None
+        self.generado_ts = None
+        self.reloj = time.time
         self.contadores = {"entra": 0, "no_entra": 0, "abstiene": 0}
         self.ultimas = []
         self.recargar()
@@ -75,6 +89,8 @@ class CerebroVivo:
             return
         h = hashlib.sha256(crudo).hexdigest()
         if h == self._hash_archivo:
+            if self.modelos and self.caducado():
+                self._vaciar(f"modelo del cerebro caducado (más de {MAX_DIAS_MODELO} días): pasa el laboratorio")
             return
         self._hash_archivo = h
         try:
@@ -90,14 +106,34 @@ class CerebroVivo:
                     raise ValueError(f"el modelo de {iv} no supera la validación")
                 modelos[iv] = (m, d)
                 ids[iv] = identidad_modelo(doc, iv)
+            self.generado_ts = _iso_a_ts(doc.get("generado"))
+            if self.generado_ts is None:
+                raise ValueError("el modelo no dice cuándo se generó (manifiesto incompleto)")
             self.modelos, self.identidades = modelos, ids
             self.version, self.huella, self.error = doc.get("version"), doc.get("huella"), None
+            if self.caducado():
+                self._vaciar(f"modelo del cerebro caducado (más de {MAX_DIAS_MODELO} días): pasa el laboratorio")
+                return
             if self.log:
                 self.log.info("Cerebro cargado: %s (huella %s) · %s", self.version, self.huella, ", ".join(modelos))
         except Exception as e:  # noqa: BLE001
             self._vaciar(f"modelo del cerebro inválido: {e}")
             if self.log:
                 self.log.error("Cerebro: %s. No entra ninguna operación hasta tener un modelo válido.", self.error)
+
+    def caducado(self, ahora=None):
+        if self.generado_ts is None:
+            return True
+        return ((ahora if ahora is not None else self.reloj()) - self.generado_ts) > MAX_DIAS_MODELO * 86400
+
+    def manifiesto(self):
+        """P07-T05: qué modelo hay cargado: fecha, intervalos, rasgos, estado del laboratorio, identidad y caducidad."""
+        return {"generado_ts": self.generado_ts, "caduca_ts": None if self.generado_ts is None
+                else self.generado_ts + MAX_DIAS_MODELO * 86400, "version": self.version, "huella": self.huella,
+                "intervalos": {iv: {"rasgos": list(m.rasgos), "estado_laboratorio": d.get("estado_laboratorio"),
+                                    "entrenado_hasta": d.get("entrenado_hasta"), "identidad": self.identidades.get(iv)}
+                               for iv, (m, d) in self.modelos.items()},
+                "error": self.error}
 
     def identidad(self, intervalo):
         """Identidad del modelo CARGADO para ese intervalo (None si no hay modelo válido)."""

@@ -1,6 +1,7 @@
 """El cerebro en vivo: decide con el modelo del laboratorio, con los mismos rasgos, y se abstiene ante cualquier duda."""
 
 import json
+from datetime import datetime, timezone
 import os
 import shutil
 import tempfile
@@ -56,7 +57,7 @@ class TestCerebroVivo(unittest.TestCase):
 
     def guardar(self, m, **extra):
         with open(self.ruta, "w", encoding="utf-8") as fh:
-            json.dump({"version": "cerebro-x", "huella": "h",
+            json.dump({"version": "cerebro-x", "huella": "h", "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),     # P07-T05
                        "modelos": {"1h": dict(m.a_dict(), **dict({"estado_laboratorio": "supera"}, **extra))}}, fh)
 
     def test_sin_modelo_se_abstiene(self):

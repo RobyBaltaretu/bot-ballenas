@@ -1075,3 +1075,29 @@ El laboratorio publica las ablaciones en el informe del cerebro.
 **Pendiente: ejecutarlas con datos reales.** Hace falta el laboratorio, que tarda ~1,5 h, descarga datos y toca el
 registro del holdout. No lo he lanzado. Las cifras saldrán en el próximo laboratorio programado. Hasta entonces no hay
 conclusión sobre qué fuente aporta.
+
+---
+
+## P07-T05 — Fugas, caducidad y vuelta atrás del cerebro
+
+**Resumen.**
+- **Caducidad:** un modelo caduca 14 días después de `generado`. El laboratorio lo rehace cada domingo. Un modelo
+  caducado, sin fecha o con una fecha ilegible no se carga: el cerebro se abstiene y lo dice. Se comprueba también
+  mientras el bot corre, aunque el archivo no cambie.
+- **Vuelta atrás segura:** a «sin cerebro», nunca a un modelo viejo. Como el cerebro solo mide (P01-T02), sin modelo no
+  cambia ninguna orden; solo se pierde la medición.
+- **Manifiesto** (`CerebroVivo.manifiesto()`): fecha, caducidad, versión, huella y, por intervalo, rasgos, estado del
+  laboratorio, «entrenado hasta» e identidad.
+- **Fugas:** la normalización y el ajuste usan solo lo que cerró antes de cada tramo. Prueba metamórfica: cambiar
+  radicalmente los rasgos y los resultados de los tramos futuros no altera ninguna predicción del tramo anterior.
+
+**Archivos.**
+- `cerebro_vivo.py`.
+- Las fixtures de `tests/test_cerebro_vivo.py` y `tests/test_integridad_modelo.py` añaden `generado`.
+
+**Pruebas.**
+- `tests/test_cerebro_caducidad.py`.
+- Batería: `Ran 1162 tests` → `OK`.
+
+**Efecto al fusionar:** el modelo de la instantánea de git es del 29/11. Si el laboratorio no lo renueva antes del
+13/12, el cerebro dejará de medir hasta el siguiente laboratorio. No afecta a ninguna orden.

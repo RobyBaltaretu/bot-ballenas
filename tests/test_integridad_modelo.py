@@ -3,6 +3,7 @@ externas y a su configuración. Cualquier cambio (o un modelo que no carga) inva
 
 import copy
 import json
+from datetime import datetime, timezone
 import os
 import shutil
 
@@ -29,7 +30,7 @@ class IntegridadModelo(ConCarpeta):
         super().setUp()
         self.ruta = os.path.join(self.dir, "cerebro_modelo.json")
         self.c = config()
-        self.doc = {"version": "cerebro-x", "version_rasgos": mu.VERSION_RASGOS,
+        self.doc = {"version": "cerebro-x", "version_rasgos": mu.VERSION_RASGOS, "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     "modelos": {"1h": dict(modelo_valido().a_dict(), estado_laboratorio="supera")}}
         self.escribir(self.doc)
         raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

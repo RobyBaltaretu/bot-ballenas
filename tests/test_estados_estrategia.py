@@ -37,9 +37,11 @@ class Transiciones(unittest.TestCase):
 
 
 class QuienOpera(unittest.TestCase):
-    def test_solo_validacion_en_simulado_y_piloto_en_real(self):
-        for estado, modo in itertools.product(ee.ESTADOS, ("simulado", "shadow", "real")):
-            esperado = (estado == ee.SIMULADO_VALIDACION and modo in ("simulado", "shadow")) or \
+    def test_solo_validacion_y_niveles_de_la_liga_en_simulado_y_piloto_en_real(self):
+        # P13: los niveles simulados de la liga operan SOLO en simulado/shadow; en real, solo PILOTO_REAL.
+        simulados = (ee.SIMULADO_VALIDACION,) + ee.NIVELES_SIMULADOS
+        for estado, modo in itertools.product(ee.ESTADOS, ("simulado", "shadow", "real", "testnet")):
+            esperado = (estado in simulados and modo in ("simulado", "shadow")) or \
                        (estado == ee.PILOTO_REAL and modo == "real")
             with self.subTest(estado=estado, modo=modo):
                 self.assertEqual(ee.puede_operar(estado, modo), esperado)
@@ -133,6 +135,47 @@ class Archivadas(unittest.TestCase):
             lapidas = {x["id"] for x in experimentos.importar_cementerio({}, json.load(fh))}
         for clave in ("retroceso_4h", "reversion_4h", "funding_4h", "fuerza_4h", "momentum_4h"):
             self.assertIn(f"lab:{clave}", lapidas)
+
+
+class LigaSoloSimulado(unittest.TestCase):
+    """P13: la liga nunca llega sola a testnet ni a real (pruebas 25 y 26)."""
+
+    def test_ninguna_transicion_automatica_va_a_testnet_ni_a_real(self):
+        for origen, destinos in ee.TRANSICIONES_AUTOMATICAS.items():
+            for d in destinos:
+                self.assertNotIn(d, (ee.CANDIDATO_TESTNET, ee.PILOTO_REAL))
+                self.assertNotIn("real", ee.OPERA_EN.get(d, ()))
+        for origen, d in itertools.product(ee.ESTADOS, (ee.CANDIDATO_TESTNET, ee.PILOTO_REAL)):
+            with self.subTest(origen=origen, destino=d), self.assertRaises(ee.TransicionIlegal):
+                ee.transicion_automatica(origen, d)
+
+    def test_doble_barrera_aunque_se_anada_el_destino_a_la_tabla(self):
+        orig = ee.TRANSICIONES_AUTOMATICAS[ee.SIMULADO_APROBADO]
+        try:
+            ee.TRANSICIONES_AUTOMATICAS[ee.SIMULADO_APROBADO] = orig + (ee.CANDIDATO_TESTNET, ee.PILOTO_REAL)
+            for d in (ee.CANDIDATO_TESTNET, ee.PILOTO_REAL):
+                with self.assertRaises(ee.TransicionIlegal):
+                    ee.transicion_automatica(ee.SIMULADO_APROBADO, d)
+        finally:
+            ee.TRANSICIONES_AUTOMATICAS[ee.SIMULADO_APROBADO] = orig
+
+    def test_no_se_salta_etapas(self):
+        with self.assertRaises(ee.TransicionIlegal):
+            ee.transicion_automatica(ee.SOMBRA, ee.SIMULADO_CONFIRMATORIO)
+        with self.assertRaises(ee.TransicionIlegal):
+            ee.transicion_automatica(ee.SOMBRA, ee.SIMULADO_APROBADO)
+        self.assertEqual(ee.transicion_automatica(ee.SOMBRA, ee.SIMULADO_PROBATORIO), ee.SIMULADO_PROBATORIO)
+
+    def test_el_nivel_de_la_liga_no_cuenta_en_real_ni_contra_la_configuracion(self):
+        cfg = {"estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {"x_4h": "RECHAZADO"}}}
+        liga = {"ruptura_4h": ee.SIMULADO_PROBATORIO, "x_4h": ee.SIMULADO_APROBADO, "momentum_4h": ee.SIMULADO_APROBADO}
+        self.assertEqual(ee.estado_efectivo(cfg, "ruptura_4h", "simulado", liga=liga), ee.SIMULADO_PROBATORIO)
+        self.assertEqual(ee.estado_efectivo(cfg, "ruptura_4h", "real", liga=liga), ee.SOMBRA)
+        self.assertEqual(ee.estado_efectivo(cfg, "x_4h", "simulado", liga=liga), ee.RECHAZADO)
+        self.assertEqual(ee.estado_efectivo(cfg, "momentum_4h", "simulado", liga=liga), ee.RECHAZADO)   # archivada
+        # Un estado no simulado de la liga (BLOQUEADA, etiqueta...) nunca opera.
+        self.assertEqual(ee.estado_efectivo(cfg, "ruptura_4h", "simulado", liga={"ruptura_4h": "CANDIDATA_TESTNET"}),
+                         ee.SOMBRA)
 
 
 if __name__ == "__main__":

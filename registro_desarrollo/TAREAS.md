@@ -80,7 +80,7 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P11-T02 | Cementerio de hipótesis | P11-T01 | HECHA | 4e73dd0 | 846 lápidas importadas sin tocar registros; aviso de duplicados |
 | P11-T03 | Presupuesto de investigación | P00-T02 | HECHA | afc6123 | presupuesto propuesto y medido; 2 límites excedidos piden decisión |
 | P11-T04 | Revisiones prefijadas | P11-T01 | HECHA | 557a766 | semanal integridad + mensual evidencia; solo informes |
-| P11-T05 | Cuadro mensual mínimo | P07-T03 | HECHA | (este commit) | cuadro mensual con fuente por cifra y sin puntuación compuesta |
+| P11-T05 | Cuadro mensual mínimo | P07-T03 | HECHA | df62435 | cuadro mensual con fuente por cifra y sin puntuación compuesta |
 | P12-T01 | Gates automáticos de candidato a testnet | P08-T05 | BLOQUEADA | | Solo si P05 o P06 superan su prerregistro |
 | P12-T02 | Campaña testnet de diez escenarios | P12-T01 | BLOQUEADA | | Requiere candidato y decisión de Roberto |
 | P12-T03 | Simulacro de VPS, copia y restauración | P12-T02 | BLOQUEADA | | Solo tras superar testnet |

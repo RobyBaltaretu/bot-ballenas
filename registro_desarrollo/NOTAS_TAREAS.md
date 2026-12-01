@@ -1128,3 +1128,23 @@ efecto práctico, porque con ADR-001 todo está en `SOMBRA`. Si prefieres los l�
 - `tests/test_simulado_confirmatorio.py`: con el `config.json` real salen 1/3/2x y 3 posiciones; `estres` conserva
   3/9/5x; un valor desconocido no se admite; `TECHOS_REAL` intactos.
 - Batería: `Ran 1166 tests` → `OK`.
+
+---
+
+## P08-T02 — Riesgo conjunto y correlación
+
+**Resumen.** `tests/test_riesgo_conjunto.py` monta un escenario multiactivo por cada barrera agregada de
+`riesgo.comprobar_agregados`, de forma que **solo esa barrera** bloquee:
+- máximo de posiciones y misma dirección;
+- riesgo desconocido y riesgo abierto total;
+- exposición por mercado (con posiciones externas), bruta y neta;
+- exposición a BTC ponderada por beta, con largos y cortos que se compensan.
+
+Si alguien elimina una barrera, su escenario deja pasar la entrada y la prueba falla. Además: sin ninguna barrera
+tocada se puede entrar; con la cuenta desconocida se bloquea (falla cerrado); `SaltoConjunto` (gaps simultáneos) sigue
+probado en `tests/test_riesgo_desconocido.py`.
+
+**Mutaciones comprobadas:** quitar la barrera de máximo de posiciones, la de exposición neta o la de beta hace fallar
+la prueba en los tres casos.
+
+**Pruebas.** Batería: `Ran 1170 tests` → `OK`. No hacía falta cambiar código.

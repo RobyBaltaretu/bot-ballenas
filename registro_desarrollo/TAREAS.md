@@ -64,8 +64,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P08-T03 | Límites y parada experimental | P01-T02 | HECHA | 1e1753a | parada persistente en el ledger; solo se levanta revisando |
 | P08-T04 | Campaña de recuperación ante fallos | P06-T04 | HECHA | 3398ba2 | 15 escenarios con estado final seguro; estado.json dañado ya no tumba el arranque |
 | P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | HECHA | 13d4ee9 | cerrojo_real: real bloqueado y procesos sin credenciales |
-| P08-T06 | Confirmación local del hash del piloto | P08-T05 | HECHA | (este commit) | confirmación local atada a la huella; ausente; no levanta el cerrojo |
-| P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | PENDIENTE | | ADR-004 (parte del panel) |
+| P08-T06 | Confirmación local del hash del piloto | P08-T05 | HECHA | 0ce9377 | confirmación local atada a la huella; ausente; no levanta el cerrojo |
+| P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | HECHA | (este commit) | 4 vistas (Cuenta/Operaciones/Evidencia/Salud); sin núcleo, Mesa, Ceto ni Sónar |
 | P09-T02 | Retirar panel clásico | P09-T01 | PENDIENTE | | |
 | P09-T03 | Endurecer el panel remoto | P00-T02 | HECHA | 235437f | matriz de bypass: túnel sin clave solo lectura; panel sin credenciales |
 | P09-T04 | Un supervisor y mapa de hilos | P01-T07 | PENDIENTE | | |

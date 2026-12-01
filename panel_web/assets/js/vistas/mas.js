@@ -15,7 +15,6 @@ const ICONOS = {
   experto: "M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12",
   objetivo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   tema: "M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z",
-  sombras: "M12 21a9 9 0 1 1 9-9M12 17a5 5 0 1 1 5-5M12 12l7-7",
 };
 
 function icono(nombre) {
@@ -48,7 +47,7 @@ function pintar(raiz) {
       h("ul", {clase: "lista menu-mas"},
         enlace("#/ballenas", "ballenas", "Ballenas y datos externos", "Cuentas seguidas, flujo inferido y fuentes"),
         enlace("#/aprendizaje", "aprendizaje", "Aprendizaje e investigación", "Qué filtra el bot y las ideas en estudio"),
-        enlace("#/sombras", "sombras", "Sónar de sombras", "Lo que el bot descartó y cómo habría acabado"))),
+        )),
     h("section", {clase: "seccion"}, h("h2", {}, "Sistema"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/sistema", "sistema", "Observabilidad", inc ? `${inc} incidente(s) activo(s)` : "Salud del bot, registros e incidentes"),

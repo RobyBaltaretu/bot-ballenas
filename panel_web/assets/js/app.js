@@ -22,7 +22,6 @@ const VISTAS = {
   configuracion: () => import("./vistas/configuracion.js"),
   mas: () => import("./vistas/mas.js"),
   objetivo: () => import("./vistas/objetivo.js"),
-  sombras: () => import("./vistas/sombras.js"),
   agresiva: () => import("./vistas/agresiva.js"),
 };
 
@@ -36,7 +35,10 @@ function ponerTitulo() {
 }
 
 // Pestaña que se marca para cada vista (las secundarias viven dentro de «Más»).
-const PESTANA = {operacion: "operaciones", estrategia: "estrategias", ballenas: "mas", aprendizaje: "mas", sistema: "mas", configuracion: "mas", objetivo: "mas", sombras: "mas"};
+// P09-T01: cuatro vistas. Cuenta (inicio) · Operaciones (+ actividad) · Evidencia (estrategias, objetivo, aprendizaje,
+// ballenas, agresiva) · Salud (sistema, configuración).
+const PESTANA = {operacion: "operaciones", actividad: "operaciones", estrategia: "estrategias", objetivo: "estrategias",
+  aprendizaje: "estrategias", ballenas: "estrategias", agresiva: "estrategias", configuracion: "sistema", mas: "sistema"};
 const ESTRECHAS = new Set(["mas", "objetivo"]);   // columna centrada, como una app móvil
 const ANCHAS = new Set(["inicio"]);               // portada tipo terminal: núcleo 3D y embudo a lo ancho
 

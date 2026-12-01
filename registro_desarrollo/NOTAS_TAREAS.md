@@ -1238,3 +1238,32 @@ fuera de git y **no levanta el cerrojo**. `crear_cliente` la comprueba después 
 - `tests/test_confirmacion_piloto.py`: ausente por defecto; sin consola o con otra frase no se escribe; un cambio de
   config o de código la invalida; no levanta el cerrojo; fuera de git.
 - Batería: `Ran 1184 tests` → `OK`.
+
+---
+
+## P09-T01 — Panel mínimo de cuatro vistas (etapa 1)
+
+**Resumen.** La navegación principal pasa a tener **cuatro vistas**:
+- **Cuenta**: la portada.
+- **Operaciones**: operaciones y actividad.
+- **Evidencia**: estrategias, objetivo, aprendizaje, ballenas y cuenta agresiva.
+- **Salud**: sistema y configuración.
+
+El menú lateral se agrupa igual. Se retira la decoración que no afecta a ninguna decisión:
+- el núcleo 3D y la pestaña «Mesa» de la portada;
+- «Ceto» en la vista de objetivo (el veredicto pasa a ser una sección normal, con las mismas cifras);
+- el «Sónar de sombras». Macro ya se había retirado en P01-T07.
+
+Se borran `ceto.js`, `nucleo.js`, `vistas/mesa.js` y `vistas/sombras.js`; siguen en la historia de git.
+
+**Pruebas.**
+- `tests/test_panel_cuatro_vistas.py`: la navegación tiene exactamente Cuenta, Operaciones, Evidencia y Salud, y no
+  queda rastro de la decoración.
+- Siguen pasando las pruebas del panel: imports que resuelven, sin `innerHTML`, sin recursos externos.
+- Batería: `Ran 1186 tests` → `OK`.
+
+**Sin comprobar en el navegador.** No he arrancado el panel para verlo, porque compartiría el puerto 8080 con el bot
+en marcha.
+
+**Etapas siguientes.** Las cifras con enlace a su fuente en cada vista quedan para una etapa siguiente. Los endpoints
+del servidor de Mesa y Sónar (`/api/mesa`, `/api/sombras`) se retiran junto con el panel clásico (P09-T02).

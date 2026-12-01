@@ -5,7 +5,6 @@
 import {obtener} from "../api.js";
 import {chip, errorCarga, h, pestanasVista, reemplazar, seccion, vacio} from "../dom.js";
 import {fecha, num, resultado} from "../formato.js";
-import {ceto} from "../ceto.js";
 
 const RESULTADOS = {
   pendiente: ["Aún sin resultado", null, "Falta un laboratorio de este periodo (se ejecuta los domingos)."],
@@ -18,7 +17,6 @@ const ESTADOS = {cumple: ["Cumple", "ok"], no_cumple: ["No cumple", "mal"], pend
 const RECOMENDACION = {mantener: "ok", vigilar: "aviso", retirar: "mal"};
 const FECHA = new Intl.DateTimeFormat("es-ES", {day: "2-digit", month: "2-digit", timeZone: "UTC"});   // periodos en UTC
 
-const HUMOR = {pendiente: "pendiente", sin_laboratorio: "pendiente", adelante: "adelante", cambiar_de_rumbo: "rumbo", no_vale: "no_vale"};
 
 /** «Periodo 2 · 16/11–29/11» (el fin es exclusivo: se enseña el último día que cuenta). El 0 es la prueba original. */
 function nombrePeriodo(v) {
@@ -26,29 +24,17 @@ function nombrePeriodo(v) {
   const fechas = `${FECHA.format(new Date(v.inicio * 1000))}–${FECHA.format(new Date((v.fin - 1) * 1000))}`;
   return v.prueba ? `Prueba de dos semanas · ${fechas}` : `Periodo ${v.periodo ?? "—"} · ${fechas}`;
 }
-const ECO = {cumple: "ok", no_cumple: "mal", pendiente: null};
 
-/** Ceto da el veredicto. Solo pronuncia lo que calculó el código: criterios, alarmas y días que quedan. */
+/** Veredicto del periodo: solo lo que calculó el código (criterios, alarmas y días que quedan). P09-T01: sin Ceto. */
 function cabecera(v, alarmasActivas) {
   const [titulo, clase, texto] = RESULTADOS[v.resultado] || RESULTADOS.pendiente;
   const cr = v.criterios || [];
   const cumplen = cr.filter((c) => c.estado === "cumple").length, fallan = cr.filter((c) => c.estado === "no_cumple").length;
-  const pend = cr.length - cumplen - fallan;
-  const nAl = (alarmasActivas || []).length;
-  const frases = [
-    v.terminada ? `Soy Ceto. El ${nombrePeriodo(v).toLowerCase()} ha terminado; este es mi veredicto final.`
-      : `Soy Ceto. ${nombrePeriodo(v)}: faltan ${num(v.dias_restantes, 0)} días; esto es lo que veo hoy.`,
-    `${titulo}. ${texto}`,
-    `Criterios: ${cumplen} cumplen, ${fallan} no cumplen y ${pend} pendientes de ${cr.length}.`,
-    nAl ? `Tengo ${nAl} ${nAl === 1 ? "alarma activa" : "alarmas activas"} en el vigilante.` : "El vigilante no tiene alarmas activas.",
-    "Ojo: hablo yo, pero el veredicto lo calcula el código con criterios fijados el 04/11, iguales en cada periodo. No soy una IA decidiendo.",
-    "Cada dos semanas empieza un periodo nuevo solo; el veredicto final del anterior queda en «Periodos».",
-  ];
-  const contactos = cr.map((c) => ({etq: c.texto, estado: ECO[c.estado] ?? null,
-    dice: [c.texto, c.detalle, `Estado: ${ESTADOS[c.estado]?.[0] || c.estado}.`].filter(Boolean)}));
-  return ceto({humor: HUMOR[v.resultado] || "pendiente", frases, contactos,
-    cabecera: [h("div", {clase: "ceto-etq"}, v.terminada ? `Veredicto final · ${nombrePeriodo(v)}` : `${nombrePeriodo(v)} · si terminara hoy · quedan ${num(v.dias_restantes, 0)} días`),
-      h("div", {clase: "ceto-veredicto"}, titulo), h("div", {}, chip(v.terminada ? "Final" : "Provisional", clase))]});
+  return seccion(v.terminada ? `Veredicto final · ${nombrePeriodo(v)}` : `${nombrePeriodo(v)} · si terminara hoy`,
+    h("p", {}, chip(titulo, clase), ` ${texto}`),
+    h("p", {clase: "tenue"}, `Criterios: ${cumplen} cumplen, ${fallan} no cumplen y ${cr.length - cumplen - fallan} pendientes de ${cr.length}.` +
+      (v.terminada ? "" : ` Quedan ${num(v.dias_restantes, 0)} días.`) + ((alarmasActivas || []).length ? ` ${alarmasActivas.length} alarma(s) activas.` : "")),
+    h("p", {clase: "muy-tenue"}, "Calculado por código con criterios fijados el 04/11, iguales en cada periodo."));
 }
 
 function criterios(v) {
@@ -130,20 +116,6 @@ function hallazgo(x) {
   return h("li", {}, `${x.texto} `, chip(texto, clase));
 }
 
-/** Ceto lee el informe del analista: resumen de la IA (o los hallazgos por código) y una lectura por estrategia. */
-function cetoAnalista(inf) {
-  const ia = inf.ia || {};
-  const ok = ia.estado === "ok";
-  const frases = ok
-    ? [`Informe del ${fecha(inf.ts)}.`, ia.resumen || "Sin resumen.", "Esto es el análisis de una IA: no es evidencia. Los datos que cita se comprueban aparte."]
-    : [`Resumen del ${fecha(inf.ts)}.`, ...(inf.hallazgos || []).slice(0, 2),
-      ia.estado === "retirada" ? "Cifras calculadas por código (la IA está retirada)." : "Hoy no pude consultar a la IA."];
-  const contactos = (ia.estrategias || []).map((e) => ({etq: `${e.clave}: ${e.recomendacion}`, estado: RECOMENDACION[e.recomendacion] || null,
-    dice: [`${e.clave}: ${e.recomendacion}.`, e.motivo, "Es una recomendación en texto: no cambia nada del bot."].filter(Boolean)}));
-  return ceto({humor: ok ? "analiza" : "pendiente", frases, contactos, compacto: true,
-    cabecera: [h("div", {clase: "ceto-etq"}, "Analista"), h("div", {clase: "ceto-veredicto"}, ok ? "Informe de hoy" : "Informe básico")]});
-}
-
 function analista(inf) {
   if (!inf) return seccion("Resumen", vacio("Aún no hay operaciones cerradas que resumir."));
   const ia = inf.ia || {};
@@ -180,7 +152,7 @@ export const vista = {
         ["veredicto", "Veredicto", () => [cabecera(d.veredicto, d.alarmas_activas), criterios(d.veredicto)]],
         ["semanas", "Semanas", () => [semanas(d.veredicto), todasLasSemanas(d.semanas), contraMercado(d.veredicto)]],
         ["periodos", "Periodos", () => periodos(d.periodos)],
-        ["analista", "Resumen", () => [d.analista ? cetoAnalista(d.analista) : null, analista(d.analista)]],
+        ["analista", "Resumen", () => [analista(d.analista)]],
       ], "Secciones del objetivo"));
   },
 };

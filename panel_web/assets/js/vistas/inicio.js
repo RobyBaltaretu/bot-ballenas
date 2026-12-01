@@ -8,11 +8,8 @@ import {estado} from "../estado.js";
 import {conSigno, fecha, frescura, hace, hay, lado, num, pct, precio, resultado, usd} from "../formato.js";
 import {graficoLinea} from "../grafico.js";
 import {info, titulo} from "../info.js";
-import {crearNucleo} from "../nucleo.js";
-import {cerrarMesa, pestanaMesa} from "./mesa.js";
 
 let raiz = null;
-let nucleo = null;                 // núcleo 3D: se crea una vez por visita y se reutiliza en cada repintado
 let accionEnCurso = null;          // mensaje del último comando enviado (lo confirma el bot)
 let periodo = "1D";                // solo en memoria: no se guarda nada en el navegador
 
@@ -376,22 +373,21 @@ function pintar() {
     b.modo === "real" ? h("p", {clase: "aviso mal"}, "Modo REAL: dinero real.") : null,
     graves.length ? bloqueAtencion(d, graves) : null,
     pestanasVista("inicio", [
-      ["resumen", "Resumen", () => [embudo(b), nucleo ? nucleo.el : null, h("div", {clase: "dos-columnas"}, decisiones(d), informeDia())]],
-      ["mesa", "Mesa", () => pestanaMesa()],
+      // P09-T01: sin núcleo 3D ni Mesa (decoración sin efecto en las decisiones).
+      ["resumen", "Resumen", () => [embudo(b), h("div", {clase: "dos-columnas"}, decisiones(d), informeDia())]],
       ["cuenta", `Cuenta (${(b.posiciones || []).length})`, () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d)]],
       ["control", "Control", () => [avisosRecientes(d),
         h("div", {clase: "grupo-plegables"}, limites(b), cerebro(b), caminoReal(b), acciones(b))]],
     ], "Secciones de inicio"),
     h("p", {clase: "muy-tenue"}, `Datos del bot de ${b.ts ? hace(b.ts, estado.error ? Date.now() / 1000 : d.ahora) : "—"} `,
       info("frescura", "frescura de los datos")));
-  nucleo?.actualizar(d);
   cargarLento();
 }
 
 export {atenciones, proteccion};         // funciones puras: se prueban con fixtures (tests/web/pruebas_estados.js)
 
 export const vista = {
-  entrar(el) { raiz = el; nucleo = crearNucleo(); pintar(); },
+  entrar(el) { raiz = el; pintar(); },
   actualizar() {
     // No se repinta mientras se escribe, con la emergencia abierta o mientras se recorre el gráfico.
     if (escribiendo(raiz)) return;
@@ -400,5 +396,5 @@ export const vista = {
     pintar();
     for (const s of raiz.querySelectorAll("details > summary")) if (abiertos.includes(s.textContent)) s.parentElement.open = true;
   },
-  salir() { raiz = null; nucleo = null; cerrarMesa(); },
+  salir() { raiz = null; },
 };

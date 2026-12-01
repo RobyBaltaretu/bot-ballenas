@@ -1267,3 +1267,28 @@ en marcha.
 
 **Etapas siguientes.** Las cifras con enlace a su fuente en cada vista quedan para una etapa siguiente. Los endpoints
 del servidor de Mesa y Sónar (`/api/mesa`, `/api/sombras`) se retiran junto con el panel clásico (P09-T02).
+
+---
+
+## P09-T02 — Panel clásico retirado
+
+**Matriz de paridad.** Los 17 endpoints que usaba `panel.html` y si el panel nuevo los usa:
+- comando, config, config/historial, config/restaurar, datos, diagnóstico, estrategia, feed, feed/stream, glosario,
+  incidente, laboratorio, observabilidad, operación, operaciones y resultado: **los usa**.
+- `/api/caso`: solo lo usaba el clásico. Su contenido (el registro de memoria de una operación) ya sale en el detalle
+  de la operación (`/api/operacion`). Se conserva el endpoint, que es de solo lectura.
+
+**Retirado:**
+- `panel.html` y la ruta `/clasico` (ahora 404);
+- la política CSP con `unsafe-inline`: todas las respuestas usan ya la estricta;
+- la vuelta atrás automática al clásico: si falta `panel_web/`, el servidor responde 503 y lo explica;
+- `/api/mesa` y `/api/sombras`, que ya no tenían vista (P09-T01), junto con `mesa.py`, `sombras.py` y sus pruebas.
+
+Todo sigue en la historia de git. No se ha borrado ningún dato.
+
+**Pruebas.**
+- `tests/test_panel_web.py`: el clásico está retirado (404 y ninguna CSP con `unsafe-inline`); sin `panel_web/`, 503.
+- Batería: `Ran 1173 tests` → `OK`. Hay menos pruebas porque se retiran las de Mesa y Sónar.
+
+**Pendiente de documentación.** `LEEME.md`, `CLAUDE.md` y `PANEL_REDISENO.md` todavía mencionan `/clasico`; se
+corrige en P09-T06.

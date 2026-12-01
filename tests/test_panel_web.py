@@ -1,5 +1,5 @@
 """Panel nuevo (panel_web/): se sirve desde el mismo origen sin compilar, con CSP estricta, sin salir de su carpeta,
-sin dependencias externas y sin construir HTML con datos (nada de innerHTML). El panel clásico sigue en /clasico."""
+sin dependencias externas y sin construir HTML con datos (nada de innerHTML). El panel clásico está retirado (P09-T02)."""
 
 import json
 import os
@@ -41,11 +41,13 @@ class PanelWeb(Panel):
         self.assertNotIn("unsafe-inline", csp)
         self.assertEqual(cab.get("Cache-Control"), "no-store")
 
-    def test_clasico_sigue_disponible_como_vuelta_atras(self):
-        st, html, cab = self.get("/clasico")
-        self.assertEqual(st, 200)
-        self.assertIn(panel.Manejador.token, html)
-        self.assertIn("unsafe-inline", cab.get("Content-Security-Policy", ""))
+    def test_el_clasico_esta_retirado(self):
+        """P09-T02: /clasico ya no existe y ninguna respuesta permite scripts en línea."""
+        st, _, _ = self.get("/clasico")
+        self.assertEqual(st, 404)
+        self.assertFalse(os.path.exists(os.path.join(os.path.dirname(WEB), "panel.html")))
+        for ruta in ("/", "/api/datos"):
+            self.assertNotIn("unsafe-inline", self.get(ruta)[2].get("Content-Security-Policy", ""))
 
     def test_assets_con_su_tipo_y_cache_revalidable(self):
         for ruta, tipo in (("/assets/app.css", "text/css"), ("/assets/js/app.js", "text/javascript"),
@@ -67,11 +69,11 @@ class PanelWeb(Panel):
             self.assertNotIn("secreto", cuerpo, ruta)
         self.assertIsNone(panel.asset_web("/assets/../../panel.py"))
 
-    def test_sin_carpeta_nueva_se_usa_el_clasico(self):
+    def test_sin_carpeta_del_panel_se_dice_claro(self):
         shutil.rmtree(os.path.join(self.dir, "panel_web"))
-        st, _, cab = self.get("/")
-        self.assertEqual(st, 200)
-        self.assertIn("unsafe-inline", cab.get("Content-Security-Policy", ""))
+        st, cuerpo, _ = self.get("/")
+        self.assertEqual(st, 503)
+        self.assertIn("panel_web", cuerpo)
 
     def test_todos_los_endpoints_existentes_siguen_respondiendo(self):
         for ruta in ("/api/datos", "/api/operaciones", "/api/operaciones?formato=csv", "/api/operacion?id=op-1",

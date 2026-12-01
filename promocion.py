@@ -80,16 +80,12 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        "preregistro.py",
                        # Taller (revisión del sistema): solo lee archivos; los arreglos son comandos que el bot ya tenía.
                        "taller.py",
-                       # Mesa: cuenta motivos de propuestas ya registradas; no decide nada.
-                       "mesa.py",
                        # Nota de proceso de cada operación (cómo se hizo, no cuánto ganó): solo describe.
                        "revision_proceso.py",
                        # Calendario FOMC/IPC: hoy solo lo usa el estudio de investigación. Si filtra entradas, pasa arriba.
                        "calendario_macro.py",
                        # Manifiesto de datos del laboratorio (huecos, funding, historia cambiada): solo informa.
                        "manifiesto_datos.py",
-                       # Sónar de sombras (panel): resume lo descartado y seguido en papel; no decide nada.
-                       "sombras.py",
                        # Curva de valor diaria (CP-M17): solo escribe un informe.
                        "curva_valor.py",
                        # P01-T04: cartera direccional de funding ARCHIVADA; el bot ya no la usa para decidir.

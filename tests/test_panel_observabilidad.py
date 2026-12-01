@@ -33,8 +33,6 @@ class Panel(ConCarpeta):
                  "ballenas": [{"direccion": "0x" + "12" * 20, "direccion_completa": "0x" + "12" * 20}]}
         with open(os.path.join(self.dir, "panel_datos.json"), "w", encoding="utf-8") as fh:
             json.dump(datos, fh)
-        with open(os.path.join(self.dir, "panel.html"), "w", encoding="utf-8") as fh:
-            fh.write('<meta name="panel-token" content="{{TOKEN}}"><meta name="x" content="{{SOLO_LECTURA}}">')
         os.makedirs(os.path.join(self.dir, "logs"))
         with open(os.path.join(self.dir, "logs", "bot.jsonl"), "w", encoding="utf-8") as fh:
             fh.write(json.dumps({"ts": "2026-01-01T00:00:00Z", "nivel": "INFO", "componente": "operaciones",

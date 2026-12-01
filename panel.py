@@ -64,8 +64,8 @@ def ruta(nombre):
 
 
 # ================================================================ frontend nuevo (panel_web/, sin compilar)
-# El panel nuevo son archivos estáticos (HTML + módulos JS + CSS) en panel_web/. El antiguo (panel.html) sigue en
-# /clasico como vuelta atrás. Solo se sirven estos tipos, desde esa carpeta, con nombres sencillos (sin '..').
+# El panel son archivos estáticos (HTML + módulos JS + CSS) en panel_web/. P09-T02: el panel clásico (panel.html,
+# /clasico) está retirado; sigue en la historia de git. Solo se sirven estos tipos, desde esa carpeta, con nombres sencillos (sin '..').
 DIR_WEB = "panel_web"
 TIPOS_WEB = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
 # /assets/v-<versión>/...: la página pide los assets con la versión de los archivos en la ruta, así ninguna caché
@@ -85,8 +85,6 @@ def version_web():
 # El panel nuevo no usa scripts ni estilos en línea: su política es más estricta que la del antiguo.
 CSP_WEB = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
            "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
-CSP_CLASICO = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-               "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 
 
 def asset_web(ruta_url):
@@ -404,41 +402,6 @@ def datos_carry():
     return d
 
 
-def resumen_sombras(modo):
-    """Vista «Sónar de sombras»: lo que el bot descartó y siguió en papel (aprendizaje.json), desde la última puesta a
-    cero. El precio de las abiertas es el último cierre de 1 h archivado (sin pedir nada al exchange). Solo describe."""
-    import configuracion as conf
-    import sombras
-    from archivo import leer_velas
-    regs = leer_json("aprendizaje.json", {"registros": []}).get("registros") or []
-    try:
-        c, _ = conf.migrar(conf.cargar(ruta("config.json")))
-    except Exception:  # noqa: BLE001  (sin config legible, el estado de cada estrategia queda «desconocido»)
-        c = None
-
-    def estado(clave):
-        if c is None:
-            return "desconocido"
-        if clave == "cartera_funding_4h":
-            return "activa" if (c.get("cartera_funding") or {}).get("activa") else "apagada"
-        if conf.estrategia_activa(c, clave):
-            return "activa"
-        return "apagada" if clave in (c.get("estrategias") or {}) else "investigacion"
-
-    precios = {}
-    for m in {r.get("moneda") for r in regs if r.get("tipo") == "sombra" and r.get("resultado_r") is None}:
-        if not m or not RE_MONEDA.match(m):
-            continue
-        try:
-            v = leer_velas(ruta("datos_archivo"), m, "1h")
-        except OSError:
-            v = []
-        if v and v[-1].get("c") is not None:
-            precios[m] = (float(v[-1]["c"]), int(v[-1]["t"]) / 1000 + 3600)     # fin de la última vela cerrada
-    desde = _ultima_puesta_a_cero() if modo == "simulado" else 0.0
-    return sombras.resumen(regs, time.time(), desde, modo, estado, precios)
-
-
 def resumen_ampliaciones():
     """Prueba de «ampliar ganadoras» (SOLO simulado): cada operación ampliada con su resultado CON y SIN la parte
     añadida (estimado al cerrar, gestor._separar_ampliacion) y el total. Las abiertas ampliadas, aparte."""
@@ -690,19 +653,6 @@ def datos_observabilidad(params):
             "logs": out, "componentes_conocidos": COMPONENTES,
             "latido_antiguedad_seg": (time.time() - latido) if latido else None,
             "componentes_log": sorted({e.get("componente") for e in logs if e.get("componente")})}
-
-
-def datos_mesa():
-    """«¿Por qué no entra nada?»: motivos de las propuestas del último cierre y de las últimas 24 h (mesa.py)."""
-    import mesa
-    ops, _ = CACHE.obtener()
-    filas = []
-    for o in ops.values():
-        f = fila_operacion(o)
-        filas.append({"ts": f.get("abierta_ts"), "estado": f.get("estado"), "estrategia": f.get("estrategia"),
-                      "moneda": f.get("moneda"), "lado": f.get("lado"),
-                      "motivos": f.get("motivos_descarte") if isinstance(f.get("motivos_descarte"), list) else []})
-    return dict(mesa.embudo(filas, time.time()), ahora=time.time())
 
 
 def revision_taller():
@@ -971,7 +921,7 @@ class Manejador(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
-    def _enviar(self, codigo, cuerpo, tipo, extra=None, csp=CSP_CLASICO, cache="no-store"):
+    def _enviar(self, codigo, cuerpo, tipo, extra=None, csp=CSP_WEB, cache="no-store"):
         datos = cuerpo.encode("utf-8") if isinstance(cuerpo, str) else cuerpo
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
@@ -998,14 +948,15 @@ class Manejador(BaseHTTPRequestHandler):
         q = parse_qs(url.query)
         try:
             nuevo = os.path.join(DIR_WEB, "index.html")
-            if url.path == "/" or url.path == "/clasico":
-                usar_nuevo = url.path == "/" and os.path.isfile(ruta(nuevo))
-                with open(ruta(nuevo if usar_nuevo else "panel.html"), encoding="utf-8") as f:
+            if url.path == "/":
+                if not os.path.isfile(ruta(nuevo)):
+                    return self._enviar(503, "Falta panel_web/index.html: el panel no está instalado.",
+                                        "text/plain; charset=utf-8")
+                with open(ruta(nuevo), encoding="utf-8") as f:
                     html = f.read().replace("{{TOKEN}}", self.token)
                     html = html.replace("{{SOLO_LECTURA}}", "0" if self.puede_mandar() else "1")
-                    if usar_nuevo:
-                        html = html.replace('"/assets/', f'"/assets/v-{version_web()}/')
-                self._enviar(200, html, "text/html; charset=utf-8", csp=CSP_WEB if usar_nuevo else CSP_CLASICO)
+                    html = html.replace('"/assets/', f'"/assets/v-{version_web()}/')
+                self._enviar(200, html, "text/html; charset=utf-8", csp=CSP_WEB)
             elif url.path.startswith("/assets/"):
                 a = asset_web(url.path)
                 if a is None:
@@ -1039,8 +990,6 @@ class Manejador(BaseHTTPRequestHandler):
                                             semanas=veredicto.semanas_desde(filas_cerradas(bot.get("modo")), latente))))
             elif url.path == "/api/ampliaciones":
                 self._json(200, limpio(resumen_ampliaciones()))
-            elif url.path == "/api/sombras":
-                self._json(200, limpio(resumen_sombras(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
             elif url.path == "/api/proceso":
                 self._json(200, limpio(resumen_proceso(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
             elif url.path == "/api/vias":
@@ -1056,8 +1005,6 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200 if d else 400, d if d else {"error": "moneda o intervalo no válidos"})
             elif url.path == "/api/observabilidad":
                 self._json(200, limpio(datos_observabilidad(q)))
-            elif url.path == "/api/mesa":
-                self._json(200, limpio(datos_mesa()))
             elif url.path == "/api/taller":
                 self._json(200, limpio(revision_taller()))
             elif url.path == "/api/diagnostico":

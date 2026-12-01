@@ -1448,3 +1448,22 @@ en las dos últimas ejecuciones).
 **Pruebas.**
 - `tests/test_experimentos.py` (`Presupuesto`).
 - Batería: `Ran 1197 tests` → `OK`.
+
+---
+
+## P11-T04 — Revisiones prefijadas
+
+**Resumen.** `revisiones.py` (sin efecto) define tres revisiones. Las dos primeras las lanza la agenda del bot y
+**solo escriben un informe** en `registro/`:
+- **Semanal**, los lunes: integridad. Líneas ilegibles del ledger, cadena de accesos del holdout, manifiesto de datos,
+  `CONFIGURACION_EFECTIVA.md` al día y copia buena de `estado.json`.
+- **Mensual**, el día 1: evidencia sin cambiar reglas. Referencias de lo operado, uplift del cerebro, concentración y
+  presupuesto.
+- **Final** de cada hipótesis: la sigue haciendo el laboratorio con su prerregistro, una sola vez.
+
+Ninguna revisión cambia la configuración, los estados, las promociones, los prerregistros, el holdout ni el modelo.
+
+**Pruebas.**
+- `tests/test_revisiones.py`: tras las dos revisiones, las huellas de los 7 archivos protegidos son idénticas y los
+  informes existen; calendario de cuándo toca; el código no escribe archivos protegidos.
+- Batería: `Ran 1200 tests` → `OK`.

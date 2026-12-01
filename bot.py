@@ -47,6 +47,7 @@ import curva_valor
 import estados_estrategia
 import alertas
 import experimentos
+import revisiones
 import parada_experimental
 import vigilancia
 from aprendizaje import Memoria
@@ -1716,6 +1717,14 @@ class Bot:
             return None
         self._agenda_ts = ahora
         hecho = self.estado.setdefault("agenda", {})
+        # P11-T04: revisiones prefijadas (solo escriben informes en registro/; nunca cambian reglas ni parámetros).
+        for tipo, funcion in (("semanal", revisiones.revision_semanal), ("mensual", revisiones.revision_mensual)):
+            if revisiones.toca(hecho.get(f"revision_{tipo}"), ahora, tipo):
+                try:
+                    funcion(AQUI, ahora)
+                    hecho[f"revision_{tipo}"] = ahora
+                except Exception as e:  # noqa: BLE001  (un informe que falla no toca la operativa)
+                    log_sis.warning("Revisión %s: %s", tipo, e)
 
         def ultima(que, archivo):
             try:

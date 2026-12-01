@@ -78,8 +78,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | bc792d3 | batería OK con reloj −400/+365/+1500 días |
 | P11-T01 | Ficha obligatoria por experimento | P04-T04 | HECHA | 0ee2c82 | fichas; investigación nocturna congelada (ADR-002) |
 | P11-T02 | Cementerio de hipótesis | P11-T01 | HECHA | 4e73dd0 | 846 lápidas importadas sin tocar registros; aviso de duplicados |
-| P11-T03 | Presupuesto de investigación | P00-T02 | HECHA | (este commit) | presupuesto propuesto y medido; 2 límites excedidos piden decisión |
-| P11-T04 | Revisiones prefijadas | P11-T01 | PENDIENTE | | |
+| P11-T03 | Presupuesto de investigación | P00-T02 | HECHA | afc6123 | presupuesto propuesto y medido; 2 límites excedidos piden decisión |
+| P11-T04 | Revisiones prefijadas | P11-T01 | HECHA | (este commit) | semanal integridad + mensual evidencia; solo informes |
 | P11-T05 | Cuadro mensual mínimo | P07-T03 | PENDIENTE | | |
 | P12-T01 | Gates automáticos de candidato a testnet | P08-T05 | BLOQUEADA | | Solo si P05 o P06 superan su prerregistro |
 | P12-T02 | Campaña testnet de diez escenarios | P12-T01 | BLOQUEADA | | Requiere candidato y decisión de Roberto |

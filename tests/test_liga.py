@@ -372,6 +372,13 @@ class Agresiva(Base):
         fila = [f for f in lg.tabla()["filas"] if f["id"] == "agresiva"][0]
         self.assertIn("independiente", fila["cuenta"])
 
+    def test_19b_ni_con_una_clave_operativa_por_error_entra_en_la_principal(self):
+        lg = self.nueva()
+        lg.registrar([participante("agresiva", familia="agresiva", clave_operativa="agresiva_x",
+                                   estado_inicial=ee.SIMULADO_EXPERIMENTAL)], T0)
+        self.estado(lg, "agresiva")["estado"] = ee.SIMULADO_CONFIRMATORIO
+        self.assertEqual(lg.estados_operativos(), {})
+
     def test_20_no_puede_ir_a_real_aunque_supere_su_puerta(self):
         self.escribir(n_v4=240, r=0.5)
         lg = self.liga_agresiva()
@@ -491,6 +498,31 @@ class PanelYRiesgo(Base):
         for cmd in panel.COMANDOS + panel.COMANDOS_TALLER:
             for palabra in ("testnet", "real", "aprobar", "promocion", "promover", "liga", "wallet"):
                 self.assertNotIn(palabra, cmd.lower(), cmd)
+
+    def test_27b_la_vista_y_la_api_de_la_liga_solo_leen(self):
+        import panel
+        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        js = leer_bytes(os.path.join(raiz, "panel_web", "assets", "js", "vistas", "liga.js")).decode("utf-8")
+        self.assertNotIn("enviar(", js)                       # ningún comando desde la vista
+        self.assertNotIn("innerHTML", js)
+        fuente = leer_bytes(os.path.join(raiz, "panel.py")).decode("utf-8")
+        post = fuente[fuente.index("def do_POST"):]
+        self.assertNotIn("/api/liga", post)                   # solo GET
+        self.assertTrue(callable(panel.datos_liga))
+
+    def test_informe_determinista_sin_ia(self):
+        import veredicto
+        lg = self.preparar()
+        lg.evaluar(fuentes(serie(lg.version_activa("ruptura_4h"))), T0 + 95 * DIA)
+        t = lg.tabla(T0 + 95 * DIA)
+        a, b = veredicto.informe_liga(t), veredicto.informe_liga(t)
+        self.assertEqual(a, b)
+        self.assertEqual([p["participante"] for p in a["promociones"]], ["ruptura_4h"])
+        self.assertIn("no es una recomendación", a["nota"])
+        fuente = leer_bytes(veredicto.__file__).decode("utf-8")
+        inf = fuente[fuente.index("def informe_liga"):]
+        self.assertNotIn("analista", inf)
+        self.assertNotIn("groq", inf.lower())
 
     def test_riesgo_por_nivel_nunca_supera_los_topes(self):
         cfg = copy.deepcopy(self.cfg)

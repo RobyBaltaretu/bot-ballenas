@@ -47,13 +47,44 @@ MUTACIONES = [
      ["tests.test_parada_experimental"]),
     ("cerrojo de archivadas: se reactivan por config", "estados_estrategia.py",
      'if clave in ARCHIVADAS:\n        return RECHAZADO', 'if False:\n        return RECHAZADO', ["tests.test_estados_estrategia"]),
+    # ---- P13: liga de sombras
+    ("liga: la barrera de testnet/real desaparece", "estados_estrategia.py",
+     'if destino in PROHIBIDOS_AUTOMATICOS or "real" in OPERA_EN.get(destino, ()):', 'if False:',
+     ["tests.test_estados_estrategia"]),
+    ("liga: el nivel de la liga se aplica también en real", "estados_estrategia.py",
+     '        return PILOTO_REAL if autorizada_real is True else SOMBRA',
+     '        return (liga or {}).get(clave) or (PILOTO_REAL if autorizada_real is True else SOMBRA)',
+     ["tests.test_estados_estrategia", "tests.test_liga"]),
+    ("liga: la puerta promociona sin cumplir las obligatorias", "liga_metricas.py",
+     'return all(c["cumple"] for c in conds if c["obligatoria"])', 'return True', ["tests.test_liga"]),
+    ("liga: la concentración de las 5 mejores no cuenta", "liga_metricas.py",
+     't is not None and t <= p["top5_max_frac"]', 'True', ["tests.test_liga"]),
+    ("liga: costes incompletos cuentan como completos", "liga_metricas.py",
+     'completos = r_base is not None and None not in (com, des, fun)', 'completos = r_base is not None',
+     ["tests.test_liga"]),
+    ("liga: datos obsoletos cuentan como buenos", "liga_metricas.py",
+     'fresca = edad is not None and edad <= max_edad_s', 'fresca = True', ["tests.test_liga"]),
+    ("liga: una sombra con fills no se detecta (separación del ledger)", "liga.py",
+     'if o and (o.get("fills_entrada") or o.get("estado") in ("abierta", "cerrada")):', 'if False:',
+     ["tests.test_liga"]),
+    ("liga: cambiar la huella no crea versión nueva", "liga.py",
+     'if act and act.get("huella") == huella:', 'if act:', ["tests.test_liga"]),
+    ("liga: la agresiva entra en la cuenta principal", "liga.py",
+     '            if reg.get("familia") != "direccional":\n                continue',
+     '            if reg.get("familia") not in ("direccional", "agresiva"):\n                continue',
+     ["tests.test_liga"]),
+    ("sombra: la memoria abre posiciones en papel", "aprendizaje.py",
+     'r["sim"] = sim.a_dict()\n        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts',
+     'r["sim"] = sim.a_dict()\n        r["tipo"] = "real"\n        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts',
+     ["tests.test_liga"]),
 ]
 
 
 def ejecutar(python=None):
     python = python or sys.executable
     filas = []
-    for nombre, archivo, buscar, poner, pruebas in MUTACIONES:
+    for nombre, archivo, buscar, poner, pruebas, *otro in MUTACIONES:
+        archivo = otro[0] if otro else archivo           # 6.º campo opcional: el archivo real donde mutar
         ruta = os.path.join(RAIZ, archivo)
         with open(ruta, encoding="utf-8") as fh:
             original = fh.read()

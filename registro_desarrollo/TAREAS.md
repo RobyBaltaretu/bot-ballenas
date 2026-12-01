@@ -53,8 +53,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P06-T04 | Atomicidad de las dos patas | P06-T02 | HECHA | e631f87 | máquina de estados de dos patas; exposición desnuda visible |
 | P06-T05 | Viabilidad con 200–230 USD | P06-T04 | HECHA | acbafd5 | no compensa con 200–230 USD ni al 200 %/año |
 | P06-T06 | Decisión de continuidad del carry a 3 meses | P06-T05 | BLOQUEADA | | Al final del plazo de 3 meses |
-| P07-T01 | Gate permanente de sombra del cerebro | P01-T02 | HECHA | (este commit) | A/B de 5 cerebros = misma orden; 2 mutaciones detectadas |
-| P07-T02 | Modelos base triviales | P02-T03 | PENDIENTE | | |
+| P07-T01 | Gate permanente de sombra del cerebro | P01-T02 | HECHA | 57a2566 | A/B de 5 cerebros = misma orden; 2 mutaciones detectadas |
+| P07-T02 | Modelos base triviales | P02-T03 | HECHA | (este commit) | media por estrategia y regla de régimen, mismas candidatas y trato |
 | P07-T03 | Métrica económica de uplift | P07-T02 | PENDIENTE | | |
 | P07-T04 | Ablaciones de fuentes | P07-T03 | PENDIENTE | | |
 | P07-T05 | Fugas, caducidad y rollback | P04-T05 | PENDIENTE | | |

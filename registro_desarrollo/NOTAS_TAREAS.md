@@ -998,3 +998,25 @@ Con cualquiera de las dos, la prueba falla. Sin ellas, pasa.
 
 **Pruebas.** Batería: `Ran 1150 tests` → `OK`. No hacía falta cambiar código: la frontera la había creado P01-T02 y
 esta tarea la fija con una prueba.
+
+---
+
+## P07-T02 — Modelos base triviales para el cerebro
+
+**Resumen.** `validacion.bases_triviales` construye, sobre **las mismas candidatas**, sin mirar el futuro y con la misma
+salida y los mismos costes, dos referencias más:
+- **Media por estrategia:** entra si la media de su estrategia, con lo cerrado antes de la señal, es > 0 (mínimo 5
+  casos).
+- **Regla de régimen:** entra si va a favor de la tendencia de la propia moneda.
+
+«Aceptar todo» ya existía. «No operar» equivale a la regla media > 0. El laboratorio las añade a las líneas base del
+veredicto del cerebro con el **mismo** tratamiento estadístico: el cerebro tiene que superar cada una. Las que no tienen
+muestra comparable no se usan, pero quedan anotadas en `veredicto.bases_triviales`.
+
+**Pruebas.**
+- `tests/test_bases_triviales.py`: la media por estrategia es causal (cambiar un resultado futuro no altera las
+  anteriores); regla de régimen; si una regla trivial es mejor, el «cerebro» pasa a `no_supera`; el laboratorio las usa.
+- Batería: `Ran 1154 tests` → `OK`.
+
+**Límites.** No he ejecutado el laboratorio (tarda ~1,5 h y abriría holdouts). El efecto en el veredicto real del
+cerebro se verá en la próxima ejecución programada. Hoy ya es `no_supera`.

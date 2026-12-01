@@ -807,11 +807,16 @@ def evaluar_cerebro(iv, d, ms, oos_por_clave, holdout_por_clave, part, embargo_s
             fresco_total = reg_ho.fresco(ho, clave, iv)
             ho_vis, fresco, sello = vd.sellar_holdout(ho, fresco_total, vd.min_holdout())
             cart = vd.cartera_produccion([dict(x, fuerza=x.get("prediccion", 0)) for x in oos], c["riesgo"])
-            ver = vd.veredicto(oos, ho_vis, n_variantes, lab, {"operar todas las candidatas": base_oos}, None, None,
+            # P07-T02: el cerebro debe superar también a referencias triviales (las comparables; las demás se anotan).
+            bases = {"operar todas las candidatas": base_oos}
+            triviales = vd.bases_triviales(base_oos)
+            bases.update({k: v for k, v in triviales.items() if vd.base_comparable(v, oos)})
+            ver = vd.veredicto(oos, ho_vis, n_variantes, lab, bases, None, None,
                                holdout_fresco=fresco,
                                escenarios=vd.escenarios_estres(oos, c["comisiones"]["taker_pct"], DESLIZAMIENTO * 100),
                                cartera=cart)
             ver = vd.exigir_ajuste_multiple(ver, n_variantes)                         # P04-T03
+            ver["bases_triviales"] = {k: {"n": len(v), "comparable": k in bases} for k, v in triviales.items()}
             if sello["abierto"]:
                 reg_ho.marcar(clave, part["holdout"][1])
             fila.update(veredicto=ver, estado=ver["estado"], holdout_reservado=sello, cartera=cart)

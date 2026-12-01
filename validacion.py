@@ -662,6 +662,25 @@ def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, v
     return out
 
 
+def bases_triviales(candidatas, min_historia=5):
+    """P07-T02: referencias triviales del cerebro sobre LAS MISMAS candidatas (mismo periodo, salida y costes), sin
+    mirar el futuro:
+      - media por estrategia: entra si la media de R de su estrategia, con lo CERRADO antes de esta señal, es > 0
+        (al menos 'min_historia' casos);
+      - regla de régimen: entra si va a favor de la tendencia de la propia moneda (rasgo «tendencia» del cerebro).
+    «Aceptar todo» es la línea base que ya existía y «no operar» es la regla media > 0."""
+    media_e, regimen = [], []
+    for x in candidatas:
+        previas = [y["r"] for y in candidatas
+                   if y.get("estrategia") == x.get("estrategia") and (y.get("cierre_ts") or float("inf")) < x["t"]]
+        if len(previas) >= min_historia and sum(previas) / len(previas) > 0:
+            media_e.append(x)
+        tend = (x.get("rasgos") or {}).get("tendencia")
+        if tend is not None and tend != 0 and (x.get("lado") == "L") == (tend > 0):
+            regimen.append(x)
+    return {"media por estrategia (histórica)": media_e, "regla de régimen (tendencia a favor)": regimen}
+
+
 def exigir_ajuste_multiple(ver, n_variantes, n_familias=None):
     """P04-T03: ningún resultado se PUBLICA como «supera» sin el ajuste por comparaciones múltiples (número real de
     variantes/familias y Deflated Sharpe) y sin la comprobación de meseta de parámetros vecinos. Si falta algo, el

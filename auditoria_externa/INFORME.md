@@ -1,5 +1,10 @@
 # Auditoría externa completa del bot «Ballenas»
 
+> **Nota posterior (01/12/2026, decisión de Roberto; ADR-005 y ADR-006 propuestas en el Brain):** la cuenta agresiva
+> **no se cierra**. Se mantiene como experimento SIMULADO e independiente (su cuenta, su capital, su registro y su
+> riesgo), sin sumar al PnL principal y sin ruta a real. Las estrategias se miden en una liga de sombras (P13) que
+> puede promocionarlas sola, pero solo a niveles simulados. El texto de esta auditoría se conserva tal cual.
+
 **Fecha:** 30/11/2026 · **rama:** `auditoria/externa` · **base revisada:** `desarrollo/revision-analista` (`7bbf99d`) y
 `main` (`34009ae`) · **datos:** instantánea versionada del 29/11/2026. Esto no es asesoramiento financiero.
 

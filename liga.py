@@ -105,7 +105,8 @@ def catalogo(cfg, definiciones, claves_vistas=(), identidad_cerebro=None, carpet
     for clave in claves:
         if not clave or clave.startswith("cartera_funding"):
             continue                       # la cartera de funding tiene su propio participante (abajo)
-        d = definiciones.get(clave)
+        # Lo retirado del runtime (OFFLINE) nunca se mide en vivo aunque el motor conserve su definición.
+        d = None if clave in OFFLINE else definiciones.get(clave)
         modulo = (d or {}).get("modulo") or clave.rpartition("_")[0]
         es_bal = modulo.startswith("ballenas")
         motivo = None

@@ -1,5 +1,10 @@
 # Plan exhaustivo de trabajo posterior a la auditoría
 
+> **Nota posterior (01/12/2026, decisión de Roberto; ADR-005 y ADR-006 propuestas en el Brain):** la cuenta agresiva
+> **no se cierra**. Se mantiene como experimento SIMULADO e independiente (su cuenta, su capital, su registro y su
+> riesgo), sin sumar al PnL principal y sin ruta a real. Las estrategias se miden en una liga de sombras (P13) que
+> puede promocionarlas sola, pero solo a niveles simulados. El texto de esta auditoría se conserva tal cual.
+
 **Fecha:** 30/11/2026  
 **Destinatario:** Roberto y Claude Code  
 **Fuente de verdad:** `auditoria_externa/INFORME.md` y sus scripts reproducibles  

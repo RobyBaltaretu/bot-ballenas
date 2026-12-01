@@ -423,6 +423,23 @@ class Carry(Base):
         self.assertFalse(r["ok"])
         self.assertIn("antigüedad", r["motivo"])
 
+    def test_22b_carry_con_ciclos_suficientes_solo_gana_la_etiqueta(self):
+        cat = [p for p in liga.catalogo(self.cfg, {}, (), carpeta=self.d) if p["id"] == "carry_cubierto"]
+        lg = self.nueva()
+        lg.registrar(cat, T0)
+        h = self.estado(lg, "carry_cubierto")["huella"]
+        cer = [{"huella": h, "ts": T0 + 3600 + i * 1.2 * DIA, "pnl_neto_usd": 0.8, "funding_cobrado_usd": 1.0,
+                "comisiones_usd": 0.2, "funding_previsto_usd": 1.1, "horas": 24} for i in range(32)]
+        lg.evaluar(fuentes([], carry={"cerradas": cer}), T0 + 40 * DIA)
+        v = self.estado(lg, "carry_cubierto")
+        self.assertEqual(v["estado"], ee.SIMULADO_CONFIRMATORIO, v["ultima_evaluacion"]["faltan"])
+        self.assertEqual(lg.estados_operativos(), {})
+        otra = [dict(x, huella="otra") for x in cer]                    # cierres de otra versión: no cuentan
+        lg2 = liga.Liga(os.path.join(self.d, "x"), self.cfg, reloj=lambda: T0)
+        lg2.registrar(cat, T0)
+        lg2.evaluar(fuentes([], carry={"cerradas": otra}), T0 + 40 * DIA)
+        self.assertEqual(self.estado(lg2, "carry_cubierto")["ultima_evaluacion"]["metricas"]["n_cerradas"], 0)
+
     def test_22_carry_usa_su_puerta_por_ciclos(self):
         cat = [p for p in liga.catalogo(self.cfg, {}, (), carpeta=self.d) if p["id"] == "carry_cubierto"]
         lg = self.nueva()

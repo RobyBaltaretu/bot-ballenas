@@ -86,3 +86,26 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P12-T03 | Simulacro de VPS, copia y restauración | P12-T02 | BLOQUEADA | | Solo tras superar testnet |
 | P12-T04 | Diseño del piloto mínimo | P12-T03 | BLOQUEADA | | Requiere decisión expresa de Roberto |
 | P12-T05 | Revisión a 90 días | P05-T04 | BLOQUEADA | | Al final del plazo, con datos congelados |
+
+## P13 — Liga de sombras con autopromoción solo a simulado (01/12/2026)
+
+Excepción a la congelación de ADR-002 decidida por Roberto el 01/12/2026 (ADR-005 y ADR-006 propuestas en el Brain; no aprobadas aquí). Rama `desarrollo/liga-sombras`.
+
+| ID | Tarea | Depende de | Estado | Commit | Evidencia / motivo |
+|---|---|---|---|---|---|
+| P13-T01 | Inventario y diseño compatible (sin segundo sistema de estados) | P00-T03 | HECHA | 88cebe3 | estados_estrategia ampliado; RESUMEN_P13.md |
+| P13-T02 | Registro canónico y estados de la liga | P13-T01 | HECHA | 104b5e1 | liga.catalogo y liga.Liga.registrar |
+| P13-T03 | Esquema de métricas | P13-T02 | HECHA | 104b5e1 | liga_metricas.metricas |
+| P13-T04 | Evaluador común de sombras | P13-T03 | HECHA | 5113e67 | sello por propuesta y costes en R (aprendizaje) |
+| P13-T05 | Políticas de puertas versionadas | P13-T04 | HECHA | 104b5e1 | liga_politica (hash, validación cruzada) |
+| P13-T06 | Motor de promoción | P13-T05 | HECHA | 104b5e1 | solo TRANSICIONES_AUTOMATICAS |
+| P13-T07 | Motor de degradación (histéresis y enfriamiento) | P13-T06 | HECHA | 104b5e1 | pruebas 15, 16 y 17 |
+| P13-T08 | Versionado inmutable y migración no destructiva | P13-T07 | HECHA | 104b5e1 | pruebas 13, 14 y migración |
+| P13-T09 | Integración de la cuenta agresiva | P13-T08 | HECHA | 104b5e1 | SIMULADO_EXPERIMENTAL; pruebas 18-21 |
+| P13-T10 | Política propia del carry | P13-T09 | HECHA | 104b5e1 | carry/politica.py; pruebas 22-24 |
+| P13-T11 | Riesgo simulado por nivel | P13-T10 | HECHA | 5113e67 | liga_politica.limites_nivel y bot._limites_liga |
+| P13-T12 | Persistencia e idempotencia | P13-T11 | HECHA | 104b5e1 | pruebas 12, 30 y 31 |
+| P13-T13 | Vista «Liga de estrategias» | P13-T12 | HECHA | 7223dfa | #/liga y /api/liga (solo GET) |
+| P13-T14 | Informe determinista de la liga | P13-T13 | HECHA | 7223dfa | veredicto.informe_liga |
+| P13-T15 | Mutaciones selectivas | P13-T14 | HECHA | 7f6032b | 24 de 24 detectadas |
+| P13-T16 | Documentación | P13-T15 | HECHA | (este commit) | manual vigente, CLAUDE.md y RESUMEN_P13.md |

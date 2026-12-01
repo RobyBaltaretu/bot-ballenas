@@ -118,6 +118,16 @@ Se decidió así porque este PC no tiene Node y Roberto eligió no instalarlo. N
 
 Las pruebas de navegador (24 casos con el gráfico de precio) están en `tests/web/pruebas_estados.js`: con el panel abierto, se pegan en la consola (F12) y devuelven `{ok, fallos}`. No se ejecutan desde Python porque no hay motor de JavaScript sin Node.
 
+## Liga de estrategias (P13, 01/12/2026)
+
+- Evidencia → **Liga de estrategias** (`#/liga`, `vistas/liga.js`, `GET /api/liga` → `panel.datos_liga` →
+  `liga.tabla_guardada` + `veredicto.informe_liga`). Solo lectura: ningún botón promociona ni aprueba nada.
+- Tabla: puesto, estrategia con versión, hash y familia, estado (con texto, nunca solo color) y cuenta, operaciones y
+  días, R neto con su IC, uplift y cuántas condiciones faltan. Ficha por participante: todas las métricas, cada
+  condición con su umbral, lo observado y cuánto falta, caducidad, último cambio, motivo y versiones anteriores.
+- La agresiva enseña aparte historia, forward por versión y versión actual; el carry, oportunidades, rechazos y ciclos.
+- Ordenar no es promocionar: el puesto solo ordena por estado y R; los negativos se muestran igual que los positivos.
+
 ## Limitaciones
 
 - No hay pruebas automáticas de JavaScript en CI. Las de navegador se ejecutan a mano, y el resto se comprobó en el navegador integrado, en escritorio y a 375 px.

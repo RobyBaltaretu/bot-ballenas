@@ -34,6 +34,32 @@ real autorizado es **cero**.
    - Roberto levanta a mano el cerrojo de investigación (`cerrojo_real.py`);
    - confirmación local atada a la huella (`python cerrojo_real.py --confirmar-piloto`).
 
+## Liga de sombras: autopromoción SOLO a simulado (P13)
+
+Decisión de Roberto del 01/12/2026 (ADR-006, propuesta). La liga mide todas las estrategias con el mismo evaluador
+(mismos costes, mismas reglas de datos, mismo R) y puede mover **sola** una versión por
+`estados_estrategia.TRANSICIONES_AUTOMATICAS`:
+
+`SOMBRA` → `SIMULADO_PROBATORIO` (0,25 %) → `SIMULADO_CONFIRMATORIO` (0,5 %) → `SIMULADO_APROBADO` (1 %)
+
+- **Nunca** a `CANDIDATO_TESTNET` ni a `PILOTO_REAL`: lo impide `transicion_automatica` aunque alguien añada ese
+  destino a la tabla. «CANDIDATA_TESTNET» es solo una etiqueta informativa.
+- **Puerta inicial (1 h y 4 h):** ≥ 60 cierres, ≥ 45 días, n efectivo ≥ 30, R neto ≥ +0,10, IC90 inferior > 0,
+  uplift > 0 (probatoria: IC no claramente negativo; después, IC entero > 0), ≥ 2 de 3 subperiodos positivos, las
+  5 mejores ≤ 50 % del beneficio, caída < 20 R, costes completos, ≥ 90 % de datos frescos, sin lookahead ni
+  discrepancias, DSR ≥ 0,95 si hubo varias variantes y la política congelada en su prerregistro.
+- **Cada nivel exige una muestra nueva** desde que entró en él, y nada estadístico cambia en 7 días tras un cambio.
+- **Baja sola:** R medio de las últimas 30 < 0, uplift perdido o concentración, con 2 confirmaciones separadas
+  ≥ 20 h; caída ≥ 20 R o costes que se comen el beneficio bruto, al momento. Integridad (contabilidad, stop,
+  huérfana, contaminación de una sombra, lookahead, datos) → `BLOQUEADA` al momento.
+- **No se promociona por ranking:** ser la mejor de estrategias negativas no vale. Una familia sin política, los
+  selectores y las archivadas no se promocionan (cerrado por defecto).
+- **Agresiva:** su puerta (≥ 200 cierres de la versión actual, ≥ 60 días…) solo le da la etiqueta confirmatoria;
+  sigue en su propia cuenta y no tiene camino a real.
+- **Carry:** su propia puerta por ciclos (≥ 30 cierres, 20 días distintos, 30 de observación, neto > 0, positivo en
+  el escenario adverso, sin desequilibrios). Nunca hay carry real.
+- La liga no toca `modo`, `piloto_real`, `riesgo.TECHOS_REAL` ni las promociones reales (la validación lo impide).
+
 ## Límites del piloto (cuando llegue)
 
 Los fija `piloto_real` y nunca superan los techos del código (`riesgo.TECHOS_REAL`): 1 % por operación, 3 % de riesgo

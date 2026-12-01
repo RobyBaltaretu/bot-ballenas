@@ -249,8 +249,14 @@ class MotorCarry:
                            t.get("sz_decimals", 4), ahora)
             self._recoger_contado()
             if r["estado"] == "cerrado":
+                # P13: funding PREVISTO al entrar (tasa anual de entrada × horas × nocional) para medirlo frente al
+                # realizado en la liga. Sin tasa de entrada, None (no se inventa).
+                fa = pos.get("funding_anual_entrada_pct")
+                previsto = (fa / 100 / 8760 * r["resultado"]["horas"] * pos.get("notional_usd", 0)) if fa is not None else None
                 self.cartera["cerradas"].append(dict(r["resultado"], ts=ahora, capital_usd=pos.get("capital_usd"),
-                                                     huella=pos.get("huella")))
+                                                     huella=pos.get("huella"), funding_anual_entrada_pct=fa,
+                                                     base_entrada_pct=pos.get("base_entrada_pct"),
+                                                     funding_previsto_usd=None if previsto is None else round(previsto, 6)))
                 del self.cartera["posiciones"][coin]
                 hechos.append(r["resultado"])
             elif r["estado"] == "desequilibrio":

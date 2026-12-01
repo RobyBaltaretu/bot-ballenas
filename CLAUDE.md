@@ -734,7 +734,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1201 (plan de la auditoría, 01/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1248 (P13, liga de sombras, 01/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -749,6 +749,18 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   qué persigue cada módulo; se ve en la ficha (tarjeta «Qué es») y como resumen en la lista. Al añadir un módulo nuevo, añade su texto allí.
 - **Ceto, la ballena-robot (19/11)**: `panel_web/assets/js/ceto.js` (SVG + burbuja que escribe) da el veredicto en
   «Objetivo y analista» (pestañas Veredicto y Analista). Solo pronuncia lo que calculó el código; no decide nada.
+
+## P13 — Liga de sombras con autopromoción solo a simulado (01/12/2026, rama `desarrollo/liga-sombras`)
+
+- Decisión de Roberto (ADR-005/ADR-006 propuestas en el Brain, NO aprobadas aquí). Resumen técnico:
+  `registro_desarrollo/RESUMEN_P13.md`. Manual vigente: `ESTADO_ACTUAL.md` y `CRITERIOS_DE_PROMOCION.md`.
+- `liga.py` (registro, versiones, motor), `liga_metricas.py` (evaluador común), `liga_politica.py` (puertas
+  versionadas, defaults en `configuracion.DEFECTOS["liga"]`), `carry/politica.py` (puerta por oportunidad).
+- Estados nuevos en `estados_estrategia.py`; la liga SOLO se mueve por `TRANSICIONES_AUTOMATICAS` y
+  `transicion_automatica` rechaza testnet/real aunque se añadan a la tabla. Niveles: 0,25 / 0,5 / 1 %, 2x.
+- Cambiar código material (`liga.CODIGO_DIRECCIONAL`, incluye bot.py) o la config material crea versión nueva con
+  muestra cero. Las pruebas desactivan la liga en `tests/comunes.config()`; actívala con `liga__activa=True`.
+- `python tests/mutaciones.py`: 24 de 24 detectadas.
 
 ## Pendientes
 

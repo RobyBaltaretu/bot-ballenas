@@ -159,8 +159,11 @@ class MotorCarry:
         return reg
 
     def _libros(self, coin, par):
+        """Los dos libros y, en self._ts_libros, cuándo se leyó cada uno (para medir la sincronía real, P13 H4)."""
         sp = self._info({"type": "l2Book", "coin": par})
+        t_sp = self.reloj()
         pp = self._info({"type": "l2Book", "coin": coin})
+        self._ts_libros = (t_sp, self.reloj())
         return sp, pp
 
     # ------------------------------------------------------------ dinero
@@ -265,6 +268,7 @@ class MotorCarry:
         return hechos
 
     def _entradas(self, ahora, aptas, hist, bases, marcas, mids):
+        self._aptas = aptas
         ops = logica.oportunidades(hist, bases, aptas, self.c, abiertas=tuple(self.cartera["posiciones"]) + tuple(self.cartera["congeladas"]))
         self._ultimas_oportunidades = ops
         if not ops["entrar"]:
@@ -324,9 +328,13 @@ class MotorCarry:
         from carry import politica
         ls, lpp = libro_simple(l_spot), libro_simple(l_perp)
 
-        def ts(l2):
+        leidos = getattr(self, "_ts_libros", (None, None))
+
+        def ts(l2, leido):
+            """Hora del libro: la que trae Hyperliquid («time») o, si no, cuándo se leyó. Sin ninguna, None (la puerta
+            lo rechaza: sin hora no hay sincronía demostrable)."""
             t = (l2 or {}).get("time") if isinstance(l2, dict) else None
-            return t / 1000 if isinstance(t, (int, float)) else ahora      # leído ahora mismo si no trae hora
+            return t / 1000 if isinstance(t, (int, float)) else leido
         mejor_compra = ls["compras"][0][0] if ls["compras"] else None
         mejor_venta_perp = lpp["compras"][0][0] if lpp["compras"] else None
         base = logica.base_pct(mejor_compra, mejor_venta_perp) if mejor_compra and mejor_venta_perp else None
@@ -334,9 +342,11 @@ class MotorCarry:
                  "capital_libre_usd": self.cartera["libre_usd"], "margen_perp_usd": tam.get("margen_perp_usd", 0.0),
                  "exposicion_desnuda_usd": sum(float(x or 0) for x in
                                                (self.cartera.get("exposicion_desnuda") or {}).values()),
-                 "spot": {"existe": bool(ls["compras"] or ls["ventas"]), "comprable": bool(ls["ventas"]), "libro": ls,
-                          "ts": ts(l_spot)},
-                 "perp": {"existe": bool(lpp["compras"] or lpp["ventas"]), "libro": lpp, "ts": ts(l_perp)},
+                 # «Comprable»: contado verificado por el terreno (carry.terreno, aptas) y con ventas en su libro.
+                 "spot": {"existe": bool(ls["compras"] or ls["ventas"]),
+                          "comprable": bool(ls["ventas"]) and coin in (getattr(self, "_aptas", None) or {coin: 1}),
+                          "libro": ls, "ts": ts(l_spot, leidos[0])},
+                 "perp": {"existe": bool(lpp["compras"] or lpp["ventas"]), "libro": lpp, "ts": ts(l_perp, leidos[1])},
                  "funding_h_pct": op.get("funding_h_pct"), "funding_valido": op.get("funding_h_pct") is not None,
                  "base_pct": op.get("base_pct") if op.get("base_pct") is not None else base,
                  "base_calculada": op.get("base_pct") is not None or base is not None}

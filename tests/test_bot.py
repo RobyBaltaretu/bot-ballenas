@@ -159,6 +159,7 @@ class CrearCliente(ConCarpeta):
 
     # P08-T05: se levanta el cerrojo SOLO en la prueba, para comprobar las barreras que hay detrás.
     @mock.patch("cerrojo_real.INVESTIGACION", False)
+    @mock.patch("cerrojo_real.confirmacion_valida", lambda c, carpeta: (True, "prueba"))   # P08-T06
     def test_real_que_falla_comprobaciones_no_crea_cliente(self):
         c = config()
         c["modo"], c["real"] = "real", {"habilitado": True, "subcuenta": SUB}
@@ -169,6 +170,7 @@ class CrearCliente(ConCarpeta):
 
     # P08-T05: se levanta el cerrojo SOLO en la prueba, para comprobar las barreras que hay detrás.
     @mock.patch("cerrojo_real.INVESTIGACION", False)
+    @mock.patch("cerrojo_real.confirmacion_valida", lambda c, carpeta: (True, "prueba"))   # P08-T06
     def test_real_con_posiciones_no_atribuibles_no_crea_cliente(self):
         c = config()
         c["modo"], c["real"] = "real", {"habilitado": True, "subcuenta": SUB}

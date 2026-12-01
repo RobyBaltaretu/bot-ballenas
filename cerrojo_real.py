@@ -12,6 +12,11 @@ anterior) y, además, todo lo de siempre: promocion.py, la aprobación expresa d
 botón, comando, configuración ni resultado del laboratorio puede hacerlo.
 """
 
+import hashlib
+import json
+import os
+import sys
+
 INVESTIGACION = True
 
 # Nombres de variables de entorno que nunca deben llegar a un proceso de investigación (solo nombres, nunca valores).
@@ -47,3 +52,71 @@ def limpiar_credenciales(entorno):
     for k in quitadas:
         del entorno[k]
     return quitadas
+
+
+# ================================================================== P08-T06: confirmación local del piloto (diseño)
+# Aunque algún día se levante el cerrojo, el modo real exigirá ADEMÁS un archivo de confirmación escrito en ESTE
+# equipo por Roberto, atado a la huella exacta del código que decide y de la configuración del piloto. Cualquier
+# cambio de código o de esos bloques lo invalida. No existe por defecto; ni el panel, ni Telegram, ni la agenda, ni el
+# laboratorio pueden escribirlo: solo `python cerrojo_real.py --confirmar-piloto`, en una consola, tecleando una frase.
+ARCHIVO_CONFIRMACION = "confirmacion_piloto.json"
+FRASE = "CONFIRMO EL PILOTO REAL CON ESTE CODIGO Y ESTA CONFIGURACION"
+BLOQUES_PILOTO = ("piloto_real", "real", "riesgo", "estados_estrategia", "ordenes", "comisiones")
+
+
+def huella_piloto(cfg, carpeta=None):
+    """Huella del código que decide (promocion.hash_codigo) + los bloques de config que mandan en real."""
+    import promocion
+    codigo = promocion.hash_codigo(carpeta) if carpeta else promocion.hash_codigo()
+    bloques = {k: (cfg or {}).get(k) for k in BLOQUES_PILOTO}
+    return hashlib.sha256((codigo + json.dumps(bloques, sort_keys=True, default=str)).encode()).hexdigest()[:24]
+
+
+def confirmacion_valida(cfg, carpeta):
+    """(bool, motivo). Falla cerrado: sin archivo, ilegible o con otra huella = no confirmado."""
+    ruta = os.path.join(carpeta, ARCHIVO_CONFIRMACION)
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except FileNotFoundError:
+        return False, "no hay confirmación local del piloto (confirmacion_piloto.json)"
+    except (OSError, ValueError):
+        return False, "la confirmación local del piloto es ilegible"
+    if d.get("frase") != FRASE:
+        return False, "la confirmación local no contiene la frase exacta"
+    actual = huella_piloto(cfg, carpeta)
+    if d.get("huella") != actual:
+        return False, f"la confirmación es de otra huella ({d.get('huella')} ≠ {actual}): el código o la config cambió"
+    return True, "confirmación local válida para esta huella"
+
+
+def confirmar_en_consola(cfg, carpeta, entrada=input, es_tty=None):
+    """Escribe la confirmación SOLO si se ejecuta en una consola interactiva y se teclea la frase exacta."""
+    es_tty = sys.stdin.isatty() if es_tty is None else es_tty
+    if not es_tty:
+        raise RealBloqueado("la confirmación del piloto solo se puede hacer tecleándola en una consola de este equipo")
+    if entrada(f"Escribe exactamente: {FRASE}\n> ").strip() != FRASE:
+        raise RealBloqueado("frase incorrecta: no se confirma nada")
+    d = {"frase": FRASE, "huella": huella_piloto(cfg, carpeta)}
+    with open(os.path.join(carpeta, ARCHIVO_CONFIRMACION), "w", encoding="utf-8") as fh:
+        json.dump(d, fh, indent=1)
+    return d
+
+
+def main(argv=None):
+    """python cerrojo_real.py --confirmar-piloto : escribe la confirmación local (no levanta el cerrojo)."""
+    argv = sys.argv[1:] if argv is None else argv
+    if argv != ["--confirmar-piloto"]:
+        print("Uso: python cerrojo_real.py --confirmar-piloto  (no activa nada: el cerrojo sigue mandando)")
+        return 2
+    import configuracion as conf
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    cfg, _ = conf.migrar(conf.cargar(os.path.join(aqui, "config.json")))
+    d = confirmar_en_consola(cfg, aqui)
+    print(f"Confirmación escrita para la huella {d['huella']}. El cerrojo de investigación sigue: INVESTIGACION = "
+          f"{INVESTIGACION}.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

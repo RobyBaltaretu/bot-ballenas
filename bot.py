@@ -2358,6 +2358,9 @@ def crear_cliente(c, entorno, estado):
         cerrojo_real.comprobar_arranque(c["modo"])        # P08-T05: antes de leer ninguna clave
     except cerrojo_real.RealBloqueado as e:
         raise ErrorArranque(str(e)) from None
+    ok, motivo = cerrojo_real.confirmacion_valida(c, AQUI)   # P08-T06: confirmación local atada a la huella
+    if not ok:
+        raise ErrorArranque(f"modo real sin confirmación local del piloto: {motivo}")
     import eth_account
     cuenta = entorno["HL_DIRECCION_CUENTA"].strip().lower()
     info = lim.envolver(Info(url, skip_ws=True, timeout=TIMEOUT_API_SEG))

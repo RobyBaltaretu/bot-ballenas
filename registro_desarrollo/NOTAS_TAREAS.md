@@ -1214,3 +1214,27 @@ También se añade la prueba de que un reloj desfasado bloquea entradas. La guí
 
 **Límites.** `reiniciar_simulado` todavía lee `estado.json` sin la copia de seguridad. Solo actúa en una puesta a cero
 pedida a mano.
+
+---
+
+## P08-T06 — Confirmación local del hash del piloto (solo diseño; real sigue bloqueado)
+
+**Resumen.** Aunque algún día se levantara el cerrojo de investigación, el modo real exigirá además
+`confirmacion_piloto.json`. Lo escribe Roberto en **este equipo**:
+- solo con `python cerrojo_real.py --confirmar-piloto`, en una consola interactiva y tecleando una frase exacta;
+- ni el panel, ni Telegram, ni la agenda, ni el laboratorio pueden generarla.
+
+La confirmación va atada a la huella del código que decide y de los bloques `piloto_real`, `real`, `riesgo`,
+`estados_estrategia`, `ordenes` y `comisiones`: cualquier cambio en ellos la invalida. **No existe por defecto**, está
+fuera de git y **no levanta el cerrojo**. `crear_cliente` la comprueba después del cerrojo.
+
+**Archivos.**
+- `cerrojo_real.py`: `huella_piloto`, `confirmacion_valida`, `confirmar_en_consola` y `main`.
+- `bot.py` y `.gitignore`.
+- `tests/test_bot.py`: las dos pruebas de barreras de la subcuenta simulan, solo dentro de la prueba, una confirmación
+  válida.
+
+**Pruebas.**
+- `tests/test_confirmacion_piloto.py`: ausente por defecto; sin consola o con otra frase no se escribe; un cambio de
+  config o de código la invalida; no levanta el cerrojo; fuera de git.
+- Batería: `Ran 1184 tests` → `OK`.

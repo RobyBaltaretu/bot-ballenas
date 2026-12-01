@@ -62,9 +62,9 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P08-T01 | Paper confirmatorio igual al piloto | P01-T02 | HECHA | 406a78d | simulado = límites del piloto (1/3/2x); estrés rotulado |
 | P08-T02 | Riesgo conjunto y correlación | P02-T01 | HECHA | 95ea87a | un escenario por barrera agregada; 3 mutaciones detectadas |
 | P08-T03 | Límites y parada experimental | P01-T02 | HECHA | 1e1753a | parada persistente en el ledger; solo se levanta revisando |
-| P08-T04 | Campaña de recuperación ante fallos | P06-T04 | HECHA | (este commit) | 15 escenarios con estado final seguro; estado.json dañado ya no tumba el arranque |
+| P08-T04 | Campaña de recuperación ante fallos | P06-T04 | HECHA | 3398ba2 | 15 escenarios con estado final seguro; estado.json dañado ya no tumba el arranque |
 | P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | HECHA | 13d4ee9 | cerrojo_real: real bloqueado y procesos sin credenciales |
-| P08-T06 | Confirmación local del hash del piloto | P08-T05 | PENDIENTE | | Solo diseño; confirmación ausente por defecto |
+| P08-T06 | Confirmación local del hash del piloto | P08-T05 | HECHA | (este commit) | confirmación local atada a la huella; ausente; no levanta el cerrojo |
 | P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | PENDIENTE | | ADR-004 (parte del panel) |
 | P09-T02 | Retirar panel clásico | P09-T01 | PENDIENTE | | |
 | P09-T03 | Endurecer el panel remoto | P00-T02 | HECHA | 235437f | matriz de bypass: túnel sin clave solo lectura; panel sin credenciales |

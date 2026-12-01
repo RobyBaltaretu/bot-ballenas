@@ -794,6 +794,10 @@ def evaluar_cerebro(iv, d, ms, oos_por_clave, holdout_por_clave, part, embargo_s
                        ("cerebro_solo_hyperliquid", comp_hl["cerebro_solo_hyperliquid"], comp_hl["todas_las_candidatas"])]
     out = {"candidatas": len(cand), "candidatas_solo_historia_hl": len(cand_hl), "candidatas_con_datos_externos": con_ext,
            "umbral_r": cb.UMBRAL_R}
+    try:                                    # P07-T04: ablaciones por familia (mismos tramos; solo informe)
+        out["ablaciones"] = cb.ablaciones(cand, part, embargo_seg)
+    except Exception as e:  # noqa: BLE001
+        out["ablaciones"] = {"error": f"{type(e).__name__}: {e}"}
     for nombre, r, base in filas_comp:
         fila = {k: v for k, v in r.items() if not k.startswith("_")}
         if "_oos" in r:

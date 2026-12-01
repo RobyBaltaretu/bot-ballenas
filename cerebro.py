@@ -141,3 +141,44 @@ def comparar(candidatas, particion, embargo_seg, estadisticas):
         out[nombre] = {"fuera_de_muestra": estadisticas(oos), "holdout": estadisticas(sel_ho), "tramos": tramos,
                        "pesos": modelo.pesos() if modelo else {}, "_oos": oos, "_holdout": sel_ho}
     return out
+
+
+# ================================================================== P07-T04: ablaciones por familia de fuentes
+# Familias de rasgos. Las que ya no forman parte del cerebro (retiradas en P01) se listan igual para dejarlo dicho.
+FAMILIAS = {
+    "binance_bybit": ("dif_funding8h", "flujo1", "flujo6", "base_pct"),
+    "funding_hl": ("funding8h",),
+    "precio_hl": ("tendencia", "impulso6", "volatilidad"),
+    "ballenas": (), "macro": (), "liquidaciones": (), "memoria": (), "texto_ia": (),
+}
+
+
+def ablaciones(candidatas, particion, embargo_seg, rasgos=RASGOS, familias=None):
+    """Quita una familia cada vez (y luego todas las externas a la vez) y repite el MISMO walk-forward (mismos
+    tramos, mismo embargo, modelo determinista). Devuelve, por ablación, la media de R fuera de muestra de lo elegido,
+    cuántas elige y la diferencia con el modelo completo (contribución = completo − sin la familia)."""
+    familias = FAMILIAS if familias is None else familias
+    pl = list(particion["pliegues"])
+
+    def medir(rs):
+        if not rs:
+            return {"n": 0, "r_medio": None}
+        sel, _ = walk_forward(candidatas, pl, embargo_seg, rs)
+        return {"n": len(sel), "r_medio": round(sum(c["r"] for c in sel) / len(sel), 4) if sel else None}
+
+    completo = medir(tuple(rasgos))
+    out = {"completo": dict(completo, rasgos=list(rasgos)), "familias": {}}
+    for nombre, quitar in familias.items():
+        presentes = [r for r in rasgos if r in quitar]
+        if not presentes:
+            out["familias"][nombre] = {"en_el_modelo": False, "nota": "no forma parte del cerebro: contribución 0"}
+            continue
+        sin = medir(tuple(r for r in rasgos if r not in quitar))
+        contrib = (None if completo["r_medio"] is None or sin["r_medio"] is None
+                   else round(completo["r_medio"] - sin["r_medio"], 4))
+        out["familias"][nombre] = dict(sin, en_el_modelo=True, quitados=presentes, contribucion_r=contrib)
+    externos = {r for n, q in familias.items() if n != "precio_hl" and n != "funding_hl" for r in q}
+    conjunta = medir(tuple(r for r in rasgos if r not in externos))
+    out["conjunta_sin_externos"] = dict(conjunta, contribucion_r=(
+        None if completo["r_medio"] is None or conjunta["r_medio"] is None else round(completo["r_medio"] - conjunta["r_medio"], 4)))
+    return out

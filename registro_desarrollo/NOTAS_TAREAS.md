@@ -1051,3 +1051,27 @@ OHLC, no fills; aun así, nada aquí apoya devolverle autoridad al cerebro.
 - `tests/test_referencias.py` (`UpliftCerebro`): cifras conocidas y un filtro que quita lo bueno da uplift negativo con
   el IC por debajo de 0.
 - Batería: `Ran 1156 tests` → `OK`.
+
+---
+
+## P07-T04 — Ablaciones de fuentes del cerebro
+
+**Resumen.** `cerebro.ablaciones` quita una familia de rasgos cada vez y luego todas las externas juntas, y repite el
+**mismo** walk-forward: mismos tramos, mismo embargo y un modelo ridge determinista. Da la media de R fuera de muestra
+de lo elegido y la contribución de cada familia (completo − sin ella). Las familias son:
+- Binance/Bybit: diferencia de funding, flujos y base;
+- funding de Hyperliquid;
+- precio de Hyperliquid;
+- ballenas, macro, liquidaciones, memoria y texto de IA. Estas ya **no forman parte del cerebro** (se retiraron en
+  P01), así que su contribución es 0 por construcción, y se dice explícitamente.
+
+El laboratorio publica las ablaciones en el informe del cerebro.
+
+**Pruebas.**
+- `tests/test_ablaciones.py`: con datos sintéticos, quitar el rasgo que de verdad predice empeora mucho y quitar el
+  ruido apenas cambia nada; las familias ausentes se marcan; el resultado es determinista.
+- Batería: `Ran 1158 tests` → `OK`.
+
+**Pendiente: ejecutarlas con datos reales.** Hace falta el laboratorio, que tarda ~1,5 h, descarga datos y toca el
+registro del holdout. No lo he lanzado. Las cifras saldrán en el próximo laboratorio programado. Hasta entonces no hay
+conclusión sobre qué fuente aporta.

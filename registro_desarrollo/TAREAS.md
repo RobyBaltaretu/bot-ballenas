@@ -55,8 +55,8 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P06-T06 | Decisión de continuidad del carry a 3 meses | P06-T05 | BLOQUEADA | | Al final del plazo de 3 meses |
 | P07-T01 | Gate permanente de sombra del cerebro | P01-T02 | HECHA | 57a2566 | A/B de 5 cerebros = misma orden; 2 mutaciones detectadas |
 | P07-T02 | Modelos base triviales | P02-T03 | HECHA | 9625a38 | media por estrategia y regla de régimen, mismas candidatas y trato |
-| P07-T03 | Métrica económica de uplift | P07-T02 | HECHA | (este commit) | uplift −0,46 R/señal [−0,64; −0,27]; en sombra −0,53 |
-| P07-T04 | Ablaciones de fuentes | P07-T03 | PENDIENTE | | |
+| P07-T03 | Métrica económica de uplift | P07-T02 | HECHA | 13fafbd | uplift −0,46 R/señal [−0,64; −0,27]; en sombra −0,53 |
+| P07-T04 | Ablaciones de fuentes | P07-T03 | HECHA | (este commit) | ablaciones implementadas y en el informe; cifras reales en el próximo laboratorio |
 | P07-T05 | Fugas, caducidad y rollback | P04-T05 | PENDIENTE | | |
 | P07-T06 | Criterio de promoción del cerebro | P07-T05 | BLOQUEADA | | Necesita muestra; nunca automático |
 | P08-T01 | Paper confirmatorio igual al piloto | P01-T02 | PENDIENTE | | |

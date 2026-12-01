@@ -134,6 +134,48 @@ def cargar_json(ruta, defecto):
         return defecto
 
 
+class EstadoDanado(RuntimeError):
+    pass
+
+
+def cargar_estado_seguro(ruta=None):
+    """P08-T04: estado.json dañado (corte de luz a mitad de escritura, disco...) -> se usa la última copia buena
+    (.bak) y se conserva el dañado aparte; si tampoco hay copia válida, EstadoDanado: no se arranca a ciegas (las
+    posiciones del bot pasarían por externas y quedarían sin gestionar)."""
+    ruta = ruta or RUTA_ESTADO
+    try:
+        return cargar_json(ruta, {})
+    except ValueError:
+        pass
+    marca = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    try:
+        os.replace(ruta, f"{ruta}.danado-{marca}")
+    except OSError:
+        pass
+    try:
+        e = cargar_json(ruta + ".bak", None)
+    except ValueError:
+        e = None
+    if e is None:
+        raise EstadoDanado(f"{os.path.basename(ruta)} está dañado y no hay copia válida (.bak): no arranco a ciegas. "
+                           f"El dañado queda como {os.path.basename(ruta)}.danado-{marca}.")
+    log_sis.warning("%s dañado: uso la última copia buena (.bak); el gestor reconcilia con la cuenta al arrancar.",
+                    os.path.basename(ruta))
+    return e
+
+
+def guardar_estado_json(ruta, datos):
+    """Como guardar_json, pero antes guarda la versión anterior VÁLIDA como .bak (P08-T04)."""
+    import shutil
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            json.load(fh)
+        shutil.copy2(ruta, ruta + ".bak")
+    except (OSError, ValueError):
+        pass
+    guardar_json(ruta, datos)
+
+
 def guardar_json(ruta, datos):
     tmp = ruta + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -296,7 +338,7 @@ class Bot:
 
     # ------------------------------------------------------------ estado
     def _cargar_estado(self):
-        e = cargar_json(RUTA_ESTADO, {})
+        e = cargar_estado_seguro(RUTA_ESTADO)
         if e.get("modo") and e["modo"] != self.modo:
             # Cambio de modo: lo del otro modo (saldo, posiciones, límites) no vale aquí. Se ARCHIVA, no se borra.
             marca = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -317,7 +359,7 @@ class Bot:
         return e
 
     def guardar(self):
-        guardar_json(RUTA_ESTADO, self.estado)
+        guardar_estado_json(RUTA_ESTADO, self.estado)
 
     def avisar(self, texto, severidad="info", trade_id=None):
         texto = ocultar_secretos(texto)
@@ -2420,7 +2462,11 @@ def main(argv=None):
                                       "ciclo": c["segundos_entre_ciclos"] * 6},
                       obligatorios=obligatorios)
     reiniciar_simulado(c)
-    estado = cargar_json(RUTA_ESTADO, {})
+    try:
+        estado = cargar_estado_seguro(RUTA_ESTADO)
+    except EstadoDanado as e:
+        log_sis.error("NO ARRANCO: %s", e)
+        raise SystemExit(SALIDA_DEFINITIVA) from None
     if estado.get("modo") and estado["modo"] != c["modo"]:
         estado = {}
     try:

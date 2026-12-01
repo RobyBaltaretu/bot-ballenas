@@ -1179,3 +1179,38 @@ motivos dio por vistos. Esos motivos no vuelven a parar mientras sigan presentes
 
 **Límites.** Si un motivo revisado desaparece y vuelve a aparecer **después de reiniciar**, la lista de reconocidos
 puede seguir conteniéndolo hasta que desaparezca una vez con el bot en marcha.
+
+---
+
+## P08-T04 — Campaña de recuperación ante fallos
+
+**Resumen.** `tests/test_recuperacion.py` registra 15 escenarios, cada uno con la ruta de la prueba que demuestra el
+**estado final seguro**:
+- parada entre la orden y el stop, reinicio con posición abierta;
+- orden duplicada, respuesta ambigua, fill parcial y cierre repetido;
+- lock abandonado y precio obsoleto;
+- stop rechazado, stop ausente y orden huérfana;
+- línea corrupta del ledger y registro del laboratorio corrupto;
+- `estado.json` dañado y reloj desfasado.
+
+Si una prueba se borra o se renombra, el registro falla.
+
+**Escenario nuevo que faltaba:** `estado.json` dañado. Antes, un `estado.json` cortado a mitad hacía que el bot
+reventara al arrancar con una traza. Ahora:
+- cada guardado conserva la versión anterior válida como `estado.json.bak`;
+- si el estado está dañado, se usa la copia y el dañado se guarda aparte (`.danado-<fecha>`);
+- si tampoco hay copia válida, **no arranca a ciegas** y lo explica. Arrancar sin estado haría que sus posiciones
+  pasaran por externas y quedaran sin gestionar.
+
+También se añade la prueba de que un reloj desfasado bloquea entradas. La guía para Roberto está en
+`OPERACION_Y_RECUPERACION.md`.
+
+**Archivos.**
+- `bot.py`: `cargar_estado_seguro` y `guardar_estado_json`.
+- `OPERACION_Y_RECUPERACION.md` (nuevo).
+- `tests/test_recuperacion.py`.
+
+**Pruebas.** Batería: `Ran 1179 tests` → `OK`.
+
+**Límites.** `reiniciar_simulado` todavía lee `estado.json` sin la copia de seguridad. Solo actúa en una puesta a cero
+pedida a mano.

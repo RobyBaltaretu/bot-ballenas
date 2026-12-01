@@ -115,7 +115,7 @@ def _motor(sis, ahora):
         lento = p95 is not None and p95 > 30
         est = "mal" if mal else "aviso" if lento or med > 15 else "ok"
         out.append(c("ciclo", "motor", "Ritmo de trabajo", est,
-                     f"Ciclo típico {med:.1f} s (peor 5 %: {p95:.1f} s) · {fall} fallidos de {ciclos}.", det,
+                     f"Ciclo típico {med:.1f} s (peor 5 %: {'—' if p95 is None else f'{p95:.1f} s'}) · {fall} fallidos de {ciclos}.", det,
                      arreglo=REINICIAR if est != "ok" else None))
     return out
 

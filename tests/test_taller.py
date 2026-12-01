@@ -68,6 +68,14 @@ class Taller(unittest.TestCase):
         for k in ("latido", "ciclo", "precios", "conciliacion"):
             self.assertEqual(c[k]["estado"], "desconocido", k)
 
+    def test_recien_arrancado_sin_p95_no_revienta(self):
+        s, _ = sano()
+        s["ciclo_p95_seg"] = None          # tras un reinicio hay mediana pero aún no percentil 95
+        self.escribir(sis=s)
+        _, c = self.rev()
+        self.assertEqual(c["ciclo"]["estado"], "ok")
+        self.assertIn("peor 5 %: —", str(c["ciclo"]))
+
     def test_precios_viejos_y_stop_sin_confirmar(self):
         s, b = sano()
         b["precios_ts"] = AHORA - 900

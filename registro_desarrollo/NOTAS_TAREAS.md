@@ -1334,7 +1334,45 @@ usa para la parada experimental (P08-T03).
 - `tests/test_alertas.py`, con un sumidero falso: lo no accionable no se envía; el catálogo dice qué hacer;
   deduplicación, escalado, recordatorio y recuperación.
 - `tests/test_parada_experimental.py`: la parada avisa una sola vez y como error.
-- Batería: `Ran 1182 tests` → `OK`.
+- Batería: `Ran 1181 tests` → `OK`.
 
 **Límites.** El resto de avisos del bot (Telegram y los incidentes del Sistema) siguen sus caminos de siempre. Pasarlos
 todos por el catálogo es un cambio de comportamiento visible que conviene revisar con Telegram ya configurado.
+
+---
+
+## P09-T06 — Manual vigente breve e historial separado
+
+**Resumen.** El manual vigente son cinco documentos cortos para Roberto, cada uno de menos de 120 líneas:
+- `ESTADO_ACTUAL.md`: qué es verdad hoy;
+- `CONFIGURACION_EFECTIVA.md`: **generado** con `python manual.py` a partir de `config.json` y del validador; no se
+  edita a mano;
+- `EXPERIMENTOS.md`;
+- `OPERACION_Y_RECUPERACION.md` (de P08-T04);
+- `CRITERIOS_DE_PROMOCION.md`.
+
+`LEEME.md` y `CLAUDE.md` llevan arriba un aviso: son la referencia **histórica** y, donde no coincidan, manda el
+manual.
+
+**Contradicciones de la auditoría corregidas:**
+1. El riesgo de «1 % por defecto» del LEEME ahora remite a la configuración efectiva.
+2. El «Estado actual» de CLAUDE.md se rotula como histórico (19/11).
+3. Binance/Bybit: «no cambia ninguna decisión» ahora es cierto, porque el cerebro solo mide, y se explica.
+4. El párrafo antiguo del carry modelado se rotula como histórico.
+5. «El carry corre como proceso aparte» se rotula como histórico; desde el 29/11 corre dentro del bot.
+6. Además: el LEEME y `PANEL_REDISENO.md` ya no ofrecen `/clasico`.
+
+**Comprobación automática.** `tests/test_manual_vigente.py`:
+- `CONFIGURACION_EFECTIVA.md` coincide con lo que genera el código; si cambia `config.json`, falla hasta regenerarlo;
+- los valores citados en `ESTADO_ACTUAL.md` y `EXPERIMENTOS.md` coinciden con el código: SOMBRA por defecto, cerrojo,
+  ≈ 124 %/año del carry, ≥ 0,73 R de la ruptura y ≈ 1.104 operaciones;
+- los históricos están rotulados.
+
+**Pruebas.** `tests/test_carry.py` admite que `manual.py` lea las constantes del carry, porque es solo un informe.
+Batería: `Ran 1185 tests` → `OK`.
+
+**Límites.**
+- `LEEME.md` (más de 400 líneas) y `CLAUDE.md` (más de 700) no se han reescrito: se han rotulado y se han corregido las
+  frases falsas.
+- `CLAUDE.md` en la carpeta `Documents` (fuera del repositorio) sigue diciendo 2 %/4 %: no es de este repositorio y no
+  lo he tocado.

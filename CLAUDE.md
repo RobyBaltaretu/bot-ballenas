@@ -18,7 +18,9 @@ Lee `LEEME.md` para el detalle completo (es la documentación de referencia del 
 - No ocultes cambios no implementados ni inventes resultados de rentabilidad o porcentajes de acierto.
 - Si algo es irreversible o dudoso, pregunta antes.
 
-## Estado actual (19/11/2026)
+## Estado a 19/11/2026 (HISTÓRICO: el vigente está en `ESTADO_ACTUAL.md`)
+
+> **Manual vigente:** `ESTADO_ACTUAL.md`, `CONFIGURACION_EFECTIVA.md`, `EXPERIMENTOS.md`, `OPERACION_Y_RECUPERACION.md` y `CRITERIOS_DE_PROMOCION.md`. Este documento es la referencia **histórica** y técnica: donde no coincida con el manual vigente, manda el manual (P09-T06).
 
 - **Modo SIMULADO** (dinero ficticio con precios reales). Cuenta simulada ≈ 230 USD (`saldo_simulado_usd: 232` ≈ 200 €).
 - Riesgo por operación **3 %** (`riesgo.riesgo_por_operacion_pct`), riesgo abierto máx. **9 %**, 6 posiciones,
@@ -419,7 +421,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Carry de funding: fase 3 hecha, SIMULADO y en marcha (19/11/2026)
 
-- **Motor propio** `carry/motor.py` (`python -m carry.motor`): proceso aparte del bot y del panel (lo arranca
+- (HISTÓRICO: desde el 29/11/2026 el carry corre DENTRO del bot.) **Motor propio** `carry/motor.py` (`python -m carry.motor`): proceso aparte del bot y del panel (lo arranca
   `despliegue/iniciar_windows.ps1`; en VPS, `bot-ballenas-carry.service`). Cada 10 min: acredita el funding real
   (`fundingHistory`), cierra si `logica.evaluar_salida` lo pide, abre la mejor oportunidad con `abrir_par` (libros reales
   de la API pública) y escribe `carry_estado.json` (lo lee el panel: Estrategias → «Carry (2 patas)», `/api/carry`),

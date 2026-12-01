@@ -349,6 +349,8 @@ class NoEstaConectado(unittest.TestCase):
                 imports = [x.strip() for x in re.findall(r"(?m)^\s*(?:from|import) carry\b.*$", txt)]
                 if f == "bot.py":
                     self.assertEqual(imports, ["from carry.motor import HiloCarry"])
+                elif f == "manual.py":                     # P09-T06: solo lee constantes para el manual (informe)
+                    self.assertEqual(imports, ["from carry import logica as carry"])
                 else:
                     self.assertEqual(imports, [], f)
 

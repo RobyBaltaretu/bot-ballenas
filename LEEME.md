@@ -1,5 +1,7 @@
 # Bot de trading para Hyperliquid
 
+> **Manual vigente:** `ESTADO_ACTUAL.md`, `CONFIGURACION_EFECTIVA.md`, `EXPERIMENTOS.md`, `OPERACION_Y_RECUPERACION.md` y `CRITERIOS_DE_PROMOCION.md`. Este documento es la referencia **histórica** y técnica: donde no coincida con el manual vigente, manda el manual (P09-T06).
+
 Vigila las monedas más líquidas de Hyperliquid con su **propio motor de señales** (ruptura, retroceso en tendencia, reversión, funding extremo y fuerza relativa, en velas de 1 h y 4 h). Un **laboratorio** prueba esas estrategias con datos históricos y deja **evidencia**; ninguna pasa a dinero real sin la **aprobación explícita de una persona**.
 
 También sigue a las **ballenas** (cuentas grandes) y graba el interés abierto y las operaciones grandes de todo el mercado. Las dos cosas son **funciones de investigación**: se registran y se miden, pero **no abren operaciones** mientras no se demuestre que sirven.
@@ -54,7 +56,7 @@ En la carpeta `herramientas` hay otros accesos de doble clic:
 
 ## Panel nuevo (desde el 29/10/2026)
 
-En `http://localhost:8080/` se abre el panel rediseñado: primero lo que requiere tu atención, después la cuenta, las posiciones y la actividad, y un menú por grupos (Monitorización, Investigación, Sistema) que en el móvil se abre con ☰. El panel anterior sigue en `http://localhost:8080/clasico`. Detalles técnicos, contratos y pruebas en `PANEL_REDISENO.md`.
+En `http://localhost:8080/` se abre el panel rediseñado: primero lo que requiere tu atención, después la cuenta, las posiciones y la actividad, y un menú por grupos (Monitorización, Investigación, Sistema) que en el móvil se abre con ☰. El panel clásico (`/clasico`) está retirado desde P09-T02; el panel tiene cuatro vistas: Cuenta, Operaciones, Evidencia y Salud. Detalles técnicos, contratos y pruebas en `PANEL_REDISENO.md`.
 
 Desde fuera de tu equipo (wifi, Tailscale o Cloudflare Tunnel) el panel **exige `PANEL_PASSWORD` en `.env`**. Sin ella, el acceso por túnel se rechaza.
 
@@ -109,7 +111,7 @@ Se edita con el Bloc de notas (clic derecho → *Abrir con*). Los bloques princi
 | Bloque | Qué controla |
 |---|---|
 | `modo` | `simulado`, `shadow` o `real`. **Obligatorio**: sin él, el bot no arranca |
-| `riesgo` | Riesgo por operación (1 % por defecto), riesgo abierto máximo, máximo de posiciones (4), del mismo lado (3), operaciones al día (10; en tu PC, 12), apalancamiento máximo, exposición por mercado, bruta y neta, stop mínimo/máximo, duración máxima global (336 h = 14 días, para que quepan las estrategias de varias semanas), pérdida diaria/semanal y caída máximas (en **UTC**), suelo de emergencia, antigüedad máxima de los datos |
+| `riesgo` | Riesgo por operación (el valor que se aplica de verdad está en `CONFIGURACION_EFECTIVA.md`), riesgo abierto máximo, máximo de posiciones (4), del mismo lado (3), operaciones al día (10; en tu PC, 12), apalancamiento máximo, exposición por mercado, bruta y neta, stop mínimo/máximo, duración máxima global (336 h = 14 días, para que quepan las estrategias de varias semanas), pérdida diaria/semanal y caída máximas (en **UTC**), suelo de emergencia, antigüedad máxima de los datos |
 | `comisiones` | Maker/taker (`fuente: "cuenta"` las lee de tu cuenta en real) |
 | `ordenes` | Entrada límite post-only, espera, persecución máxima, consultas de estado, qué hacer si falta un stop (`reponer_y_alertar` o `cerrar`) |
 | `salida` | Primer objetivo, parcial, objetivo final, sin pérdidas, stop dinámico y si el stop dinámico sigue el precio medio (`mid`) o el de marca (`mark`) |
@@ -255,7 +257,7 @@ El bot **solo opera en Hyperliquid**. De Binance y Bybit usa únicamente datos *
 
 - **Laboratorio e investigación:** años de velas y funding para ampliar la historia (punto 12 del laboratorio).
 - **En vivo** (`contexto_externo.py`, bloque `contexto_externo` de `config.json`): cada 5 minutos, para las monedas vigiladas, precio frente a Hyperliquid, funding por hora (y su diferencia con el de Hyperliquid), interés abierto y su cambio en 1 h, y qué parte del volumen total tiene Hyperliquid. Se ve en el panel (pestaña **Ballenas**, tarjeta «Binance y Bybit») y se archiva en `datos_mercado/externo_*.jsonl`.
-- **Uso hoy: informe e investigación.** No cambia ninguna decisión. Con 14 días archivados, el laboratorio mide si la diferencia de funding o el cambio de interés abierto externos anticipan la vela siguiente (`investigacion.binance_bybit_1h`). Si algún día se usa para decidir, pasará por las etapas normales.
+- **Uso hoy: informe e investigación.** No cambia ninguna decisión: sus rasgos alimentan al cerebro, que desde P01-T02 solo mide. Con 14 días archivados, el laboratorio mide si la diferencia de funding o el cambio de interés abierto externos anticipan la vela siguiente (`investigacion.binance_bybit_1h`). Si algún día se usa para decidir, pasará por las etapas normales.
 - Si un exchange no responde (o está bloqueado en tu país), el panel lo marca y el bot sigue igual. Se desactiva con `"contexto_externo": {"activo": false}`.
 
 ## Datos propios, evidencia y mejoras continuas
@@ -276,7 +278,7 @@ El interés abierto y el funding por minuto ya los grababa `mercado.py` (`datos_
 
 **Momentum de varias semanas** (`momentum_4h`, estrategia nueva). Cada ~4–7 días mira cuánto ha subido o bajado cada moneda en las últimas 2–4 semanas; si el movimiento es claro (varios ATR y con poca ida y vuelta), va a favor y mantiene hasta el siguiente reparto, con un stop amplio de seguridad. El tamaño ya se ajusta a la volatilidad (el stop se mide en ATR y el bot arriesga un % fijo). Solo en velas de 4 h. Como todas, opera en simulado/shadow y necesita superar el laboratorio y una aprobación para ir a real.
 
-**Carry de funding cubierto** (solo investigación, en el informe del laboratorio). Modela cobrar el funding con el precio neutralizado (perpetuo contra spot). No opera: el modelo no incluye la diferencia de precio entre spot y perpetuo, ni comprueba qué monedas tienen spot.
+**Carry de funding cubierto** (párrafo HISTÓRICO: el modelo actual sí incluye la base y el universo con spot; ver arriba y `EXPERIMENTOS.md`). Modela cobrar el funding con el precio neutralizado (perpetuo contra spot). No opera: el modelo no incluye la diferencia de precio entre spot y perpetuo, ni comprueba qué monedas tienen spot.
 
 ## Departamento de investigación (ideas nuevas, sin operar)
 

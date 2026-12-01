@@ -15,7 +15,7 @@ Roberto pidió un diseño más moderno, simple y limpio, en la línea de Trade R
 - **Operaciones** y **Estrategias**: en el modo sencillo son listas tipo extracto, y los filtros quedan plegados. El modo experto vuelve a las tablas completas.
 - **Diálogos**: en el móvil son hojas inferiores.
 
-El panel nuevo está en `panel_web/`, en HTML, módulos JavaScript nativos y CSS propio. **No hay paso de compilación ni Node**: lo sirve `panel.py` desde el mismo origen. El panel antiguo sigue en **`/clasico`** como vuelta atrás.
+El panel nuevo está en `panel_web/`, en HTML, módulos JavaScript nativos y CSS propio. **No hay paso de compilación ni Node**: lo sirve `panel.py` desde el mismo origen. El panel antiguo (`/clasico`) está **retirado** desde P09-T02.
 
 Se decidió así porque este PC no tiene Node y Roberto eligió no instalarlo. No se usa React, Vite ni Tailwind, y no hay ninguna dependencia ni CDN.
 

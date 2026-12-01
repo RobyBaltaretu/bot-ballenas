@@ -1376,3 +1376,30 @@ Batería: `Ran 1185 tests` → `OK`.
   frases falsas.
 - `CLAUDE.md` en la carpeta `Documents` (fuera del repositorio) sigue diciendo 2 %/4 %: no es de este repositorio y no
   lo he tocado.
+
+---
+
+## P10-T01 — Mutaciones selectivas de las barreras críticas
+
+**Resumen.** `tests/mutaciones.py` es una campaña que se lanza a mano: `python tests/mutaciones.py`. Rompe **una**
+barrera cada vez, ejecuta solo las pruebas que deberían detectarlo y restaura el archivo pase lo que pase. No pretende
+mutar todo el proyecto. Cubre:
+- la sombra;
+- el modo real (cerrojo y confirmación local);
+- la autenticación del panel;
+- la antigüedad de los precios;
+- el holdout (frescura y cadena de accesos);
+- los costes;
+- los stops (reduce-only y límites);
+- la conciliación (hipotético frente a principal);
+- el riesgo conjunto;
+- la parada experimental;
+- el archivo de estrategias.
+
+**Resultado (01/12/2026): 14 de 14 mutaciones detectadas; ningún mutante sobrevive.** En la primera pasada, la
+mutación de la parada no aplicaba porque el código había cambiado. Se actualizó y quedó detectada.
+`tests/test_mutaciones_aplicables.py` comprueba en cada batería que cada barrera mutada sigue existiendo tal cual, para
+que la campaña no se quede obsoleta en silencio.
+
+**Pruebas.** Batería: `Ran 1187 tests` → `OK`. Los archivos mutados quedan restaurados (`git status` limpio salvo los
+archivos nuevos).

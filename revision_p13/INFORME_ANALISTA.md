@@ -390,7 +390,7 @@ Motivos:
 
 ```
 R-P13 · revisión independiente de P13 (analista, 01/12/2026)
-Rama: revision/p13 (desde main c556647). Commits: 588a18c (pruebas A-01..A-10) y el del informe (A-11 + INFORME).
+Rama: revision/p13 (desde main c556647). Commits: 588a18c (pruebas A-01..A-10) y 27269c1 (A-11 + informe).
 Archivos: revision_p13/INFORME_ANALISTA.md, tests/test_revision_p13.py.
 Pruebas: main 1269 OK; mutaciones 28/28; la batería justo después de mutaciones: 1 fallo (A-10, bytecode mutado);
 rama revision/p13: 1281 OK (12 expectedFailure).

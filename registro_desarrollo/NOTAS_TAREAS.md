@@ -1020,3 +1020,34 @@ muestra comparable no se usan, pero quedan anotadas en `veredicto.bases_triviale
 
 **Límites.** No he ejecutado el laboratorio (tarda ~1,5 h y abriría holdouts). El efecto en el veredicto real del
 cerebro se verá en la próxima ejecución programada. Hoy ya es `no_supera`.
+
+---
+
+## P07-T03 — Métrica económica de uplift del cerebro
+
+**Resumen.** `referencias.uplift_cerebro` mide el filtro del cerebro por valor económico incremental **emparejado**
+frente a «operar todas», sobre las mismas señales. Da:
+- R incremental total y medio, con IC95 bootstrap;
+- USD incremental, si hay riesgo en USD;
+- la caída máxima del cerebro y la de operar todas;
+- cobertura, falsos positivos y falsos negativos, y calibración por bandas de predicción.
+
+La exactitud no es la métrica principal. Se lanza con `python referencias.py aprendizaje.json` (línea
+`cerebro_uplift`).
+
+**Cifras con la instantánea de git del 29/11:**
+- Todas las juzgadas (n = 139): uplift **−0,457 R por señal**, IC95 **[−0,637; −0,275]**, cobertura 26 %,
+  16 falsos positivos y 73 falsos negativos. Esta cifra mezcla fills y sombras, igual que en P02-T04.
+- Solo sombras, con la misma ejecución modelada (n = 120): **−0,527 R por señal**, IC95 **[−0,723; −0,334]**.
+- Calibración: no hay relación monótona entre lo que predice y lo que pasa. Predicciones cerca de 0 dan +0,46…+0,72 R;
+  la banda alta (n = 3) da −0,67 R.
+
+**Lectura honesta:** en la medición en sombra, filtrar con el cerebro **resta** valor frente a operar todas las
+señales: deja fuera muchas que, en sombra, salieron bien. Dentro de cada estrategia (P02-T04) la diferencia era ≈ 0, así
+que la pérdida viene sobre todo de qué estrategias rechaza, por ejemplo `momentum_4h`. Las sombras son una simulación
+OHLC, no fills; aun así, nada aquí apoya devolverle autoridad al cerebro.
+
+**Pruebas.**
+- `tests/test_referencias.py` (`UpliftCerebro`): cifras conocidas y un filtro que quita lo bueno da uplift negativo con
+  el IC por debajo de 0.
+- Batería: `Ran 1156 tests` → `OK`.

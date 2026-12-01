@@ -193,6 +193,42 @@ def concentracion(filas, valor="r_neto"):
             "depende_de_una": bool(total > 0 and sin[1] is not None and sin[1] <= 0)}
 
 
+# ------------------------------------------------------------------ P07-T03: valor económico incremental del cerebro
+def uplift_cerebro(senales, iteraciones=2000, semilla=12345, bandas=4):
+    """Valor económico del filtro del cerebro frente a «operar todas» sobre las MISMAS señales (emparejado).
+    senales: [{"r", "prediccion", "abrir" (bool), "riesgo_usd" opcional}] en orden temporal; las de abstención o sin R
+    no entran (se cuentan). La exactitud NO es la métrica principal: lo es el R (y USD) incremental neto con su IC.
+      incremental por señal = R si la acepta − R si se operase todo = −R de las que rechaza."""
+    usables = [s for s in senales if s.get("r") is not None and s.get("abrir") is not None]
+    fuera = len(senales) - len(usables)
+    if not usables:
+        return {"n": 0, "fuera": fuera}
+    pol = [s["r"] if s["abrir"] else 0.0 for s in usables]
+    todas = [s["r"] for s in usables]
+    inc = [p - t for p, t in zip(pol, todas)]
+    usd = [(s["r"] if s["abrir"] else 0.0) * s["riesgo_usd"] - s["r"] * s["riesgo_usd"]
+           for s in usables if s.get("riesgo_usd") is not None]
+    acept = [s for s in usables if s["abrir"]]
+    rech = [s for s in usables if not s["abrir"]]
+    con_pred = sorted((s for s in usables if s.get("prediccion") is not None), key=lambda s: s["prediccion"])
+    calib = []
+    if con_pred:
+        tam = max(1, len(con_pred) // bandas)
+        for i in range(0, len(con_pred), tam):
+            g = con_pred[i:i + tam]
+            calib.append({"prediccion_media": round(sum(x["prediccion"] for x in g) / len(g), 4),
+                          "r_real_medio": round(sum(x["r"] for x in g) / len(g), 4), "n": len(g)})
+    return {"n": len(usables), "fuera": fuera,
+            "r_incremental_total": round(sum(inc), 4), "r_incremental_medio": round(sum(inc) / len(inc), 4),
+            "ic95_r_incremental_medio": ic_bootstrap(inc, iteraciones, semilla),
+            "usd_incremental_total": round(sum(usd), 2) if usd else None,
+            "caida_max_r": {"cerebro": caida_maxima(pol), "operar_todas": caida_maxima(todas)},
+            "cobertura": round(len(acept) / len(usables), 4),
+            "falsos_positivos": sum(1 for s in acept if s["r"] < 0), "falsos_negativos": sum(1 for s in rech if s["r"] > 0),
+            "calibracion": calib,
+            "nota": "uplift > 0 con IC por encima de 0 = el filtro añade valor; la exactitud por sí sola no dice nada"}
+
+
 def main(argv=None):
     """python referencias.py [aprendizaje.json]: compara lo operado y lo que el cerebro aceptaría con las referencias."""
     import json
@@ -204,8 +240,12 @@ def main(argv=None):
     for nombre, politica in (("operadas", lambda s: s["operada"]), ("cerebro_aceptaria", lambda s: s["cerebro_abrir"] is True)):
         print(nombre, json.dumps(comparar(senales, politica), ensure_ascii=False))
     with open(ruta, encoding="utf-8") as fh:
-        print("cerebro_aceptadas_rechazadas", json.dumps(comparar_cerebro(json.load(fh).get("registros", [])),
-                                                         ensure_ascii=False))
+        regs = json.load(fh).get("registros", [])
+    print("cerebro_aceptadas_rechazadas", json.dumps(comparar_cerebro(regs), ensure_ascii=False))
+    juzg = sorted(juzgadas_del_cerebro(regs), key=lambda r: r.get("ts") or 0)
+    print("cerebro_uplift", json.dumps(uplift_cerebro([{"r": r["resultado_r"], "abrir": bool(r["cerebro"].get("abrir")),
+                                                        "prediccion": r["cerebro"].get("prediccion")} for r in juzg]),
+                                       ensure_ascii=False))
 
 
 if __name__ == "__main__":

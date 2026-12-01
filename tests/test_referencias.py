@@ -127,5 +127,31 @@ class Concentracion(unittest.TestCase):
         self.assertAlmostEqual(c["n_efectivo"], 10.0)
 
 
+
+class UpliftCerebro(unittest.TestCase):
+    """P07-T03: valor económico incremental emparejado frente a operar todas."""
+
+    def test_cifras_conocidas(self):
+        s = [{"r": 2.0, "abrir": True, "prediccion": 0.5, "riesgo_usd": 10.0},
+             {"r": -1.0, "abrir": False, "prediccion": -0.3, "riesgo_usd": 10.0},
+             {"r": 1.0, "abrir": False, "prediccion": -0.1, "riesgo_usd": 10.0},
+             {"r": -1.0, "abrir": True, "prediccion": 0.2, "riesgo_usd": 10.0},
+             {"r": None, "abrir": True}]
+        u = ref.uplift_cerebro(s, bandas=2)
+        self.assertEqual((u["n"], u["fuera"]), (4, 1))
+        self.assertEqual(u["r_incremental_total"], 0.0)          # evita −1 pero se pierde +1
+        self.assertEqual(u["usd_incremental_total"], 0.0)
+        self.assertEqual(u["cobertura"], 0.5)
+        self.assertEqual((u["falsos_positivos"], u["falsos_negativos"]), (1, 1))
+        self.assertEqual([c["n"] for c in u["calibracion"]], [2, 2])
+
+    def test_un_filtro_que_quita_lo_bueno_tiene_uplift_negativo(self):
+        s = [{"r": 1.0, "abrir": False, "prediccion": -0.1} for _ in range(30)] + \
+            [{"r": -0.2, "abrir": True, "prediccion": 0.1} for _ in range(30)]
+        u = ref.uplift_cerebro(s)
+        self.assertLess(u["r_incremental_medio"], 0)
+        self.assertLess(u["ic95_r_incremental_medio"][1], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

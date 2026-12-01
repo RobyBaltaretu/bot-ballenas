@@ -14,6 +14,7 @@ sin poner la batería en rojo. Cuando se corrija, unittest la dará como «unexp
   A-08  En la clasificación, un R medio de exactamente 0,0 se ordena como si fuera −99.
   A-09  Un corte entre registrar y guardar duplica el evento «nueva_version» en la auditoría.
   A-10  tests/mutaciones.py puede dejar cargándose el bytecode de una mutación ya restaurada.
+  A-11  Lo que aprendizaje archiva (más de 5 000 registros) desaparece de la muestra de la liga.
 """
 import json
 import os
@@ -232,12 +233,36 @@ class MutacionesDejanBytecodeMutado(unittest.TestCase):
         self.assertFalse(mutado, "el módulo restaurado sigue cargando el bytecode de la mutación")
 
 
+class MuestraRecortadaPorElArchivo(tl.Base):
+    """A-11. aprendizaje.Memoria.guardar deja como mucho MAX_REGISTROS (5 000) registros en aprendizaje.json y archiva
+    los cerrados más antiguos en aprendizaje_archivo.jsonl. La liga solo lee memoria.datos["registros"] (bot) o
+    aprendizaje.json (fuentes_desde_disco): lo archivado desaparece de su muestra y del informe offline. Con una sombra
+    por estrategia y las archivadas también en sombra (P13), el tope llega antes. Aquí, con el tope bajado a 50."""
+
+    @unittest.expectedFailure
+    def test_la_liga_no_pierde_la_muestra_que_aprendizaje_archiva(self):
+        import aprendizaje
+        lg = self.preparar()
+        vid = lg.version_activa("ruptura_4h")
+        mem = aprendizaje.Memoria(os.path.join(self.d, "aprendizaje.json"), self.cfg["aprendizaje"], self.cfg["salida"],
+                                  (0.00015, 0.00045, 0.00015))
+        mem.datos["registros"] = serie(vid, n=90)
+        tope = aprendizaje.MAX_REGISTROS
+        aprendizaje.MAX_REGISTROS = 50
+        try:
+            mem.guardar()
+        finally:
+            aprendizaje.MAX_REGISTROS = tope
+        lg.evaluar(fuentes(mem.datos["registros"]), T0 + 95 * DIA)
+        self.assertEqual(self.estado(lg)["ultima_evaluacion"]["metricas"]["n_cerradas"], 90)
+
+
 def load_tests(loader, estandar, patron):
     """Solo las pruebas de este archivo (las clases heredan de test_liga.Base, que no aporta pruebas)."""
     suite = unittest.TestSuite()
     for cls in (RelojAdelantado, ReferenciaDireccional, AgresivaGemelaIdentica, VariantesDelDsr,
                 IncidenciaSinEstrategia, DiscrepanciaPrincipalYCuentasAparte, SelectoresSinPuerta, OrdenConRCero,
-                EventoNuevaVersionDuplicado, MutacionesDejanBytecodeMutado):
+                EventoNuevaVersionDuplicado, MutacionesDejanBytecodeMutado, MuestraRecortadaPorElArchivo):
         for nombre in sorted(cls.__dict__):
             if nombre.startswith("test"):
                 suite.addTest(cls(nombre))

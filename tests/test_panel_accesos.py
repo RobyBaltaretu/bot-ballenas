@@ -26,6 +26,14 @@ class AccesosPanel(unittest.TestCase):
         self.assertIn('href: "#/agresiva"', est)
         self.assertIn('href: "#/liga"', est)
 
+    def test_en_el_movil_la_barra_inferior_llega_a_mas(self):
+        html = leer("index.html")
+        nav = html[html.index('id="navegacion"'):html.index("</nav>")]
+        self.assertIn('href="#/mas"', nav)                      # sin esto, «Más» (y Experimentos) no se abre en el móvil
+        mas = leer("assets", "js", "vistas", "mas.js")
+        self.assertLess(mas.index('"Salud"'), mas.index('"Experimentos"'))
+        self.assertIn('"#/sistema"', mas)
+
     def test_el_menu_lateral_las_conserva(self):
         html = leer("index.html")
         self.assertIn('href="#/agresiva"', html)

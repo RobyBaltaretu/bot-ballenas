@@ -392,6 +392,23 @@ def resumen_piloto():
     return datos
 
 
+def datos_liga():
+    """P13: tabla de la liga guardada por el bot (liga_estado.json + registro/liga_eventos.jsonl). Solo lectura."""
+    import liga
+    import configuracion as conf
+    try:
+        c, _ = conf.migrar(conf.cargar(ruta("config.json")))
+    except Exception:  # noqa: BLE001
+        c = {}
+    try:
+        import veredicto
+        t = liga.tabla_guardada(AQUI, c)
+        t["informe"] = veredicto.informe_liga(t)
+        return t
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"no se pudo leer la liga: {type(e).__name__}", "filas": []}
+
+
 def datos_carry():
     """carry_estado.json (lo escribe el motor en cada pasada) + el estado del hilo dentro del bot (panel_datos.carry,
     con «vivo»: RA-09). Si el hilo murió, carry_estado.json se queda con la última pasada; «hilo» lo dice."""
@@ -998,6 +1015,8 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200, limpio(resumen_piloto()))
             elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
                 self._json(200, limpio(leer_json("agresiva_estado.json", {})))
+            elif url.path == "/api/liga":        # P13: la escribe el bot; aquí solo se lee (ningún comando)
+                self._json(200, limpio(datos_liga()))
             elif url.path == "/api/carry":       # lo escribe el motor del carry; aquí solo se lee
                 self._json(200, limpio(datos_carry()))
             elif url.path == "/api/velas":

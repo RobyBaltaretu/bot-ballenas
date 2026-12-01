@@ -74,6 +74,12 @@ def revision_mensual(raiz, ahora=None):
         out["evidencia"] = f"no disponible: {type(e).__name__}"
     out["presupuesto"] = experimentos.medir_presupuesto(raiz)
     out["cuadro"] = cuadro_mensual(raiz, ahora=ahora)                    # P11-T05
+    try:                                                                 # P13: la liga, por familia y con sus cambios
+        import liga
+        import veredicto
+        out["liga"] = veredicto.informe_liga(liga.tabla_guardada(raiz), desde=ahora - 31 * 86400)
+    except Exception as e:  # noqa: BLE001
+        out["liga"] = f"no disponible: {type(e).__name__}"
     mes = datetime.fromtimestamp(ahora, timezone.utc).strftime("%Y-%m")
     out["ruta"] = _escribir(raiz, f"revision_mensual_{mes}.json", out)
     return out

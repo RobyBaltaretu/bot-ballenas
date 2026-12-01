@@ -340,3 +340,55 @@ def resumen_determinista(cerradas, desde=None, ahora=None):
             "r_medio_sin_dos_mejores": sin_mejores,
             "ia": {"estado": "retirada"},
             "fuente": "registro/ledger.jsonl (operaciones cerradas del modo actual); cálculo: veredicto.resumen_determinista"}
+
+
+# ------------------------------------------------------------------ P13: informe determinista de la liga
+def informe_liga(tabla, desde=None):
+    """Informe de la liga SIN IA: clasificación, promociones, degradaciones, próximas a puerta, bloqueadas, motivos,
+    cambios de versión, resultado por familia, concentración, costes y referencias. No recomienda nada: ordenar no
+    es promocionar y ninguna cifra es una recomendación financiera."""
+    filas = list((tabla or {}).get("filas") or [])
+    eventos = [e for e in (tabla or {}).get("eventos") or [] if desde is None or (e.get("ts") or 0) >= desde]
+    por_tipo = {}
+    for e in eventos:
+        por_tipo.setdefault(e.get("tipo"), []).append(
+            {k: e.get(k) for k in ("ts", "participante", "version", "de", "a", "motivo")})
+
+    def corto(f):
+        m = f.get("metricas") or {}
+        return {"id": f.get("id"), "estado": f.get("estado"), "version": f.get("version"), "familia": f.get("familia"),
+                "n": m.get("n_cerradas"), "r_neto_medio": m.get("r_neto_medio"), "ic": m.get("ic_r_neto"),
+                "uplift": m.get("uplift_medio"), "costes_sobre_bruto": m.get("costes_sobre_bruto"),
+                "top5_frac_beneficio": m.get("top5_frac_beneficio"), "caida_max_r": m.get("caida_max_r"),
+                "faltan": f.get("criterios_pendientes") or []}
+    cerca = [corto(f) for f in filas if f.get("promocionable") and 0 < len(f.get("criterios_pendientes") or []) <= 2]
+    familias = {}
+    for f in filas:
+        m = f.get("metricas") or {}
+        g = familias.setdefault(f.get("familia") or "?", {"participantes": 0, "operaciones": 0, "r_total": 0.0})
+        g["participantes"] += 1
+        g["operaciones"] += m.get("n_cerradas") or 0
+        if m.get("r_neto_medio") is not None and m.get("n_cerradas"):
+            g["r_total"] = round(g["r_total"] + m["r_neto_medio"] * m["n_cerradas"], 4)
+    hallazgos = [f"{len(filas)} participantes en la liga."]
+    niveles = [f for f in filas if f.get("estado") in ("SIMULADO_PROBATORIO", "SIMULADO_CONFIRMATORIO",
+                                                         "SIMULADO_APROBADO")]
+    hallazgos.append(f"{len(niveles)} con nivel simulado en la cuenta principal" + (
+        ": " + ", ".join(f"{f['id']} ({f['estado']})" for f in niveles) if niveles else
+        " (ninguna estrategia ha superado una puerta)."))
+    bloq = [f for f in filas if f.get("estado") == "BLOQUEADA"]
+    if bloq:
+        hallazgos.append("Bloqueadas: " + "; ".join(f"{f['id']}: {f.get('motivo')}" for f in bloq) + ".")
+    if cerca:
+        hallazgos.append("A una o dos condiciones de su puerta: " + ", ".join(c["id"] for c in cerca) + ".")
+    hallazgos.append("Implementar la puerta no significa que ninguna estrategia la haya superado; la liga nunca "
+                     "promociona a testnet ni a real.")
+    return {"hallazgos": hallazgos, "clasificacion": [corto(f) for f in filas],
+            "promociones": por_tipo.get("promocion", []), "degradaciones": por_tipo.get("degradacion", []),
+            "bloqueos": por_tipo.get("bloqueo", []), "cambios_version": por_tipo.get("nueva_version", []),
+            "proximas_a_puerta": cerca, "bloqueadas": [corto(f) for f in bloq], "por_familia": familias,
+            "referencias": {f["id"]: {"referencia": (f.get("metricas") or {}).get("referencia_nota") or "no operar",
+                                      "uplift": (f.get("metricas") or {}).get("uplift_medio"),
+                                      "ic_uplift": (f.get("metricas") or {}).get("ic_uplift")} for f in filas},
+            "nota": "solo informa; no es una recomendación financiera",
+            "fuente": "liga_estado.json y registro/liga_eventos.jsonl; cálculo: veredicto.informe_liga"}

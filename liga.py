@@ -878,6 +878,21 @@ def _caida_pct(curva):
     return round(peor, 2) if vals else None
 
 
+def tabla_guardada(raiz=AQUI, cfg=None, ahora=None):
+    """La tabla tal y como la dejó la última evaluación del bot (liga_estado.json). Solo lee: para el panel."""
+    lig = Liga.__new__(Liga)
+    lig.solo_memoria = True
+    lig.raiz, lig.cfg, lig.reloj = raiz, cfg or {}, time.time
+    lig.ruta = os.path.join(raiz, "liga_estado.json")
+    lig.ruta_eventos = os.path.join(raiz, "registro", "liga_eventos.jsonl")
+    lig.ruta_lock = os.path.join(raiz, "liga.lock")
+    lig._mutex = threading.Lock()
+    lig.estado = leer_json(lig.ruta, None) or {"participantes": {}, "eventos_aplicados": []}
+    t = lig.tabla(ahora)
+    t["ultima_evaluacion_ts"] = lig.estado.get("ultima_evaluacion_ts")
+    return t
+
+
 def ventana(muestra, n):
     cer = sorted((p for p in muestra if p.get("r_neto") is not None and p.get("cierre_ts")),
                  key=lambda p: p["cierre_ts"])

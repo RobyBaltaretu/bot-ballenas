@@ -1314,3 +1314,27 @@ vez: el candado de instancia protege la misma carpeta y la misma cuenta, no máq
 
 **Límites.** El mapa es descriptivo: no sustituye la agenda ni crea un hilo «supervisor» nuevo, que sería más
 complejidad. La consolidación real consistió en retirar los hilos de lo archivado (P01).
+
+---
+
+## P09-T05 — Alertas únicamente accionables
+
+**Resumen.** `alertas.py` (sin efecto) define un **catálogo** de alertas que piden una acción a Roberto: datos caducados,
+descuadre, stop ausente, huérfana, límite, error persistente, hash, divergencia y parada experimental. Cada una lleva
+su gravedad y **qué hacer**. Lo que no está en el catálogo no se envía; se cuenta. El `Alertador`:
+- **deduplica**: la misma alerta y clave no se repite dentro de una hora;
+- **escala** a grave si se repite tres veces;
+- recuerda la alerta fuera de la ventana;
+- envía un único aviso de **resuelta** cuando deja de estar activa.
+
+El sumidero es una función: Telegram si está configurado; si no, el log. **No he configurado Telegram.** El bot ya lo
+usa para la parada experimental (P08-T03).
+
+**Pruebas.**
+- `tests/test_alertas.py`, con un sumidero falso: lo no accionable no se envía; el catálogo dice qué hacer;
+  deduplicación, escalado, recordatorio y recuperación.
+- `tests/test_parada_experimental.py`: la parada avisa una sola vez y como error.
+- Batería: `Ran 1182 tests` → `OK`.
+
+**Límites.** El resto de avisos del bot (Telegram y los incidentes del Sistema) siguen sus caminos de siempre. Pasarlos
+todos por el catálogo es un cambio de comportamiento visible que conviene revisar con Telegram ya configurado.

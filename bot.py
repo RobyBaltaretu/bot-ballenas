@@ -45,6 +45,7 @@ import configuracion as conf
 import cerrojo_real
 import curva_valor
 import estados_estrategia
+import alertas
 import experimentos
 import parada_experimental
 import vigilancia
@@ -671,11 +672,24 @@ class Bot:
                 ev = parada_experimental.activar(self.ledger, self.origen, motivos)
                 self._parada = {"activa": True, "desde": ev.get("ts"), "motivos": motivos, "reconocidos": set()}
                 log_sis.error("PARADA EXPERIMENTAL: %s. Todo vuelve a sombra hasta que se revise.", "; ".join(motivos.values()))
+                self._alertador().emitir("parada_experimental", "", "; ".join(motivos.values()))       # P09-T05
                 self.sistema.incidente("riesgo", "parada_experimental", "error", "; ".join(motivos.values()),
                                        "No se abre nada nuevo: todo se mide en sombra.",
                                        f"Revisa la causa y envía /revisarparada {parada_experimental.CONFIRMACION}.")
         self._parada["actuales"] = m
         return self._parada
+
+    def _alertador(self):
+        """P09-T05: alertas accionables (deduplicadas, con escalado y aviso de resuelta) hacia Telegram o el log."""
+        if getattr(self, "_alertas", None) is None:
+            def sumidero(texto, gravedad):
+                tg = getattr(self, "tg", None)
+                if tg is not None:
+                    tg.enviar(texto, "error" if gravedad == "grave" else "aviso" if gravedad == "aviso" else "info")
+                else:
+                    log_sis.warning("%s", texto)
+            self._alertas = alertas.Alertador(sumidero)
+        return self._alertas
 
     def bloqueos_entrada(self, equity):
         motivos = []

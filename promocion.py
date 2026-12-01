@@ -99,7 +99,9 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        # P11-T01/T02: fichas de experimento y cementerio; solo gobiernan qué se agenda.
                        "experimentos.py",
                        # P09-T04: mapa de hilos y procesos; solo describe.
-                       "supervisor.py")
+                       "supervisor.py",
+                       # P09-T05: alertas accionables (deduplicación, escalado, recuperación); solo avisa.
+                       "alertas.py")
 # Partes de config.json que NO deciden nada (no entran en la huella). Todo lo demás, sí (también
 # 'contexto_externo': fuentes, frecuencia y desviación máxima alteran los rasgos que ve el cerebro).
 # 'carry' tampoco: no cambia ninguna decisión de las estrategias; el carry tiene su propia huella (huella_carry).

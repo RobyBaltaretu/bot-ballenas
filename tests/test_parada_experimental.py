@@ -73,10 +73,26 @@ class EnElBot(tb.BotShadowYSimulado):
         self.assertTrue(b._parada_experimental(eq)["activa"])      # un motivo nuevo vuelve a parar
 
 
+class AlertaDeParada(tb.BotShadowYSimulado):
+    def test_la_parada_avisa_una_vez_por_el_alertador(self):
+        b, _ = self.nuevo("simulado")
+        b.leer_precios()
+        b.conciliacion_ok = b.conciliacion_inicial()
+        enviados = []
+        b.tg.enviar = lambda texto, sev="info": enviados.append((sev, texto))
+        eq = b.equity()[0]
+        b.estado["saldo_maximo"] = eq * 2
+        b._parada_experimental(eq)
+        b._parada_experimental(eq)                                  # sigue activa: no repite
+        self.assertEqual(len(enviados), 1)
+        self.assertEqual(enviados[0][0], "error")
+        self.assertIn("revisarparada", enviados[0][1])
+
+
 def load_tests(loader, estandar, patron):
     import unittest as u
     suite = u.TestSuite()
-    for cls in (Logica, EnElBot):
+    for cls in (Logica, EnElBot, AlertaDeParada):
         for nombre in sorted(cls.__dict__):
             if nombre.startswith("test"):
                 suite.addTest(cls(nombre))

@@ -1,4 +1,5 @@
-// MÁS: las secciones secundarias (investigación y sistema), el modo experto y la vuelta al panel clásico.
+// MÁS: las secciones secundarias (experimentos, investigación y sistema) y las preferencias. En el móvil es la única
+// puerta a lo que no cabe en la barra inferior: la cuenta agresiva y la liga tienen que estar aquí.
 
 import {h, reemplazar} from "../dom.js";
 import {aplicarTema, estado, preferencias} from "../estado.js";
@@ -11,7 +12,8 @@ const ICONOS = {
   aprendizaje: "M12 3 2 8l10 5 10-5-10-5zM6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5",
   sistema: "M3 12h4l2-5 4 10 2-5h6M3 5h18M3 19h18",
   configuracion: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
-  clasico: "M4 4h16v16H4zM4 9h16M9 9v11",
+  agresiva: "M13 2 4 14h7l-1 8 9-12h-7z",
+  liga: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4",
   experto: "M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12",
   objetivo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   tema: "M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z",
@@ -43,6 +45,10 @@ function pintar(raiz) {
     h("section", {clase: "seccion"}, h("h2", {}, "Objetivo"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/objetivo", "objetivo", "Objetivo y analista", "Veredicto del periodo en curso, periodos cerrados e informe diario"))),
+    h("section", {clase: "seccion"}, h("h2", {}, "Experimentos"),
+      h("ul", {clase: "lista menu-mas"},
+        enlace("#/agresiva", "agresiva", "Cuenta agresiva", "Experimento aparte: su propia cuenta simulada, sus señales y su historia"),
+        enlace("#/liga", "liga", "Liga de estrategias", "Todas las estrategias medidas igual; qué le falta a cada una"))),
     h("section", {clase: "seccion"}, h("h2", {}, "Investigación"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/ballenas", "ballenas", "Ballenas y datos externos", "Cuentas seguidas, flujo inferido y fuentes"),
@@ -61,10 +67,7 @@ function pintar(raiz) {
         h("li", {}, h("div", {clase: "fila"}, icono("tema"),
           h("div", {clase: "centro"}, h("label", {clase: "titulo", for: "tema-claro"}, "Tema claro"),
             h("div", {clase: "sub", id: "tema-ayuda"}, "Por defecto, tema oscuro tipo terminal. Solo cambia el aspecto en este navegador.")),
-          h("span", {clase: "interruptor"}, claro, h("span", {"aria-hidden": "true"})))),
-        h("li", {}, h("a", {clase: "fila", href: "/clasico"}, icono("clasico"),
-          h("div", {clase: "centro"}, h("div", {clase: "titulo"}, "Panel clásico"), h("div", {clase: "sub"}, "La versión anterior, por si la necesitas")),
-          h("span", {clase: "flecha", "aria-hidden": "true"}))))));
+          h("span", {clase: "interruptor"}, claro, h("span", {"aria-hidden": "true"})))))));
 }
 
 export const vista = {

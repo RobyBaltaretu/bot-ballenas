@@ -134,12 +134,33 @@ const lento = {lab: null, objetivo: null, ts: 0, cargando: false};
 async function cargarLento() {
   if (lento.cargando || Date.now() - lento.ts < 300000) return;
   lento.cargando = true;
-  const [lab, obj] = await Promise.allSettled([obtener("/api/laboratorio"), obtener("/api/objetivo")]);
+  const [lab, obj, agr] = await Promise.allSettled([obtener("/api/laboratorio"), obtener("/api/objetivo"),
+    obtener("/api/agresiva")]);
   lento.lab = lab.status === "fulfilled" ? lab.value : lento.lab;
   lento.objetivo = obj.status === "fulfilled" ? obj.value : lento.objetivo;
+  lento.agresiva = agr.status === "fulfilled" ? agr.value : lento.agresiva;
   lento.ts = Date.now();
   lento.cargando = false;
   pintar();
+}
+
+/** Cuenta agresiva: experimento SIMULADO aparte (su propia cuenta; no suma a la principal). Solo informa y lleva a
+ *  su sección. */
+function tarjetaAgresiva() {
+  const a = lento.agresiva;
+  const c = a?.agresiva || {};
+  const total = a?.resumen?.total?.agresiva || {};
+  const linea = a && hay(c.equity_usd)
+    ? `${usd(c.equity_usd)} (${conSigno(c.rendimiento_usd, 2, " $")}, ${conSigno(c.rendimiento_pct, 1, " %")} desde ${usd(c.inicial_usd, 0)})`
+    : (lento.ts ? "sin datos de la cuenta agresiva" : "cargando…");
+  const detalle = a ? `${(a.abiertas || []).length} abierta(s) · ${total.n ?? 0} cierres en vivo · etapa ${a.etapa?.n ?? "—"} · ${c.estado || a.estado || "—"}`
+    : "";
+  return seccion("Experimento aparte",
+    h("a", {clase: ["decision", "aviso"], href: "#/agresiva"},
+      h("div", {clase: "etq"}, "Cuenta agresiva · simulada e independiente"),
+      h("div", {clase: "titulo"}, linea),
+      h("div", {clase: "tenue"}, detalle),
+      h("div", {clase: "tenue"}, "No suma a la cuenta principal ni consume su riesgo. Su historia de 120 días pierde: lo que gane en vivo aún no es evidencia de ventaja.")));
 }
 
 /** Lo que necesita una decisión TUYA. Solo informa y lleva a la sección: el panel no aprueba nada. */
@@ -374,8 +395,9 @@ function pintar() {
     graves.length ? bloqueAtencion(d, graves) : null,
     pestanasVista("inicio", [
       // P09-T01: sin núcleo 3D ni Mesa (decoración sin efecto en las decisiones).
-      ["resumen", "Resumen", () => [embudo(b), h("div", {clase: "dos-columnas"}, decisiones(d), informeDia())]],
-      ["cuenta", `Cuenta (${(b.posiciones || []).length})`, () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d)]],
+      ["resumen", "Resumen", () => [embudo(b), h("div", {clase: "dos-columnas"}, decisiones(d), informeDia()), tarjetaAgresiva()]],
+      ["cuenta", `Cuenta (${(b.posiciones || []).length})`, () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d),
+        tarjetaAgresiva()]],
       ["control", "Control", () => [avisosRecientes(d),
         h("div", {clase: "grupo-plegables"}, limites(b), cerebro(b), caminoReal(b), acciones(b))]],
     ], "Secciones de inicio"),

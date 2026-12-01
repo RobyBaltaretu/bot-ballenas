@@ -157,6 +157,8 @@ async function pintar() {
   reemplazar(raiz,
     h("div", {clase: "titulo-vista"}, h("div", {}, h("h1", {}, "Estrategias"),
       h("p", {}, `Laboratorio del ${fecha(iso(lab.generado))} `, info("etapa", "etapas")))),
+    h("p", {clase: "accesos-evidencia"}, h("a", {href: "#/liga"}, "Liga de estrategias"), " · ",
+      h("a", {href: "#/agresiva"}, "Cuenta agresiva (experimento aparte)")),
     pestanasVista("estrategias", [
       ["lista", "Estrategias", () => seccion(titulo("Qué dice el laboratorio", "Cómo leer esta lista", ...AYUDA_LISTA),
         errLab ? errorCarga(`No se pudo leer el laboratorio: ${errLab}`) : null, lista(est, liston))],

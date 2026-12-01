@@ -1292,3 +1292,25 @@ Todo sigue en la historia de git. No se ha borrado ningún dato.
 
 **Pendiente de documentación.** `LEEME.md`, `CLAUDE.md` y `PANEL_REDISENO.md` todavía mencionan `/clasico`; se
 corrige en P09-T06.
+
+---
+
+## P09-T04 — Un supervisor y el mapa de hilos
+
+**Resumen.** `supervisor.py` (sin efecto) es el mapa explícito de los **12 hilos** y de los procesos aparte. Por cada
+hilo dice dueño, frecuencia, candado, cómo se para y dónde se ve su salud. Los procesos aparte son el laboratorio, la
+investigación (congelada), la cuenta agresiva y el panel. También documenta que el PC y el VPS no deben correr a la
+vez: el candado de instancia protege la misma carpeta y la misma cuenta, no máquinas distintas.
+
+`tests/test_supervisor.py`:
+- recorre el código y exige que **cada** `threading.Thread(` esté en el mapa, así que un hilo nuevo no puede aparecer
+  sin registrarse;
+- comprueba que cada entrada tenga sus seis campos;
+- comprueba que ningún módulo archivado (cartera de funding, analista de IA, CoinGlass, macro) arranque hilos ni
+  procesos;
+- registra dónde se prueban la doble instancia, el candado de un proceso muerto y la salida ante un ciclo colgado.
+
+**Pruebas.** Batería: `Ran 1177 tests` → `OK`.
+
+**Límites.** El mapa es descriptivo: no sustituye la agenda ni crea un hilo «supervisor» nuevo, que sería más
+complejidad. La consolidación real consistió en retirar los hilos de lo archivado (P01).

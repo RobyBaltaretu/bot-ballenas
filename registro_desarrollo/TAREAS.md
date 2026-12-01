@@ -66,9 +66,9 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P08-T05 | Real físicamente inaccesible durante investigación | P00-T03 | HECHA | 13d4ee9 | cerrojo_real: real bloqueado y procesos sin credenciales |
 | P08-T06 | Confirmación local del hash del piloto | P08-T05 | HECHA | 0ce9377 | confirmación local atada a la huella; ausente; no levanta el cerrojo |
 | P09-T01 | Panel mínimo de cuatro vistas | P02-T01 | HECHA | 691fcab | 4 vistas (Cuenta/Operaciones/Evidencia/Salud); sin núcleo, Mesa, Ceto ni Sónar |
-| P09-T02 | Retirar panel clásico | P09-T01 | HECHA | (este commit) | matriz de paridad; clásico, Mesa y Sónar fuera; CSP estricta siempre |
+| P09-T02 | Retirar panel clásico | P09-T01 | HECHA | 7d9323c | matriz de paridad; clásico, Mesa y Sónar fuera; CSP estricta siempre |
 | P09-T03 | Endurecer el panel remoto | P00-T02 | HECHA | 235437f | matriz de bypass: túnel sin clave solo lectura; panel sin credenciales |
-| P09-T04 | Un supervisor y mapa de hilos | P01-T07 | PENDIENTE | | |
+| P09-T04 | Un supervisor y mapa de hilos | P01-T07 | HECHA | (este commit) | mapa de 12 hilos y procesos; ningún hilo sin registrar |
 | P09-T05 | Alertas únicamente accionables | P08-T03 | PENDIENTE | | |
 | P09-T06 | Manual vigente breve e historial separado | P09-T05 | PENDIENTE | | |
 | P10-T01 | Mutation testing de gates críticos | P09-T06 | PENDIENTE | | |

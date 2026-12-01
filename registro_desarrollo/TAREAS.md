@@ -72,13 +72,13 @@ Estados: `PENDIENTE`, `EN_CURSO`, `HECHA`, `BLOQUEADA`, `NO_SE_HACE`.
 | P09-T05 | Alertas únicamente accionables | P08-T03 | HECHA | fb486fe | catálogo accionable con dedup, escalado y resuelta; parada lo usa |
 | P09-T06 | Manual vigente breve e historial separado | P09-T05 | HECHA | 948027f | 5 documentos vigentes; configuración generada y comprobada; contradicciones corregidas |
 | P10-T01 | Mutation testing de gates críticos | P09-T06 | HECHA | cfaf3fc | 14/14 mutaciones de barreras detectadas; aplicabilidad comprobada |
-| P10-T02 | Fixtures sintéticos conocidos | P06-T04 | HECHA | (este commit) | paquete determinista usado en laboratorio, carry, paper y riesgo |
+| P10-T02 | Fixtures sintéticos conocidos | P06-T04 | HECHA | 6c32e19 | paquete determinista usado en laboratorio, carry, paper y riesgo |
 | P10-T03 | Fijar LF/CRLF en el repositorio | P00-T03 | HECHA | 31ab9c6 | .gitattributes mínimo; clon Windows comprobado |
 | P10-T04 | Cerrar `ResourceWarning` del panel | — | HECHA | 11e3b48 | 0 ResourceWarning en la batería |
 | P10-T05 | Eliminar dependencias del reloj real | P00-T03 | HECHA | bc792d3 | batería OK con reloj −400/+365/+1500 días |
 | P11-T01 | Ficha obligatoria por experimento | P04-T04 | HECHA | 0ee2c82 | fichas; investigación nocturna congelada (ADR-002) |
 | P11-T02 | Cementerio de hipótesis | P11-T01 | HECHA | 4e73dd0 | 846 lápidas importadas sin tocar registros; aviso de duplicados |
-| P11-T03 | Presupuesto de investigación | P00-T02 | PENDIENTE | | |
+| P11-T03 | Presupuesto de investigación | P00-T02 | HECHA | (este commit) | presupuesto propuesto y medido; 2 límites excedidos piden decisión |
 | P11-T04 | Revisiones prefijadas | P11-T01 | PENDIENTE | | |
 | P11-T05 | Cuadro mensual mínimo | P07-T03 | PENDIENTE | | |
 | P12-T01 | Gates automáticos de candidato a testnet | P08-T05 | BLOQUEADA | | Solo si P05 o P06 superan su prerregistro |

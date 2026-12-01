@@ -128,3 +128,49 @@ def aviso_duplicado(nueva, lapidas):
         return None
     return (f"Esta idea se parece a {len(s)} hipótesis ya enterrada(s) (p. ej. «{s[0]['nombre']}»: {s[0]['motivo']}). "
             f"Reabrir exige {REABRIR}.")
+
+
+# ================================================================== P11-T03: presupuesto de investigación
+# Política (PROPUESTA: los valores los fija Roberto). Exceder un límite no para nada por sí solo: pide una decisión.
+PRESUPUESTO = {
+    "experimentos_activos": 3,            # a la vez (laboratorio, hipótesis prerregistradas, carry...)
+    "laboratorio_min_semana": 240,        # CPU: minutos del laboratorio semanal
+    "horas_roberto_mes": 4,               # atención humana
+    "capital_real_usd": 0,                # durante la investigación: cero (cerrojo_real)
+}
+
+
+def medir_presupuesto(raiz, fichas=None):
+    """Consumo frente al presupuesto. Lo que no se mide se dice («no medido»); nunca se inventa."""
+    import json
+    import os
+    import cerrojo_real
+    import preregistro as pr
+    fichas = fichas or FICHAS
+    activos = [k for k, f in fichas.items() if not f.get("congelada")]
+    estado_pr = (pr.cargar_estado(os.path.join(raiz, "preregistro_estado.json")) or {}).get("hipotesis") or {}
+    activos += [f"hipotesis:{k}" for k, v in estado_pr.items() if not v.get("anulado") and not v.get("veredicto")]
+    try:
+        with open(os.path.join(raiz, "config.json"), encoding="utf-8") as fh:
+            if (json.load(fh).get("carry") or {}).get("activa"):
+                activos.append("carry")
+    except (OSError, ValueError):
+        pass
+    lab_min = None
+    try:
+        with open(os.path.join(raiz, "registro", "laboratorio_semanal.jsonl"), encoding="utf-8") as fh:
+            lineas = [json.loads(x) for x in fh if x.strip()]
+        lab_min = lineas[-1].get("duracion_min") if lineas else None
+    except (OSError, ValueError):
+        pass
+    filas = [("experimentos_activos", len(activos), ", ".join(activos)),
+             ("laboratorio_min_semana", lab_min, "última ejecución del laboratorio semanal"),
+             ("horas_roberto_mes", None, "no se mide todavía"),
+             ("capital_real_usd", 0 if cerrojo_real.INVESTIGACION else None, "cerrojo de investigación puesto")]
+    out = []
+    for recurso, consumo, detalle in filas:
+        limite = PRESUPUESTO[recurso]
+        estado = ("no medido" if consumo is None else
+                  "dentro" if consumo <= limite else "EXCEDIDO: requiere decisión de Roberto")
+        out.append({"recurso": recurso, "limite": limite, "consumo": consumo, "estado": estado, "detalle": detalle})
+    return out

@@ -1419,3 +1419,32 @@ calculados a mano:
 - **Riesgo:** correlación 1 y beta 2 exactas.
 
 **Pruebas.** Batería: `Ran 1195 tests` → `OK`.
+
+---
+
+## P11-T03 — Presupuesto de investigación
+
+**Resumen.** `experimentos.PRESUPUESTO` es una política **propuesta**; los valores los fija Roberto:
+- 3 experimentos a la vez;
+- 240 minutos de laboratorio a la semana;
+- 4 h de atención de Roberto al mes;
+- 0 USD de capital real.
+
+`medir_presupuesto` compara el consumo **medido** con esos límites y marca lo que no se mide como «no medido», sin
+inventarlo. Exceder un límite no para nada: pide una decisión.
+
+**Medición con la instantánea de git:**
+
+| Recurso | Límite propuesto | Consumo | Estado |
+|---|---|---|---|
+| Experimentos activos | 3 | **4** (laboratorio, `carry_realista`, `ruptura_4h_regimen`, carry en vivo) | **excedido: decide Roberto** |
+| Laboratorio, min/semana | 240 | **355** (último, 29/11) | **excedido: decide Roberto** |
+| Horas de Roberto/mes | 4 | — | no medido |
+| Capital real | 0 USD | 0 | dentro |
+
+**Dato útil:** el laboratorio no tarda ~1,5 h, como dice la documentación antigua, sino **5–6 h** (316,9 y 355,1 min
+en las dos últimas ejecuciones).
+
+**Pruebas.**
+- `tests/test_experimentos.py` (`Presupuesto`).
+- Batería: `Ran 1197 tests` → `OK`.

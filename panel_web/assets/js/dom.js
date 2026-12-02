@@ -75,6 +75,13 @@ export function vacio(texto) {
   return h("p", {clase: "vacio"}, texto);
 }
 
+/** Esqueleto de carga (fase 1 del rediseño): líneas que brillan mientras llegan los datos. El texto queda para lectores
+ *  de pantalla («Cargando…»), así nadie se queda sin saber qué pasa. */
+export function esqueleto(lineas = 3, texto = "Cargando…") {
+  return h("div", {clase: "esqueleto", role: "status", "aria-live": "polite"},
+    h("span", {clase: "solo-lector"}, texto), Array.from({length: lineas}, () => h("i", {"aria-hidden": "true"})));
+}
+
 export function errorCarga(texto) {
   return h("p", {clase: "vacio error-carga", role: "alert"}, texto);
 }

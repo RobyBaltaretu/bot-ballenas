@@ -66,7 +66,8 @@ function pintarFranja() {
   } else {
     const f = frescura(b.ts, d.ahora);
     partes.push(!b.ts ? chip("Bot sin datos", "mal", {titulo: "¿Apagado?"})
-      : d.bot_vivo ? chip(f.clase === "ok" ? "En vivo" : "Retrasado", f.clase, {titulo: `Bot activo · datos ${f.texto}`})
+      : d.bot_vivo ? chip(f.clase === "ok" ? "En vivo" : "Retrasado", f.clase === "ok" ? "ok pulso" : f.clase,
+        {titulo: `Bot activo · datos ${f.texto}`})
         : chip("Sin señales", "mal", {titulo: `Bot sin señales · ${f.texto}`}));
     const bloq = b.ts ? b.bloqueos || [] : [];
     if (bloq.length) partes.push(chip("Entradas bloqueadas", "aviso", {titulo: bloq.join(" · ")}));

@@ -70,10 +70,10 @@ const TONO = {decision_aprobada: "ok", entrada: "ok", fuente_recuperada: "ok", e
 const DEL_BOT = ["senal_detectada", "decision_aprobada", "decision_rechazada", "orden_enviada", "orden_completada", "entrada",
   "salida", "cierre", "stop_movido", "proteccion", "alerta", "error", "intencion_shadow", "resultado_shadow"].join(",");
 
-function itemCinta(ev) {
+function itemCinta(ev, nuevo = false) {
   const t = ev.ts_recepcion || ev.ts_exchange;
   const d = t ? new Date(t * 1000) : null;
-  return h("span", {clase: "item"},
+  return h("span", {clase: ["item", nuevo ? "nuevo" : null]},
     h("span", {clase: "hora"}, d ? `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` : "--:--"),
     h("span", {clase: ["tipo", TONO[ev.tipo] || null]}, NOMBRES[ev.tipo] || ev.tipo || "evento"),
     ev.moneda ? h("b", {}, `${ev.moneda} `) : null,
@@ -97,6 +97,7 @@ async function cinta() {
       const nueva = evs.map((e) => e.seq).join(",");
       // Novedades para el bus de eventos (núcleo 3D, Mesa): solo las posteriores a la última vista, y a lo sumo 4.
       const maxSeq = evs.length ? Math.max(...evs.map((e) => e.seq)) : null;
+      const vistoAntes = ultimoSeq;                    // para marcar con un destello lo que llega nuevo
       if (ultimoSeq !== null && maxSeq !== null) {
         evs.filter((e) => e.seq > ultimoSeq).sort((a, b) => a.seq - b.seq).slice(-4).forEach((e, k) => setTimeout(() => emitirEvento(e), k * 500));
       }
@@ -104,8 +105,10 @@ async function cinta() {
       if (nueva === firma) return;                     // sin novedades: no se reinicia la animación
       firma = nueva;
       // Dos copias seguidas y desplazamiento de media cinta: el bucle no tiene salto. La copia no se lee dos veces.
-      const items = evs.length ? evs.map(itemCinta) : [h("span", {clase: "item"}, "Sin eventos recientes")];
-      const copia = h("span", {clase: "copia", "aria-hidden": "true"}, evs.length ? evs.map(itemCinta) : "Sin eventos recientes");
+      const esNuevo = (e) => vistoAntes !== null && e.seq > vistoAntes;
+      const items = evs.length ? evs.map((e) => itemCinta(e, esNuevo(e))) : [h("span", {clase: "item"}, "Sin eventos recientes")];
+      const copia = h("span", {clase: "copia", "aria-hidden": "true"},
+        evs.length ? evs.map((e) => itemCinta(e, esNuevo(e))) : "Sin eventos recientes");
       reemplazar(rodillo, h("span", {clase: "copia"}, items), copia);
       // Velocidad constante (~45 px/s): la duración crece con el largo de la cinta.
       rodillo.style.setProperty("--duracion-cinta", `${Math.max(30, Math.round(rodillo.scrollWidth / 2 / 45))}s`);

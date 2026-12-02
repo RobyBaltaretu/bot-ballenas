@@ -21,8 +21,12 @@ export function cifraViva(clave, valor, formato = (n) => String(Math.round(n)), 
     el.textContent = formato(valor);
     return el;
   }
-  const desde = previos.has(clave) ? previos.get(clave) : 0;
+  const conocido = previos.has(clave);
+  const desde = conocido ? previos.get(clave) : 0;
   previos.set(clave, destino);
+  // Fase 1 del rediseño: si la cifra CAMBIA (no la primera vez), un destello verde si sube y rojo si baja, como en un
+  // libro de órdenes. Es solo una pista visual: el número y su signo siguen diciendo lo mismo sin el color.
+  if (conocido && desde !== destino && !reducido()) el.classList.add(destino > desde ? "destello-sube" : "destello-baja");
   if (reducido() || desde === destino || document.hidden) {
     el.textContent = formato(destino);
     return el;

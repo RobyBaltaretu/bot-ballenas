@@ -130,15 +130,30 @@ export function graficoVelas(velas, {seg, niveles = [], marcas = [], entrada_t =
     return el;
   });
   const cursor = h("div", {clase: "cursor"});
-  const caja = h("div", {clase: "grafico grafico-velas"}, lienzo, textos, fijos, cursor);
+  // Fase 2 del rediseño: cursor en CRUZ (línea horizontal + precio en esa altura, anclado a la derecha) y ficha OHLC
+  // flotante junto al puntero. Solo informa: no se puede pulsar nada dentro del gráfico.
+  const cursorH = h("div", {clase: "cursor-h"});
+  const precioCursor = h("div", {clase: "precio-cursor"});
+  const ohlc = h("div", {clase: "ohlc-flotante", "aria-hidden": "true"});
+  const caja = h("div", {clase: "grafico grafico-velas"}, lienzo, textos, fijos, cursor, cursorH, precioCursor, ohlc);
   const original = leyenda ? [...leyenda.childNodes] : null;
   function mover(e) {
     const r = caja.getBoundingClientRect();
     if (!r.width) return;
-    const t = t0 + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (t1 - t0);
+    const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    const t = t0 + fx * (t1 - t0);
     const i = Math.min(velas.length - 1, Math.max(0, velas.findIndex((v) => v[0] + seg > t)));
     const [tv, o, hh, l, c] = velas[i < 0 ? velas.length - 1 : i];
     cursor.style.left = `${x(tv + seg / 2) / W * 100}%`;
+    cursorH.style.top = `${fy * 100}%`;
+    precioCursor.style.top = `${fy * 100}%`;
+    precioCursor.textContent = formato(max - fy * (max - min));
+    const fecha = new Date(tv).toLocaleString("es-ES", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    reemplazar(ohlc, h("b", {}, fecha), h("span", {}, `A ${formato(o)}`), h("span", {}, `Máx ${formato(hh)}`),
+      h("span", {}, `Mín ${formato(l)}`), h("span", {clase: c >= o ? "sube" : "baja"}, `C ${formato(c)} ${c >= o ? "▲" : "▼"}`));
+    ohlc.style.left = `${Math.min(fx * 100, 72)}%`;
+    ohlc.classList.toggle("izquierda", fx > .72);
     caja.classList.add("activo");
     if (leyenda) {
       const hora = new Date(tv).toLocaleString("es-ES", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});

@@ -11,7 +11,7 @@ import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
 import {chip, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {bot, estado, preferencias} from "../estado.js";
 import {conSigno, corto, duracion, fecha, hace, hay, iso, lado, num, pct, precio, resultado, usd} from "../formato.js";
-import {graficoLinea} from "../grafico.js";
+import {graficoLinea, graficoVelas} from "../grafico.js";
 import {info} from "../info.js";
 
 const ESTADOS = {senal: "señal", aprobada: "aprobada", rechazada: "rechazada", enviada: "orden enviada", abierta: "abierta",
@@ -93,7 +93,7 @@ function enVivo() {
       h("div", {clase: "reposo-onda", "aria-hidden": "true"}, h("i", {}), h("i", {}), h("i", {})),
       h("p", {}, b.modo === "shadow" ? "Modo shadow: el bot no tiene posiciones, solo apunta lo que haría."
         : "El bot está vigilando. Cuando una estrategia entre, la verás aquí con su recorrido hasta el stop y el objetivo."),
-      h("p", {clase: "muy-tenue"}, "Mientras tanto, mira el Historial o pregúntale a la Mesa por qué no entra nada.")));
+      h("p", {clase: "muy-tenue"}, "Mientras tanto, mira el Historial, o la pestaña Descartes para ver por qué se descartó cada señal.")));
   }
   return h("section", {clase: "seccion"}, cab,
     h("p", {clase: "muy-tenue"}, "Cada barra es el camino de la operación: el stop a un lado, el objetivo al otro y el punto es el precio de ahora. Toca una para ver su historia o ajustarla."),
@@ -439,17 +439,30 @@ function graficoPrecio(op) {
       Object.keys(PERIODOS_PRECIO).map((p) => h("button", {type: "button", "aria-pressed": String(p === periodo),
         onClick: () => { periodo = p; pintar(); }}, p)));
     const m = d.marca;
+    // Fase 2 del rediseño: VELAS (apertura, máximo, mínimo y cierre) con cursor en cruz y ficha OHLC; si no hay al menos
+    // dos velas, la línea de siempre. Las velas llegan en segundos; graficoVelas trabaja en milisegundos.
+    const segIv = SEG_IV[d.iv] || 3600;
+    const velas = (d.velas || []).filter((v) => Array.isArray(v) && v.length >= 5).map(([t, o, hh, l, c]) => [t * 1000, +o, +hh, +l, +c]);
+    if (abierta && m && hay(m.px)) niveles.push({v: Number(m.px), clase: "ahora", texto: `Ahora ${precio(m.px)}`});
+    let dibujo;
+    if (velas.length >= 2) {
+      const {caja, fuera} = graficoVelas(velas, {seg: segIv * 1000, niveles, formato: precio, leyenda: linea,
+        marcas: marcas.map((x) => ({...x, t: x.t * 1000})), entrada_t: iso(op.abierta_ts) ? iso(op.abierta_ts) * 1000 : null,
+        etiqueta: `Velas de ${op.moneda} (${d.iv})`});
+      dibujo = [caja, fuera.length ? h("p", {clase: "muy-tenue"}, `Fuera de la escala: ${fuera.map((n) => n.texto).join(" · ")}.`) : null];
+    } else if (puntos.length >= 2) {
+      dibujo = graficoLinea(puntos, {cifra, linea, valor: (v) => `${precio(v)} $`, pie: (v0, vi, t) => piePrecio(v0, vi, t),
+        etiqueta: `Precio de ${op.moneda} de ${precio(puntos[0][1])} a ${precio(ultimo[1])}`, niveles, marcas});
+    } else {
+      dibujo = h("div", {clase: "grafico-vacio"}, `Aún no hay velas archivadas de ${op.moneda} para este periodo (el bot las guarda al cerrar cada vela).`);
+    }
     reemplazar(zona,
       h("div", {clase: "etiqueta"}, `Precio de ${op.moneda}`),
-      cifra, linea,
-      puntos.length >= 2
-        ? graficoLinea(puntos, {cifra, linea, valor: (v) => `${precio(v)} $`, pie: (v0, vi, t) => piePrecio(v0, vi, t),
-          etiqueta: `Precio de ${op.moneda} de ${precio(puntos[0][1])} a ${precio(ultimo[1])}`, niveles, marcas})
-        : h("div", {clase: "grafico-vacio"}, `Aún no hay velas archivadas de ${op.moneda} para este periodo (el bot las guarda al cerrar cada vela).`),
-      periodos,
+      cifra, linea, dibujo, periodos,
       frente ? h("p", {}, frente) : null,
       h("p", {clase: "muy-tenue"}, `Velas de ${d.iv} ya cerradas${abierta && m?.ts ? ` + precio de marca de ${fecha(m.ts)}` : ""}. `
-        + "La línea es el cierre de cada vela: los máximos y mínimos dentro de ella no se ven."));
+        + (velas.length >= 2 ? "Pasa el dedo o el ratón para ver apertura, máximo, mínimo y cierre de cada vela."
+          : "La línea es el cierre de cada vela: los máximos y mínimos dentro de ella no se ven.")));
   }
   pintar();
   return caja;

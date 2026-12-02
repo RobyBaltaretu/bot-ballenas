@@ -960,3 +960,137 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
 .agr-grafico-leyenda .sube { color: var(--verde); } .agr-grafico-leyenda .baja { color: var(--rojo); }
 .agr-grafico .periodos { margin: 0; }
 .agr-grafico .periodos button { padding: 4px 10px; font-size: .78rem; }
+
+/* =====================================================================================================================
+   FASE 2 del rediseño (02/12/2026): Inicio, Operaciones y ficha de una operación
+   ===================================================================================================================== */
+
+/* ---------------------------------------------------------------- Inicio: portada heroica del saldo */
+.portada.heroe { position: relative; padding: 22px 24px 18px; margin: 4px 0 var(--e6); border: 1px solid var(--borde); border-radius: var(--radio-grande);
+                 background: var(--superficie); box-shadow: var(--sombra-1); overflow: hidden; isolation: isolate; }
+.portada.heroe::before { content: ""; position: absolute; z-index: -1; left: -10%; top: -60%; width: 70%; height: 140%; pointer-events: none;
+                         background: radial-gradient(closest-side, rgba(111, 214, 255, .12), transparent 70%); }
+.portada.heroe::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; pointer-events: none;
+                        background: linear-gradient(90deg, transparent, rgba(111, 214, 255, .5), rgba(61, 220, 151, .35), transparent); }
+.portada .etiqueta { font: 500 .68rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--texto-2); }
+.cifra { font: 600 clamp(2.5rem, 6.5vw, 3.6rem) var(--mono); letter-spacing: -.045em; line-height: 1.05; margin: 10px 0 10px;
+         font-variant-numeric: tabular-nums; text-shadow: 0 0 34px rgba(111, 214, 255, .18); }
+:root[data-tema="claro"] .cifra { text-shadow: none; }
+.variacion { font-family: var(--mono); font-size: .95rem; }
+.variacion .cambio { padding: 2px 8px; border-radius: 999px; background: var(--superficie-2); border: 1px solid var(--borde); }
+.variacion .cambio.sube { background: var(--verde-fondo); border-color: rgba(61, 220, 151, .25); }
+.variacion .cambio.baja { background: var(--rojo-fondo); border-color: rgba(255, 107, 94, .25); }
+.desglose { font-family: var(--mono); font-size: .8rem; color: var(--texto-2); }
+.grafico .linea { stroke-width: 2.2; }
+.grafico.sube .linea { filter: drop-shadow(0 0 6px rgba(61, 220, 151, .45)); }
+.grafico.baja .linea { filter: drop-shadow(0 0 6px rgba(255, 107, 94, .45)); }
+.grafico .area { opacity: .07; }
+.grafico.sube .area, .grafico.baja .area { opacity: .12; }
+.grafico .cursor { background: linear-gradient(180deg, transparent, var(--texto-3) 15%, var(--texto-3) 85%, transparent); }
+.grafico .punto { box-shadow: 0 0 0 4px var(--superficie), 0 0 18px currentColor; }
+.periodos { display: inline-flex; justify-content: flex-start; gap: 2px; max-width: none; padding: 4px; border: 1px solid var(--borde); border-radius: 999px; background: var(--fondo-2); }
+.periodos button { min-height: 32px; padding: 5px 14px; border: 1px solid transparent; font: 600 .78rem var(--mono); letter-spacing: .04em; }
+.periodos button:hover:not(:disabled) { background: none; color: var(--texto); border-color: transparent; }
+.periodos button[aria-pressed="true"] { background: var(--superficie-3); color: var(--texto); border-color: var(--borde-fuerte); }
+
+/* Tarjeta de la cuenta agresiva con su minigráfico. */
+.decision.con-chispa { grid-template-columns: minmax(0, 1fr); }
+.chispa-caja { height: 36px; margin: 6px 0 2px; }
+.chispa-caja .chispa { height: 36px; }
+.chispa-caja.sube .chispa-linea { stroke: var(--verde); } .chispa-caja.sube .chispa-area { fill: var(--verde); } .chispa-caja.sube .chispa-punto { fill: var(--verde); }
+.chispa-caja.baja .chispa-linea { stroke: var(--rojo); } .chispa-caja.baja .chispa-area { fill: var(--rojo); } .chispa-caja.baja .chispa-punto { fill: var(--rojo); }
+
+/* Límites de pérdida: barra con marcas al 60 % (ámbar) y al 90 % (rojo). */
+.limite { padding: 12px 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.limite .acciones { font-family: var(--mono); font-size: .82rem; }
+.limite .barra { position: relative; height: 8px; background: var(--superficie-3); overflow: visible; }
+.limite .barra::before, .limite .barra::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; opacity: .65; }
+.limite .barra::before { left: 60%; background: var(--ambar); }
+.limite .barra::after { left: 90%; background: var(--rojo); }
+.limite .relleno { background: linear-gradient(90deg, var(--acento-2), var(--acento)); box-shadow: 0 0 12px -2px rgba(111, 214, 255, .5); }
+.limite .relleno.aviso { background: linear-gradient(90deg, #c98d1f, var(--ambar)); box-shadow: 0 0 12px -2px rgba(242, 184, 75, .55); }
+.limite .relleno.mal { background: linear-gradient(90deg, #d9483b, var(--rojo)); box-shadow: 0 0 12px -2px rgba(255, 107, 94, .6); }
+
+/* ---------------------------------------------------------------- Operaciones: tarjetas en vivo */
+.viva { position: relative; background: var(--superficie); border: 1px solid var(--borde); border-left: 1px solid var(--borde); border-radius: var(--radio-grande);
+        box-shadow: var(--sombra-1); overflow: hidden; isolation: isolate; }
+.viva::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--c), transparent 80%); }
+.viva::after { content: ""; position: absolute; z-index: -1; right: -20%; top: -40%; width: 60%; height: 90%; pointer-events: none;
+               background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
+.viva:hover { border-color: var(--borde-fuerte); box-shadow: var(--sombra-2); }
+.viva-pnl b { font-size: 1.5rem; letter-spacing: -.02em; }
+.viva-datos { padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--fondo-2); }
+/* A menos del 0,6 % del stop: la tarjeta y su pista laten en ÁMBAR (aviso, no fallo). */
+.viva.cerca { animation: cerca-pulso 1.8s ease-in-out infinite; border-color: rgba(242, 184, 75, .45); }
+.viva.cerca .carril-pista { animation: pista-alerta 1.8s ease-in-out infinite; }
+@keyframes cerca-pulso { 0%, 100% { box-shadow: var(--sombra-1), 0 0 0 0 rgba(242, 184, 75, 0); } 50% { box-shadow: var(--sombra-1), 0 0 0 4px rgba(242, 184, 75, .18); } }
+@keyframes pista-alerta { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 184, 75, 0); } 50% { box-shadow: 0 0 14px 2px rgba(242, 184, 75, .45); } }
+
+/* Carril «pista de carrera»: marcas de pista, estela del precio y halo que pulsa en «ahora». */
+.carril-pista { height: 10px; border-radius: 6px; border: 1px solid var(--borde);
+                background:
+                  repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(148, 178, 214, .14) calc(10% - 1px) 10%),
+                  linear-gradient(90deg, color-mix(in srgb, var(--rojo) 18%, var(--superficie-3)), var(--superficie-3) 45%, color-mix(in srgb, var(--vivo) 18%, var(--superficie-3))); }
+.tramo { border-radius: 6px; }
+.tramo.gana { background: linear-gradient(90deg, rgba(61, 220, 151, .25), var(--vivo)); box-shadow: 0 0 14px rgba(61, 220, 151, .45); }
+.tramo.pierde { background: linear-gradient(90deg, var(--rojo), rgba(255, 107, 94, .25)); box-shadow: 0 0 14px rgba(255, 107, 94, .45); }
+.carril .marca i { width: 4px; left: -2px; height: 22px; top: -11px; border-radius: 2px; box-shadow: 0 0 10px var(--c-m, transparent); }
+.carril .marca em { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .6rem; }
+.carril .marca.m-ahora i { width: 16px; height: 16px; left: -8px; top: -8px; border-radius: 50%; background: var(--superficie);
+                           border: 3px solid var(--c-ahora, var(--texto)); animation: halo-ahora 2s ease-out infinite; }
+.carril .marca.m-ahora em { font-size: .66rem; letter-spacing: .02em; text-transform: none; padding: 1px 6px; border-radius: 6px;
+                            background: var(--superficie-2); border: 1px solid var(--borde); }
+@keyframes halo-ahora { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-ahora, #fff) 55%, transparent); }
+                        70% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--c-ahora, #fff) 0%, transparent); }
+                        100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Reposo: radar que barre mientras no hay posiciones. */
+.reposo { padding: 36px 16px; background: var(--superficie); border: 1px solid var(--borde); border-style: solid; border-radius: var(--radio-grande); }
+.reposo-onda { width: 84px; height: 84px; border-radius: 50%; border: 1px solid var(--borde-fuerte); overflow: hidden;
+               background: radial-gradient(circle, rgba(111, 214, 255, .08), transparent 70%); }
+.reposo-onda::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+                       background: conic-gradient(from 0deg, rgba(111, 214, 255, .45), transparent 25%); animation: girar 3s linear infinite; }
+.reposo-onda i { border-color: var(--acento); }
+
+/* ---------------------------------------------------------------- Operaciones: historial */
+.kpi { position: relative; border-radius: var(--radio); box-shadow: var(--sombra-1); }
+.kpi b { font-size: 1.5rem; letter-spacing: -.02em; }
+.mini-anillo .pista { stroke: var(--superficie-3); }
+.mini-anillo .relleno { stroke: var(--acento); filter: drop-shadow(0 0 4px rgba(111, 214, 255, .55)); }
+.pulso-ops { height: 72px; padding: 10px 12px; background: linear-gradient(180deg, var(--superficie), var(--fondo-2)); box-shadow: var(--sombra-1); }
+.barrita.gana { background: linear-gradient(180deg, var(--vivo), rgba(61, 220, 151, .45)); box-shadow: 0 0 10px -2px rgba(61, 220, 151, .55); }
+.barrita.pierde { background: linear-gradient(180deg, var(--rojo), rgba(255, 107, 94, .45)); box-shadow: 0 0 10px -2px rgba(255, 107, 94, .55); }
+.dia header { border-bottom-color: var(--borde); }
+.barra-r { height: 6px; background: var(--superficie-3); }
+.barra-r > .gana { box-shadow: 0 0 8px rgba(61, 220, 151, .45); } .barra-r > .pierde { box-shadow: 0 0 8px rgba(255, 107, 94, .45); }
+
+/* ---------------------------------------------------------------- velas: cursor en cruz y ficha OHLC */
+.grafico-velas { margin: 14px 0 8px; border: 1px solid var(--borde); border-radius: var(--radio); padding: 8px 64px 8px 6px;
+                 background: linear-gradient(180deg, var(--fondo-2), var(--superficie)); }
+.grafico-velas svg { overflow: hidden; }
+.grafico-velas .cuerpo.vela-sube { fill: var(--verde); filter: drop-shadow(0 0 3px rgba(61, 220, 151, .35)); }
+.grafico-velas .cuerpo.vela-baja { fill: var(--rojo); filter: drop-shadow(0 0 3px rgba(255, 107, 94, .35)); }
+.grafico-velas .nivel-texto { right: 4px; transform: translateY(-50%); padding: 2px 6px; border-radius: 6px; font: 600 .64rem var(--mono);
+                              background: var(--superficie-2); border: 1px solid var(--borde-fuerte); }
+.grafico-velas .nivel-texto.stop { border-color: rgba(255, 107, 94, .45); }
+.grafico-velas .nivel-texto.objetivo { border-color: rgba(61, 220, 151, .45); }
+.grafico-velas .nivel-texto.ahora { color: var(--acento); border-color: rgba(111, 214, 255, .45); }
+.grafico .cursor-h { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; display: none;
+                     background: repeating-linear-gradient(90deg, var(--texto-3) 0 4px, transparent 4px 8px); }
+.grafico .precio-cursor { position: absolute; right: 2px; transform: translateY(-50%); padding: 2px 7px; border-radius: 6px; pointer-events: none;
+                          display: none; font: 600 .66rem var(--mono); color: var(--acento-texto); background: var(--acento); z-index: 2; }
+.grafico .ohlc-flotante { position: absolute; top: 6px; margin-left: 12px; display: none; gap: 2px; padding: 8px 10px; min-width: 128px;
+                          pointer-events: none; z-index: 3; border-radius: 10px; border: 1px solid var(--borde-fuerte); background: var(--cristal);
+                          -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: var(--sombra-2);
+                          font: .7rem/1.45 var(--mono); color: var(--texto-2); }
+.grafico .ohlc-flotante.izquierda { transform: translateX(calc(-100% - 24px)); }
+.grafico .ohlc-flotante b { color: var(--texto); font-weight: 600; }
+.grafico.activo .cursor-h, .grafico.activo .precio-cursor { display: block; }
+.grafico.activo .ohlc-flotante { display: grid; }
+@media (hover: none) { .grafico .ohlc-flotante { display: none !important; } }   /* en el móvil basta la leyenda de arriba */
+@media (max-width: 700px) { .grafico-velas { padding-right: 52px; height: 220px; } }
+@media (prefers-reduced-motion: reduce) { .viva.cerca, .viva.cerca .carril-pista { animation: none; box-shadow: 0 0 0 2px rgba(242, 184, 75, .5); } }
+/* Encabezados de sección: el título con su ⓘ no se parte, y la cifra de la derecha baja entera si no cabe. */
+.encabezado { flex-wrap: wrap; row-gap: 4px; }
+.encabezado h2 { display: inline-flex; align-items: center; gap: 6px; }
+.encabezado > .tenue { white-space: nowrap; }

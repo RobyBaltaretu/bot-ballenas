@@ -1,7 +1,7 @@
 // INICIO, como una app de bolsa: una cifra protagonista (el saldo, rotulado con su modo), su gráfico, lo que requiere
 // atención y la lista de posiciones. Lo secundario (límites, cerebro, camino a real, controles) queda plegado al final.
 
-import {cifraViva} from "../anim.js";
+import {chispa, cifraViva} from "../anim.js";
 import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
 import {chip, escribiendo, h, pestanasVista, plegable, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {estado} from "../estado.js";
@@ -57,7 +57,9 @@ function serie(b, ahora, per) {
 function variacion(desde, hasta, texto) {
   const dif = hasta - desde;
   const rel = desde ? dif / desde * 100 : null;
-  return [resultado(dif), h("span", {clase: ["num", dif > 0 ? "sube" : dif < 0 ? "baja" : null]}, `(${conSigno(rel, 2, " %")})`),
+  // Flecha + signo + color: el color nunca es la única pista (fase 2 del rediseño).
+  return [resultado(dif), h("span", {clase: ["num", "cambio", dif > 0 ? "sube" : dif < 0 ? "baja" : null]},
+    `${dif > 0 ? "▲ " : dif < 0 ? "▼ " : ""}${conSigno(rel, 2, " %")}`),
     texto ? h("span", {clase: "tenue"}, texto) : null];
 }
 
@@ -96,7 +98,7 @@ function portada(d) {
   const periodos = h("div", {clase: "periodos", role: "group", "aria-label": "Periodo del gráfico"},
     Object.keys(PERIODOS).map((p) => h("button", {type: "button", "aria-pressed": String(p === periodo),
       onClick: () => { periodo = p; pintar(); }}, p)));
-  return h("section", {clase: "portada", "aria-label": "Saldo"},
+  return h("section", {clase: ["portada", "heroe"], "aria-label": "Saldo"},
     h("div", {clase: "etiqueta"}, etiquetaSaldo, info(claveSaldo, etiquetaSaldo)),
     cifra, linea, desglose(d, periodo),
     puntos.length >= 2 ? grafico(puntos, cifra, linea)
@@ -155,10 +157,14 @@ function tarjetaAgresiva() {
     : (lento.ts ? "sin datos de la cuenta agresiva" : "cargando…");
   const detalle = a ? `${(a.abiertas || []).length} abierta(s) · ${total.n ?? 0} cierres en vivo · etapa ${a.etapa?.n ?? "—"} · ${c.estado || a.estado || "—"}`
     : "";
+  // Minigráfico de su curva (agresiva_estado.curva: [ts, agresiva, gemela], una lectura cada 15 min).
+  const curva = (Array.isArray(a?.curva) ? a.curva : []).map((x) => (Array.isArray(x) ? Number(x[1]) : NaN)).filter(Number.isFinite);
   return seccion("Experimento aparte",
-    h("a", {clase: ["decision", "aviso"], href: "#/agresiva"},
+    h("a", {clase: ["decision", "aviso", "con-chispa"], href: "#/agresiva"},
       h("div", {clase: "etq"}, "Cuenta agresiva · simulada e independiente"),
       h("div", {clase: "titulo"}, linea),
+      curva.length >= 2 ? h("div", {clase: ["chispa-caja", curva[curva.length - 1] >= curva[0] ? "sube" : "baja"]},
+        chispa(curva.slice(-160), {ancho: 240, alto: 36})) : null,
       h("div", {clase: "tenue"}, detalle),
       h("div", {clase: "tenue"}, "No suma a la cuenta principal ni consume su riesgo. Su historia (prueba con datos pasados) pierde: lo que gane en vivo aún no es evidencia de ventaja.")));
 }

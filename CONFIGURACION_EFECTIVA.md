@@ -6,7 +6,7 @@ Generado por `python manual.py` a partir de `config.json` y del validador del bo
 - Límites de la cuenta simulada: **piloto** (los del piloto real)
 - Cerrojo del modo real durante la investigación: **puesto**
 - Estado por defecto de las estrategias: **SOMBRA**
-- Estrategias archivadas (siempre RECHAZADO): fuerza_1h, fuerza_4h, funding_1h, funding_4h, liquidaciones_1h, momentum_4h, retroceso_1h, retroceso_4h, reversion_1h, reversion_4h, ruptura_1h
+- Estrategias archivadas (siempre RECHAZADO): fuerza_1h, funding_1h, funding_4h, liquidaciones_1h, momentum_4h, retroceso_1h, retroceso_4h, reversion_1h, reversion_4h, ruptura_1h
 - Módulos que solo observan: ballenas
 
 ## Riesgo que se aplica de verdad

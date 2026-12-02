@@ -12,8 +12,26 @@
     "mercados": [
       "BTC",
       "ETH",
-      "SOL"
+      "SOL",
+      "HYPE",
+      "ZEC",
+      "TRUMP",
+      "NEAR",
+      "XMR",
+      "WLFI",
+      "XRP"
     ]
+  },
+  "simulado": {
+    "limites": "piloto",
+    "solo_mercados_piloto": true
+  },
+  "estados_estrategia": {
+    "por_defecto": "SOMBRA",
+    "estrategias": {
+      "ruptura_4h": "SIMULADO_VALIDACION",
+      "fuerza_4h": "SIMULADO_VALIDACION"
+    }
   },
   "shadow": {
     "saldo_teorico_usd": 232

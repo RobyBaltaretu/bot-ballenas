@@ -58,7 +58,9 @@ DEFECTOS = {
     "shadow": {"saldo_teorico_usd": 58},
     # P08-T01: límites de la cuenta simulada. «piloto» (por defecto) = los de piloto_real: la simulación confirma lo
     # que se haría en real. «estres» = los del bloque riesgo, rotulado como prueba de estrés (nunca evidencia).
-    "simulado": {"limites": "piloto"},
+    # solo_mercados_piloto (02/12/2026, Roberto): en simulado solo se ABREN posiciones en piloto_real.mercados (las
+    # sombras siguen en todo el universo para que la liga siga aprendiendo).
+    "simulado": {"limites": "piloto", "solo_mercados_piloto": False},
     "riesgo": {
         "riesgo_por_operacion_pct": 1.0,        # pérdida máxima prevista por operación (stop + costes + estrés)
         "riesgo_abierto_max_pct": 4.0,          # suma del riesgo de todas las posiciones del bot
@@ -556,6 +558,8 @@ def validar(c, entorno=None, modulos=None):
 
     if (c.get("simulado") or {}).get("limites") not in ("piloto", "estres"):
         errores.append('simulado.limites debe ser "piloto" (como el piloto real) o "estres" (prueba de estrés)')
+    if not isinstance((c.get("simulado") or {}).get("solo_mercados_piloto", False), bool):
+        errores.append("simulado.solo_mercados_piloto debe ser true o false")
     # ---- liga de estrategias (P13): validaciones cruzadas en liga_politica.validar
     import liga_politica
     liga_politica.validar(c.get("liga"), errores)

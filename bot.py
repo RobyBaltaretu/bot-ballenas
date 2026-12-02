@@ -1026,6 +1026,10 @@ class Bot:
                     fallos = ["sin promoción vigente para real (promocion.py)"]
                 elif not mercado_en_piloto(self.c, moneda):
                     fallos = [f"{moneda} no está en los mercados del piloto real"]
+            elif not fallos and (self.c.get("simulado") or {}).get("solo_mercados_piloto") and \
+                    not mercado_en_piloto(self.c, moneda):
+                # 02/12/2026 (Roberto): en simulado solo se opera donde operará el real. La señal se sigue en sombra.
+                fallos = [f"{moneda} no está en los mercados del piloto: en simulado solo se opera donde operará el real"]
             ocupada = moneda in self.estado["posiciones"] or any(
                 d["moneda"] == moneda for d in self.estado["shadow_abiertas"].values()) or (
                 self.gestor and self.gestor.ultima_cuenta and moneda in self.gestor.ultima_cuenta["posiciones"])

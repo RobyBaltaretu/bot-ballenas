@@ -106,7 +106,9 @@ OPERA_EN = {SIMULADO_VALIDACION: ("simulado", "shadow"), PILOTO_REAL: ("real",),
 # retroceso, reversión, funding direccional, fuerza y momentum de 4 h sin validar, y todas las variantes de 1 h. Son
 # RECHAZADO pase lo que pase en config.json; reabrir una exige una hipótesis materialmente nueva y editar esta lista.
 # ruptura_4h sigue en SOMBRA: su variante con régimen (ruptura_4h_regimen) es la hipótesis prerregistrada activa.
-ARCHIVADAS = frozenset({"retroceso_4h", "reversion_4h", "funding_4h", "fuerza_4h", "momentum_4h",
+# 02/12/2026, decisión de Roberto: fuerza_4h sale del archivo para operar en SIMULADO (con ruptura_4h). En real nada
+# cambia: sin promoción vigente (promocion.py + Roberto) sigue en SOMBRA.
+ARCHIVADAS = frozenset({"retroceso_4h", "reversion_4h", "funding_4h", "momentum_4h",
                         "ruptura_1h", "retroceso_1h", "reversion_1h", "funding_1h", "fuerza_1h", "liquidaciones_1h"})
 
 # P01-T03: módulos que solo se observan, sea cual sea su estado, hasta que una ablación demuestre que aportan.

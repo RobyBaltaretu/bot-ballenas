@@ -90,3 +90,52 @@ class SinCondicionTautologica(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReferenciaDeLaAgresiva(unittest.TestCase):
+    """A-03: piernas de referencia de la agresiva (ruptura_15m sin filtros). Solo miden: no tocan la cuenta."""
+
+    def cfg(self, **k):
+        from agresiva import logica as L
+        base = dict(reglas=["ruptura_15m"], excluir_regla_lado=[["ruptura_15m", -1]], stop_min_operar_pct=2.0)
+        base.update(k)
+        return L.cfg(**base)
+
+    def test_detecta_la_regla_base_aunque_los_filtros_la_descarten(self):
+        from agresiva import logica as L
+        from tests.test_agresiva import serie_ruptura
+        velas = serie_ruptura()
+        abierta = L.detectar_referencia(velas, self.cfg(excluir_regla_lado=[], stop_min_operar_pct=0))
+        self.assertEqual((abierta["lado"], abierta["pasa_filtros"]), (1, True))
+        excluida = L.detectar_referencia(velas, self.cfg(excluir_regla_lado=[["ruptura_15m", 1]], stop_min_operar_pct=0))
+        self.assertEqual((excluida["pasa_filtros"], excluida["filtro"]), (False, "lado excluido"))
+        apagada = L.detectar_referencia(velas, self.cfg(reglas=["giro_15m"], excluir_regla_lado=[], stop_min_operar_pct=0))
+        self.assertEqual((apagada["pasa_filtros"], apagada["filtro"]), (False, "regla apagada"))
+
+    def test_la_referencia_se_cierra_en_r_y_no_toca_la_cuenta(self):
+        import copy
+        from agresiva import cuenta as C
+        from agresiva import logica as L
+        c = self.cfg()
+        cu = C.Cuenta(C.estado_nuevo(T0, 232.0), c)
+        antes = copy.deepcopy({k: v for k, v in cu.d.items() if k != "referencias"})
+        det = {"regla": "ruptura_15m", "lado": 1, "precio": 100.0, "atr": 1.5, "t": 0, "stop_pct": 2.25,
+               "pasa_filtros": False, "filtro": "stop corto"}
+        self.assertIsNotNone(cu.abrir_referencia("BTC", det, 1000))
+        self.assertIsNone(cu.abrir_referencia("BTC", det, 1000))                   # la misma señal no se repite
+        stop = cu.d["referencias"]["REF-BTC-0"]["p"]["stop"]
+        vela = {"t": L.QUINCE_MIN_MS, "o": 100.0, "h": 100.2, "l": stop - 1, "c": stop - 0.5}
+        filas = cu.avanzar_referencias("BTC", [vela], 2 * L.QUINCE_MIN_MS)
+        self.assertEqual(len(filas), 1)
+        self.assertLess(filas[0]["r"], -1.0)                                       # stop + costes
+        self.assertFalse(filas[0]["pasa_filtros"])
+        self.assertEqual({k: v for k, v in cu.d.items() if k != "referencias"}, antes)
+        self.assertEqual(cu.d["referencias"], {})
+
+    def test_sin_velas_caduca_sin_resultado(self):
+        from agresiva import cuenta as C
+        c = self.cfg()
+        cu = C.Cuenta(C.estado_nuevo(T0, 232.0), c)
+        cu.abrir_referencia("BTC", {"regla": "ruptura_15m", "lado": 1, "precio": 100.0, "atr": 1.5, "t": 0}, 0)
+        filas = cu.caducar_referencias((c["horas_max"] + 7) * 3_600_000)
+        self.assertEqual((len(filas), filas[0]["r"], filas[0]["salida"]), (1, None, "sin_datos"))

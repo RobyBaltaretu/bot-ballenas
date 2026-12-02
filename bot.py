@@ -2224,7 +2224,9 @@ class Bot:
             res = self.liga.evaluar({"registros": registros, "ops": ops, "eventos": eventos,
                                      "agresiva": liga_mod.datos_agresiva(AQUI), "carry": liga_mod.datos_carry(AQUI),
                                      "discrepancia_global": self.discrepancia_pnl,
-                                     "reloj_mercado": getattr(self.motor, "reloj_mercado", None)}, ahora)
+                                     "reloj_mercado": getattr(self.motor, "reloj_mercado", None),
+                                     # A-02: precios archivados para la referencia de mercado
+                                     "precios": liga_mod.PreciosArchivo(DIR_ARCHIVO)}, ahora)
             self.liga_niveles = self.liga.estados_operativos() if self.modo != "real" else {}
             for cmb in res.get("cambios") or ():
                 log.info("LIGA %s: %s -> %s", cmb["participante"], cmb["de"], cmb["a"])

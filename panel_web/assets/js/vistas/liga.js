@@ -47,6 +47,7 @@ function ficha(f) {
     ["Caída máxima", m.caida_max_r != null ? `${num(m.caida_max_r, 2)} R` : (m.caida_max_pct != null ? `${num(m.caida_max_pct, 1)} %` : null)],
     ["Costes (sobre el bruto)", m.costes_r != null ? `${num(m.costes_r, 2)} R (${m.costes_sobre_bruto != null ? num(m.costes_sobre_bruto * 100, 0) + " %" : "—"})` : null],
     ["Uplift frente a la referencia", m.uplift_medio != null ? `${conSigno(m.uplift_medio, 3)} R ${ic(m.ic_uplift)}` : null],
+    m.referencia_nota ? ["Referencia", m.referencia_nota] : null,
     ["Acierto · payoff", m.acierto_pct != null ? `${num(m.acierto_pct, 1)} % · ${m.payoff ?? "—"}` : null],
     ["Subperiodos (R medio)", (m.subperiodos_r || []).map((x) => conSigno(x, 2)).join(" · ") || null],
     ["Las 5 mejores explican", m.top5_frac_beneficio != null ? `${num(m.top5_frac_beneficio * 100, 0)} % del beneficio` : null],

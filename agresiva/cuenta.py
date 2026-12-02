@@ -19,6 +19,7 @@ from agresiva import logica
 
 MAX_CERRADAS = 5000
 MAX_CURVA = 3000
+MAX_REFERENCIAS = 300          # A-03: piernas de referencia abiertas a la vez como mucho (solo medición)
 VERSION = 5
 CAMBIOS_V5 = ("Decisión de Roberto del 01/12/2026: se apaga retroceso_15m (retroceso a la media) y queda ARCHIVADA por no "
               "pasar el filtro. En vivo, 24 cierres: cortos −0,01 R (16) y largos −0,53 R (8), −40,52 $ en total; en la "
@@ -232,6 +233,55 @@ class Cuenta:
                 p.setdefault("margen_extra", 0.0)
         s.setdefault("sin_gemela", None)
         return s
+
+    # ------------------------------------------------------------ referencia de la liga (A-03, solo medición)
+    def abrir_referencia(self, coin, det, t_ms):
+        """Una pierna de referencia por señal de la regla base (ruptura_15m sin filtros). No toca saldo, margen ni
+        cupos: es solo medición para la liga. Devuelve la referencia o None (repetida o tope alcanzado)."""
+        refs = self.d.setdefault("referencias", {})
+        rid = f"REF-{coin}-{det['t']}"
+        if rid in refs or len(refs) >= MAX_REFERENCIAS:
+            return None
+        refs[rid] = {"id": rid, "coin": coin, "regla": det["regla"], "lado": det["lado"], "t_senal": det["t"],
+                     "stop_pct": det.get("stop_pct"), "pasa_filtros": bool(det.get("pasa_filtros")),
+                     "filtro": det.get("filtro"), "siguiente_ms": det["t"] + logica.QUINCE_MIN_MS,
+                     "p": logica.nueva_referencia(det, self.c, t_ms)}
+        return refs[rid]
+
+    def avanzar_referencias(self, coin, velas, fin_ms):
+        """Pasa las velas de 15 min CERRADAS (t + 15 min <= fin_ms) por las referencias abiertas de esa moneda, con la
+        misma lógica que las piernas (logica.avanzar). Devuelve las que se cerraron, listas para el registro."""
+        refs = self.d.setdefault("referencias", {})
+        cerradas = []
+        for rid, x in list(refs.items()):
+            if x["coin"] != coin:
+                continue
+            p = x["p"]
+            for v in velas:
+                if v["t"] < x["siguiente_ms"] or v["t"] + logica.QUINCE_MIN_MS > fin_ms or p["sz"] <= 0:
+                    continue
+                logica.avanzar(p, v, self.c)
+                x["siguiente_ms"] = v["t"] + logica.QUINCE_MIN_MS
+                if p["sz"] > 0 and x["siguiente_ms"] - x["t_senal"] >= self.c["horas_max"] * 3_600_000:
+                    logica.cerrar_mercado(p, v["c"], self.c, x["siguiente_ms"], "tiempo")
+            if p["sz"] <= 0:
+                cerradas.append(self._fila_referencia(refs.pop(rid)))
+        return cerradas
+
+    def caducar_referencias(self, ahora_ms):
+        """Referencias que se quedaron sin velas (la moneda salió del universo): fuera, sin resultado (no se inventa)."""
+        refs = self.d.setdefault("referencias", {})
+        limite = (self.c["horas_max"] + 6) * 3_600_000
+        return [dict(self._fila_referencia(refs.pop(rid)), r=None, salida="sin_datos")
+                for rid, x in list(refs.items()) if ahora_ms - x["t_senal"] > limite]
+
+    @staticmethod
+    def _fila_referencia(x):
+        p = x["p"]
+        return {"id": x["id"], "coin": x["coin"], "regla": x["regla"], "lado": x["lado"], "t_senal": x["t_senal"],
+                "stop_pct": x["stop_pct"], "pasa_filtros": x["pasa_filtros"], "filtro": x["filtro"],
+                "r": round(logica.resultado_r(p), 4) if p["sz"] <= 0 else None, "salida": p.get("salida"),
+                "cerrada_ms": p.get("cerrada_ms")}
 
     def avanzar(self, coin, vela, disparo=None):
         """Pasa una vela por las dos piernas de la señal de esa moneda. Devuelve los eventos. disparo: vela con la que se

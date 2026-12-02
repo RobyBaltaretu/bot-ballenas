@@ -5,8 +5,8 @@ Cada prueba afirma el comportamiento CORRECTO. Mientras un hallazgo estaba abier
 al corregirlo (rama de desarrollo del 02/12/2026) se quitó la marca.
 
   A-01  Un reloj adelantado caduca versiones para siempre y congela la liga.
-  A-02  La referencia de las direccionales es «no operar»: el uplift es el mismo R medio (H5 ampliado).
-  A-03  La «regla base» de la agresiva (gemela) es la misma señal: su uplift es ≈ 0 por construcción.
+  A-02  La referencia de las direccionales era «no operar»: el uplift era el mismo R medio (H5 ampliado).
+  A-03  La «regla base» de la agresiva (gemela) era la misma señal: su uplift era ≈ 0 por construcción.
   A-04  El DSR usa las 1 098 variantes de todo el laboratorio, no el listón por familias que fijó Roberto.
   A-05  Una incidencia sin estrategia no bloquea a nadie (abierto por defecto).
   A-06  Una discrepancia de la cuenta PRINCIPAL bloquea la agresiva y el carry (cuentas independientes).
@@ -68,49 +68,84 @@ class RelojAdelantado(tl.Base):
         self.assertGreater(v["caduca_ts"], T0 + 11 * DIA)
 
 
-class ReferenciaDireccional(tl.Base):
-    """A-02 (amplía H5). Para las direccionales la referencia es «no_operar» (0 R por propuesta), así que
-    uplift_medio == r_neto_medio y la condición «uplift > 0» repite la de R medio. No hay referencia de mercado
-    (CP-A01: exceso frente al universo en el mismo lado), ni «todas las señales», ni regla sencilla, ni campeona."""
+class MercadoQueSube:
+    """Precios falsos: 6 monedas que suben un 1 % cada hora (la «marea» del mercado)."""
+    def monedas(self):
+        return [f"X{i}" for i in range(6)]
 
-    @unittest.expectedFailure
+    def precio(self, moneda, ts):
+        return 100.0 * 1.01 ** ((ts - T0) / 3600)
+
+
+class ReferenciaDireccional(tl.Base):
+    """A-02 (amplía H5; corregido el 02/12/2026). La referencia de las direccionales es ahora el mercado: operar el
+    universo entero en el mismo lado y la misma ventana, en R y con los mismos costes (CP-A01). Antes era «no operar» y
+    el uplift era el mismo R medio."""
+
+    def test_el_catalogo_usa_la_referencia_de_mercado(self):
+        cat = liga.catalogo(tl.config(liga__activa=True), {"ruptura_4h": {"clave": "ruptura_4h", "modulo": "ruptura",
+                                                                          "intervalo": "4h"}}, (), carpeta=self.d)
+        self.assertEqual(next(p for p in cat if p["id"] == "ruptura_4h")["referencia"], "mercado")
+
     def test_el_uplift_no_es_el_mismo_r_medio(self):
-        lg = self.preparar()
+        lg = self.nueva()
+        lg.registrar([participante(referencia="mercado")], T0)
         vid = lg.version_activa("ruptura_4h")
-        lg.evaluar(fuentes(serie(vid)), T0 + 95 * DIA)
-        m = self.estado(lg)["ultima_evaluacion"]["metricas"]
+        lg.evaluar(fuentes(serie(vid), precios=MercadoQueSube()), T0 + 95 * DIA)
+        v = self.estado(lg)
+        m = v["ultima_evaluacion"]["metricas"]
         self.assertIsNotNone(m["r_neto_medio"])
         self.assertNotEqual(m["uplift_medio"], m["r_neto_medio"])
+        # Largos con el mercado subiendo 1 % por hora y stop del 2 %: el mercado solo ya daba +0,43 R (con costes).
+        self.assertAlmostEqual(m["uplift_medio"], m["r_neto_medio"] - 0.43, places=2)
+        self.assertEqual(v["estado"], ee.SOMBRA)                      # la marea no es ventaja: no promociona
+
+    def test_sin_precios_no_hay_uplift_y_no_promociona(self):
+        lg = self.nueva()
+        lg.registrar([participante(referencia="mercado")], T0)
+        lg.evaluar(fuentes(serie(lg.version_activa("ruptura_4h"))), T0 + 95 * DIA)
+        v = self.estado(lg)
+        self.assertIsNone(v["ultima_evaluacion"]["metricas"]["uplift_medio"])
+        self.assertEqual(v["estado"], ee.SOMBRA)
 
 
-class AgresivaGemelaIdentica(tl.Base):
-    """A-03. La «regla base» de la agresiva es la gemela: la MISMA señal con otro tamaño. En R por señal casi no se
-    diferencian (registro/agresiva.jsonl del repositorio: 60 cierres, diferencia media 0,0003 R, 29 idénticos), así que
-    la condición de uplift la decide el ruido de comisiones. tests/test_liga.py fabrica una gemela con 0,1 R menos por
-    señal: esa diferencia no existe en los datos reales. Con piernas iguales, una agresiva muy positiva no puede pasar."""
+class AgresivaReferenciaSinFiltros(tl.Base):
+    """A-03 (corregido el 02/12/2026). Antes, la «regla base» de la agresiva era la gemela: la misma señal con otro
+    tamaño (60 cierres reales: 0,0003 R de diferencia media). Ahora es la regla base SIN los filtros de v4 y v5
+    (ruptura_15m en los dos lados y con cualquier stop), señal a señal: los filtros tienen que aportar."""
 
-    def fuentes_agresiva(self, n=240, r=0.5):
-        cerradas = []
-        for i in range(n):
-            ts = T0 - 29 * DIA + i * (75 * DIA / n)
-            pierna = dict(PIERNA, cerrada_ms=(ts + 3600) * 1000, r=r + (0.3 if i % 2 else -0.3), pnl_usd=5.0)
+    def fuentes_agresiva(self, r_filtradas):
+        cerradas, refs = [], []
+        for i in range(240):
+            ts = T0 - 29 * DIA + i * (75 * DIA / 240)
+            r = 0.5 + (0.3 if i % 2 else -0.3)
+            pierna = dict(PIERNA, cerrada_ms=(ts + 3600) * 1000, r=r, pnl_usd=5.0)
             cerradas.append({"tipo": "senal_cerrada", "id": f"a{i}", "coin": "BTC", "regla": "ruptura_15m", "lado": 1,
                              "abierta_ms": ts * 1000, "precio_senal": 1.0, "stop_pct": 2.0, "_version": 5,
-                             "agresiva": pierna, "gemela": dict(pierna)})
+                             "agresiva": pierna, "gemela": dict(pierna)})          # gemela idéntica: ya no importa
+            refs.append({"id": f"r{i}", "t": ts, "r": r, "pasa": True, "_version": 5})
+            refs.append({"id": f"f{i}", "t": ts + 60, "r": r_filtradas + (0.2 if i % 2 else -0.2), "pasa": False,
+                         "_version": 5})
         curva = [[T0 - 29 * DIA + i * DIA, 232 + i, 232] for i in range(80)]
         return {"version": 5, "version_desde": T0 - 30 * DIA, "cerradas": cerradas, "curva": curva, "historia": {},
-                "cambios": [(5, T0 - 30 * DIA)]}
+                "cambios": [(5, T0 - 30 * DIA)], "referencias": refs}
 
-    @unittest.expectedFailure
-    def test_una_agresiva_muy_positiva_puede_superar_la_condicion_de_uplift(self):
+    def uplift_ic(self, r_filtradas):
         lg = self.nueva()
-        lg.registrar([participante("agresiva", familia="agresiva", clave_operativa=None, referencia="gemela",
+        lg.registrar([participante("agresiva", familia="agresiva", clave_operativa=None, referencia="regla_sin_filtros",
                                    estado_inicial=ee.SIMULADO_EXPERIMENTAL)], T0)
-        lg.evaluar(fuentes([], agresiva=self.fuentes_agresiva()), T0 + 50 * DIA)
-        v = self.estado(lg, "agresiva")
-        conds = {c["id"]: c for c in v["ultima_evaluacion"]["condiciones"]}
-        self.assertTrue(conds["r_neto"]["cumple"])                    # R medio +0,5: claramente positiva
+        lg.evaluar(fuentes([], agresiva=self.fuentes_agresiva(r_filtradas)), T0 + 50 * DIA)
+        return {c["id"]: c for c in self.estado(lg, "agresiva")["ultima_evaluacion"]["condiciones"]}
+
+    def test_si_los_filtros_quitan_perdedoras_el_uplift_cumple(self):
+        conds = self.uplift_ic(-0.6)
+        self.assertTrue(conds["r_neto"]["cumple"])
         self.assertTrue(conds["uplift_ic"]["cumple"], conds["uplift_ic"])
+
+    def test_si_los_filtros_quitan_ganadoras_el_uplift_no_cumple(self):
+        conds = self.uplift_ic(+0.8)
+        self.assertTrue(conds["r_neto"]["cumple"])                     # la agresiva gana, pero los filtros restan
+        self.assertFalse(conds["uplift_ic"]["cumple"], conds["uplift_ic"])
 
 
 class VariantesDelDsr(unittest.TestCase):
@@ -271,7 +306,7 @@ class MuestraRecortadaPorElArchivo(tl.Base):
 def load_tests(loader, estandar, patron):
     """Solo las pruebas de este archivo (las clases heredan de test_liga.Base, que no aporta pruebas)."""
     suite = unittest.TestSuite()
-    for cls in (RelojAdelantado, ReferenciaDireccional, AgresivaGemelaIdentica, VariantesDelDsr,
+    for cls in (RelojAdelantado, ReferenciaDireccional, AgresivaReferenciaSinFiltros, VariantesDelDsr,
                 IncidenciaSinEstrategia, DiscrepanciaPrincipalYCuentasAparte, SelectoresSinPuerta, OrdenConRCero,
                 EventoNuevaVersionDuplicado, MutacionesDejanBytecodeMutado, MuestraRecortadaPorElArchivo):
         for nombre in sorted(cls.__dict__):

@@ -216,6 +216,46 @@ def detectar(velas, c):
     return detectar_en(velas, len(velas) - 1, indicadores(velas), c)
 
 
+# ================================================================ referencia de la liga (A-03, solo medición)
+REGLA_REFERENCIA = "ruptura_15m"
+REFERENCIA_NOTIONAL_USD = 1000.0
+
+
+def detectar_referencia(velas, c, regla=REGLA_REFERENCIA):
+    """A-03 (decisión de Roberto del 02/12/2026): la referencia de la cuenta agresiva es su regla base SIN los filtros de
+    v4 y v5: ruptura_15m en los dos lados y con cualquier stop. Devuelve la señal de la última vela con «pasa_filtros»
+    (¿la habría operado la versión actual?) o None. Solo mide: nunca abre nada en la cuenta."""
+    if len(velas) < MIN_VELAS or regla not in REGLAS:
+        return None
+    ind = indicadores(velas)
+    i = len(velas) - 1
+    cl, a = ind["cl"], ind["atr"]
+    if a[i] <= 0 or cl[i] <= 0:
+        return None
+    lado = REGLAS[regla](velas, i, cl, ind["e20"], ind["e50"], a, ind["rsi"])
+    if not lado:
+        return None
+    stop = plan(lado, cl[i], a[i], c)["stop_pct"]
+    excluida = (regla, lado) in {(r, l) for r, l in c.get("excluir_regla_lado") or []}
+    corta = bool(c.get("stop_min_operar_pct")) and stop < c["stop_min_operar_pct"]
+    activa = regla in c.get("reglas", ())
+    return {"regla": regla, "lado": lado, "precio": cl[i], "atr": a[i], "t": velas[i]["t"], "stop_pct": stop,
+            "pasa_filtros": activa and not excluida and not corta,
+            "filtro": None if activa and not excluida and not corta else
+            ("regla apagada" if not activa else "lado excluido" if excluida else "stop corto")}
+
+
+def nueva_referencia(det, c, t_ms):
+    """Pierna de REFERENCIA (solo medición, sin cuenta): la señal entra a mercado (con deslizamiento y comisión de
+    tomador), 1x y 1 000 $ ficticios; su resultado se mide en R con las mismas salidas (stop, objetivos, tiempo)."""
+    lado = det["lado"]
+    entrada = det["precio"] * (1 + lado * c["desliz_pct"] / 100)
+    pl = plan(lado, entrada, det["atr"], c)
+    sz = REFERENCIA_NOTIONAL_USD / entrada
+    return nueva_pierna("referencia", lado, entrada, sz, 1, 1, pl, sz * entrada * c["comision_taker_pct"] / 100, t_ms,
+                        REFERENCIA_NOTIONAL_USD, reparto=c["reparto_objetivos"])
+
+
 # ================================================================ plan, tamaño y liquidación
 def plan(lado, entrada, atr_v, c):
     stop_pct = min(max(c["stop_atr"] * atr_v / entrada * 100, c["stop_min_pct"]), c["stop_max_pct"])

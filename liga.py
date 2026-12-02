@@ -169,7 +169,7 @@ def catalogo(cfg, definiciones, claves_vistas=(), identidad_cerebro=None, carpet
                     "clave_operativa": clave if d else None, "filtro": None, "base": None,
                     "huella": _h(mat), "hash_codigo": cod if d else None, "hash_parametros": _h(defn) if d else None,
                     "promocionable": motivo is None, "motivo_no_promocionable": motivo,
-                    "n_variantes": int(nv.get(clave) or 1), "referencia": "no_operar",
+                    "n_variantes": int(nv.get(clave) or 1), "referencia": "mercado",
                     "preregistro_externo": None, "estado_inicial": ee.SOMBRA})
     # Derivada prerregistrada: ruptura 4 h solo a favor del régimen de BTC (CP-A05).
     padre = next((p for p in out if p["id"] == "ruptura_4h"), None)
@@ -202,7 +202,7 @@ def catalogo(cfg, definiciones, claves_vistas=(), identidad_cerebro=None, carpet
                 "tipo_evaluacion": "offline", "clave_operativa": None, "filtro": "cartera_funding", "base": None,
                 "huella": _h({"offline": "cartera_funding"}), "hash_codigo": None, "hash_parametros": None,
                 "promocionable": False, "motivo_no_promocionable": OFFLINE["cartera_funding"], "n_variantes": 1,
-                "referencia": "no_operar", "preregistro_externo": None, "estado_inicial": ee.SOMBRA})
+                "referencia": "mercado", "preregistro_externo": None, "estado_inicial": ee.SOMBRA})
     # Cuenta agresiva: experimento INDEPENDIENTE (ADR-005). Su versión = versión de reglas + su código.
     cod_agr = hash_archivos(CODIGO_AGRESIVA, carpeta)
     v_agr = datos_agresiva(carpeta).get("version")
@@ -210,7 +210,8 @@ def catalogo(cfg, definiciones, claves_vistas=(), identidad_cerebro=None, carpet
                 "tipo_evaluacion": "cuenta simulada independiente", "clave_operativa": None, "filtro": None,
                 "base": None, "huella": _h({"reglas": v_agr, "codigo": cod_agr}), "hash_codigo": cod_agr,
                 "hash_parametros": None, "promocionable": True, "motivo_no_promocionable": None, "n_variantes": 1,
-                "referencia": "gemela", "preregistro_externo": None, "estado_inicial": ee.SIMULADO_EXPERIMENTAL})
+                "referencia": "regla_sin_filtros", "preregistro_externo": None,
+                "estado_inicial": ee.SIMULADO_EXPERIMENTAL})
     out.append({"id": "carry_cubierto", "nombre": "Carry de funding cubierto (2 patas)", "familia": "carry",
                 "tipo_evaluacion": "carry por oportunidad", "clave_operativa": None, "filtro": None, "base": None,
                 "huella": promocion.huella_carry_segura(cfg, carpeta), "hash_codigo": None, "hash_parametros":
@@ -265,9 +266,17 @@ def datos_agresiva(raiz):
     for e in cerradas:
         t = (e.get("abierta_ms") or 0) / 1000
         e["_version"] = max([v for v, ts in cambios if ts and ts <= t] or [1])
+    # A-03: piernas de referencia (ruptura_15m sin filtros) que el motor de la agresiva cierra con su resultado en R.
+    referencias = []
+    for e in eventos:
+        if e.get("tipo") == "referencia_cerrada" and e.get("r") is not None and e.get("t_senal"):
+            t = e["t_senal"] / 1000
+            referencias.append({"id": e.get("id"), "t": t, "r": float(e["r"]), "pasa": bool(e.get("pasa_filtros")),
+                                "_version": max([v for v, ts in cambios if ts and ts <= t] or [1])})
     hist = leer_json(os.path.join(raiz, "agresiva_historia.json"), {})
     estado = leer_json(os.path.join(raiz, "agresiva_estado.json"), {})
     return {"version": version, "version_desde": desde, "cerradas": cerradas, "inicio": inicio,
+            "referencias": referencias,
             "historia": {"desde": hist.get("desde"), "hasta": hist.get("hasta"),
                          "total": hist.get("total"), "parametros": hist.get("parametros")},
             "curva": estado.get("curva"), "resumen": estado.get("resumen"), "cambios": cambios,
@@ -293,6 +302,56 @@ def registros_completos(registros, ruta_aprendizaje):
     vistos = {r.get("id") for r in registros}
     archivados = [r for r in leer_jsonl(aprendizaje.ruta_archivo(ruta_aprendizaje)) if r.get("id") not in vistos]
     return archivados + registros
+
+
+class PreciosArchivo:
+    """A-02: precios de cierre de las velas de 1 h que el bot ya archiva (datos_archivo/velas/1h). Solo lectura, sin
+    red. precio(moneda, ts) = cierre de la última vela de 1 h cerrada en ts (None si no hay o es de hace más de 2 h)."""
+
+    def __init__(self, carpeta):
+        self.carpeta = carpeta
+        self._series = {}
+
+    def monedas(self):
+        try:
+            return sorted(f[:-6] for f in os.listdir(os.path.join(self.carpeta, "velas", "1h")) if f.endswith(".jsonl"))
+        except OSError:
+            return []
+
+    def precio(self, moneda, ts):
+        import bisect
+        if moneda not in self._series:
+            import archivo
+            filas = [v for v in archivo.leer_velas(self.carpeta, moneda, "1h") if v.get("c") is not None]
+            self._series[moneda] = ([int(v["t"]) / 1000 + 3600 for v in filas], [float(v["c"]) for v in filas])
+        cierres, precios = self._series[moneda]
+        j = bisect.bisect_right(cierres, ts) - 1
+        if j < 0 or ts - cierres[j] > 7200:
+            return None
+        return precios[j]
+
+
+MIN_MONEDAS_MERCADO = 5
+
+
+def referencia_mercado_r(p, precios, monedas):
+    """A-02 (decisión de Roberto del 02/12/2026): R de operar el UNIVERSO ENTERO en el mismo lado y la misma ventana
+    (entrada → cierre de la propuesta), en unidades de su riesgo (distancia al stop) y con sus mismos costes. Es la
+    referencia de mercado de CP-A01 llevada a la liga: lo que gana una estrategia solo por la marea del mercado no es
+    ventaja. None si faltan datos (entonces esa propuesta no cuenta para el uplift)."""
+    t0, t1, sl = p.get("ts_entrada"), p.get("cierre_ts"), p.get("sl_pct")
+    if not t0 or not t1 or t1 <= t0 or not sl:
+        return None
+    rets = []
+    for m in monedas:
+        a, b = precios.precio(m, t0), precios.precio(m, t1)
+        if a and b:
+            rets.append(b / a - 1)
+    if len(rets) < MIN_MONEDAS_MERCADO:
+        return None
+    s = 1 if p.get("lado") == "L" else -1
+    costes = sum(p.get(k) or 0.0 for k in ("comisiones_r", "deslizamiento_r", "funding_r", "adicionales_r"))
+    return s * (sum(rets) / len(rets)) / (sl / 100) - costes
 
 
 ESTADOS_FALLO_ORDEN = ("rechazada", "error", "fallida")
@@ -561,6 +620,12 @@ class Liga:
             p["_selector"] = (r.get("liga") or {}).get("selector")
             p["_cartera"] = bool(r.get("cartera_funding"))
             props.append(p)
+        precios = fuentes.get("precios")
+        if precios is not None:
+            monedas = precios.monedas()
+            for p in props:
+                if p.get("r_neto") is not None and p.get("cierre_ts"):
+                    p["_ref_mercado"] = referencia_mercado_r(p, precios, monedas)
         return props
 
     def _muestra(self, reg, v, props, fuentes):
@@ -574,11 +639,9 @@ class Liga:
                 if e.get("_version") != vact:
                     continue
                 pa = lm.desde_agresiva(e, "agresiva")
-                pg = lm.desde_agresiva(e, "gemela")
                 if pa is None:
                     continue
                 pa["version"] = v["version"]
-                pa["_ref"] = pg["r_neto"] if pg else None
                 out.append(pa)
             desde = self._desde(reg, v, fuentes)
             return [p for p in out if (p.get("ts_entrada") or 0) >= desde]
@@ -616,8 +679,8 @@ class Liga:
     @staticmethod
     def _referencia(reg):
         """R de la referencia en la MISMA propuesta (emparejado). None = «no operar» (0 R)."""
-        if reg.get("referencia") == "gemela":
-            return lambda p: p.get("_ref")
+        if reg.get("referencia") == "mercado":
+            return lambda p: p.get("_ref_mercado")
         return None
 
     def _metricas(self, reg, v, muestra, fuentes, ahora):
@@ -643,9 +706,25 @@ class Liga:
             m["uplift_medio"] = round(sum(difs) / len(difs), 4) if difs else None
             m["ic_uplift"] = lm._ic(difs, nc)
             m["referencia_nota"] = "uplift frente a operar TODAS las señales de ruptura 4 h (mismos costes y salidas)"
+        elif reg.get("referencia") == "mercado":
+            con_ref = [p for p in muestra if p.get("r_neto") is not None and p.get("cierre_ts")
+                       and p.get("_ref_mercado") is not None]
+            m["n_con_referencia"] = len(con_ref)
+            m["referencias"] = {"no_operar": m["r_neto_medio"], "mercado": m["uplift_medio"]}
+            m["referencia_nota"] = ("uplift frente a operar el universo entero en el mismo lado y la misma ventana, en R "
+                                    "y con los mismos costes (CP-A01); sin precios archivados, la propuesta no cuenta")
         if reg["familia"] == "agresiva":
             ag = fuentes.get("agresiva") or {}
             desde = self._desde(reg, v, fuentes)
+            # A-03: emparejado sobre TODAS las señales de la regla base (ruptura_15m sin filtros): política = R si pasa
+            # los filtros de la versión actual, 0 si no; referencia = R. Mismas velas, salidas y costes.
+            refs = [x for x in ag.get("referencias") or () if x.get("_version") == ag.get("version") and x["t"] >= desde]
+            difs = [(x["r"] if x["pasa"] else 0.0) - x["r"] for x in refs]
+            m["uplift_medio"] = round(sum(difs) / len(difs), 4) if difs else None
+            m["ic_uplift"] = lm._ic(difs, self.lg.get("nivel_confianza", 0.90))
+            m["n_con_referencia"] = len(refs)
+            m["referencia_nota"] = ("uplift frente a la regla base sin filtros (ruptura_15m en los dos lados y con "
+                                    "cualquier stop), señal a señal, con las mismas velas, salidas y costes")
             curva = [x for x in (ag.get("curva") or []) if isinstance(x, (list, tuple)) and x and x[0] >= desde] \
                 if isinstance(ag.get("curva"), list) else ag.get("curva")
             m["caida_max_pct"] = _caida_pct(curva or [])           # solo la curva de la versión actual
@@ -1054,7 +1133,8 @@ def fuentes_desde_disco(raiz=AQUI):
     except Exception:  # noqa: BLE001
         eventos, ops = [], {}
     return {"registros": regs, "ops": ops, "eventos": eventos, "agresiva": datos_agresiva(raiz),
-            "carry": datos_carry(raiz), "discrepancia_global": None}
+            "carry": datos_carry(raiz), "discrepancia_global": None,
+            "precios": PreciosArchivo(os.path.join(raiz, "datos_archivo"))}
 
 
 def informe_offline(raiz=AQUI, cfg=None, ahora=None, fuentes=None, autopromocion=False):

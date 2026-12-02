@@ -328,8 +328,15 @@ class Agresiva(Base):
         for i in range(3):
             evs.append(self.cierre(f"old{i}", T0 - 40 * DIA + i * DIA, -0.5))
         for i in range(n_v4):
-            evs.append(self.cierre(f"n{i}", T0 - 29 * DIA + i * (75 * DIA / max(1, n_v4)),
-                                   PATRON[i % len(PATRON)] + r - 0.22))
+            ts = T0 - 29 * DIA + i * (75 * DIA / max(1, n_v4))
+            evs.append(self.cierre(f"n{i}", ts, PATRON[i % len(PATRON)] + r - 0.22))
+            # A-03: la referencia es la regla base sin filtros. La misma señal (pasa los filtros) y, cada dos, otra
+            # que los filtros descartan y que pierde: los filtros aportan.
+            evs.append({"tipo": "referencia_cerrada", "id": f"ref-n{i}", "t_senal": ts * 1000, "pasa_filtros": True,
+                        "r": PATRON[i % len(PATRON)] + r - 0.22})
+            if i % 2 == 0:
+                evs.append({"tipo": "referencia_cerrada", "id": f"ref-f{i}", "t_senal": (ts + 600) * 1000,
+                            "pasa_filtros": False, "r": -0.6})
         with open(os.path.join(self.d, "registro", "agresiva.jsonl"), "w", encoding="utf-8") as fh:
             for e in evs:
                 fh.write(json.dumps(e) + "\n")

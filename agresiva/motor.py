@@ -350,6 +350,16 @@ class MotorAgresiva:
         self.velas15[coin] = velas
         return velas
 
+    def _referencias(self, coin, velas, fin, detectar=True):
+        """A-03 (liga): avanza las piernas de referencia de la moneda con sus velas de 15 min cerradas y, si la última
+        da señal de la regla base, abre una nueva (ruptura_15m sin filtros). Solo mide: no toca la cuenta."""
+        for fila in self.cuenta.avanzar_referencias(coin, velas, fin):
+            self.registro.anotar("referencia_cerrada", **fila)
+        if detectar:
+            ref = logica.detectar_referencia(velas, self.c)
+            if ref:
+                self.cuenta.abrir_referencia(coin, ref, fin)
+
     def _llenador(self, coin):
         libro = {}
 
@@ -384,6 +394,7 @@ class MotorAgresiva:
                 self.esperar(self.extra["pausa_peticion_s"])
             if not velas or velas[-1]["t"] != (bloque - 1) * logica.QUINCE_MIN_MS:
                 continue
+            self._referencias(coin, velas, fin)
             det = logica.detectar(velas, self.c)
             if not det:
                 continue
@@ -425,6 +436,11 @@ class MotorAgresiva:
             except OSError:
                 pass
         self._graficos(ahora)
+        fin_ms = int(ahora * 1000)
+        for coin, g in self.graf.items():
+            self._referencias(coin, g.get("15m") or [], fin_ms, detectar=False)
+        for fila in self.cuenta.caducar_referencias(fin_ms):
+            self.registro.anotar("referencia_cerrada", **fila)
         self._funding(ahora)
         self._gestionar(ahora)
         for ev in self.cuenta.frenos(ahora, marcas):

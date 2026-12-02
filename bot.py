@@ -954,6 +954,8 @@ class Bot:
                                   sl_pct=cand["sl_pct"], contexto=contexto, huella_estrategia=huella_e)
             fallos, plan, spread = self.evaluar(cand)
             plan["trade_id"] = tid
+            if estados_estrategia.estado_configurado(self.c, clave) == estados_estrategia.RECHAZADO:
+                plan["solo_liga"] = True              # H6: archivada; su sombra solo existe para la liga
             sello = self._sello_liga(clave, cand)
             if sello:
                 plan["liga"] = sello                  # P13: versión, experimento y tiempos de la propuesta

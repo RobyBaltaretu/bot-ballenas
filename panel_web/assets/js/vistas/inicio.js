@@ -160,7 +160,7 @@ function tarjetaAgresiva() {
       h("div", {clase: "etq"}, "Cuenta agresiva · simulada e independiente"),
       h("div", {clase: "titulo"}, linea),
       h("div", {clase: "tenue"}, detalle),
-      h("div", {clase: "tenue"}, "No suma a la cuenta principal ni consume su riesgo. Su historia de 120 días pierde: lo que gane en vivo aún no es evidencia de ventaja.")));
+      h("div", {clase: "tenue"}, "No suma a la cuenta principal ni consume su riesgo. Su historia (prueba con datos pasados) pierde: lo que gane en vivo aún no es evidencia de ventaja.")));
 }
 
 /** Lo que necesita una decisión TUYA. Solo informa y lleva a la sección: el panel no aprueba nada. */

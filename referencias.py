@@ -78,7 +78,7 @@ def senales_de_memoria(registros):
     """Registros de aprendizaje.json (real y sombra, con el veredicto del cerebro) -> señales para comparar."""
     out = []
     for r in sorted(registros, key=lambda x: x.get("ts") or 0):
-        if r.get("tipo") not in ("real", "sombra"):
+        if r.get("tipo") not in ("real", "sombra") or r.get("solo_liga"):     # H6: población anterior a P13
             continue
         out.append({"r": r.get("resultado_r"), "valida": True, "lado": r.get("lado"),
                     "regimen_btc_alcista": (r.get("rasgos") or {}).get("btc_alcista"),
@@ -96,7 +96,7 @@ def juzgadas_del_cerebro(registros):
     """Las mismas que usa el probador: real o sombra, cerradas, con predicción y sin abstención."""
     return [r for r in registros if r.get("tipo") in ("real", "sombra") and r.get("cerebro")
             and r.get("resultado_r") is not None and r["cerebro"].get("prediccion") is not None
-            and not r["cerebro"].get("abstencion")]
+            and not r["cerebro"].get("abstencion") and not r.get("solo_liga")]     # H6
 
 
 def comparar_cerebro(registros, iteraciones=2000, semilla=12345):

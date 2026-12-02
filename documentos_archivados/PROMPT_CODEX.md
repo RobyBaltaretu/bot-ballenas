@@ -1,3 +1,5 @@
+> **Archivado el 02/12/2026 (decisión de Roberto, RA-05).** Roberto descartó la revisión de Codex el 26/11/2026. Este prompt queda solo como historia: está desfasado (cifras de pruebas, ventaja del carry) y no recoge todas las prohibiciones actuales. No lo uses.
+
 # Prompt para Codex: revisión completa e independiente del bot «Ballenas» (29/11/2026)
 
 Copia todo lo que hay debajo de la línea en Codex, con el repositorio `RobyBaltaretu/bot-ballenas` (rama `main`).

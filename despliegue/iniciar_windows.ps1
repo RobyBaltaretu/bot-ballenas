@@ -173,9 +173,12 @@ $carryExe = if (Test-Path $VenvPyw2) { $VenvPyw2 } else { $VenvPy }
 
 # Cuenta AGRESIVA simulada (experimento aparte, dinero ficticio, solo lectura de la API publica): proceso aparte con su
 # bloqueo agresiva.lock. Se para sola si el bot no esta en modo simulado.
+# H9 (02/12/2026): la arranca un VIGILANTE (vigilar_agresiva.ps1) que la vuelve a arrancar si se cae.
 $agresiva = $null
 try {
-    $agresiva = Start-Process -FilePath $carryExe -ArgumentList "-m agresiva.motor" -WorkingDirectory $Raiz -PassThru -WindowStyle Hidden
+    $vigilante = Join-Path $PSScriptRoot "vigilar_agresiva.ps1"
+    $agresiva = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass",
+        "-File", "`"$vigilante`"", "-Raiz", "`"$Raiz`"", "-Python", "`"$carryExe`"") -PassThru -WindowStyle Hidden
 } catch { $agresiva = $null }
 
 Paso "Comprobando la configuracion..."
@@ -204,7 +207,12 @@ try {
 } finally {
     if ($panel -and -not $panel.HasExited) { Stop-Process -Id $panel.Id -ErrorAction SilentlyContinue }
     if ($carry -and -not $carry.HasExited) { Stop-Process -Id $carry.Id -ErrorAction SilentlyContinue }
-    if ($agresiva -and -not $agresiva.HasExited) { Stop-Process -Id $agresiva.Id -ErrorAction SilentlyContinue }
+    if ($agresiva -and -not $agresiva.HasExited) {
+        # El vigilante y el motor que haya arrancado (su proceso hijo).
+        Get-CimInstance Win32_Process -Filter "ParentProcessId=$($agresiva.Id)" -ErrorAction SilentlyContinue |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
+        Stop-Process -Id $agresiva.Id -ErrorAction SilentlyContinue
+    }
 }
 Write-Host ""
 Write-Host "El bot se ha detenido." -ForegroundColor Yellow

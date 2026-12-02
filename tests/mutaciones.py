@@ -3,7 +3,8 @@
 Cada mutación rompe UNA barrera crítica en su archivo, ejecuta solo las pruebas que deberían detectarlo y restaura el
 archivo pase lo que pase. «detectada» = alguna prueba falla (bien); «sobrevive» = nada falla (hay que añadir prueba).
 
-Uso (desde la raíz del repositorio):  ..\\bot-ballenas\\.venv\\Scripts\\python tests\\mutaciones.py
+Uso (desde la raíz de una COPIA del repositorio, nunca en la carpeta del bot en marcha):
+    ..\\bot-ballenas\\.venv\\Scripts\\python tests\\mutaciones.py
 """
 import os
 import subprocess
@@ -105,13 +106,26 @@ def ejecutar(python=None):
         try:
             with open(ruta, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(original.replace(buscar, poner, 1))
-            r = subprocess.run([python, "-m", "unittest", *pruebas], cwd=RAIZ, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=600)
+            # A-10 (revisión de P13): sin caché de bytecode (-B). Si el subproceso guardaba el .pyc del código MUTADO y la
+            # restauración caía en el mismo segundo con el mismo tamaño, Python seguía cargando la mutación después.
+            entorno = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+            r = subprocess.run([python, "-B", "-m", "unittest", *pruebas], cwd=RAIZ, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=600, env=entorno)
             filas.append((nombre, "detectada" if r.returncode != 0 else "SOBREVIVE"))
         finally:
             with open(ruta, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(original)
+            _borrar_cache(ruta)
     return filas
+
+
+def _borrar_cache(ruta):
+    """Borra el .pyc del archivo (por si una ejecución anterior, sin -B, dejó el de una mutación)."""
+    import importlib.util
+    try:
+        os.remove(importlib.util.cache_from_source(ruta))
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

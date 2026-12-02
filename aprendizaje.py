@@ -201,8 +201,15 @@ class Memoria:
                 return None
         elif self.hay_sombra_abierta(moneda, lado, plan.get("estrategia") if plan.get("liga") else None):
             return None
+        # H6 (revisión de P13): antes de P13 había UNA sombra por moneda y lado y las archivadas no llegaban a sombra.
+        # Las que solo existen por la liga se marcan «solo_liga»: la liga las usa; el probador y las comparaciones del
+        # cerebro no, para no cambiarles la población a mitad de serie.
+        solo_liga = tipo == "sombra" and (bool(plan.get("solo_liga")) or
+                                          (plan.get("liga") is not None and self.hay_sombra_abierta(moneda, lado)))
         ts = ts or time.time()
         r = self._nuevo(tipo, moneda, lado, rasgos, ballenas, plan, motivos, ts)
+        if solo_liga:
+            r["solo_liga"] = True
         sim = sim_sombra(lado, plan["precio"], plan["sl_pct"], plan.get("salida") or self.cfg_salida,
                          ts + plan["duracion_min"] * 60, self.costes, self.desl_mercado)
         r["sim"] = sim.a_dict()
@@ -265,7 +272,8 @@ class Memoria:
             rs = [x for x in rs if x is not None]
             return {"n": len(rs), "r_medio": round(sum(rs) / len(rs), 3) if rs else None,
                     "ganan_pct": round(sum(1 for x in rs if x > 0) / len(rs) * 100, 1) if rs else None}
-        regs = [r for r in self.datos["registros"] if r["tipo"] in ("real", "sombra") and r.get("cerebro")]
+        regs = [r for r in self.datos["registros"] if r["tipo"] in ("real", "sombra") and r.get("cerebro")
+                and not r.get("solo_liga")]                    # H6: misma población que antes de P13
         por = {}
         for r in regs:
             e = por.setdefault(r.get("modulo") or "?", {"operadas": [], "sombra": [], "abiertas": 0, "exploracion": []})

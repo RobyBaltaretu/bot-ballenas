@@ -86,6 +86,26 @@ def c(id_, grupo, titulo, estado, resumen, detalle, arreglo=None, pasos=None):
 
 
 # ------------------------------------------------------------------------------------------------ motor
+def _agresiva(carpeta, ahora):
+    """H9 (revisión de P13): la cuenta agresiva es un proceso aparte. Si deja de escribir su estado, avisa."""
+    est = _json(carpeta, "agresiva_estado.json", None)
+    det = ("La cuenta agresiva (experimento simulado aparte) escribe su estado cada minuto. Si deja de hacerlo, su proceso "
+           "se ha caído: el vigilante del lanzador lo vuelve a arrancar en un minuto.")
+    if not isinstance(est, dict) or not est.get("ts"):
+        return [c("agresiva", "motor", "La cuenta agresiva está viva", "pendiente", "Aún no ha escrito su estado.", det,
+                  pasos=["Abre INICIAR.bat: arranca la cuenta agresiva y su vigilante."])]
+    edad = ahora - float(est["ts"])
+    if est.get("estado") in ("apagado", "parado"):
+        return [c("agresiva", "motor", "La cuenta agresiva está viva", "ok",
+                  f"Parada a propósito ({est.get('motivo') or est.get('estado')}).", det)]
+    if edad <= 300:
+        return [c("agresiva", "motor", "La cuenta agresiva está viva", "ok", f"Última pasada hace {humano(edad)}.", det)]
+    return [c("agresiva", "motor", "La cuenta agresiva está viva", "aviso" if edad <= 900 else "mal",
+              f"Sin pasadas desde hace {humano(edad)}.", det,
+              pasos=["Espera un minuto: el vigilante del lanzador la vuelve a arrancar.",
+                     "Si sigue igual, cierra la ventana del bot y abre INICIAR.bat."])]
+
+
 def _motor(sis, ahora):
     out = []
     lat = sis.get("latido_ts")
@@ -316,7 +336,7 @@ def revisar(carpeta=AQUI, ahora=None, validar_config=None, extras=None):
     sis = _json(carpeta, "estado_sistema.json", {}) or {}
     bot = _json(carpeta, "panel_datos.json", {}) or {}
     env = _env_con_valor(carpeta)
-    checks = (_motor(sis, ahora) + _datos(sis, bot, ahora) + _proteccion(sis, bot, ahora) + _cerebro(carpeta, bot, ahora)
+    checks = (_motor(sis, ahora) + _agresiva(carpeta, ahora) + _datos(sis, bot, ahora) + _proteccion(sis, bot, ahora) + _cerebro(carpeta, bot, ahora)
               + _almacen(carpeta, sis, bot, env, ahora, validar_config) + list(extras or []))
     cuenta = {k: sum(1 for x in checks if x["estado"] == k) for k in ORDEN}
     peor = min(checks, key=lambda x: ORDEN[x["estado"]])["estado"] if checks else "desconocido"

@@ -139,3 +139,130 @@ class ReferenciaDeLaAgresiva(unittest.TestCase):
         cu.abrir_referencia("BTC", {"regla": "ruptura_15m", "lado": 1, "precio": 100.0, "atr": 1.5, "t": 0}, 0)
         filas = cu.caducar_referencias((c["horas_max"] + 7) * 3_600_000)
         self.assertEqual((len(filas), filas[0]["r"], filas[0]["salida"]), (1, None, "sin_datos"))
+
+
+class SombrasSoloLiga(unittest.TestCase):
+    """H6: las sombras que antes de P13 no existían (segunda sombra en la misma moneda y lado, o de una archivada) se
+    marcan «solo_liga» y no entran en el probador ni en las comparaciones del cerebro."""
+
+    def memoria(self):
+        from aprendizaje import Memoria
+        from estrategia import costes
+        from tests.comunes import config
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        c = config()
+        return Memoria(os.path.join(d, "aprendizaje.json"), c["aprendizaje"], c["salida"], costes(c))
+
+    def plan(self, estrategia, **k):
+        p = {"estrategia": estrategia, "precio": 100.0, "sl_pct": 2.0, "duracion_min": 240, "trade_id": estrategia,
+             "liga": {"version": f"{estrategia}:v1"}, "cerebro": {"abrir": True, "prediccion": 0.1}}
+        p.update(k)
+        return p
+
+    def test_marca_duplicadas_y_archivadas_y_las_excluye(self):
+        import referencias
+        mem = self.memoria()
+        a = mem.abrir_sombra("BTC", "L", {}, [], self.plan("ruptura_4h"), ["x"], ts=T0)
+        b = mem.abrir_sombra("BTC", "L", {}, [], self.plan("fuerza_4h"), ["x"], ts=T0)
+        c = mem.abrir_sombra("ETH", "L", {}, [], self.plan("momentum_4h", solo_liga=True), ["x"], ts=T0)
+        self.assertFalse(a.get("solo_liga"))
+        self.assertTrue(b["solo_liga"])                    # segunda sombra en BTC largo: antes no existía
+        self.assertTrue(c["solo_liga"])                    # archivada
+        for r in (a, b, c):
+            r.update(resultado_r=1.0, cierre_ts=T0 + 3600, sim=None)
+        self.assertEqual([r["modulo"] for r in referencias.juzgadas_del_cerebro(mem.datos["registros"])], ["ruptura_4h"])
+        self.assertEqual({s["estrategia"] for s in referencias.senales_de_memoria(mem.datos["registros"])}, {"ruptura_4h"})
+        self.assertEqual(set(mem.probador()["estrategias"]), {"ruptura_4h"})
+
+
+class TopesAgregadosDeLaLiga(unittest.TestCase):
+    """H3: los topes agregados del riesgo por nivel (0,5 % entre probatorias, 3 % en toda la liga)."""
+
+    def bot(self, posiciones):
+        import bot as bot_mod
+        from tests.comunes import config
+        return types.SimpleNamespace(c=config(), estado={"posiciones": posiciones}), bot_mod.Bot._limites_liga
+
+    def test_dos_probatorias_llenan_el_05_y_la_tercera_no_cabe(self):
+        pos = {m: {"estrategia": f"e{i}", "nivel_liga": "SIMULADO_PROBATORIO", "riesgo_usd": 2.5}
+               for i, m in enumerate(("A", "B"))}
+        b, limites = self.bot(pos)
+        motivos = limites(b, "e9", "SIMULADO_PROBATORIO", 1000.0)
+        self.assertTrue(motivos and "riesgo agregado" in motivos[0], motivos)
+        b, limites = self.bot({"A": pos["A"]})
+        self.assertEqual(limites(b, "e9", "SIMULADO_PROBATORIO", 1000.0), [])
+
+    def test_el_total_de_la_liga_no_pasa_del_3(self):
+        pos = {"A": {"estrategia": "e1", "nivel_liga": "SIMULADO_APROBADO", "riesgo_usd": 10.0},
+               "B": {"estrategia": "e2", "nivel_liga": "SIMULADO_APROBADO", "riesgo_usd": 10.0},
+               "C": {"estrategia": "e3", "nivel_liga": "SIMULADO_CONFIRMATORIO", "riesgo_usd": 5.0},
+               "D": {"estrategia": "e4", "nivel_liga": "SIMULADO_PROBATORIO", "riesgo_usd": 2.5}}
+        b, limites = self.bot(pos)
+        motivos = limites(b, "e9", "SIMULADO_CONFIRMATORIO", 1000.0)       # 2,75 % + 0,5 % > 3 %
+        self.assertTrue(motivos, motivos)
+        self.assertIn("todas las promovidas", motivos[0])
+
+    def test_posiciones_sin_nivel_de_la_liga_no_cuentan_en_su_agregado(self):
+        pos = {"A": {"estrategia": "otra", "riesgo_usd": 50.0}}           # anterior a P13: límites generales, no estos
+        b, limites = self.bot(pos)
+        self.assertEqual(limites(b, "e9", "SIMULADO_PROBATORIO", 1000.0), [])
+
+
+class VigilanciaDeLaAgresiva(unittest.TestCase):
+    """H9: el taller avisa si la cuenta agresiva deja de escribir su estado y el lanzador la arranca con un vigilante."""
+
+    def revisar(self, estado):
+        import json
+        import taller
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        if estado is not None:
+            with open(os.path.join(d, "agresiva_estado.json"), "w", encoding="utf-8") as fh:
+                json.dump(estado, fh)
+        r = taller.revisar(d, ahora=T0)
+        return next(x for g in r["grupos"] for x in g["checks"] if x["id"] == "agresiva")
+
+    def test_estados(self):
+        self.assertEqual(self.revisar({"ts": T0 - 60, "estado": "activo"})["estado"], "ok")
+        self.assertEqual(self.revisar({"ts": T0 - 600, "estado": "activo"})["estado"], "aviso")
+        self.assertEqual(self.revisar({"ts": T0 - 3600, "estado": "activo"})["estado"], "mal")
+        self.assertEqual(self.revisar({"ts": T0 - 3600, "estado": "apagado"})["estado"], "ok")
+        self.assertEqual(self.revisar(None)["estado"], "pendiente")       # aún no arrancada: no es un fallo
+
+    def test_el_lanzador_usa_el_vigilante_y_este_relanza(self):
+        with open(os.path.join(RAIZ, "despliegue", "iniciar_windows.ps1"), encoding="utf-8-sig") as fh:
+            lanzador = fh.read()
+        self.assertIn("vigilar_agresiva.ps1", lanzador)
+        self.assertNotIn('-ArgumentList "-m agresiva.motor"', lanzador)       # ya no se arranca suelta
+        with open(os.path.join(RAIZ, "despliegue", "vigilar_agresiva.ps1"), encoding="utf-8") as fh:
+            vig = fh.read()
+        self.assertIn("-m agresiva.motor", vig)
+        self.assertIn("while ($true)", vig)
+
+
+class ManifiestoDeEstudios(unittest.TestCase):
+    """RA-07: huella de los datos de los estudios (fuera de git) para poder repetirlos con los mismos datos."""
+
+    def test_detecta_cambios_faltas_y_nuevos(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("manifiesto_estudios",
+                                                      os.path.join(RAIZ, "audit", "manifiesto_estudios.py"))
+        me = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(me)
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        os.makedirs(os.path.join(d, "datos", "sub"))
+        for nombre, txt in (("a.json", "1"), ("sub/b.json", "2")):
+            with open(os.path.join(d, "datos", nombre), "w") as fh:
+                fh.write(txt)
+        guardado = me.manifiesto([os.path.join(d, "datos")])
+        self.assertEqual(me.comprobar(guardado, guardado), [])
+        with open(os.path.join(d, "datos", "a.json"), "w") as fh:
+            fh.write("cambiado")
+        os.remove(os.path.join(d, "datos", "sub", "b.json"))
+        with open(os.path.join(d, "datos", "c.json"), "w") as fh:
+            fh.write("3")
+        difs = me.comprobar(me.manifiesto([os.path.join(d, "datos")]), guardado)
+        self.assertEqual(sorted(difs), ["datos/a.json: contenido distinto", "datos/c.json: nuevo",
+                                        "datos/sub/b.json: falta"])

@@ -250,7 +250,6 @@ class MutacionesDejanBytecodeMutado(unittest.TestCase):
     riesgo frente a 2,50). Aquí se reproduce en una carpeta temporal, sin tocar el repositorio. El corte de segundo
     puede caer en medio; por eso se intenta hasta 5 veces (basta una para demostrarlo)."""
 
-    @unittest.expectedFailure
     def test_tras_las_mutaciones_no_queda_bytecode_mutado(self):
         import importlib.util
         import subprocess

@@ -49,6 +49,8 @@ cat > "$FILTRO" <<'EOF'
 + estado*.json
 + papel.json
 + aprendizaje*.json
++ aprendizaje*.jsonl
++ liga_estado.json*
 + promociones.json
 + estrategia_elegida.json
 + cerebro_modelo.json

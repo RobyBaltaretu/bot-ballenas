@@ -109,3 +109,17 @@ Excepción a la congelación de ADR-002 decidida por Roberto el 01/12/2026 (ADR-
 | P13-T14 | Informe determinista de la liga | P13-T13 | HECHA | 7223dfa | veredicto.informe_liga |
 | P13-T15 | Mutaciones selectivas | P13-T14 | HECHA | 7f6032b | 24 de 24 detectadas |
 | P13-T16 | Documentación | P13-T15 | HECHA | (este commit) | manual vigente, CLAUDE.md y RESUMEN_P13.md |
+
+## P13-F — Correcciones de la revisión de P13 y decisiones de Roberto (02/12/2026)
+
+Pedido por Roberto tras `revision_p13/INFORME_ANALISTA.md`. Rama `claude/audit-algo-trading-bot-nua1pw`.
+
+| ID | Tarea | Estado | Commit | Evidencia |
+|---|---|---|---|---|
+| P13F-T01 | Decisiones: ruptura_4h y fuerza_4h en simulado, 10 mercados del piloto, simulado solo en ellos | HECHA | ebc59ca | tests/test_decisiones_20261202.py |
+| P13F-T02 | Liga: A-01, A-04..A-09, A-11, A-14, A-15, H4, H7 | HECHA | aa8c4fc | tests/test_liga_p13f.py, tests/test_revision_p13.py |
+| P13F-T03 | Referencias: mercado (A-02) y regla base sin filtros de la agresiva (A-03) | HECHA | f624ad3 | tests/test_revision_p13.py, test_liga_p13f.ReferenciaDeLaAgresiva |
+| P13F-T04 | Herramientas y operación: A-10, H3, H6, H9, RA-05, RA-07 | HECHA | 074ac0b | test_liga_p13f (H3, H6, H9, RA-07), test_revision_p13 (A-10) |
+| P13F-T05 | Documentación, mutaciones (30 de 30) y texto para el Brain | HECHA | (este commit) | CLAUDE.md, ESTADO_ACTUAL.md, CRITERIOS_DE_PROMOCION.md, revision_p13/BRAIN_P13F.md |
+| P13F-T06 | Registrar en el Brain | BLOQUEADA | | El conector del Brain no arranca en la sesión en la nube: texto en revision_p13/BRAIN_P13F.md |
+

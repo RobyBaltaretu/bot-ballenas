@@ -45,15 +45,24 @@ Decisión de Roberto del 01/12/2026 (ADR-006, propuesta). La liga mide todas las
 - **Nunca** a `CANDIDATO_TESTNET` ni a `PILOTO_REAL`: lo impide `transicion_automatica` aunque alguien añada ese
   destino a la tabla. «CANDIDATA_TESTNET» es solo una etiqueta informativa.
 - **Puerta inicial (1 h y 4 h):** ≥ 60 cierres, ≥ 45 días, n efectivo ≥ 30, R neto ≥ +0,10, IC90 inferior > 0,
-  uplift > 0 (probatoria: IC no claramente negativo; después, IC entero > 0), ≥ 2 de 3 subperiodos positivos, las
-  5 mejores ≤ 50 % del beneficio, caída < 20 R, costes completos, ≥ 90 % de datos frescos, sin lookahead ni
-  discrepancias, DSR ≥ 0,95 si hubo varias variantes y la política congelada en su prerregistro.
+  uplift > 0 frente al **mercado** (probatoria: IC no claramente negativo; después, IC entero > 0), ≥ 2 de 3
+  subperiodos positivos, las 5 mejores ≤ 50 % del beneficio, caída < 20 R, costes completos, ≥ 90 % de datos
+  frescos, sin lookahead ni discrepancias, DSR ≥ 0,95 con el número de familias del laboratorio (27; 02/12/2026) y la
+  política congelada en su prerregistro.
+- **Referencias (02/12/2026, decisión de Roberto):** direccionales → operar el universo entero en el mismo lado y la
+  misma ventana, en R y con los mismos costes (CP-A01; precios de las velas de 1 h archivadas; sin precios, la
+  propuesta no cuenta); `ruptura_4h_regimen` → todas las señales de ruptura 4 h; agresiva → su regla base sin filtros
+  (ruptura_15m en los dos lados y con cualquier stop); cerebro → aceptar todo.
 - **Cada nivel exige una muestra nueva** desde que entró en él, y nada estadístico cambia en 7 días tras un cambio.
 - **Baja sola:** R medio de las últimas 30 < 0, uplift perdido o concentración, con 2 confirmaciones separadas
   ≥ 20 h; caída ≥ 20 R o costes que se comen el beneficio bruto, al momento. Integridad (contabilidad, stop,
   huérfana, contaminación de una sombra, lookahead, datos) → `BLOQUEADA` al momento.
 - **No se promociona por ranking:** ser la mejor de estrategias negativas no vale. Una familia sin política, los
-  selectores y las archivadas no se promocionan (cerrado por defecto).
+  selectores y las archivadas no se promocionan (cerrado por defecto) y el panel las muestra «sin puerta».
+- **Bloqueo por lo que no tiene dueño:** una huérfana o un error de stop del ledger sin estrategia bloquea todos los
+  niveles simulados. La discrepancia de la cuenta principal no bloquea la agresiva ni el carry (cuentas propias).
+- **Caducidad:** 365 días; tiene que verse dos veces (20 h) y, tras 7 días, la versión vuelve a sombra con muestra
+  nueva.
 - **Agresiva:** su puerta (≥ 200 cierres de la versión actual, ≥ 60 días…) solo le da la etiqueta confirmatoria;
   sigue en su propia cuenta y no tiene camino a real.
 - **Carry:** su propia puerta por ciclos (≥ 30 cierres, 20 días distintos, 30 de observación, neto > 0, positivo en

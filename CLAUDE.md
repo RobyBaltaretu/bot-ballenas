@@ -664,9 +664,9 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 - **RA-11** `PROMPT_ANALISTA.md`: 3 % de riesgo (lo que dice `config.json`).
 - También: `tests/test_cartera_regimen.py` fallaba desde el 30/11 por una fecha fija (las patas se abrían con el reloj
   real y el rebalanceo usaba el lunes 16/11). Solo cambia la prueba.
-- **Sin hacer, esperan a Roberto** (sección 5 del informe): RA-05 (`PROMPT_CODEX.md`: se mantiene, se actualiza o se
-  borra; Codex descartado el 26/11), RA-06 (confirmación local del hash de `piloto_real` al arrancar en real) y RA-07
-  (dónde guardar los datos de los estudios). RA-12 (procesos sueltos si el lanzador muere a la fuerza) no se pidió.
+- **Resueltos después** (02/12/2026, P13-F): RA-05 (`PROMPT_CODEX.md` archivado en `documentos_archivados/`), RA-07
+  (`audit/manifiesto_estudios.py`), RA-12/H9 (vigilante de la agresiva). RA-06 ya lo cubría P08-T06
+  (`cerrojo_real.confirmacion_valida`: confirmación local atada a la huella, que incluye `piloto_real`).
 - Ninguno apaga estrategias o vías ni baja el riesgo. La única entrada que puede bloquearse en simulado es la que
   Hyperliquid también rechazaría por margen (RA-10, decidido por Roberto). Cambia la huella de código (bot,
   aprendizaje, estrategia, promocion, papel → MODELO 6): la evidencia para promoción empieza de nuevo (hoy no había
@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1248 (P13, liga de sombras, 01/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1311 (P13-F, 02/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -766,9 +766,40 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
   versionadas, defaults en `configuracion.DEFECTOS["liga"]`), `carry/politica.py` (puerta por oportunidad).
 - Estados nuevos en `estados_estrategia.py`; la liga SOLO se mueve por `TRANSICIONES_AUTOMATICAS` y
   `transicion_automatica` rechaza testnet/real aunque se añadan a la tabla. Niveles: 0,25 / 0,5 / 1 %, 2x.
-- Cambiar código material (`liga.CODIGO_DIRECCIONAL`, incluye bot.py) o la config material crea versión nueva con
-  muestra cero. Las pruebas desactivan la liga en `tests/comunes.config()`; actívala con `liga__activa=True`.
-- `python tests/mutaciones.py`: 24 de 24 detectadas.
+- Cambiar código material (`liga.CODIGO_DIRECCIONAL`: desde P13-F, fragmentos por AST, no archivos enteros) o la
+  config material crea versión nueva con muestra cero. Las pruebas desactivan la liga en `tests/comunes.config()`;
+  actívala con `liga__activa=True`.
+- `python tests/mutaciones.py` (en una COPIA): 30 de 30 detectadas (02/12/2026).
+
+## P13-F: correcciones de la revisión de P13 y decisiones de Roberto (02/12/2026)
+
+Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11). Todo lo de ese informe está hecho.
+- **Decisiones de Roberto:**
+  - `ruptura_4h` y `fuerza_4h` operan en **simulado** (`config.json → estados_estrategia`: `SIMULADO_VALIDACION`);
+    `fuerza_4h` sale de `estados_estrategia.ARCHIVADAS` (`momentum_4h` sigue archivada). En real nada cambia sin
+    promoción (y el cerrojo `cerrojo_real.INVESTIGACION` sigue).
+  - Límites del piloto en simulado (`simulado.limites = "piloto"`, ya vigente: 1 % / 3 % / 3 posiciones / 2x).
+  - `piloto_real.mercados` = BTC, ETH, SOL, HYPE, ZEC, TRUMP, NEAR, XMR, WLFI, XRP (las 10 de más volumen el 02/12,
+    API pública). `simulado.solo_mercados_piloto: true`: en simulado solo se ABREN posiciones en esas 10; la señal se
+    sigue en sombra en todo el universo. La agresiva no cambia (su universo por volumen).
+  - Referencias: mercado para las direccionales (A-02) y regla base sin filtros para la agresiva (A-03); DSR con las
+    27 familias del laboratorio (A-04); huella por estrategia (H7).
+- **Liga** (`liga.py`): hora contrastada con la del mercado (`motor.reloj_mercado`, A-01); caducidad confirmada y
+  renovable (`CADUCADA → SOMBRA`); incidencias sin estrategia bloquean (A-05); la discrepancia de la principal no
+  bloquea agresiva ni carry (A-06); sin puerta = «sin puerta» (A-07); orden con R = 0 (A-08); recuperación de todos
+  los eventos (A-09); `registros_completos` lee también `aprendizaje_archivo.jsonl` (A-11); fuera «congelada» (A-15).
+  `PreciosArchivo` y `referencia_mercado_r` (velas de 1 h archivadas, sin red).
+- **Agresiva:** piernas de REFERENCIA (`logica.detectar_referencia`/`nueva_referencia`, `cuenta.abrir/avanzar/
+  caducar_referencias`): solo miden, con las velas de 15 min que ya descarga; evento `referencia_cerrada`.
+  `despliegue/vigilar_agresiva.ps1` la relanza si cae (H9); el taller avisa si deja de escribir.
+- **Carry:** sin aptas no hay comprable (A-14); aviso sin hora del exchange y `ultima_puerta` en `carry_estado.json` (H4).
+- **Sombras «solo_liga»** (H6): las que antes de P13 no existían; el probador y el cerebro no las cuentan.
+- **Herramientas:** `tests/mutaciones.py` sin bytecode (A-10: una mutación de igual longitud podía quedarse cargada
+  desde `__pycache__`; si alguna vez se ejecutó en la carpeta viva, borrar allí `__pycache__`).
+  `audit/manifiesto_estudios.py` (RA-07); la copia a R2 añade `aprendizaje_archivo.jsonl` y `liga_estado.json`.
+- **Al desplegar:** cambia la huella de la liga (H7, una sola vez): todas las participantes empiezan una versión nueva
+  con muestra cero. `piloto_real` cambia: el reinicio tiene que ser manual (`INICIAR.bat`), no `/aplicarconfig`.
+  Pruebas nuevas: `tests/test_decisiones_20261202.py`, `tests/test_liga_p13f.py`, `tests/test_revision_p13.py`.
 
 ## Pendientes
 

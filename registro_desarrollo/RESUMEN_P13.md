@@ -140,6 +140,8 @@ actual, que es la única que cuenta.
 
 - Línea base antes de modificar: `Ran 1202 tests in 120.271s OK`.
 - Final: `Ran 1248 tests in 125.112s OK`.
+- Después: 1269 con H1–H4 (01/12) y **1311 con P13-F** (02/12/2026; mutaciones 30 de 30). Ver la sección P13-F de
+  `CLAUDE.md` y `revision_p13/INFORME_ANALISTA.md`.
 - Mutaciones (`python tests/mutaciones.py`): **24 de 24 detectadas**. Las 10 nuevas cubren:
   - la barrera de testnet/real;
   - el nivel de la liga aplicado en real;

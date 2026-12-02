@@ -85,6 +85,13 @@ MUTACIONES = [
      ["tests.test_liga_correcciones"]),
     ("carry: la sincronía de los libros no se comprueba", "carry/politica.py",
      'desfase is not None and desfase <= pol["max_desfase_s"]', 'True', ["tests.test_liga_correcciones"]),
+    # ---- P13-F (02/12/2026)
+    ("simulado: opera fuera de los mercados del piloto", "bot.py",
+     'elif not fallos and (self.c.get("simulado") or {}).get("solo_mercados_piloto") and \\',
+     'elif False and (self.c.get("simulado") or {}).get("solo_mercados_piloto") and \\',
+     ["tests.test_decisiones_20261202"]),
+    ("liga: la referencia de mercado se ignora", "liga.py",
+     'return lambda p: p.get("_ref_mercado")', 'return None', ["tests.test_revision_p13"]),
     ("sombra: la memoria abre posiciones en papel", "aprendizaje.py",
      'r["sim"] = sim.a_dict()\n        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts',
      'r["sim"] = sim.a_dict()\n        r["tipo"] = "real"\n        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts',

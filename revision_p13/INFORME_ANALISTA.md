@@ -413,3 +413,35 @@ Decisiones de Roberto: referencia de la agresiva (A-03); recuento de variantes d
 5. Si las archivadas y los selectores pueden promocionarse en la liga.
 6. Abrir P13-F y en qué orden. Mi propuesta: A-10 → A-01 → A-11 → A-02 → A-03/A-04 → bajas.
 7. ADR-005 y ADR-006 siguen PROPUESTAS. Testnet, real y promociones reales, siempre manuales.
+
+## 8. Estado de las correcciones (02/12/2026, P13-F)
+
+Roberto pidió desarrollar todo lo de este informe, con sus decisiones. Rama `claude/audit-algo-trading-bot-nua1pw`.
+
+| Hallazgo | Estado | Commit |
+|---|---|---|
+| A-01 reloj adelantado | Hecho: hora del mercado, caducidad confirmada y renovable | `aa8c4fc` |
+| A-02 referencia de mercado (H5) | Hecho: universo en el mismo lado y ventana, en R, mismos costes | `f624ad3` |
+| A-03 referencia de la agresiva | Hecho: regla base sin filtros, seguida sin dinero | `f624ad3` |
+| A-04 variantes del DSR | Hecho: 27 familias (`efectivas()`) | `aa8c4fc` |
+| A-05 incidencias sin estrategia | Hecho: bloquean los niveles simulados | `aa8c4fc` |
+| A-06 discrepancia de la principal | Hecho: no bloquea agresiva ni carry | `aa8c4fc` |
+| A-07 selectores sin puerta | Hecho: «sin puerta» en tabla y panel | `aa8c4fc` |
+| A-08 orden con R = 0 | Hecho | `aa8c4fc` |
+| A-09 evento duplicado | Hecho | `aa8c4fc` |
+| A-10 mutaciones con bytecode | Hecho: `-B` y borrado del `.pyc` | `074ac0b` |
+| A-11 archivo de aprendizaje | Hecho: `registros_completos` | `aa8c4fc` |
+| A-12 commit sin verde | Proceso: cada commit de P13-F con la batería en verde | — |
+| A-13 documentación | Hecho | (commit de documentación) |
+| A-14 carry comprable | Hecho | `aa8c4fc` |
+| A-15 condición tautológica | Hecho: fuera «congelada» | `aa8c4fc` |
+| H3 agregados | Hecho: pruebas | `074ac0b` |
+| H4 hora del exchange | Hecho: aviso y `ultima_puerta` publicada | `aa8c4fc` |
+| H6 población de las sombras | Hecho: marca «solo_liga» | `074ac0b` |
+| H7 huella | Hecho: fragmentos por AST + `VERSION_MATERIAL` | `aa8c4fc` |
+| H8 rendimiento | No se toca: 1,9 s por pasada con la referencia de mercado (medido); leer el ledger por partes no compensa el riesgo de tocar la contabilidad | — |
+| H9 agresiva sin vigilancia | Hecho: vigilante y aviso del taller | `074ac0b` |
+| H10, H11 | Decisiones y Brain: ver `revision_p13/BRAIN_P13F.md` | — |
+
+Pruebas: 1311 OK. Mutaciones: 30 de 30 detectadas (las 2 nuevas: simulado fuera de los mercados del piloto y
+referencia de mercado ignorada).

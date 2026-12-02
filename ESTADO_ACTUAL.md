@@ -1,22 +1,27 @@
 # Estado actual
 
-Lo que es verdad hoy en esta versión del bot (rama `desarrollo/liga-sombras`, sobre `desarrollo/plan-auditoria`). Es breve a propósito. La historia y
+Lo que es verdad hoy en esta versión del bot (P13 y las correcciones P13-F del 02/12/2026). Es breve a propósito. La historia y
 el detalle técnico están en `LEEME.md`, en `CLAUDE.md` y en `registro_desarrollo/`. Si algo de esos documentos
 contradice este manual, **manda este**.
 
 ## En una frase
 
-El bot está en **modo investigación**: mide todo en **sombra** y no arriesga nada. Ninguna estrategia ha demostrado
+El bot mide todo en **sombra** y, desde el 02/12/2026 (decisión de Roberto), opera en **simulado** solo `ruptura_4h` y
+`fuerza_4h`, con los límites del piloto real y solo en las 10 monedas del piloto. Ninguna estrategia ha demostrado
 ventaja, y el dinero real está bloqueado por diseño.
 
 ## Qué opera y qué no
 
-- **Todas las estrategias están en `SOMBRA`** por defecto (ADR-001): generan señales, se registran y se siguen «en
-  papel», pero la cuenta simulada no abre nada. Solo dos caminos llevan una a operar en simulado: ponerla a mano en
-  `SIMULADO_VALIDACION` (`estados_estrategia` en `config.json`) o que la **liga** la promocione (ver abajo).
-- **Archivadas** (`RECHAZADO`, sin vuelta por configuración): retroceso, reversión, funding, fuerza y momentum de 4 h,
-  y todas las de 1 h. Nunca operan; desde P13 se siguen en sombra para que generen evidencia comparable, pero la
-  liga no puede promocionarlas (reabrirlas es decisión de Roberto).
+- **Operan en simulado `ruptura_4h` y `fuerza_4h`** (`SIMULADO_VALIDACION` en `config.json`, decisión de Roberto del
+  02/12/2026; `fuerza_4h` salió del archivo para ello). Con los límites del piloto real (`simulado.limites = "piloto"`:
+  1 % por operación, 3 % abierto, 3 posiciones, 2x) y **solo en los mercados del piloto**
+  (`simulado.solo_mercados_piloto`): BTC, ETH, SOL, HYPE, ZEC, TRUMP, NEAR, XMR, WLFI y XRP, las 10 de más volumen
+  el 02/12. Fuera de ellas, la señal se sigue en sombra. En real no cambia nada: sin promoción, sombra.
+- **El resto están en `SOMBRA`** (ADR-001): generan señales, se registran y se siguen «en papel». Otra solo puede
+  operar en simulado si se pone a mano en `SIMULADO_VALIDACION` o si la **liga** la promociona (ver abajo).
+- **Archivadas** (`RECHAZADO`, sin vuelta por configuración): retroceso, reversión, funding y momentum de 4 h, y
+  todas las de 1 h. Nunca operan; se siguen en sombra (marcadas «solo_liga») para que la liga tenga evidencia
+  comparable, pero no pueden promocionarse.
 - **El cerebro, la memoria y la exploración amplia solo miden**: su opinión queda registrada, pero no abre, ni veta,
   ni cambia tamaños.
 - **Las ballenas y Binance/Bybit solo observan.**
@@ -31,17 +36,22 @@ ventaja, y el dinero real está bloqueado por diseño.
 - **Qué es una sombra:** la estrategia propone, el bot sigue la operación «en papel» con precios reales y los mismos
   costes, pero no toca dinero, posiciones ni margen. Es un resultado **hipotético**.
 - **Qué es promocionar:** si una versión supera su puerta (≥ 60 operaciones, ≥ 45 días, R neto ≥ +0,10 con el IC90
-  por encima de 0, costes completos, datos frescos, sin concentración ni lookahead…), pasa a
+  por encima de 0, **ganarle al mercado** en el mismo lado y periodo, costes completos, datos frescos, sin
+  concentración ni lookahead, DSR con las 27 familias del laboratorio…), pasa a
   `SIMULADO_PROBATORIO` y opera en la cuenta **simulada** con 0,25 % por operación. Con una muestra **nueva**,
   `SIMULADO_CONFIRMATORIO` (0,5 %) y `SIMULADO_APROBADO` (1 %), siempre con 2x como máximo y dinero ficticio.
 - **Qué no es:** no es testnet, ni real, ni una recomendación. La liga **nunca** promociona a testnet ni a real.
 - **Por qué ganar en papel no basta:** pocas operaciones, unas pocas muy buenas o costes mal medidos dan falsas
   victorias. Por eso se exigen muestra, días, intervalo, costes y estabilidad, no solo PnL.
 - **Cómo baja:** con dos evaluaciones malas separadas (histéresis) vuelve un nivel atrás; ante un fallo contable,
-  de stop, de datos o un lookahead se **bloquea** al momento. Cambiar código o parámetros crea una versión nueva que
-  empieza en sombra con muestra cero (la anterior se conserva).
+  de stop, de datos o un lookahead se **bloquea** al momento. Cambiar el código que decide la sombra (señales, salida,
+  costes, cómo se sigue la sombra) o los parámetros crea una versión nueva que empieza en sombra con muestra cero (la
+  anterior se conserva). Desde P13-F, tocar otras partes de `bot.py`, `riesgo.py` o `papel.py` ya no la reinicia.
+- **Reloj:** la liga contrasta su hora con la del mercado (última vela del exchange); si no cuadran, no evalúa. Una
+  versión caducada vuelve a sombra con muestra nueva tras 7 días.
 - **Agresiva:** participa aparte como `SIMULADO_EXPERIMENTAL`. Su historia (723 operaciones, −192,52 $) sigue visible;
-  «confirmatorio» para ella es solo una etiqueta.
+  «confirmatorio» para ella es solo una etiqueta. Su referencia es su regla base **sin filtros** (ruptura_15m en los
+  dos lados y con cualquier stop), que el motor sigue sin dinero señal a señal.
 - **Carry:** se juzga por ciclos cerrados y cada oportunidad pasa su propia puerta (dos patas, libros, neto adverso).
 - Panel → Evidencia → **Liga de estrategias**. Detalle en `CRITERIOS_DE_PROMOCION.md`.
 

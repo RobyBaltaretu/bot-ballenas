@@ -25,7 +25,8 @@ P13 (liga de sombras, ADR-006 propuesta; decisión de Roberto del 01/12/2026). N
   SIMULADO_CONFIRMATORIO  superó una 2.ª puerta con muestra NUEVA: 0,5 %, 2 posiciones.        -> solo simulado/shadow
   SIMULADO_APROBADO       superó la 3.ª puerta: 1 %, dentro del 3 % agregado. Dinero ficticio. -> solo simulado/shadow
   BLOQUEADA               fallo de integridad, contabilidad o seguridad: no opera hasta que se resuelva.
-  CADUCADA                la versión superó su fecha de caducidad: se sigue midiendo, no se promociona.
+  CADUCADA                la versión superó su fecha de caducidad: no opera; tras el enfriamiento vuelve a SOMBRA
+                          con muestra nueva.
 
 RECHAZADO es la «RECHAZADA» de la liga (no se duplica). «CANDIDATA_TESTNET» NO es un estado: es una etiqueta
 informativa que la liga pone a una versión en SIMULADO_APROBADO que cumple su puerta; no inicia testnet ni cambia nada.
@@ -91,7 +92,7 @@ TRANSICIONES_AUTOMATICAS = {
     BLOQUEADA: (SOMBRA, SIMULADO_EXPERIMENTAL),
     # La agresiva (cuenta independiente): su «confirmatorio» es una etiqueta de evidencia, sigue en su propia cuenta.
     SIMULADO_EXPERIMENTAL: (SIMULADO_CONFIRMATORIO, BLOQUEADA),
-    CADUCADA: (),
+    CADUCADA: (SOMBRA,),             # A-01 (02/12/2026): tras el enfriamiento, renovación con muestra nueva
     RECHAZADO: (),
 }
 PROHIBIDOS_AUTOMATICOS = frozenset({CANDIDATO_TESTNET, PILOTO_REAL})

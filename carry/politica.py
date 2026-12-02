@@ -67,5 +67,10 @@ def evaluar_oportunidad(d, pol, c=None):
     out.append(_cond("capital", "capital ficticio suficiente para las dos patas",
                      float(d.get("capital_libre_usd") or 0) >= nec > 0, round(nec, 2)))
     ok = all(x["cumple"] for x in out)
-    return {"ok": ok, "condiciones": out,
+    avisos = []
+    if d.get("hora_exchange") is False:
+        # H4: sin la hora del exchange, la sincronía se mide con la hora de LECTURA (dos lecturas seguidas: casi siempre
+        # «sincronizadas»). No bloquea, pero queda a la vista.
+        avisos.append("sin hora del exchange en algún libro: sincronía medida con la hora de lectura")
+    return {"ok": ok, "condiciones": out, "avisos": avisos,
             "motivo": None if ok else "; ".join(x["condicion"] for x in out if not x["cumple"])}

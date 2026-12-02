@@ -19,6 +19,7 @@ Persistencia: liga_estado.json (escritura atómica + copia .bak) y registro/liga
 añade). Cada transición tiene un ID estable derivado de (versión, origen, destino, evidencia, política): repetir la
 evaluación con los mismos datos no duplica nada. Tras un reinicio, los eventos que no llegaron al estado se reaplican.
 """
+import ast
 import copy
 import hashlib
 import json
@@ -35,17 +36,29 @@ ESQUEMA = 1
 EXPERIMENTO = "liga-2026-12"
 TOLERANCIA_RELOJ_S = 300
 BLOQUEO_CADUCO_S = 600
+# A-01 (revisión del 01/12/2026): la hora del sistema se contrasta con la del mercado (cierre de la última vela que
+# devolvió el exchange). Si no cuadran, no se evalúa ni se guarda nada. Y una caducidad exige verse dos veces.
+TOLERANCIA_MERCADO_S = 6 * 3600
+CONFIRMAR_CADUCIDAD_S = 20 * 3600
+SIN_DUENO = "?"                   # incidencias del ledger que no se pueden atribuir a ninguna estrategia
 
-# Código MATERIAL de cada familia: si cambia, nace una versión nueva (muestra cero). Incluye bot.py porque decide qué
-# señales llegan a sombra y con qué precio; aprendizaje.py porque simula las sombras.
-CODIGO_DIRECCIONAL = ("senales.py", "estrategia.py", "motor.py", "modelo_costes.py", "mercado_unificado.py",
-                      "aprendizaje.py", "seleccion.py", "datos.py", "riesgo.py", "bot.py", "papel.py")
-CODIGO_SELECTOR = CODIGO_DIRECCIONAL + ("cerebro.py", "cerebro_vivo.py")
+# Código MATERIAL de las direccionales (H7, decisión de Roberto del 02/12/2026): solo lo que cambia el resultado de una
+# sombra: generación de señales y universo, simulación de la salida, costes, cómo se abre y avanza la sombra y el sello
+# de la propuesta. «archivo.py:Clase.metodo» = solo ese fragmento (por AST, sin importar). Antes entraban bot.py,
+# riesgo.py y papel.py enteros, y cualquier cambio (6 de 8 días entre el 24/11 y el 01/12) reiniciaba todas las muestras.
+# Si cambia algo material que no está aquí, sube VERSION_MATERIAL.
+VERSION_MATERIAL = 1
+CODIGO_DIRECCIONAL = ("senales.py", "modelo_costes.py", "estrategia.py:SimSalida", "aprendizaje.py:avanzar_ohlc",
+                      "aprendizaje.py:costes_sombra", "aprendizaje.py:Memoria._nuevo", "aprendizaje.py:Memoria.abrir_sombra",
+                      "aprendizaje.py:Memoria.actualizar_sombras", "motor.py:Motor.actualizar_universo",
+                      "motor.py:Motor.nuevas_senales", "bot.py:Bot._sello_liga")
+CODIGO_SELECTOR = CODIGO_DIRECCIONAL + ("cerebro.py", "cerebro_vivo.py", "mercado_unificado.py")
 CODIGO_BALLENAS = CODIGO_DIRECCIONAL + ("ballenas.py",)
 CODIGO_AGRESIVA = ("agresiva/logica.py", "agresiva/cuenta.py", "agresiva/motor.py")
 # Configuración que NO es material para la versión de una estrategia (la propia liga, los estados y las
-# activaciones; el cerebro solo mide). Todo lo demás de promocion.config_decisiva sí lo es.
-CONFIG_NO_MATERIAL = ("liga", "estados_estrategia", "estrategias", "cerebro")
+# activaciones; el cerebro solo mide; los mercados y límites del piloto solo deciden si se opera o se sigue en sombra).
+# Todo lo demás de promocion.config_decisiva sí lo es.
+CONFIG_NO_MATERIAL = ("liga", "estados_estrategia", "estrategias", "cerebro", "piloto_real", "simulado")
 
 # Participantes que ya no se generan en vivo (retirados): solo medición OFFLINE de su historia; nunca se reactivan.
 OFFLINE = {"liquidaciones_1h": "liquidaciones retiradas (CP-E09): solo su historia",
@@ -59,15 +72,45 @@ def _h(obj, n=16):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()[:n]
 
 
+def _fragmento(src, ruta_nodo):
+    """Código fuente de «Clase.metodo» o «funcion» dentro de src (AST), o None si no existe."""
+    cuerpo = ast.parse(src).body
+    nodo = None
+    for parte in ruta_nodo.split("."):
+        nodo = next((n for n in cuerpo if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                     and n.name == parte), None)
+        if nodo is None:
+            return None
+        cuerpo = nodo.body
+    return ast.get_source_segment(src, nodo)
+
+
+def _leer_fuente(nombre, carpeta):
+    archivo, _, ruta_nodo = nombre.partition(":")
+    try:
+        with open(os.path.join(carpeta, *archivo.split("/")), "rb") as fh:
+            src = fh.read().replace(b"\r\n", b"\n").decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not ruta_nodo:
+        return src
+    try:
+        return _fragmento(src, ruta_nodo)
+    except SyntaxError:
+        return None
+
+
+def fragmentos_que_faltan(nombres, carpeta=AQUI):
+    """Las entradas de una lista de código material que no se encuentran (archivo o función renombrados)."""
+    return [n for n in nombres if _leer_fuente(n, carpeta) is None]
+
+
 def hash_archivos(nombres, carpeta=AQUI):
+    """Hash del código material: archivos enteros o fragmentos «archivo.py:Clase.metodo»."""
     h = hashlib.sha256()
     for nombre in nombres:
-        ruta = os.path.join(carpeta, *nombre.split("/"))
-        try:
-            with open(ruta, "rb") as fh:
-                h.update(nombre.encode() + b"\0" + fh.read().replace(b"\r\n", b"\n") + b"\0")
-        except OSError:
-            h.update(nombre.encode() + b"\0FALTA\0")
+        src = _leer_fuente(nombre, carpeta)
+        h.update(nombre.encode() + b"\0" + (src.encode("utf-8") if src is not None else b"FALTA") + b"\0")
     return h.hexdigest()[:16]
 
 
@@ -119,7 +162,8 @@ def catalogo(cfg, definiciones, claves_vistas=(), identidad_cerebro=None, carpet
         defn = {k: (d or {}).get(k) for k in ("clave", "modulo", "intervalo", "version", "params", "salida",
                                               "barras_max", "duracion_min")}
         cod = cod_bal if es_bal else cod_dir
-        mat = {"def": defn, "config": cfgm, "codigo": cod, "rasgos": VERSION_RASGOS} if d else {"offline": clave}
+        mat = {"def": defn, "config": cfgm, "codigo": cod, "rasgos": VERSION_RASGOS, "material": VERSION_MATERIAL} \
+            if d else {"offline": clave}
         out.append({"id": clave, "nombre": nombre_de(clave), "familia": "direccional",
                     "tipo_evaluacion": "runtime" if d else "offline",
                     "clave_operativa": clave if d else None, "filtro": None, "base": None,
@@ -239,6 +283,18 @@ def datos_carry(raiz):
             "exposicion_desnuda": cartera.get("exposicion_desnuda") or {}, "ts": est.get("ts")}
 
 
+def registros_completos(registros, ruta_aprendizaje):
+    """A-11: registros de aprendizaje.json MÁS los que Memoria.guardar archivó (aprendizaje_archivo.jsonl, más de
+    MAX_REGISTROS). Sin esto, la muestra de la liga encogía al archivarse lo antiguo. Sin duplicar por id."""
+    registros = list(registros or ())
+    if not ruta_aprendizaje:
+        return registros
+    import aprendizaje
+    vistos = {r.get("id") for r in registros}
+    archivados = [r for r in leer_jsonl(aprendizaje.ruta_archivo(ruta_aprendizaje)) if r.get("id") not in vistos]
+    return archivados + registros
+
+
 ESTADOS_FALLO_ORDEN = ("rechazada", "error", "fallida")
 ACCIONES_FALLO_STOP = ("ausente_o_incorrecto", "fallo", "no_enviado", "no_verificado")
 
@@ -255,7 +311,7 @@ def incidencias_ledger(ops, eventos):
     est_de = {tid: o.get("estrategia") for tid, o in (ops or {}).items()}
 
     def anotar(clave, tipo, ts, tid):
-        out.setdefault(clave or "?", []).append({"tipo": tipo, "ts": _epoch(ts) if ts is not None else None,
+        out.setdefault(clave or SIN_DUENO, []).append({"tipo": tipo, "ts": _epoch(ts) if ts is not None else None,
                                                  "trade_id": tid})
     for tid, o in (ops or {}).items():
         if o.get("estado") == "cerrada" and o.get("contabilidad") == "incompleta":
@@ -329,11 +385,13 @@ class Liga:
         est.setdefault("eventos_aplicados", [])
         # Recuperación: eventos escritos que no llegaron al estado (corte entre las dos escrituras).
         aplicados = set(est["eventos_aplicados"])
+        # A-09: TODOS los IDs escritos cuentan como aplicados (también «nueva_version» y «etiqueta»): así registrar() no
+        # vuelve a escribir la misma línea tras un corte; las transiciones, además, se reaplican al estado.
         for ev in leer_jsonl(self.ruta_eventos):
-            if ev.get("id") and ev["id"] not in aplicados and ev.get("tipo") in ("promocion", "degradacion", "bloqueo",
-                                                                                 "desbloqueo", "caducidad", "rechazo"):
+            if ev.get("id") and ev["id"] not in aplicados:
                 v = (est["participantes"].get(ev.get("participante")) or {}).get("versiones", {}).get(ev.get("version"))
-                if v is not None and v.get("estado") == ev.get("de"):
+                if ev.get("tipo") in ("promocion", "degradacion", "bloqueo", "desbloqueo", "caducidad", "rechazo",
+                                      "renovacion") and v is not None and v.get("estado") == ev.get("de"):
                     v["estado"], v["estado_desde"], v["nivel_desde"] = ev["a"], ev["ts"], ev["ts"]
                     v["motivo"] = ev.get("motivo")
                     v["ultima_transicion"] = {k: ev.get(k) for k in ("id", "tipo", "de", "a", "ts", "motivo")}
@@ -473,8 +531,16 @@ class Liga:
                 return {"ok": False, "motivo": "otra evaluación de la liga está en curso"}
             try:
                 ult = self.estado.get("ultima_evaluacion_ts")
+                ref = fuentes.get("reloj_mercado")
+                if ref and abs(ahora - ref) > TOLERANCIA_MERCADO_S:
+                    return {"ok": False, "motivo": f"la hora del sistema ({ahora:.0f}) no cuadra con la del mercado "
+                                                   f"({ref:.0f}): no se evalúa ni se guarda nada"}
                 if ult and ahora < ult - TOLERANCIA_RELOJ_S:
-                    return {"ok": False, "motivo": f"reloj hacia atrás ({ahora:.0f} < {ult:.0f}): no se evalúa"}
+                    if not ref:
+                        return {"ok": False, "motivo": f"reloj hacia atrás ({ahora:.0f} < {ult:.0f}): no se evalúa"}
+                    # El mercado confirma la hora de ahora: la pasada anterior se hizo con el reloj adelantado.
+                    self.estado["reloj_corregido"] = {"ts": ahora, "anterior": ult, "mercado": ref}
+                    ult = None
                 res = self._evaluar(fuentes, ahora)
                 self.estado["ultima_evaluacion_ts"] = max(ahora, ult or 0)
                 self.guardar()
@@ -599,8 +665,14 @@ class Liga:
         m["_ids"] = [p["id"] for p in muestra if p.get("r_neto") is not None and p.get("cierre_ts")]
         return m
 
+    @staticmethod
+    def _de_la_principal(reg):
+        """A-06: la conciliación de la cuenta PRINCIPAL solo afecta a lo que se mide u opera en ella (no a la agresiva
+        ni al carry, que tienen su propia cuenta)."""
+        return reg.get("familia") in ("direccional", "selector")
+
     def _extra(self, reg, v, m, fuentes, incid):
-        disc = fuentes.get("discrepancia_global")
+        disc = fuentes.get("discrepancia_global") if self._de_la_principal(reg) else None
         # H1: solo las incidencias desde que empezó la muestra de esta puerta (no las de versiones anteriores).
         inc = contar_incidencias(incid.get(reg.get("clave_operativa") or reg["id"]), self._desde(reg, v, fuentes))
         if inc.get("huerfanas"):
@@ -612,7 +684,7 @@ class Liga:
         motivo = reg.get("motivo_no_promocionable") or (fam_pol or {}).get("motivo") or \
             ("la familia no tiene política de promoción" if not fam_pol else None)
         return {"promocionable": prom, "motivo_no_promocionable": motivo, "discrepancia_contable": disc,
-                "preregistro": bool(v.get("preregistro") and fam_pol), "congelada": True}
+                "preregistro": bool(v.get("preregistro") and fam_pol)}
 
     def _transicionar(self, reg, v, destino, tipo, motivo, ahora, m=None, conds=None, evidencia=None):
         origen = v["estado"]
@@ -659,34 +731,53 @@ class Liga:
                 m["_contaminadas"] = sorted(p["trade_id"] for p in muestra if p.get("tipo") == "hipotetica"
                                             and p.get("trade_id") in self._contaminadas)
                 extra = self._extra(reg, v, m, fuentes, incid)
-                sig = self._siguiente(reg, v)
-                puerta = (fam_pol.get("puertas") or {}).get(sig) if sig else None
+                # Las condiciones se calculan con la puerta NOMINAL de su familia (informan aunque no promocione);
+                # pero solo hay «siguiente puerta» si de verdad puede promocionar (A-07).
+                nominal = self._siguiente(reg, v, nominal=True)
+                puerta = (fam_pol.get("puertas") or {}).get(nominal) if nominal else None
                 conds = lm.condiciones(m, puerta, extra) if puerta else lm.condiciones(m, {}, extra)
-                dest_ok = puerta is not None and lm.supera(conds)
+                dest_ok = puerta is not None and self._siguiente(reg, v) is not None and lm.supera(conds)
             evid = _h({"ids": sorted(str(x) for x in (m.get("_ids") or [])), "n": m.get("n_cerradas"),
                        "r": m.get("r_neto_medio"), "desde": v["nivel_desde"]})
+            sig = self._siguiente(reg, v)
             v["ultima_evaluacion"] = {"ts": ahora, "id": evid, "metricas": {k: x for k, x in m.items()
                                                                          if not k.startswith("_")},
-                                      "condiciones": conds, "siguiente": self._siguiente(reg, v),
-                                      "faltan": lm.resumen_falta(conds)}
+                                      "condiciones": conds, "siguiente": sig,
+                                      "faltan": lm.resumen_falta(conds) if sig else [],
+                                      "sin_puerta": None if sig else self._sin_puerta(reg, v)}
             hecho = self._decidir(reg, v, m, conds, dest_ok, fuentes, incid, ahora, autoprom, enfr, evid, fam_pol)
             if hecho:
                 cambios.append(hecho)
         return {"ok": True, "ts": ahora, "cambios": cambios, "n_participantes": len(self.estado["participantes"])}
 
-    def _siguiente(self, reg, v):
+    def _siguiente(self, reg, v, nominal=False):
+        """Siguiente puerta. nominal=True: la de su familia aunque no pueda promocionar (para informar). Si no, None
+        cuando la participante o su familia no son promocionables o no hay puerta para ese nivel (A-07)."""
         e = v["estado"]
         if reg["familia"] in ("agresiva", "carry"):
-            return ee.SIMULADO_CONFIRMATORIO if e == ee.SIMULADO_EXPERIMENTAL else None
-        return {ee.SOMBRA: ee.SIMULADO_PROBATORIO, ee.SIMULADO_PROBATORIO: ee.SIMULADO_CONFIRMATORIO,
-                ee.SIMULADO_CONFIRMATORIO: ee.SIMULADO_APROBADO, ee.SIMULADO_APROBADO: ee.SIMULADO_APROBADO}.get(e)
+            sig = ee.SIMULADO_CONFIRMATORIO if e == ee.SIMULADO_EXPERIMENTAL else None
+        else:
+            sig = {ee.SOMBRA: ee.SIMULADO_PROBATORIO, ee.SIMULADO_PROBATORIO: ee.SIMULADO_CONFIRMATORIO,
+                   ee.SIMULADO_CONFIRMATORIO: ee.SIMULADO_APROBADO, ee.SIMULADO_APROBADO: ee.SIMULADO_APROBADO}.get(e)
+        if nominal or sig is None:
+            return sig
+        fam = ((v.get("preregistro") or {}).get("politica") or {}).get("reglas") or {}
+        if not reg.get("promocionable") or not fam.get("promocionable") or not (fam.get("puertas") or {}).get(sig):
+            return None
+        return sig
+
+    def _sin_puerta(self, reg, v):
+        fam = ((v.get("preregistro") or {}).get("politica") or {}).get("reglas") or {}
+        return reg.get("motivo_no_promocionable") or fam.get("motivo") or (
+            "su familia no tiene puerta para este nivel" if fam.get("promocionable") else
+            "la política no permite promocionarla")
 
     def _integridad(self, reg, v, m, fuentes, incid):
         """Fallos que BLOQUEAN de inmediato (sin histéresis)."""
         motivos = []
         if m.get("lookahead"):
             motivos.append("lookahead: una propuesta usa información posterior a la señal")
-        if fuentes.get("discrepancia_global"):
+        if fuentes.get("discrepancia_global") and self._de_la_principal(reg):
             motivos.append(f"fallo contable: {fuentes['discrepancia_global']}")
         if m.get("_contaminadas"):
             motivos.append("una sombra aparece con fills en la cuenta principal (contaminación)")
@@ -701,15 +792,20 @@ class Liga:
             lim = (fam.get("degradacion") or {}).get("fallos_ejecucion_max", 3)
             if inc.get("fallos_ejecucion", 0) >= lim:
                 motivos.append(f"{inc['fallos_ejecucion']} fallos de ejecución simulada")
+            # A-05: lo que no se puede atribuir a ninguna estrategia bloquea TODOS los niveles (cerrado por defecto).
+            sd = contar_incidencias(incid.get(SIN_DUENO), v.get("nivel_desde"))
+            if sd.get("huerfanas") or sd.get("stop_error"):
+                motivos.append(f"incidencia sin estrategia en el ledger ({sd['huerfanas']} huérfana(s), "
+                               f"{sd['stop_error']} error(es) de stop): se revisa antes de seguir")
         if not (v.get("preregistro") or {}).get("politica"):
             motivos.append("falta el prerregistro de la versión")
         return motivos
 
     def _decidir(self, reg, v, m, conds, dest_ok, fuentes, incid, ahora, autoprom, enfr, evid, fam_pol):
         e = v["estado"]
-        if e in (ee.RECHAZADO, ee.CADUCADA):
+        if e == ee.RECHAZADO:
             return None
-        integ = self._integridad(reg, v, m, fuentes, incid)
+        integ = self._integridad(reg, v, m, fuentes, incid) if e != ee.CADUCADA else []
         if integ:
             if e != ee.BLOQUEADA and ee.BLOQUEADA in ee.TRANSICIONES_AUTOMATICAS.get(e, ()):
                 if self._transicionar(reg, v, ee.BLOQUEADA, "bloqueo", "; ".join(integ), ahora, m, conds, evid):
@@ -718,6 +814,16 @@ class Liga:
         if not autoprom:
             return None
         en_enfriamiento = bool(v.get("ultima_transicion")) and ahora - v["estado_desde"] < enfr
+        if e == ee.CADUCADA:
+            # A-01: la caducidad ya no es para siempre. Tras el enfriamiento, la versión vuelve a SOMBRA con muestra
+            # nueva y otra fecha de caducidad (las cifras anteriores quedan en su evento).
+            if not en_enfriamiento and self._transicionar(reg, v, ee.SOMBRA, "renovacion", "versión caducada: vuelve "
+                                                          "a medirse desde cero con otra fecha de caducidad", ahora, m,
+                                                          conds, evid):
+                v["caduca_ts"] = ahora + float(self.lg.get("caducidad_dias", 365)) * 86400
+                v["caducidad_vista_ts"] = None
+                return {"participante": reg["id"], "de": e, "a": ee.SOMBRA}
+            return None
         if e == ee.BLOQUEADA:
             if not en_enfriamiento:
                 destino = ee.SIMULADO_EXPERIMENTAL if reg["familia"] in ("agresiva", "carry") else ee.SOMBRA
@@ -726,10 +832,16 @@ class Liga:
                     return {"participante": reg["id"], "de": e, "a": destino}
             return None
         if ahora >= v.get("caduca_ts", float("inf")) and ee.CADUCADA in ee.TRANSICIONES_AUTOMATICAS.get(e, ()):
-            if self._transicionar(reg, v, ee.CADUCADA, "caducidad", "la versión superó su fecha de caducidad", ahora,
-                                  m, conds, evid):
+            # A-01: una sola pasada con el reloj adelantado no basta: la caducidad tiene que verse dos veces, separadas
+            # al menos CONFIRMAR_CADUCIDAD_S.
+            vista = v.get("caducidad_vista_ts")
+            if vista is None:
+                v["caducidad_vista_ts"] = ahora
+            elif ahora - vista >= CONFIRMAR_CADUCIDAD_S and self._transicionar(
+                    reg, v, ee.CADUCADA, "caducidad", "la versión superó su fecha de caducidad", ahora, m, conds, evid):
                 return {"participante": reg["id"], "de": e, "a": ee.CADUCADA}
             return None
+        v["caducidad_vista_ts"] = None
         # Degradación estadística (niveles que operan o etiqueta confirmatoria): ventana fija, mínimo, histéresis.
         if e in ee.NIVELES_SIMULADOS or (e == ee.SIMULADO_CONFIRMATORIO and reg["familia"] in ("agresiva", "carry")):
             motivo = self._motivo_degradar(reg, v, m, fam_pol, ahora)
@@ -872,7 +984,7 @@ class Liga:
                 "tipo_evaluacion": reg.get("tipo_evaluacion"), "metricas": m,
                 "criterios_superados": [c["condicion"] for c in conds if c["cumple"] and c["obligatoria"]],
                 "criterios_pendientes": ue.get("faltan") or [], "condiciones": conds,
-                "siguiente": ue.get("siguiente"), "caduca_ts": v.get("caduca_ts"),
+                "siguiente": ue.get("siguiente"), "sin_puerta": ue.get("sin_puerta"), "caduca_ts": v.get("caduca_ts"),
                 "hash": (v.get("huella") or "")[:8], "ultima_transicion": v.get("ultima_transicion"),
                 "motivo": v.get("motivo"), "pendiente_degradacion": v.get("pendiente_degradacion"),
                 "promocionable": reg.get("promocionable"), "motivo_no_promocionable": reg.get("motivo_no_promocionable"),
@@ -883,7 +995,10 @@ class Liga:
         # Orden: estado (más avanzado primero) y R medio neto, pero el ranking NO promueve nada (solo las puertas).
         peso = {ee.SIMULADO_APROBADO: 0, ee.SIMULADO_CONFIRMATORIO: 1, ee.SIMULADO_PROBATORIO: 2,
                 ee.SIMULADO_EXPERIMENTAL: 3, ee.SOMBRA: 4, ee.BLOQUEADA: 5, ee.CADUCADA: 6, ee.RECHAZADO: 7}
-        filas.sort(key=lambda f: (peso.get(f["estado"], 9), -((f["metricas"] or {}).get("r_neto_medio") or -99)))
+        def r_de(f):
+            r = (f["metricas"] or {}).get("r_neto_medio")
+            return r if isinstance(r, (int, float)) else -99.0          # A-08: un R de 0,0 no es «sin dato»
+        filas.sort(key=lambda f: (peso.get(f["estado"], 9), -r_de(f)))
         for i, f in enumerate(filas, 1):
             f["puesto"] = i
         return {"ts": ahora, "filas": filas, "eventos": leer_jsonl(self.ruta_eventos)[-50:],
@@ -930,7 +1045,8 @@ def ventana(muestra, n):
 # ------------------------------------------------------------------ CLI offline (reconstrucción determinista)
 def fuentes_desde_disco(raiz=AQUI):
     from ledger import Ledger
-    regs = (leer_json(os.path.join(raiz, "aprendizaje.json"), {}) or {}).get("registros") or []
+    regs = registros_completos((leer_json(os.path.join(raiz, "aprendizaje.json"), {}) or {}).get("registros") or [],
+                               os.path.join(raiz, "aprendizaje.json"))
     try:
         lg = Ledger(os.path.join(raiz, "registro"))
         eventos, _ = lg.leer()

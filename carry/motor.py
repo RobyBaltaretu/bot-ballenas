@@ -344,9 +344,12 @@ class MotorCarry:
                                                (self.cartera.get("exposicion_desnuda") or {}).values()),
                  # «Comprable»: contado verificado por el terreno (carry.terreno, aptas) y con ventas en su libro.
                  "spot": {"existe": bool(ls["compras"] or ls["ventas"]),
-                          "comprable": bool(ls["ventas"]) and coin in (getattr(self, "_aptas", None) or {coin: 1}),
+                          # A-14: sin lista de aptas, NINGUNA es comprable (cerrado por defecto).
+                          "comprable": bool(ls["ventas"]) and coin in (getattr(self, "_aptas", None) or {}),
                           "libro": ls, "ts": ts(l_spot, leidos[0])},
                  "perp": {"existe": bool(lpp["compras"] or lpp["ventas"]), "libro": lpp, "ts": ts(l_perp, leidos[1])},
+                 # H4: ¿las dos horas son las del exchange? Si no, se usa la de lectura y la puerta lo avisa.
+                 "hora_exchange": all(isinstance((x or {}).get("time"), (int, float)) for x in (l_spot, l_perp)),
                  "funding_h_pct": op.get("funding_h_pct"), "funding_valido": op.get("funding_h_pct") is not None,
                  "base_pct": op.get("base_pct") if op.get("base_pct") is not None else base,
                  "base_calculada": op.get("base_pct") is not None or base is not None}
@@ -384,6 +387,7 @@ class MotorCarry:
                           "libre_usd": round(self.cartera["libre_usd"], 2),
                           "rendimiento_usd": round(equity - self.cartera["cuenta_inicial_usd"], 2)},
                "posiciones": posiciones, "radar": radar, "oportunidades": ops["entrar"], "descartadas": ops["descartadas"],
+               "ultima_puerta": getattr(self, "_ultima_puerta", None),     # P13 §14 y H4: condiciones y avisos
                # P06-T01: evaluación estructurada de cada moneda y recuento (sin oportunidad frente a datos inválidos).
                "evaluaciones": ops.get("evaluaciones", []), "resumen_evaluaciones": ops.get("resumen", {}),
                "congeladas": self.cartera["congeladas"], "cerradas": cer[-20:],

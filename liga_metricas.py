@@ -205,7 +205,9 @@ def _cond(cid, texto, obligatoria, umbral, observado, cumple, falta=None):
 
 def condiciones(m, puerta, extra=None):
     """Lista de condiciones (obligatorias e informativas) de una puerta con su valor observado y lo que falta.
-    extra: {promocionable, motivo_no_promocionable, discrepancia_contable, preregistro, congelada}."""
+    extra: {promocionable, motivo_no_promocionable, discrepancia_contable, preregistro}. (A-15: la condición
+    «congelada» se quitó: siempre se cumplía; la congelación la garantiza el versionado, que cambia de versión si cambia
+    cualquier cosa material.)"""
     extra = extra or {}
     p = puerta
     out = []
@@ -292,8 +294,6 @@ def condiciones(m, puerta, extra=None):
                          m["pbo"] is None or m["pbo"] <= p["pbo_max"]))
     out.append(_cond("prerregistro", "versión con prerregistro (política congelada al nacer)", True, True,
                      bool(extra.get("preregistro")), bool(extra.get("preregistro"))))
-    out.append(_cond("congelada", "estrategia y parámetros congelados durante toda la muestra", True, True,
-                     extra.get("congelada", True), extra.get("congelada", True)))
     prom = extra.get("promocionable", True)
     out.append(_cond("politica", "la política permite promocionarla", True, True,
                      prom if prom else extra.get("motivo_no_promocionable"), prom))

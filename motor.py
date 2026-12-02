@@ -455,6 +455,9 @@ class Motor:
                 nuevos[moneda] = ctx
             if not nuevos:
                 continue
+            # A-01: hora del MERCADO = cierre de la última vela que devolvió el exchange (no depende del reloj local).
+            self.reloj_mercado = max(getattr(self, "reloj_mercado", None) or 0.0,
+                                     max(float(c.t[-1]) for c in nuevos.values()) + seg)
             ev.update(evaluada_ts=time.time(), vela_evaluada_abre_ts=t_ultima, monedas_evaluadas=len(nuevos))
             antes = len(candidatas)
             # Fuerza relativa: ranking de TODAS las monedas con la vela recién cerrada.

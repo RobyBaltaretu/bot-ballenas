@@ -1,8 +1,8 @@
 """Revisión independiente de P13 (analista, 01/12/2026): pruebas de reproducción de los hallazgos NUEVOS de
 revision_p13/INFORME_ANALISTA.md. Sin red y sin tocar producción.
 
-Cada prueba afirma el comportamiento CORRECTO y va marcada @unittest.expectedFailure: hoy falla (demuestra el hallazgo)
-sin poner la batería en rojo. Cuando se corrija, unittest la dará como «unexpected success» y habrá que quitar la marca.
+Cada prueba afirma el comportamiento CORRECTO. Mientras un hallazgo estaba abierto iba marcada @unittest.expectedFailure;
+al corregirlo (rama de desarrollo del 02/12/2026) se quitó la marca.
 
   A-01  Un reloj adelantado caduca versiones para siempre y congela la liga.
   A-02  La referencia de las direccionales es «no operar»: el uplift es el mismo R medio (H5 ampliado).
@@ -36,18 +36,36 @@ class RelojAdelantado(tl.Base):
     con la hora buena se rechazan («reloj hacia atrás») hasta que el reloj real la alcanza: ni degradaciones ni
     bloqueos durante ese tiempo."""
 
-    @unittest.expectedFailure
     def test_una_pasada_con_el_reloj_adelantado_no_caduca_para_siempre(self):
         lg = self.preparar()
         lg.evaluar(fuentes([]), T0 + 400 * DIA)              # reloj un año adelantado en UNA pasada
         self.assertNotEqual(self.estado(lg)["estado"], ee.CADUCADA)
 
-    @unittest.expectedFailure
     def test_tras_un_reloj_adelantado_la_liga_sigue_evaluando_con_la_hora_buena(self):
         lg = self.preparar()
-        lg.evaluar(fuentes([]), T0 + 30 * DIA)               # pasada con el reloj adelantado 28 días
-        res = lg.evaluar(fuentes([]), T0 + 2 * DIA)          # la hora buena
+        lg.evaluar(fuentes([]), T0 + 30 * DIA)               # pasada con el reloj adelantado 28 días (sin dato de mercado)
+        res = lg.evaluar(fuentes([], reloj_mercado=T0 + 2 * DIA - 1800), T0 + 2 * DIA)   # la hora buena, confirmada
         self.assertTrue(res["ok"], res.get("motivo"))
+
+    def test_con_la_hora_del_mercado_un_reloj_adelantado_no_evalua_ni_guarda(self):
+        lg = self.preparar()
+        res = lg.evaluar(fuentes([], reloj_mercado=T0 + DIA), T0 + 400 * DIA)
+        self.assertFalse(res["ok"])
+        self.assertIsNone(lg.estado.get("ultima_evaluacion_ts"))
+        self.assertEqual(self.estado(lg)["estado"], ee.SOMBRA)
+
+    def test_una_version_caducada_se_renueva_tras_el_enfriamiento(self):
+        lg = self.preparar()
+        v = self.estado(lg)
+        v["caduca_ts"] = T0 + DIA
+        lg.evaluar(fuentes([]), T0 + 2 * DIA)                # primera vez que se ve: aún no caduca
+        self.assertEqual(self.estado(lg)["estado"], ee.SOMBRA)
+        lg.evaluar(fuentes([]), T0 + 3 * DIA)                # confirmada 24 h después
+        self.assertEqual(self.estado(lg)["estado"], ee.CADUCADA)
+        lg.evaluar(fuentes([]), T0 + 11 * DIA)               # pasado el enfriamiento: muestra nueva
+        v = self.estado(lg)
+        self.assertEqual(v["estado"], ee.SOMBRA)
+        self.assertGreater(v["caduca_ts"], T0 + 11 * DIA)
 
 
 class ReferenciaDireccional(tl.Base):
@@ -100,7 +118,6 @@ class VariantesDelDsr(unittest.TestCase):
     desde el 19/11 Roberto fijó el listón por FAMILIAS (efectivas(): 27). Con 60 operaciones y 1 R de desviación, el
     DSR ≥ 0,95 exige un R medio de ≈ 0,69 R con 1 098 y ≈ 0,51 R con 27 (puerta: 0,10 R)."""
 
-    @unittest.expectedFailure
     def test_la_liga_usa_el_mismo_recuento_de_variantes_que_el_laboratorio(self):
         import bot
         import validacion as vd
@@ -122,7 +139,6 @@ class IncidenciaSinEstrategia(tl.Base):
     participante: una huérfana o un error de stop sin estrategia no bloquea a nadie, aunque contar_incidencias dice
     «cerrado por defecto». Lo prudente: que bloquee todos los niveles simulados hasta revisarlo."""
 
-    @unittest.expectedFailure
     def test_una_huerfana_sin_estrategia_bloquea_los_niveles_simulados(self):
         lg = self.preparar()
         vid = lg.version_activa("ruptura_4h")
@@ -139,7 +155,6 @@ class DiscrepanciaPrincipalYCuentasAparte(tl.Base):
     _integridad bloquea con ella a TODAS las participantes, también a la agresiva y al carry, que tienen cuenta propia
     (§13: «no se suma al PnL principal»). Tras resolverse, 7 días de enfriamiento."""
 
-    @unittest.expectedFailure
     def test_la_discrepancia_de_la_principal_no_bloquea_la_agresiva(self):
         lg = self.nueva()
         lg.registrar([participante("agresiva", familia="agresiva", clave_operativa=None, referencia="gemela",
@@ -154,7 +169,6 @@ class SelectoresSinPuerta(tl.Base):
     repositorio, `python liga.py` muestra así a exploracion_amplia (118 cierres, +0,31 R), cerebro_4h, cerebro_1h y
     memoria."""
 
-    @unittest.expectedFailure
     def test_un_selector_no_anuncia_una_siguiente_puerta(self):
         lg = self.nueva()
         lg.registrar([participante("cerebro_4h", familia="selector", clave_operativa=None, filtro="cerebro",
@@ -168,7 +182,6 @@ class OrdenConRCero(tl.Base):
     """A-08. liga.tabla ordena con -(r_neto_medio or -99): un R medio de exactamente 0,0 es «falso» y se ordena como
     −99, por debajo de uno de −0,5 en el mismo estado."""
 
-    @unittest.expectedFailure
     def test_r_cero_va_por_delante_de_r_negativo(self):
         lg = self.nueva()
         lg.registrar([participante("a_4h"), participante("b_4h")], T0)
@@ -184,7 +197,6 @@ class EventoNuevaVersionDuplicado(tl.Base):
     «nueva_version» no entra en eventos_aplicados, registrar() vuelve a crear la versión con el mismo ID de evento y
     la auditoría queda con la línea repetida."""
 
-    @unittest.expectedFailure
     def test_un_corte_entre_registrar_y_guardar_no_duplica_la_auditoria(self):
         lg = self.nueva()
         lg.registrar([participante()], T0)                   # escribe el evento; el estado NO se guarda (corte)
@@ -239,7 +251,6 @@ class MuestraRecortadaPorElArchivo(tl.Base):
     aprendizaje.json (fuentes_desde_disco): lo archivado desaparece de su muestra y del informe offline. Con una sombra
     por estrategia y las archivadas también en sombra (P13), el tope llega antes. Aquí, con el tope bajado a 50."""
 
-    @unittest.expectedFailure
     def test_la_liga_no_pierde_la_muestra_que_aprendizaje_archiva(self):
         import aprendizaje
         lg = self.preparar()
@@ -253,7 +264,7 @@ class MuestraRecortadaPorElArchivo(tl.Base):
             mem.guardar()
         finally:
             aprendizaje.MAX_REGISTROS = tope
-        lg.evaluar(fuentes(mem.datos["registros"]), T0 + 95 * DIA)
+        lg.evaluar(fuentes(liga.registros_completos(mem.datos["registros"], mem.ruta)), T0 + 95 * DIA)
         self.assertEqual(self.estado(lg)["ultima_evaluacion"]["metricas"]["n_cerradas"], 90)
 
 

@@ -56,6 +56,7 @@ function ficha(f) {
     ["Caduca", f.caduca_ts ? new Date(f.caduca_ts * 1000).toLocaleDateString("es-ES") : null],
     ["Último cambio", f.ultima_transicion ? `${f.ultima_transicion.de} → ${f.ultima_transicion.a} (${fecha(f.ultima_transicion.ts)}): ${f.ultima_transicion.motivo}` : "ninguno"],
     ["Motivo del estado", f.motivo], f.motivo_no_promocionable ? ["No promocionable", f.motivo_no_promocionable] : null,
+    !f.siguiente && f.sin_puerta ? ["Sin puerta", `${f.sin_puerta}. Las condiciones de abajo solo informan.`] : null,
     f.pendiente_degradacion ? ["Degradación pendiente", `${f.pendiente_degradacion.n} confirmación(es): ${f.pendiente_degradacion.motivo}`] : null,
   ];
   const extra = [];
@@ -81,7 +82,7 @@ function ficha(f) {
     h("header", {}, h("h3", {}, f.nombre || f.id), estadoChip(f.estado),
       f.etiqueta ? chip("Candidata a testnet (solo etiqueta)", "aviso", {titulo: "No inicia testnet: lo decide Roberto"}) : null),
     listaDef(pares), ...extra,
-    plegable(`Condiciones de la siguiente puerta${f.siguiente ? ` (${f.siguiente})` : ""}`, false,
+    plegable(f.siguiente ? `Condiciones de la siguiente puerta (${f.siguiente})` : "Condiciones (solo informan: sin puerta)", false,
       f.condiciones?.length ? h("ul", {clase: "lista-simple liga-condiciones"}, f.condiciones.map(condicion)) : vacio("Sin puerta siguiente.")),
     f.versiones_anteriores?.length ? plegable("Versiones anteriores (su muestra se conserva)", false,
       h("ul", {clase: "lista-simple"}, f.versiones_anteriores.map((x) => h("li", {}, `${x.version}: ${x.estado} · ${x.n ?? 0} cierres · cerrada ${fecha(x.cerrada_ts)}`)))) : null);
@@ -101,7 +102,10 @@ function cuerpo(d) {
       {t: "R neto (IC)", v: (f) => f.metricas?.r_neto_medio != null
         ? h("div", {}, conSigno(f.metricas.r_neto_medio, 3), h("div", {clase: "tenue"}, ic(f.metricas?.ic_r_neto))) : "—", der: true},
       {t: "Uplift", v: (f) => f.metricas?.uplift_medio != null ? conSigno(f.metricas.uplift_medio, 3) : "—", der: true},
-      {t: "Le falta", v: (f) => `${(f.criterios_pendientes || []).length} de ${(f.condiciones || []).filter((c) => c.obligatoria).length}`, der: true},
+      // A-07: sin puerta (selectores, archivadas, offline) no se aparenta que «le falta poco».
+      {t: "Le falta", v: (f) => f.siguiente
+        ? `${(f.criterios_pendientes || []).length} de ${(f.condiciones || []).filter((c) => c.obligatoria).length}`
+        : "sin puerta", der: true},
     ], filas, {titulo: "Liga de estrategias (los números negativos se muestran igual que los positivos)"})),
     seccion("Cada participante", ...filas.map(ficha)),
     seccion("Últimos cambios", tabla([

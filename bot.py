@@ -2163,8 +2163,8 @@ class Bot:
         import validacion as vd
         defs = {e["clave"]: e for e in self.motor.todas_las_estrategias()}
         vistas = {r.get("modulo") for r in self.memoria.datos["registros"] if r.get("modulo")}
-        try:                       # número REAL de variantes probadas (todas las del laboratorio): corrige el DSR
-            n_var = max(1, vd.RegistroVariantes(os.path.join(AQUI, "laboratorio_variantes.json")).total())
+        try:                       # A-04 (Roberto, 02/12/2026): el mismo listón por FAMILIAS que el laboratorio
+            n_var = max(1, vd.RegistroVariantes(os.path.join(AQUI, "laboratorio_variantes.json")).efectivas())
         except Exception:  # noqa: BLE001
             n_var = None
         return self.liga.registrar(liga_mod.catalogo(
@@ -2219,9 +2219,12 @@ class Bot:
             self._registrar_liga(ahora)
             eventos, _ = self.ledger.leer()
             ops, _ = self.ledger.operaciones()
-            res = self.liga.evaluar({"registros": self.memoria.datos["registros"], "ops": ops, "eventos": eventos,
+            # A-11: también lo que aprendizaje archivó. A-01: la hora del mercado (última vela del exchange).
+            registros = liga_mod.registros_completos(self.memoria.datos["registros"], getattr(self.memoria, "ruta", None))
+            res = self.liga.evaluar({"registros": registros, "ops": ops, "eventos": eventos,
                                      "agresiva": liga_mod.datos_agresiva(AQUI), "carry": liga_mod.datos_carry(AQUI),
-                                     "discrepancia_global": self.discrepancia_pnl}, ahora)
+                                     "discrepancia_global": self.discrepancia_pnl,
+                                     "reloj_mercado": getattr(self.motor, "reloj_mercado", None)}, ahora)
             self.liga_niveles = self.liga.estados_operativos() if self.modo != "real" else {}
             for cmb in res.get("cambios") or ():
                 log.info("LIGA %s: %s -> %s", cmb["participante"], cmb["de"], cmb["a"])

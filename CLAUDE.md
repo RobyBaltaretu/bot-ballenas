@@ -801,6 +801,16 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
   con muestra cero. `piloto_real` cambia: el reinicio tiene que ser manual (`INICIAR.bat`), no `/aplicarconfig`.
   Pruebas nuevas: `tests/test_decisiones_20261202.py`, `tests/test_liga_p13f.py`, `tests/test_revision_p13.py`.
 
+## Liga en el panel: peldaño frente a «¿opera?» (03/12/2026, a petición de Roberto)
+
+- El peldaño de la liga (Sombra → Probatorio → …) es su EVIDENCIA; si una estrategia abre posiciones lo decide la
+  configuración (`estados_estrategia.estado_efectivo`: `SIMULADO_VALIDACION` en `config.json` manda sobre el nivel de la
+  liga). Ruptura y fuerza operan por decisión de Roberto aunque su peldaño sea Sombra.
+- `panel.anotar_operativa` añade a cada fila de `/api/liga` `operativa` = {opera, situacion, estado, motivo}
+  (opera_decision / opera_liga / apagada / archivada / observacion / sombra), con las reglas de
+  `panel.estrategias_operativas`. La vista de la liga enseña «Qué opera hoy», la etiqueta en cada ficha y «¿Opera ahora?».
+  Solo presentación (`panel.py` no entra en la huella). Pruebas: `tests/test_liga_operativa_panel.py`. 1353 pruebas.
+
 ## Pendientes
 
 - Arbitraje de funding: Roberto decidió (19/11) seguir solo dentro de Hyperliquid (el carry). Nada con Binance.

@@ -19,6 +19,24 @@ const ESTADOS = {
   RECHAZADO: ["Rechazada", "mal", "Su intervalo entero quedó por debajo de 0."],
 };
 
+// Lo que hace HOY cada estrategia en la cuenta principal (panel.anotar_operativa). Es otra cosa que su peldaño: el peldaño
+// es la evidencia que lleva la liga; si abre posiciones lo decide la configuración (03/12/2026, a petición de Roberto).
+const SITUACION = {
+  opera_decision: ["Opera en simulado", "ok", "Opera en la cuenta simulada porque lo decidiste tú (configuración). La liga sigue midiendo su evidencia aparte y su peldaño no cambia por operar."],
+  opera_liga: ["Opera (nivel de la liga)", "info", "Opera en la cuenta simulada con el riesgo del nivel que le dio la liga."],
+  apagada: ["Apagada", null, "Apagada en la configuración: no abre posiciones; sus señales se siguen midiendo en sombra."],
+  archivada: ["Archivada", null, "No superó el laboratorio: no abre posiciones; se sigue midiendo en sombra."],
+  observacion: ["Solo observación", null, "Módulo solo de observación: no abre posiciones."],
+  sombra: ["Solo sombra", null, "No abre posiciones: se mide sin capital."],
+};
+
+function operaChip(f) {
+  const o = f.operativa;
+  if (!o) return null;
+  const [t, clase, ayuda] = SITUACION[o.situacion] || [o.situacion, null, ""];
+  return chip(t, clase, {titulo: `${ayuda} ${o.motivo || ""}`.trim()});
+}
+
 function estadoChip(e) {
   const [t, clase, ayuda] = ESTADOS[e] || [e || "desconocido", "aviso", ""];
   return chip(t, clase, {titulo: ayuda});
@@ -38,7 +56,10 @@ function condicion(c) {
 
 function ficha(f) {
   const m = f.metricas || {};
+  const o = f.operativa;
   const pares = [
+    o ? ["¿Opera ahora?", `${(SITUACION[o.situacion] || [o.situacion])[0]}: ${o.motivo}`] : null,
+    ["Peldaño en la liga", `${(ESTADOS[f.estado] || [f.estado])[0]}. Es su evidencia, no si opera${o?.opera && !(f.estado || "").startsWith("SIMULADO_") ? ": opera por tu decisión aunque su peldaño sea Sombra" : ""}.`],
     ["Familia", f.familia], ["Cuenta", f.cuenta], ["Evaluación", f.tipo_evaluacion], ["Versión", `${f.version} · ${f.hash}`],
     ["Operaciones cerradas", m.n_cerradas], ["Días naturales · efectivos", `${num(m.dias_naturales, 1)} · ${m.dias_efectivos ?? "—"}`],
     ["n efectivo", m.n_efectivo], ["R medio neto (bruto)", m.r_neto_medio != null ? `${conSigno(m.r_neto_medio, 3)} R (${conSigno(m.r_bruto_medio, 3)} R)` : null],
@@ -81,7 +102,7 @@ function ficha(f) {
     ]), h("p", {clase: "tenue"}, "Promover una oportunidad (abrir sus dos patas en la cuenta ficticia) no es promover la estrategia. Nunca hay carry real.")));
   }
   return h("article", {clase: "liga-ficha"},
-    h("header", {}, h("h3", {}, f.nombre || f.id), estadoChip(f.estado),
+    h("header", {}, h("h3", {}, f.nombre || f.id), estadoChip(f.estado), operaChip(f),
       f.etiqueta ? chip("Candidata a testnet (solo etiqueta)", "aviso", {titulo: "No inicia testnet: lo decide Roberto"}) : null),
     ticket(null, pares, {clase: "liga-recibo"}), ...extra,
     plegable(f.siguiente ? `Condiciones de la siguiente puerta (${f.siguiente})` : "Condiciones (solo informan: sin puerta)", true,
@@ -118,9 +139,9 @@ function ficha_(f, alElegir) {
   const {cumple, total} = progreso(f);
   const r = m.r_neto_medio;
   return h("button", {type: "button", clase: ["liga-ficha-btn", r == null ? null : r >= 0 ? "sube" : "baja"], "aria-pressed": String(f.id === elegida),
-    "aria-label": `${f.nombre || f.id}: ${(ESTADOS[f.estado] || [f.estado])[0]}, ${r == null ? "sin muestra" : `${conSigno(r, 3)} R`} en ${m.n_cerradas ?? 0} cierres. Ver su hoja`,
+    "aria-label": `${f.nombre || f.id}: ${(ESTADOS[f.estado] || [f.estado])[0]}${f.operativa ? ` (${(SITUACION[f.operativa.situacion] || [f.operativa.situacion])[0]})` : ""}, ${r == null ? "sin muestra" : `${conSigno(r, 3)} R`} en ${m.n_cerradas ?? 0} cierres. Ver su hoja`,
     onClick: () => alElegir(f.id)},
-  h("span", {clase: "lf-nombre"}, f.nombre || f.id),
+  h("span", {clase: "lf-nombre"}, f.nombre || f.id, f.operativa && f.operativa.situacion !== "sombra" ? [" ", operaChip(f)] : null),
   h("span", {clase: "lf-r num"}, r == null ? h("span", {clase: "tenue"}, "sin muestra") : `${r > 0 ? "▲" : r < 0 ? "▼" : ""} ${conSigno(r, 2)} R`,
     h("small", {}, ` · ${m.n_cerradas ?? 0}`)),
   f.siguiente && total ? h("span", {clase: "lf-puerta", title: `Cumple ${cumple} de ${total} condiciones obligatorias de ${f.siguiente}`},
@@ -140,6 +161,20 @@ function escalera(filas, alElegir) {
     h("p", {clase: "muy-tenue"}, "La barrita de cada ficha es cuántas condiciones obligatorias de su siguiente puerta cumple. Las puertas solo llevan a niveles simulados: nunca a testnet ni a real."));
 }
 
+// Resumen arriba: qué estrategias de la liga abren posiciones hoy y cuáles no, con su motivo.
+function queOpera(filas) {
+  const con = filas.filter((f) => f.operativa);
+  if (!con.length) return null;
+  const grupo = (titulo, lista) => (lista.length ? h("div", {}, h("strong", {}, `${titulo} · ${lista.length}`),
+    h("ul", {clase: "lista-simple"}, lista.map((f) => h("li", {}, h("strong", {}, f.nombre || f.id), " ", operaChip(f),
+      h("span", {clase: "tenue"}, ` · peldaño ${(ESTADOS[f.estado] || [f.estado])[0]} · ${f.operativa.motivo}`))))) : null);
+  const de = (sits) => con.filter((f) => sits.includes(f.operativa.situacion));
+  return seccion("Qué opera hoy",
+    grupo("Abren posiciones en la cuenta simulada", de(["opera_decision", "opera_liga"])),
+    grupo("Solo se miden en sombra", de(["sombra", "apagada", "observacion"])),
+    grupo("Archivadas (se siguen midiendo en sombra)", de(["archivada"])));
+}
+
 function cuerpo(d) {
   const filas = d.filas || [];
   if (!filas.length) return [vacio("La liga aún no tiene participantes (el bot la registra al arrancar).")];
@@ -156,13 +191,14 @@ function cuerpo(d) {
   reemplazar(hoja, ficha(filas.find((f) => f.id === elegida)));
   return [
     h("p", {clase: "tenue"}, `Política ${d.politica?.id} v${d.politica?.version} · hash ${d.politica?.hash} · autopromoción ${d.autopromocion ? "activa (solo a niveles simulados)" : "apagada"}. ${d.nota}.`),
-    seccion("La escalera", zonaEscalera),
+    queOpera(filas),
+    seccion("La escalera", h("p", {clase: "tenue"}, "Cada peldaño es la EVIDENCIA que lleva la liga. Si una estrategia abre posiciones o no lo dice su etiqueta (Opera en simulado · Apagada · Archivada…): lo decide la configuración. Por eso una estrategia puede operar estando en el peldaño Sombra."), zonaEscalera),
     seccion("Hoja de la participante elegida", hoja),
     plegable("Clasificación completa (tabla)", false, tabla([
       {t: "#", v: (f) => f.puesto, der: true},
       {t: "Estrategia", v: (f) => h("div", {}, h("strong", {}, f.nombre || f.id),
         h("div", {clase: "tenue mono"}, `${(f.version || "").split(":").pop()} · ${f.hash} · ${f.familia}`))},
-      {t: "Estado", v: (f) => h("div", {}, estadoChip(f.estado), h("div", {clase: "tenue"}, f.cuenta))},
+      {t: "Peldaño · ¿opera?", v: (f) => h("div", {}, estadoChip(f.estado), " ", operaChip(f), h("div", {clase: "tenue"}, f.cuenta))},
       {t: "Ops · días", v: (f) => `${f.metricas?.n_cerradas ?? 0} · ${num(f.metricas?.dias_naturales, 0)}`, der: true},
       {t: "R neto (IC)", v: (f) => f.metricas?.r_neto_medio != null
         ? h("div", {}, conSigno(f.metricas.r_neto_medio, 3), h("div", {clase: "tenue"}, ic(f.metricas?.ic_r_neto))) : "—", der: true},

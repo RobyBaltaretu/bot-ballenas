@@ -405,9 +405,45 @@ def datos_liga():
         import veredicto
         t = liga.tabla_guardada(AQUI, c)
         t["informe"] = veredicto.informe_liga(t)
-        return t
     except Exception as e:  # noqa: BLE001
         return {"error": f"no se pudo leer la liga: {type(e).__name__}", "filas": []}
+    try:
+        anotar_operativa(t, estrategias_operativas())
+    except Exception:  # noqa: BLE001  # la tabla se enseña igual; solo falta la columna «¿opera?»
+        pass
+    return t
+
+
+def situacion_operativa(fila_op):
+    """Una palabra para lo que hace HOY una estrategia (03/12/2026, a petición de Roberto: la liga enseñaba «Sombra» a
+    ruptura y fuerza aunque operan en simulado por SU decisión). Sale de estrategias_operativas (las reglas del bot)."""
+    import estados_estrategia as ee
+    est, motivo = fila_op.get("estado"), fila_op.get("motivo") or ""
+    if fila_op.get("opera"):
+        return "opera_liga" if est in ee.NIVELES_SIMULADOS else "opera_decision"
+    if motivo.startswith("archivada"):
+        return "archivada"
+    if motivo.startswith("solo observación"):
+        return "observacion"
+    if not fila_op.get("activa"):
+        return "apagada"
+    return "sombra"
+
+
+def anotar_operativa(tabla_liga, operativas):
+    """Añade a cada fila de la liga «operativa» = {opera, situacion, estado, motivo}: el estado de la liga es su escalera
+    de EVIDENCIA; si la estrategia abre posiciones lo decide la configuración (estados_estrategia.estado_efectivo). Solo
+    informa: no cambia la liga ni lo que se opera."""
+    por_clave = {f["clave"]: f for f in (operativas or {}).get("filas") or []}
+    for f in tabla_liga.get("filas") or []:
+        op = por_clave.get(f.get("clave_operativa") or f.get("id"))
+        if not op or f.get("familia") not in (None, "direccional"):
+            continue
+        f["operativa"] = {"opera": bool(op.get("opera")), "situacion": situacion_operativa(op),
+                          "estado": op.get("estado"), "motivo": op.get("motivo")}
+        if op.get("opera"):
+            f["cuenta"] = "principal (simulada)"
+    return tabla_liga
 
 
 def datos_carry():
@@ -563,6 +599,8 @@ def estrategias_operativas():
         elif ee.puede_operar(est, modo):
             r = (riesgo_niveles.get(est) or {}).get("riesgo_por_operacion_pct")
             opera, motivo = True, (f"nivel {est} de la liga: {r} % por operación" if r is not None
+                                   else "la pusiste tú a operar (configuración): abre posiciones en la cuenta simulada "
+                                        "con los límites de la cuenta" if est == ee.SIMULADO_VALIDACION
                                    else f"{est}: opera en {modo} con el riesgo normal")
         else:
             opera, motivo = False, f"{est}: solo sombra (no opera ni consume capital)"

@@ -87,7 +87,7 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        # Calendario FOMC/IPC: hoy solo lo usa el estudio de investigación. Si filtra entradas, pasa arriba.
                        "calendario_macro.py",
                        # 03/12/2026: noticias del mundo cripto en el panel (RSS públicos); ninguna decisión las usa.
-                       "noticias.py",
+                       "noticias.py", "noticias_ia.py",
                        # Manifiesto de datos del laboratorio (huecos, funding, historia cambiada): solo informa.
                        "manifiesto_datos.py",
                        # Curva de valor diaria (CP-M17): solo escribe un informe.

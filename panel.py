@@ -996,8 +996,15 @@ def bucle_noticias():
             espera = max(300, int(float(cfg.get("intervalo_min", 15)) * 60))
             if cfg.get("activa", True):
                 seg = _monedas_seguidas(c)
-                noticias.actualizar(AQUI, universo=sorted(set().union(*seg.values())),
-                                    apagadas=tuple(cfg.get("fuentes_apagadas") or ()))
+                seguidas = sorted(set().union(*seg.values()))
+                noticias.actualizar(AQUI, universo=seguidas, apagadas=tuple(cfg.get("fuentes_apagadas") or ()))
+                # IA solo para noticias (Roberto, 03/12/2026): traduce y opina; nunca decide. Fallar aquí no para nada.
+                try:
+                    import noticias_ia
+                    noticias_ia.analizar(AQUI, noticias.leer_estado(AQUI).get("noticias") or [], cfg.get("ia") or {},
+                                         prioridad=seguidas)
+                except Exception as e:  # noqa: BLE001
+                    print(f"Noticias (IA): {ocultar_secretos(str(e))[:200]}", file=sys.stderr)
         except Exception as e:  # noqa: BLE001
             print(f"Noticias: {ocultar_secretos(str(e))[:200]}", file=sys.stderr)
         time.sleep(espera)
@@ -1008,9 +1015,11 @@ def datos_noticias():
     lo que hizo el precio antes y después (velas de 1 h archivadas). Solo lectura."""
     import liga
     import noticias
+    import noticias_ia
     c = _config_noticias()
     cfg = c.get("noticias") or {}
     est = noticias.leer_estado(AQUI)
+    analisis = noticias_ia.leer_estado(AQUI).get("analisis") or {}
     seg = _monedas_seguidas(c)
     precios = liga.PreciosArchivo(os.path.join(AQUI, "datos_archivo"))
     ahora = time.time()
@@ -1023,15 +1032,19 @@ def datos_noticias():
             reac = noticias.reaccion(n, precios, ahora)
         except Exception:  # noqa: BLE001
             reac = None
-        filas.append(dict(n, reaccion=reac, en_posicion=sorted(m & seg["posiciones"]),
+        ia = analisis.get(n.get("id"))
+        filas.append(dict(n, reaccion=reac, ia=ia if ia and not ia.get("sin_respuesta") else None,
+                          en_posicion=sorted(m & seg["posiciones"]),
                           en_agresiva=sorted(m & seg["agresiva"]), en_piloto=sorted(m & seg["piloto"])))
     return {"ts": est.get("ts"), "ahora": ahora, "activa": bool(cfg.get("activa", True)),
             "intervalo_min": cfg.get("intervalo_min", 15), "noticias": filas,
             "fuentes": est.get("fuentes") or {},
             "lista_fuentes": [{"id": f["id"], "nombre": f["nombre"], "idioma": f["idioma"]} for f in noticias.FUENTES],
             "seguidas": {k: sorted(v) for k, v in seg.items()},
+            "ia_estado": noticias_ia.resumen(AQUI, cfg.get("ia") or {}, ahora),
             "nota": "Las noticias son de fuentes públicas y se muestran tal cual. «Lo que hizo el precio» es lo que se "
-                    "movió, no la prueba de que la noticia lo causara. Nada de esto decide operaciones."}
+                    "movió, no la prueba de que la noticia lo causara. El veredicto del analista de IA es una opinión sobre el "
+                    "texto: puede equivocarse. Nada de esto decide operaciones."}
 
 
 def tunel_sin_clave_efectivo(cfg_panel, clave):

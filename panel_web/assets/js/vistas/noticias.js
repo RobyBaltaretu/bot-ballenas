@@ -1,6 +1,7 @@
 // NOTICIAS CRIPTO (03/12/2026, pedido por Roberto). Titulares de fuentes gratuitas (RSS públicos) con enlace a la noticia
 // completa, las monedas que nombran (marcadas si están en una posición tuya, en la agresiva o en el piloto) y lo que hizo
-// el precio antes y después. Solo lee /api/noticias. El texto viene de fuera: se pinta SIEMPRE como texto (dom.h usa
+// el precio antes y después, y (desde el 03/12, decisión de Roberto) el titular y el resumen en español y el veredicto del
+// analista de IA (noticias_ia.py): una opinión sobre el texto que no decide nada. Solo lee /api/noticias. El texto viene de fuera: se pinta SIEMPRE como texto (dom.h usa
 // textContent) y los enlaces se abren en otra pestaña sin enviar referer. Nada de esto decide operaciones.
 
 import {obtener} from "../api.js";
@@ -9,6 +10,7 @@ import {conSigno, fecha, hace} from "../formato.js";
 
 const FILTROS = [
   ["todas", "Todas"],
+  ["importantes", "Importantes (IA)"],
   ["tuyas", "Tus monedas"],
   ["piloto", "Mercados del piloto"],
   ["es", "En español"],
@@ -19,6 +21,7 @@ function pasa(n) {
   if (filtro === "tuyas") return (n.en_posicion || []).length || (n.en_agresiva || []).length;
   if (filtro === "piloto") return (n.en_piloto || []).length;
   if (filtro === "es") return n.idioma === "es";
+  if (filtro === "importantes") return n.ia?.importancia === "alta";
   return true;
 }
 
@@ -60,15 +63,36 @@ function monedas(n) {
   });
 }
 
+const SESGO = {alcista: ["▲ alcista", "ok"], bajista: ["▼ bajista", "mal"], neutral: ["● neutral", null], mixto: ["◆ mixto", "aviso"]};
+const IMPORTANCIA = {alta: ["importancia alta", "info"], media: ["importancia media", null], baja: ["importancia baja", null]};
+
+function veredicto(n) {
+  const a = n.ia;
+  if (!a) return null;
+  const [ts, cs] = SESGO[a.sesgo] || [a.sesgo, null];
+  const [ti, ci] = IMPORTANCIA[a.importancia] || [a.importancia, null];
+  return h("div", {clase: "noticia-ia"},
+    h("div", {clase: "noticia-ia-cab"},
+      h("small", {clase: "tenue"}, "Veredicto del analista de IA:"),
+      chip(ts, cs, {punto: false, titulo: "Efecto probable en el precio, según la IA"}),
+      chip(ti, ci, {punto: false}),
+      (a.monedas || []).length ? h("small", {clase: "tenue"}, `afecta a ${a.monedas.join(", ")}`) : null),
+    a.lectura ? h("p", {}, a.lectura) : null,
+    h("small", {clase: "muy-tenue"}, "Es una opinión de la IA sobre el texto: puede equivocarse y no decide operaciones."));
+}
+
 function tarjeta(n) {
+  const traducida = n.ia?.titulo_es && n.idioma !== "es";
   return h("article", {clase: "noticia"},
     h("header", {},
-      h("h3", {}, n.titulo),
+      h("h3", {}, traducida ? n.ia.titulo_es : n.titulo),
+      traducida ? h("div", {clase: "noticia-original muy-tenue", lang: "en"}, `Original: ${n.titulo}`) : null,
       h("div", {clase: "noticia-meta tenue"},
         `${n.fuente_nombre || n.fuente} · ${n.publicada_ts ? hora(n.publicada_ts) : "sin hora"}`,
         n.idioma === "en" ? h("span", {clase: "idioma", title: "Noticia en inglés"}, " · EN") : null)),
     (n.monedas || []).length ? h("div", {clase: "noticia-monedas"}, monedas(n)) : null,
-    n.resumen ? h("p", {clase: "noticia-resumen"}, n.resumen) : null,
+    (n.ia?.resumen_es || n.resumen) ? h("p", {clase: "noticia-resumen"}, n.ia?.resumen_es || n.resumen) : null,
+    veredicto(n),
     reaccion(n),
     h("a", {clase: "noticia-enlace", href: n.enlace, target: "_blank", rel: "noopener noreferrer nofollow"},
       "Leer la noticia completa ↗"));
@@ -103,6 +127,14 @@ function fuentes(d) {
   ], d.lista_fuentes || [], {titulo: "Fuentes de noticias (RSS públicos y gratuitos)"});
 }
 
+function estadoIA(e) {
+  if (!e) return "";
+  if (!e.activa) return "Analista de IA: apagado en la configuración.";
+  if (!e.configurada) return "Analista de IA: falta GROQ_API_KEY en .env.";
+  const err = e.ultimo_error && (!e.ultimo_ok_ts || e.ultimo_error.ts > e.ultimo_ok_ts) ? ` · último error: ${e.ultimo_error.error}` : "";
+  return `Analista de IA: ${e.analizadas} noticias analizadas · consultas hoy ${e.consultas_hoy} de ${e.tope_dia}${err}`;
+}
+
 function cuerpo(d, zona) {
   const botones = FILTROS.map(([id, t]) => h("button", {type: "button", "aria-pressed": String(id === filtro),
     onClick: () => { filtro = id; reemplazar(zona, ...cuerpo(d, zona)); }}, t));
@@ -112,6 +144,7 @@ function cuerpo(d, zona) {
     h("p", {clase: "tenue"}, d.nota),
     h("p", {clase: "tenue"}, `Actualizadas ${d.ts ? hace(d.ts, d.ahora) : "nunca"} · cada ${d.intervalo_min} min · ` +
       (tuyas.length ? `tus monedas ahora: ${tuyas.join(", ")}` : "sin posiciones abiertas")),
+    h("p", {clase: "tenue"}, estadoIA(d.ia_estado)),
     h("div", {clase: "pestanas filtros-noticias", role: "group", "aria-label": "Filtrar noticias"}, botones),
     lista(d),
   ];
@@ -129,7 +162,10 @@ export const vista = {
         reemplazar(raiz, pestanasVista("noticias", [
           ["ultimas", "Últimas", () => zona],
           ["fuentes", "Fuentes", () => seccion(null, fuentes(d), h("p", {clase: "muy-tenue"},
-            `Se leen solo estas fuentes, sin cuenta ni clave. Si una falla, las demás siguen. Último repaso: ${d.ts ? fecha(d.ts) : "nunca"}.`))],
+            `Se leen solo estas fuentes, sin cuenta ni clave. Si una falla, las demás siguen. Último repaso: ${d.ts ? fecha(d.ts) : "nunca"}.`),
+            h("p", {clase: "tenue"}, estadoIA(d.ia_estado)),
+            h("p", {clase: "muy-tenue"}, "A la IA (Groq) solo se envía el texto público de cada noticia: nada de tu cuenta, " +
+              "posiciones ni configuración. Tiene un tope de consultas al día y su respuesta se muestra como texto."))],
         ], "Noticias"));
       } catch (e) {
         reemplazar(raiz, errorCarga(`No se pudieron leer las noticias: ${e.message}`));

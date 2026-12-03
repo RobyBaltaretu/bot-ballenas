@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 import noticias
+import noticias_ia
 import panel
 import promocion
 
@@ -215,9 +216,144 @@ class Panel(unittest.TestCase):
         self.assertIn('"/api/noticias"', texto)
 
 
+class GroqFalso:
+    """Hace de Groq sin red: guarda lo que se le envía y responde lo que se le diga."""
+
+    class R:
+        def __init__(self, status, cuerpo, cabeceras=None):
+            self.status_code, self._c, self.headers = status, cuerpo, cabeceras or {}
+
+        def json(self):
+            return self._c
+
+    def __init__(self, respuestas):
+        self.respuestas, self.enviado = list(respuestas), []
+
+    def __call__(self, url, timeout, headers, json):
+        self.enviado.append({"url": url, "headers": headers, "json": json})
+        r = self.respuestas.pop(0)
+        if isinstance(r, tuple):
+            return self.R(*r)
+        return self.R(200, {"choices": [{"message": {"content": __import__("json").dumps(r)}}], "usage": {"total_tokens": 900}})
+
+
+def lista_noticias(n, ahora, monedas=()):
+    return [{"id": f"id{i}", "fuente": "coindesk", "fuente_nombre": "CoinDesk", "idioma": "en",
+             "titulo": f"Headline {i}", "resumen": "Bitcoin rallies " * 60, "publicada_ts": ahora - 60 * i,
+             "monedas": list(monedas) if i == n - 1 else []} for i in range(n)]
+
+
+def respuesta(ids, **extra):
+    return {"noticias": [dict({"id": i, "titulo_es": f"Titular {i}", "resumen_es": "Resumen.", "sesgo": "alcista",
+                               "importancia": "media", "monedas": ["btc", "$ETH", "no valida!"], "lectura": "Porque sí."},
+                              **extra) for i in ids]}
+
+
+class AnalistaNoticias(unittest.TestCase):
+    CLAVE = "gsk_prueba_no_real_0000"
+
+    def setUp(self):
+        self.raiz = tempfile.mkdtemp()
+        with open(os.path.join(self.raiz, ".env"), "w", encoding="utf-8") as fh:
+            fh.write(f"GROQ_API_KEY={self.CLAVE}\n")
+        self.ahora = 2e9
+        self.cfg = {"activa": True, "max_consultas_dia": 3, "noticias_por_consulta": 4, "consultas_por_pasada": 1,
+                    "horas_max": 24}
+
+    def tearDown(self):
+        shutil.rmtree(self.raiz, ignore_errors=True)
+
+    def archivos(self):
+        texto = ""
+        for base, _, nombres in os.walk(os.path.join(self.raiz, "registro")):
+            for n in nombres:
+                with open(os.path.join(base, n), encoding="utf-8") as fh:
+                    texto += fh.read()
+        return texto
+
+    def test_analiza_valida_y_no_guarda_la_clave(self):
+        ns = lista_noticias(6, self.ahora, monedas=["SOL"])
+        groq = GroqFalso([respuesta(["id5", "id0", "id1", "id2"])])
+        r = noticias_ia.analizar(self.raiz, ns, self.cfg, prioridad=["SOL"], ahora=self.ahora, post=groq, dormir=lambda s: None)
+        self.assertEqual(r, {"estado": "ok", "consultas": 1, "analizadas": 4, "pendientes": 2})
+        env = groq.enviado[0]
+        self.assertIn("api.groq.com", env["url"])
+        self.assertEqual(env["headers"]["Authorization"], f"Bearer {self.CLAVE}")
+        enviadas = json.loads(env["json"]["messages"][1]["content"])["noticias"]
+        self.assertEqual(enviadas[0]["id"], "id5")                       # primero la que nombra una moneda «tuya»
+        self.assertEqual(set(enviadas[0]), {"id", "fuente", "idioma", "titulo", "resumen"})   # solo texto público
+        self.assertLessEqual(len(enviadas[0]["resumen"]), noticias_ia.RESUMEN_ENVIADO)
+        a = noticias_ia.leer_estado(self.raiz)["analisis"]["id5"]
+        self.assertEqual((a["sesgo"], a["importancia"], a["monedas"]), ("alcista", "media", ["BTC", "ETH"]))
+        self.assertNotIn(self.CLAVE, self.archivos())
+
+    def test_lo_que_no_encaja_se_descarta_y_lo_saltado_no_se_repite(self):
+        ns = lista_noticias(3, self.ahora)
+        malas = respuesta(["id0"]) | {}
+        malas["noticias"] += [{"id": "id1", "titulo_es": "x", "sesgo": "alcistísimo", "importancia": "alta"},
+                              {"id": "otra", "titulo_es": "x", "sesgo": "neutral", "importancia": "baja"}]
+        noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=GroqFalso([malas]))
+        hechos = noticias_ia.leer_estado(self.raiz)["analisis"]
+        self.assertNotIn("otra", hechos)
+        self.assertTrue(hechos["id1"]["sin_respuesta"])                  # sesgo inventado -> no vale
+        self.assertTrue(hechos["id2"]["sin_respuesta"])                  # no contestada
+        r = noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora + 60, post=GroqFalso([]))
+        self.assertEqual(r["estado"], "al_dia")                          # no vuelve a pedirlas
+        self.assertIsNone(noticias_ia.validar('{"noticias": []}', set()) or None)
+        with self.assertRaises(ValueError):
+            noticias_ia.validar("no es json", {"id0"})
+
+    def test_tope_diario_y_espera_tras_error(self):
+        ns = lista_noticias(40, self.ahora)
+        groq = GroqFalso([(500, {"error": {"code": "internal_error", "message": "eco del texto"}})])
+        r = noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=groq)
+        est = noticias_ia.leer_estado(self.raiz)
+        self.assertEqual(est["consumo"]["consultas"], 1)                 # el fallo también cuenta
+        self.assertEqual(est["ultimo_error"]["error"], "RuntimeError: Groq respondió 500 (internal_error)")
+        self.assertEqual(noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora + 60, post=GroqFalso([]))["estado"],
+                         "esperando_tras_error")
+        t = self.ahora + noticias_ia.ESPERA_TRAS_ERROR + 1
+        cfg = dict(self.cfg, consultas_por_pasada=3)
+        groq = GroqFalso([respuesta([f"id{i}" for i in range(40)])] * 3)
+        r = noticias_ia.analizar(self.raiz, ns, cfg, ahora=t, post=groq, dormir=lambda s: None)
+        self.assertEqual(r["consultas"], 2)                              # 1 + 2 = tope de 3 al día
+        self.assertEqual(noticias_ia.analizar(self.raiz, ns, cfg, ahora=t + 60, post=GroqFalso([]))["estado"], "tope")
+        self.assertEqual(noticias_ia.analizar(self.raiz, ns, dict(cfg, horas_max=72, consultas_por_pasada=1), ahora=t + 86400,
+                                              post=GroqFalso([respuesta(["id8"])]),
+                                              dormir=lambda s: None)["consultas"], 1)   # día nuevo
+        self.assertNotIn(r"eco del texto", self.archivos())
+
+    def test_sin_clave_apagada_y_antiguas(self):
+        os.remove(os.path.join(self.raiz, ".env"))
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GROQ_API_KEY", None)
+            self.assertEqual(noticias_ia.analizar(self.raiz, lista_noticias(2, self.ahora), self.cfg, ahora=self.ahora,
+                                                  post=GroqFalso([]))["estado"], "sin_clave")
+            self.assertFalse(noticias_ia.resumen(self.raiz, self.cfg)["configurada"])
+        self.assertEqual(noticias_ia.analizar(self.raiz, [], dict(self.cfg, activa=False), post=GroqFalso([]))["estado"],
+                         "apagada")
+        viejas = lista_noticias(2, self.ahora - 2 * 86400)
+        self.assertEqual(noticias_ia.pendientes(viejas, {}, self.ahora, 24), [])
+
+    def test_el_panel_enseña_el_veredicto_sin_la_clave(self):
+        ns = lista_noticias(2, self.ahora)
+        noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=GroqFalso([respuesta(["id0"])]))
+        os.makedirs(os.path.join(self.raiz, noticias.CARPETA), exist_ok=True)
+        with open(os.path.join(self.raiz, noticias.CARPETA, noticias.ESTADO), "w", encoding="utf-8") as fh:
+            json.dump({"ts": 1, "noticias": ns, "fuentes": {}}, fh)
+        with mock.patch.object(panel, "AQUI", self.raiz):
+            d = panel.limpio(panel.datos_noticias())
+        f = {n["id"]: n for n in d["noticias"]}
+        self.assertEqual(f["id0"]["ia"]["titulo_es"], "Titular id0")
+        self.assertIsNone(f["id1"]["ia"])                                # saltada: no se enseña
+        self.assertTrue(d["ia_estado"]["configurada"])
+        self.assertNotIn(self.CLAVE, json.dumps(d))
+
+
 class SinEfecto(unittest.TestCase):
     def test_clasificado_sin_efecto(self):
         self.assertIn("noticias.py", promocion.ARCHIVOS_SIN_EFECTO)
+        self.assertIn("noticias_ia.py", promocion.ARCHIVOS_SIN_EFECTO)
         self.assertIn("noticias", promocion.CONFIG_SIN_EFECTO)
 
     def test_ningun_modulo_de_decision_lo_importa(self):
@@ -227,7 +363,15 @@ class SinEfecto(unittest.TestCase):
                 continue
             with open(ruta, encoding="utf-8") as fh:
                 with self.subTest(archivo=nombre):
-                    self.assertNotRegex(fh.read(), r"(?m)^\s*(import|from)\s+noticias\b")
+                    self.assertNotRegex(fh.read(), r"(?m)^\s*(import|from)\s+noticias(_ia)?\b")
+
+    def test_la_ia_de_noticias_no_toca_nada_del_bot(self):
+        with open(os.path.join(RAIZ, "noticias_ia.py"), encoding="utf-8") as fh:
+            texto = fh.read()
+        importados = set(re.findall(r"(?m)^\s*(?:import|from)\s+(\w+)", texto))
+        self.assertLessEqual(importados, {"json", "os", "re", "time", "datetime", "noticias", "dotenv", "requests"})
+        for prohibido in ("hyperliquid", "/exchange", "config.json", "comandos_panel", "promociones", "liga_estado"):
+            self.assertNotIn(prohibido, texto)
 
     def test_fuentes_https_y_unicas(self):
         self.assertEqual(len({f["id"] for f in noticias.FUENTES}), len(noticias.FUENTES))

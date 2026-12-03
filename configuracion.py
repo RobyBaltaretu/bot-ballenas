@@ -190,7 +190,10 @@ DEFECTOS = {
     "archivo": {"activo": True, "velas": True, "libro": True, "libro_cada_min": 5, "libro_niveles": 10,
                 "dias_guardar_libro": 365},
     # Noticias (03/12/2026): titulares de RSS públicos en el panel; las descarga el proceso del panel, nunca el bot.
-    "noticias": {"activa": True, "intervalo_min": 15, "fuentes_apagadas": []},
+    "noticias": {"activa": True, "intervalo_min": 15, "fuentes_apagadas": [],
+                 # IA solo para noticias (Roberto, 03/12/2026: excepción a P01-T06): traduce y opina; nunca decide.
+                 "ia": {"activa": True, "max_consultas_dia": 30, "noticias_por_consulta": 8, "consultas_por_pasada": 1,
+                        "horas_max": 24}},
     "feed": {"activo": True, "dias_retencion": 14, "max_mb": 20, "min_fill_ballena_usd": 10000,
              "min_cambio_ballena_usd": 25000},
     "tiempo_real": {"websocket": True, "max_ballenas_ws": 10, "silencio_max_seg": 300},
@@ -515,6 +518,11 @@ def validar(c, entorno=None, modulos=None):
     _num(c, ("noticias", "intervalo_min"), 5, 1440, errores=errores)
     if not isinstance((c.get("noticias") or {}).get("fuentes_apagadas", []), list):
         errores.append("noticias.fuentes_apagadas debe ser una lista")
+    _bool(c, ("noticias", "ia", "activa"), errores)
+    _num(c, ("noticias", "ia", "max_consultas_dia"), 0, 200, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "noticias_por_consulta"), 1, 12, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "consultas_por_pasada"), 1, 3, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "horas_max"), 1, 168, errores=errores)
 
     # ---- comisiones: explícitas (o leídas de la cuenta en real)
     _num(c, ("comisiones", "maker_pct"), -0.1, 1, errores=errores)

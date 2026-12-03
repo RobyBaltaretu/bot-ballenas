@@ -1,4 +1,7 @@
-"""P01-T06: el analista de IA está retirado del runtime. Cero consultas a modelos de lenguaje; resumen determinista."""
+"""P01-T06: el analista de IA está retirado del runtime. Cero consultas a modelos de lenguaje; resumen determinista.
+
+Única excepción (decisión de Roberto, 03/12/2026): noticias_ia.py traduce y opina sobre titulares públicos en el proceso
+del panel. No es el analista: no ve la cuenta ni decide nada (tests/test_noticias.py lo comprueba)."""
 import os
 import re
 import unittest
@@ -18,6 +21,17 @@ class SinIA(unittest.TestCase):
                 texto = fh.read()
             with self.subTest(archivo=nombre):
                 self.assertNotRegex(texto, r"(?m)^\s*(import|from)\s+analista_ia\b", "importa el analista de IA")
+                self.assertNotIn("api.groq.com", texto)
+                self.assertNotIn("GROQ_API_KEY", texto)
+
+    def test_solo_noticias_ia_habla_con_groq(self):
+        archivados = {"analista_ia.py"}
+        for nombre in sorted(os.listdir(RAIZ)):
+            if not nombre.endswith(".py") or nombre in archivados or nombre == "noticias_ia.py":
+                continue
+            with open(os.path.join(RAIZ, nombre), encoding="utf-8") as fh:
+                texto = fh.read()
+            with self.subTest(archivo=nombre):
                 self.assertNotIn("api.groq.com", texto)
                 self.assertNotIn("GROQ_API_KEY", texto)
 

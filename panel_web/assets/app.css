@@ -1462,4 +1462,8 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
 .noticia-reaccion { display: grid; gap: 3px; font-size: .82rem; }
 .reac-moneda { font-variant-numeric: tabular-nums; }
 .noticia-enlace { justify-self: start; font-size: .86rem; }
+.noticia-original { font-size: .78rem; margin-top: 2px; overflow-wrap: anywhere; }
+.noticia-ia { display: grid; gap: 4px; border-left: 2px solid var(--borde-fuerte); padding: 4px 0 4px 10px; }
+.noticia-ia-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.noticia-ia p { margin: 0; font-size: .88rem; }
 .filtros-noticias { max-width: 100%; overflow-x: auto; }

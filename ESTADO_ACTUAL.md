@@ -10,6 +10,11 @@ El bot mide todo en **sombra** y, desde el 02/12/2026 (decisión de Roberto), op
 `fuerza_4h`, con los límites del piloto real y solo en las 10 monedas del piloto. Ninguna estrategia ha demostrado
 ventaja, y el dinero real está bloqueado por diseño.
 
+> **En vigor desde el 03/12/2026, 07:42 UTC.** P13-F y las decisiones del 02/12 estaban en `main` pero no en la carpeta
+> del bot, que seguía en `f371947`. Hasta esa hora ninguna estrategia podía abrir posiciones y la agresiva no medía su regla
+> base. Se desplegaron con el rediseño del panel (fases 1–4) y un arranque manual (`INICIAR.bat`), porque `piloto_real`
+> cambiaba. La agresiva mide desde entonces su regla base sin filtros, que incluye las ventas (cortos) que no opera.
+
 ## Qué opera y qué no
 
 - **Operan en simulado `ruptura_4h` y `fuerza_4h`** (`SIMULADO_VALIDACION` en `config.json`, decisión de Roberto del

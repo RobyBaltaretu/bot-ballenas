@@ -90,7 +90,7 @@ function mapaEvidencia(est, liston) {
     h("figcaption", {clase: "muy-tenue"}, "Tamaño del punto = operaciones fuera de muestra. Apagadas, con borde discontinuo. Pulsa un punto para abrir su ficha."));
 }
 
-function lista(est, liston) {
+function lista(est, liston, opera = {}) {
   if (!est.length) return vacio("El bot no ha informado de estrategias (¿está en marcha?).");
   return h("ol", {clase: "regletas"}, est.map((e) => {
     const [nombre, iv] = partes(e.clave);
@@ -104,8 +104,43 @@ function lista(est, liston) {
       h("span", {clase: "rf-cifras num"}, h("b", {clase: hay(l.oos_r) ? (l.oos_r >= 0 ? "sube" : "baja") : null}, hay(l.oos_r) ? `${conSigno(l.oos_r, 3)} R` : "—"),
         h("small", {}, hay(l.oos_n) ? `${l.oos_n} ops${hay(l.holdout_r) ? ` · holdout ${conSigno(l.holdout_r, 2)}` : ""}` : "sin operaciones")),
       mini(l.mini),
-      h("span", {clase: "rf-veredicto"}, veredicto(l.estado))));
+      h("span", {clase: "rf-veredicto"}, veredicto(l.estado),
+        hay(opera[e.clave]) ? h("small", {clase: ["rf-opera", opera[e.clave] ? "si" : null]}, opera[e.clave] ? "● opera" : "○ sombra") : null)));
   }));
+}
+
+// ---------------------------------------------------------------- qué se opera ahora (fase 4 del rediseño)
+// Dos columnas: lo que puede ABRIR posiciones ahora mismo y lo que solo se mide en sombra, con el motivo de cada una y
+// qué persigue. Lo calcula el panel con las mismas reglas que el bot (panel.estrategias_operativas); solo informa.
+function operativas(op) {
+  if (!op || !(op.filas || []).length) return null;
+  const fila = (f) => {
+    const [nombre, iv] = partes(f.clave);
+    const x = explicacion(f.clave);
+    return h("li", {clase: ["op-fila", f.opera ? "opera" : "sombra"]},
+      h("a", {href: `#/estrategia/${encodeURIComponent(f.clave)}`, "aria-label": `${f.clave}: ${f.opera ? "opera ahora" : "solo en sombra"}. Ver ficha`},
+        h("span", {clase: "op-led", "aria-hidden": "true"}),
+        h("span", {clase: "op-cuerpo"},
+          h("span", {clase: "op-titulo"}, h("strong", {}, nombre), h("small", {}, iv), h("em", {}, f.opera ? "OPERA" : "SOMBRA")),
+          x ? h("span", {clase: "op-persigue"}, x.persigue) : null,
+          h("small", {clase: "op-motivo"}, f.motivo))));
+  };
+  const si = op.filas.filter((f) => f.opera), no = op.filas.filter((f) => !f.opera);
+  return seccion(titulo("Qué se opera ahora", "Qué se opera ahora",
+    `Modo ${op.modo}. «Opera» = puede abrir posiciones en la cuenta ${op.modo === "real" ? "real" : "simulada"} ahora mismo; «sombra» = sus señales se siguen sin dinero para medirlas.`,
+    "Se calcula con las mismas reglas que usa el bot: estrategias archivadas, módulos solo de observación, apagadas, su estado y el nivel que les dio la liga.",
+    op.mercados ? `En simulado solo abre en: ${op.mercados.join(", ")}. En el resto del universo la señal se sigue en sombra.` : "Puede abrir en todo el universo.",
+    op.regimen_btc ? "Además, solo entra a favor de la tendencia de BTC (filtro de régimen activo)." : ""),
+  h("div", {clase: "op-columnas"},
+    h("div", {clase: "op-col opera"}, h("h3", {}, `Operan ahora · ${si.length}`),
+      si.length ? h("ul", {}, si.map(fila)) : h("p", {clase: "vacio"}, "Ninguna estrategia puede abrir posiciones ahora mismo: todas están en sombra.")),
+    h("div", {clase: "op-col sombra"}, h("h3", {}, `Solo en sombra · ${no.length}`),
+      h("ul", {}, no.filter((f) => !/^archivada/.test(f.motivo)).map(fila)),
+      no.some((f) => /^archivada/.test(f.motivo)) ? h("details", {clase: "plegable op-archivadas"},
+        h("summary", {}, `Archivadas · ${no.filter((f) => /^archivada/.test(f.motivo)).length} (no superaron el laboratorio; siguen en sombra)`),
+        h("div", {clase: "cuerpo"}, h("ul", {}, no.filter((f) => /^archivada/.test(f.motivo)).map(fila)))) : null)),
+  op.mercados ? h("p", {clase: "muy-tenue"}, `Mercados donde puede abrir en simulado: ${op.mercados.join(" · ")}.`) : null,
+  h("p", {clase: "muy-tenue"}, "Aparte, con su propia cuenta ficticia: la cuenta agresiva y el carry (accesos de arriba y pestaña «Carry»)."));
 }
 
 function cerebro(b) {
@@ -208,8 +243,10 @@ async function pintar() {
       h("a", {clase: "atajo atajo-agresiva", href: "#/agresiva"}, h("strong", {}, "Cuenta agresiva →"), h("small", {}, "experimento aparte: su cuenta, su sombra y su historia")),
       h("a", {clase: "atajo", href: "#/liga"}, h("strong", {}, "Liga de estrategias →"), h("small", {}, "la escalera de puertas: qué le falta a cada una"))),
     pestanasVista("estrategias", [
-      ["lista", "Estrategias", () => seccion(titulo("Qué dice el laboratorio", "Cómo leer esta lista", ...AYUDA_LISTA),
-        errLab ? errorCarga(`No se pudo leer el laboratorio: ${errLab}`) : null, mapaEvidencia(est, liston), lista(est, liston))],
+      ["opera", "Qué se opera", () => operativas(lab.operativas) || vacio("El bot aún no ha informado de sus estrategias.")],
+      ["lista", "Laboratorio", () => seccion(titulo("Qué dice el laboratorio", "Cómo leer esta lista", ...AYUDA_LISTA),
+        errLab ? errorCarga(`No se pudo leer el laboratorio: ${errLab}`) : null, mapaEvidencia(est, liston),
+        lista(est, liston, Object.fromEntries(((lab.operativas || {}).filas || []).map((f) => [f.clave, f.opera]))))],
       ["vivo", "En vivo", () => [probador(b), preregistro(lab.preregistro)]],
       ["cerebro", "Cerebro y tendencia", () => [cerebro(b), regimenBtc(b)]],
       ["carry", "Carry (2 patas)", () => pestanaCarry()],

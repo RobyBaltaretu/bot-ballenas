@@ -496,7 +496,22 @@ def datos_agresiva():
     motivos = {}
     for x in descartes:
         motivos[x["grupo"]] = motivos.get(x["grupo"], 0) + 1
+    # Comparación oficial de la agresiva (A-03, decisión de Roberto del 02/12/2026; antes, la gemela): la versión actual
+    # frente a su REGLA BASE SIN FILTROS, señal a señal y solo con las señales de la versión vigente. Política = R si
+    # pasa los filtros, 0 si no; referencia = R de todas. Uplift = media de la diferencia (como la liga).
+    desde_v = a_epoch(version_desde) if version_desde is not None else None
+    actuales = [c for c in con_r if not desde_v or (c.get("t_senal") or 0) / 1000 >= desde_v]
+    pol = [c["r"] if c.get("pasa_filtros") else 0.0 for c in actuales]
+    base = [c["r"] for c in actuales]
+    difs = [a - b for a, b in zip(pol, base)]
+    comp = {"n": len(actuales), "desde": desde_v, "politica": _stats_r(pol), "base": _stats_r(base), "uplift": _stats_r(difs),
+            "operadas": sum(1 for c in actuales if c.get("pasa_filtros"))}
+    if len(difs) > 1:
+        m = sum(difs) / len(difs)
+        sd = (sum((x - m) ** 2 for x in difs) / (len(difs) - 1)) ** 0.5
+        comp["ic90"] = [round(m - 1.645 * sd / len(difs) ** 0.5, 4), round(m + 1.645 * sd / len(difs) ** 0.5, 4)]
     d = dict(d)
+    d["referencia"] = comp
     d["sombra"] = {
         "referencias_abiertas": abiertas[:120], "n_referencias_abiertas": len(abiertas),
         "referencias_cerradas": cerradas[-150:][::-1], "n_referencias_cerradas": len(cerradas),
@@ -509,6 +524,53 @@ def datos_agresiva():
         "motor_mide_referencias": "referencias" in papel,
     }
     return d
+
+
+def estrategias_operativas():
+    """Rediseño, fase 4: qué estrategias pueden ABRIR posiciones ahora (en el modo del bot) y cuáles solo se miden en
+    sombra, con el motivo. Mismas reglas que bot.procesar_candidatas: archivadas, módulos solo de observación,
+    apagadas, estados_estrategia.estado_efectivo (con los niveles simulados de la liga) y puede_operar. Solo informa:
+    no cambia ningún estado ni promociona nada."""
+    import estados_estrategia as ee
+    import liga
+    import manual
+    try:
+        c = manual.cargar(ruta("config.json"))
+    except Exception:  # noqa: BLE001
+        c = {}
+    bot = leer_json("panel_datos.json", {}) or {}
+    modo = bot.get("modo") or c.get("modo") or "simulado"
+    try:
+        niveles = liga.Liga(AQUI, c).estados_operativos() if modo != "real" else {}
+    except Exception:  # noqa: BLE001
+        niveles = {}
+    riesgo_niveles = (c.get("liga") or {}).get("riesgo_niveles") or {}
+    filas = []
+    for e in bot.get("estrategias") or []:
+        clave = e.get("clave")
+        if not clave:
+            continue
+        modulo = clave.rsplit("_", 1)[0]
+        est = ee.estado_efectivo(c, clave, modo, autorizada_real=False, liga=niveles)
+        if clave in ee.ARCHIVADAS:
+            opera, motivo = False, "archivada: no superó el laboratorio (sigue midiéndose en sombra)"
+        elif modulo in ee.MODULOS_SOLO_OBSERVACION:
+            opera, motivo = False, "solo observación hasta que una prueba demuestre que aporta"
+        elif not e.get("activa"):
+            opera, motivo = False, "apagada en la configuración (sigue midiéndose en sombra)"
+        elif modo == "real":
+            opera, motivo = False, "en real solo operan las estrategias promovidas por Roberto"
+        elif ee.puede_operar(est, modo):
+            r = (riesgo_niveles.get(est) or {}).get("riesgo_por_operacion_pct")
+            opera, motivo = True, (f"nivel {est} de la liga: {r} % por operación" if r is not None
+                                   else f"{est}: opera en {modo} con el riesgo normal")
+        else:
+            opera, motivo = False, f"{est}: solo sombra (no opera ni consume capital)"
+        filas.append({"clave": clave, "estado": est, "opera": opera, "motivo": motivo, "activa": bool(e.get("activa"))})
+    sim = c.get("simulado") or {}
+    mercados = ((c.get("piloto_real") or {}).get("mercados") or None) if sim.get("solo_mercados_piloto") else None
+    return {"modo": modo, "filas": filas, "mercados": mercados,
+            "regimen_btc": bool(((c.get("filtros_entrada") or {}).get("regimen_btc") or {}).get("activo"))}
 
 
 def resumen_ampliaciones():
@@ -1138,7 +1200,7 @@ class Manejador(BaseHTTPRequestHandler):
                 d = detalle_estrategia(_f(q, "clave"))
                 self._json(200, d) if d else self._json(404, {"error": "estrategia desconocida"})
             elif url.path == "/api/laboratorio":
-                self._json(200, resumen_laboratorio())
+                self._json(200, dict(resumen_laboratorio(), operativas=limpio(estrategias_operativas())))
             elif url.path == "/api/caso":
                 d = detalle_caso(_f(q, "id"))
                 self._json(200, d) if d else self._json(404, {"error": "caso no encontrado"})

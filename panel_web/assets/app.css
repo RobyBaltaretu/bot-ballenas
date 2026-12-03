@@ -1412,3 +1412,38 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
          border-left: 3px solid var(--acento); color: var(--texto); }
 .atajo:hover { background: var(--superficie-2); text-decoration: none; }
 .atajo small { color: var(--texto-2); font-size: .78rem; } .atajo-agresiva { border-left-color: var(--ambar); }
+
+/* =====================================================================================================================
+   FASE 4 DEL REDISEÑO (03/12/2026): qué se opera ahora, saldo de la agresiva y carry
+   ===================================================================================================================== */
+.op-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.op-archivadas { margin-top: 10px; }
+.op-col { padding: 12px; border-radius: var(--radio-grande); border: 1px solid var(--borde); background: var(--superficie); }
+.op-col.opera { border-color: rgba(61, 220, 151, .35); box-shadow: 0 0 30px -18px rgba(61, 220, 151, .6); }
+.op-col h3 { margin: 2px 4px 10px; font-size: .9rem; text-transform: uppercase; letter-spacing: .08em; }
+.op-col.opera h3 { color: var(--verde); } .op-col.sombra h3 { color: var(--violeta); }
+.op-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.op-fila a { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-radius: var(--radio); color: var(--texto);
+             background: var(--superficie-2); border: 1px solid var(--borde); }
+.op-fila a:hover { border-color: var(--borde-fuerte); text-decoration: none; background: var(--superficie-3); }
+.op-led { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; border: 2px solid var(--violeta); }
+.op-fila.opera .op-led { background: var(--verde); border-color: var(--verde); box-shadow: 0 0 10px var(--verde); animation: pulso-anillo 2.4s ease-out infinite; }
+.op-cuerpo { display: grid; gap: 4px; min-width: 0; }
+.op-titulo { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.op-titulo strong { text-transform: capitalize; } .op-titulo small { font: .72rem var(--mono); color: var(--acento); }
+.op-titulo em { margin-left: auto; font: 700 .66rem var(--mono); letter-spacing: .1em; font-style: normal; color: var(--violeta); }
+.op-fila.opera .op-titulo em { color: var(--verde); }
+.op-persigue { font-size: .82rem; color: var(--texto-2); line-height: 1.35; }
+.op-motivo { font-size: .74rem; color: var(--texto-3); }
+@media (max-width: 760px) { .op-columnas { grid-template-columns: 1fr; } }
+.rf-veredicto { display: grid; gap: 4px; justify-items: end; }
+.rf-opera { font-size: .7rem; color: var(--violeta); } .rf-opera.si { color: var(--verde); }
+.agr-saldo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding: 12px 16px;
+             border-radius: var(--radio); background: var(--superficie); border: 1px solid var(--borde); }
+.agr-saldo > div { display: grid; gap: 2px; }
+.agr-saldo span { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-3); }
+.agr-saldo b { font-size: 1.6rem; } .agr-saldo small { font-size: .84rem; color: var(--texto-2); }
+.mc-centro b { font-size: 1.15rem; }
+.agr-curvas.una { grid-template-columns: 1fr; }
+.carry-hoja { margin-top: 12px; box-shadow: none; }
+

@@ -4,14 +4,11 @@
 
 import {obtener} from "../api.js";
 import {cifraViva} from "../anim.js";
-import {chip, errorCarga, h, listaDef, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {chip, errorCarga, h, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {fecha, num, resultado} from "../formato.js";
 import {titulo} from "../info.js";
 import {explicacion} from "./explicaciones.js";
-
-function kpi(etq, valor, pie) {
-  return h("div", {clase: "paso"}, h("div", {clase: "etq"}, etq), h("div", {clase: "v"}, valor), h("div", {clase: "pie"}, pie || ""));
-}
+import {columnas, ticket} from "../componentes.js";
 
 function queEs() {
   const x = explicacion("carry");
@@ -37,14 +34,14 @@ function posicion(p) {
       h("div", {clase: "carry-flujo", "aria-hidden": "true"}, [0, 1, 2, 3].map((k) => h("i", {estilo: {"--k": String(k)}})),
         h("span", {}, `+${num(p.funding_usd, 4)} $`)),
       pata("Largo al contado", `${num(p.sz, 5)} ${p.coin}`, `entró a ${num(p.entrada_spot, 2)} $ · ahora ${num(p.precio_spot, 2)} $`, "largo")),
-    listaDef([
+    ticket(null, [
       ["Funding cobrado (real)", `${num(p.funding_usd, 4)} $`],
       ["Base (diferencia entre patas)", [resultado(p.base_usd, 4, " $"), p.base_pct != null ? ` · ${num(p.base_pct, 3)} %` : ""]],
       ["Comisiones de apertura", `${num(p.comisiones_usd, 4)} $`],
       ["Resultado estimado si cerrara ya", resultado(neto, 4, " $")],
       ["Margen hasta la liquidación del corto", p.distancia_liquidacion_pct != null ? `${num(p.distancia_liquidacion_pct, 1)} % de subida` : "—"],
       ["Capital usado", p.capital_usd ? `${num(p.capital_usd, 2)} $ (contado + margen)` : "—"],
-    ]));
+    ], {clase: "carry-hoja"}));
 }
 
 function radar(d) {
@@ -93,11 +90,18 @@ function cuerpo(d) {
     queEs(),
     h("p", {}, estado, " ", chipHilo(d.hilo), " ", chip("Dinero ficticio · precios y funding reales", null), " ",
       h("span", {clase: "muy-tenue"}, `última pasada ${fecha(d.ts)}`)),
-    h("section", {clase: "embudo kpis", "aria-label": "Resumen del carry"},
-      kpi("Cuenta simulada", `${num(cuenta.equity_usd, 2)} $`, [resultado(cuenta.rendimiento_usd, 2, " $"), ` desde ${num(cuenta.inicial_usd, 0)} $`]),
-      kpi("Funding cobrado", `${num(res.funding_cobrado_usd, 3)} $`, "real, de las tasas de Hyperliquid"),
-      kpi("Posiciones", `${(d.posiciones || []).length} / ${d.criterios?.max_posiciones ?? "—"}`, "dos patas cada una"),
-      kpi("Cerradas", num(res.n_cerradas, 0), res.n_cerradas ? [resultado(res.pnl_neto_usd, 3, " $"), " netos"] : "sin cierres todavía")),
+    // Fase 4 del rediseño: tira de datos en vez de cuatro cajas.
+    h("div", {clase: "agr-tira", role: "list", "aria-label": "Resumen del carry"},
+      [["Cuenta simulada", `${num(cuenta.equity_usd, 2)} $`, [resultado(cuenta.rendimiento_usd, 2, " $"), ` desde ${num(cuenta.inicial_usd, 0)} $`]],
+        ["Funding cobrado", `${num(res.funding_cobrado_usd, 3)} $`, "real, de las tasas de Hyperliquid"],
+        ["Posiciones", `${(d.posiciones || []).length} / ${d.criterios?.max_posiciones ?? "—"}`, "dos patas cada una"],
+        ["Cerradas", num(res.n_cerradas, 0), res.n_cerradas ? [resultado(res.pnl_neto_usd, 3, " $"), " netos"] : "sin cierres todavía"],
+        ["Listón de entrada", `${num(d.criterios?.funding_min_anual_pct ?? 20, 0)} %/año`, `comisiones ${num(d.coste_ida_vuelta_pct, 2)} % ida y vuelta`]]
+        .map(([k, v, pie]) => h("div", {role: "listitem"}, h("span", {}, k), h("b", {clase: "num"}, v), h("small", {}, pie)))),
+    d.ultima_puerta && typeof d.ultima_puerta === "object" ? h("p", {clase: "muy-tenue"}, "Última oportunidad evaluada: ",
+      chip(d.ultima_puerta.ok ? "pasó la puerta" : "no pasó la puerta", d.ultima_puerta.ok ? "ok" : null),
+      ` ${(d.ultima_puerta.condiciones || []).filter((c) => c.cumple).length} de ${(d.ultima_puerta.condiciones || []).length} condiciones`,
+      d.ultima_puerta.motivo ? ` · ${d.ultima_puerta.motivo}` : "") : null,
     seccion(titulo("Posiciones abiertas", "Posiciones abiertas",
       "Cada posición son dos patas: un corto en el perpetuo que cobra el funding y la misma cantidad comprada al contado que cubre el precio.",
       "No hay stop de precio: la cobertura es la otra pata. Sale por funding hundido, base abierta, liquidez peor, riesgo de liquidación o tiempo."),
@@ -114,7 +118,9 @@ function cuerpo(d) {
       `${d.resumen_evaluaciones.por_categoria?.datos_invalidos ?? 0} con datos inválidos.`) : null,
     Object.keys(d.descartadas || {}).length ? h("details", {clase: "plegable"}, h("summary", {}, "Por qué no entra cada moneda"),
       h("div", {clase: "cuerpo"}, h("ul", {clase: "lista-simple"}, Object.entries(d.descartadas).map(([c, m]) => h("li", {}, `${c}: ${m}`))))) : null),
-    seccion("Cierres", tabla([
+    seccion("Cierres", (d.cerradas || []).length ? columnas([...(d.cerradas || [])].slice(-24).map((x) => ({etq: x.coin, v: x.pnl_neto_usd,
+      titulo: `${x.coin} ${fecha(x.ts)}: ${num(x.pnl_neto_usd, 4)} $ (${x.motivo || ""})`})), {formato: (v) => `${num(v, 3)} $`, etiqueta: "Neto de cada cierre del carry"}) : null,
+    tabla([
       {t: "Moneda", v: (x) => h("strong", {}, x.coin)}, {t: "Cuándo", v: (x) => fecha(x.ts)},
       {t: "Horas", v: (x) => num(x.horas, 1), der: true}, {t: "Funding", v: (x) => `${num(x.funding_cobrado_usd, 4)} $`, der: true},
       {t: "Comisiones", v: (x) => `${num(x.comisiones_usd, 4)} $`, der: true}, {t: "Base", v: (x) => resultado(x.base_usd, 4, " $"), der: true},

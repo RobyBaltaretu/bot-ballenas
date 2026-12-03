@@ -1,0 +1,1094 @@
+{
+ "estudio": "ruptura_15m BTC/ETH largos stop mínimo 2 % (prerregistro RUPTURA_BTC_ETH_STOP2.md)",
+ "datos": {
+  "BTC": {
+   "velas": 207360,
+   "desde": 1609459200000,
+   "hasta": 1796082300000,
+   "huecos": 0,
+   "cobros_funding": 6480
+  },
+  "ETH": {
+   "velas": 207360,
+   "desde": 1609459200000,
+   "hasta": 1796082300000,
+   "huecos": 0,
+   "cobros_funding": 6480
+  }
+ },
+ "periodos": {
+  "diseno": [
+   1609459200000,
+   1704067200000
+  ],
+  "comprobacion": [
+   1704067200000,
+   1796083200000
+  ]
+ },
+ "bootstrap": {
+  "remuestreos": 5000,
+  "semilla": 20261203,
+  "nivel": 0.9,
+  "por": "días de la señal (UTC)"
+ },
+ "criterio": {
+  "n_min": 100,
+  "n": 1535,
+  "r_medio": -0.07444873977866487,
+  "ic90_inferior": -0.11684925776139184,
+  "pasa": false
+ },
+ "variantes": {
+  "stop2": {
+   "periodos": {
+    "diseno": {
+     "n": 1900,
+     "dias": 852,
+     "r_medio": -0.0651717148314,
+     "r_total": -123.82625817966,
+     "ic90": [
+      -0.10413139335490944,
+      -0.028311897328111343
+     ],
+     "ganadoras_pct": 64.52631578947368,
+     "stop_medio_pct": 2.0166500000000003,
+     "stop_en_suelo_pct": 95.94736842105263,
+     "comisiones_r_medio": 0.040258676984409845,
+     "funding_r_medio": -0.006349569839441983,
+     "salidas": {
+      "objetivo_5": 183,
+      "stop": 632,
+      "stop_entrada": 962,
+      "tiempo": 123
+     }
+    },
+    "comprobacion": {
+     "n": 1535,
+     "dias": 818,
+     "r_medio": -0.07444873977866487,
+     "r_total": -114.27881556025056,
+     "ic90": [
+      -0.11684925776139184,
+      -0.03363200172462721
+     ],
+     "ganadoras_pct": 64.36482084690553,
+     "stop_medio_pct": 2.0011177198697068,
+     "stop_en_suelo_pct": 99.54397394136808,
+     "comisiones_r_medio": 0.040738977631425116,
+     "funding_r_medio": -0.005471440587134514,
+     "salidas": {
+      "objetivo_5": 118,
+      "stop": 513,
+      "stop_entrada": 728,
+      "tiempo": 176
+     }
+    }
+   },
+   "por_moneda": {
+    "BTC": {
+     "diseno": {
+      "n": 859,
+      "dias": 677,
+      "r_medio": -0.061142723314396456,
+      "r_total": -52.52159932706655,
+      "ic90": [
+       -0.10774226396278849,
+       -0.014720969448746466
+      ],
+      "ganadoras_pct": 64.49359720605355,
+      "stop_medio_pct": 2.0102897555296857,
+      "stop_en_suelo_pct": 96.97322467986031,
+      "comisiones_r_medio": 0.04037256478849898,
+      "funding_r_medio": -0.007209013031710528,
+      "salidas": {
+       "objetivo_5": 79,
+       "stop": 280,
+       "stop_entrada": 427,
+       "tiempo": 73
+      }
+     },
+     "comprobacion": {
+      "n": 690,
+      "dias": 607,
+      "r_medio": -0.10032217214284524,
+      "r_total": -69.22229877856321,
+      "ic90": [
+       -0.15306410266570936,
+       -0.048744657020912116
+      ],
+      "ganadoras_pct": 61.15942028985507,
+      "stop_medio_pct": 2.0,
+      "stop_en_suelo_pct": 100.0,
+      "comisiones_r_medio": 0.04103168264624926,
+      "funding_r_medio": -0.0067012009683874215,
+      "salidas": {
+       "objetivo_5": 39,
+       "stop": 239,
+       "stop_entrada": 287,
+       "tiempo": 125
+      }
+     }
+    },
+    "ETH": {
+     "diseno": {
+      "n": 1041,
+      "dias": 747,
+      "r_medio": -0.06849631013697738,
+      "r_total": -71.30465885259345,
+      "ic90": [
+       -0.11279871884397148,
+       -0.024720221648349056
+      ],
+      "ganadoras_pct": 64.55331412103746,
+      "stop_medio_pct": 2.021898270893372,
+      "stop_en_suelo_pct": 95.10086455331412,
+      "comisiones_r_medio": 0.04016470040063216,
+      "funding_r_medio": -0.005640384726897622,
+      "salidas": {
+       "objetivo_5": 104,
+       "stop": 352,
+       "stop_entrada": 535,
+       "tiempo": 50
+      }
+     },
+     "comprobacion": {
+      "n": 845,
+      "dias": 678,
+      "r_medio": -0.05332132163513295,
+      "r_total": -45.05651678168734,
+      "ic90": [
+       -0.10256171388060512,
+       -0.001947030594606308
+      ],
+      "ganadoras_pct": 66.98224852071006,
+      "stop_medio_pct": 2.0020304142011836,
+      "stop_en_suelo_pct": 99.17159763313609,
+      "comisiones_r_medio": 0.04049996406902433,
+      "funding_r_medio": -0.004467257553922081,
+      "salidas": {
+       "objetivo_5": 79,
+       "stop": 274,
+       "stop_entrada": 441,
+       "tiempo": 51
+      }
+     }
+    }
+   },
+   "por_anio": {
+    "2021": {
+     "n": 798,
+     "dias": 301,
+     "r_medio": -0.06926357261554444,
+     "r_total": -55.272330947204466,
+     "ic90": [
+      -0.1280961763247161,
+      -0.0115903037602734
+     ],
+     "ganadoras_pct": 64.53634085213032,
+     "stop_medio_pct": 2.0303664160401005,
+     "stop_en_suelo_pct": 93.10776942355889,
+     "comisiones_r_medio": 0.039936968152535744,
+     "funding_r_medio": -0.00946706602637586,
+     "salidas": {
+      "objetivo_5": 91,
+      "stop": 277,
+      "stop_entrada": 414,
+      "tiempo": 16
+     }
+    },
+    "2022": {
+     "n": 622,
+     "dias": 286,
+     "r_medio": -0.09285940459121846,
+     "r_total": -57.75854965573788,
+     "ic90": [
+      -0.1570343250275522,
+      -0.029581303806674872
+     ],
+     "ganadoras_pct": 64.30868167202573,
+     "stop_medio_pct": 2.011505144694534,
+     "stop_en_suelo_pct": 96.78456591639872,
+     "comisiones_r_medio": 0.04047539031262904,
+     "funding_r_medio": -0.001630169486533792,
+     "salidas": {
+      "objetivo_5": 53,
+      "stop": 214,
+      "stop_entrada": 324,
+      "tiempo": 31
+     }
+    },
+    "2023": {
+     "n": 480,
+     "dias": 265,
+     "r_medio": -0.02249036995149512,
+     "r_total": -10.795377576717657,
+     "ic90": [
+      -0.1003778074727717,
+      0.05322532348438157
+     ],
+     "ganadoras_pct": 64.79166666666667,
+     "stop_medio_pct": 2.000513333333333,
+     "stop_en_suelo_pct": 99.58333333333333,
+     "comisiones_r_medio": 0.04051269356291649,
+     "funding_r_medio": -0.007282288719307945,
+     "salidas": {
+      "objetivo_5": 39,
+      "stop": 141,
+      "stop_entrada": 224,
+      "tiempo": 76
+     }
+    },
+    "2024": {
+     "n": 565,
+     "dias": 294,
+     "r_medio": -0.059693727046148906,
+     "r_total": -33.72695578107413,
+     "ic90": [
+      -0.12819636792640837,
+      0.010360034069188458
+     ],
+     "ganadoras_pct": 63.89380530973451,
+     "stop_medio_pct": 2.0000223008849556,
+     "stop_en_suelo_pct": 99.82300884955752,
+     "comisiones_r_medio": 0.04050203105091698,
+     "funding_r_medio": -0.00845318403874434,
+     "salidas": {
+      "objetivo_5": 49,
+      "stop": 196,
+      "stop_entrada": 260,
+      "tiempo": 60
+     }
+    },
+    "2025": {
+     "n": 531,
+     "dias": 291,
+     "r_medio": -0.07450751793411566,
+     "r_total": -39.563492023015414,
+     "ic90": [
+      -0.14026482769649454,
+      -0.00774007062076161
+     ],
+     "ganadoras_pct": 65.34839924670433,
+     "stop_medio_pct": 2.002895103578154,
+     "stop_en_suelo_pct": 99.05838041431262,
+     "comisiones_r_medio": 0.040716450031983605,
+     "funding_r_medio": -0.004001716235795883,
+     "salidas": {
+      "objetivo_5": 39,
+      "stop": 171,
+      "stop_entrada": 267,
+      "tiempo": 54
+     }
+    },
+    "2026": {
+     "n": 439,
+     "dias": 233,
+     "r_medio": -0.09336758031016176,
+     "r_total": -40.98836775616101,
+     "ic90": [
+      -0.17274915745707453,
+      -0.013729421417817958
+     ],
+     "ganadoras_pct": 63.78132118451025,
+     "stop_medio_pct": 2.0003776765375854,
+     "stop_en_suelo_pct": 99.77220956719817,
+     "comisiones_r_medio": 0.0410711803040687,
+     "funding_r_medio": -0.003411619585770645,
+     "salidas": {
+      "objetivo_5": 30,
+      "stop": 146,
+      "stop_entrada": 201,
+      "tiempo": 62
+     }
+    }
+   }
+  },
+  "stop2_sin_costes": {
+   "periodos": {
+    "diseno": {
+     "n": 1899,
+     "dias": 851,
+     "r_medio": 0.021690748307455814,
+     "r_total": 41.19073103585859,
+     "ic90": [
+      -0.016291704984762272,
+      0.058620426400779156
+     ],
+     "ganadoras_pct": 66.5086887835703,
+     "stop_medio_pct": 2.016483412322275,
+     "stop_en_suelo_pct": 95.99789362822538,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 190,
+      "stop": 608,
+      "stop_entrada": 979,
+      "tiempo": 122
+     }
+    },
+    "comprobacion": {
+     "n": 1537,
+     "dias": 824,
+     "r_medio": 0.003076014651065161,
+     "r_total": 4.727834518687152,
+     "ic90": [
+      -0.03693297817097039,
+      0.043842212936439175
+     ],
+     "ganadoras_pct": 65.97267404033832,
+     "stop_medio_pct": 2.001121405335068,
+     "stop_en_suelo_pct": 99.54456733897203,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 118,
+      "stop": 498,
+      "stop_entrada": 747,
+      "tiempo": 174
+     }
+    }
+   },
+   "por_moneda": {
+    "BTC": {
+     "diseno": {
+      "n": 861,
+      "dias": 675,
+      "r_medio": 0.027185841328277456,
+      "r_total": 23.40700938364689,
+      "ic90": [
+       -0.019043340280691743,
+       0.07343620019076513
+      ],
+      "ganadoras_pct": 66.66666666666667,
+      "stop_medio_pct": 2.010298025551684,
+      "stop_en_suelo_pct": 96.98025551684088,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 82,
+       "stop": 268,
+       "stop_entrada": 439,
+       "tiempo": 72
+      }
+     },
+     "comprobacion": {
+      "n": 691,
+      "dias": 607,
+      "r_medio": -0.01777876388265449,
+      "r_total": -12.285125842914253,
+      "ic90": [
+       -0.0684499739946948,
+       0.03278115756284184
+      ],
+      "ganadoras_pct": 63.96526772793054,
+      "stop_medio_pct": 2.0,
+      "stop_en_suelo_pct": 100.0,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 37,
+       "stop": 228,
+       "stop_entrada": 305,
+       "tiempo": 121
+      }
+     }
+    },
+    "ETH": {
+     "diseno": {
+      "n": 1038,
+      "dias": 744,
+      "r_medio": 0.017132679819086415,
+      "r_total": 17.7837216522117,
+      "ic90": [
+       -0.026393779871895985,
+       0.05944990035848425
+      ],
+      "ganadoras_pct": 66.37764932562621,
+      "stop_medio_pct": 2.021614065510597,
+      "stop_en_suelo_pct": 95.18304431599229,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 108,
+       "stop": 340,
+       "stop_entrada": 540,
+       "tiempo": 50
+      }
+     },
+     "comprobacion": {
+      "n": 846,
+      "dias": 681,
+      "r_medio": 0.02010988222411514,
+      "r_total": 17.012960361601408,
+      "ic90": [
+       -0.029052777664113467,
+       0.06894052266250793
+      ],
+      "ganadoras_pct": 67.61229314420804,
+      "stop_medio_pct": 2.0020373522458628,
+      "stop_en_suelo_pct": 99.17257683215131,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 81,
+       "stop": 270,
+       "stop_entrada": 442,
+       "tiempo": 53
+      }
+     }
+    }
+   },
+   "por_anio": {
+    "2021": {
+     "n": 797,
+     "dias": 301,
+     "r_medio": 0.01816478287110859,
+     "r_total": 14.477331948273546,
+     "ic90": [
+      -0.039721675637331734,
+      0.07576159216931196
+     ],
+     "ganadoras_pct": 66.49937264742785,
+     "stop_medio_pct": 2.030468381430364,
+     "stop_en_suelo_pct": 93.09912170639899,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 94,
+      "stop": 267,
+      "stop_entrada": 422,
+      "tiempo": 14
+     }
+    },
+    "2022": {
+     "n": 621,
+     "dias": 284,
+     "r_medio": -0.011166096318570372,
+     "r_total": -6.934145813832201,
+     "ic90": [
+      -0.0771303530828995,
+      0.052733835864568764
+     ],
+     "ganadoras_pct": 66.02254428341385,
+     "stop_medio_pct": 2.0109019323671498,
+     "stop_en_suelo_pct": 96.94041867954911,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 52,
+      "stop": 205,
+      "stop_entrada": 333,
+      "tiempo": 31
+     }
+    },
+    "2023": {
+     "n": 481,
+     "dias": 266,
+     "r_medio": 0.06995331580336227,
+     "r_total": 33.64754490141725,
+     "ic90": [
+      -0.005830976238757788,
+      0.14359509858400826
+     ],
+     "ganadoras_pct": 67.15176715176715,
+     "stop_medio_pct": 2.00051683991684,
+     "stop_en_suelo_pct": 99.58419958419958,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 44,
+      "stop": 136,
+      "stop_entrada": 224,
+      "tiempo": 77
+     }
+    },
+    "2024": {
+     "n": 566,
+     "dias": 299,
+     "r_medio": 0.01889353438187799,
+     "r_total": 10.693740460142942,
+     "ic90": [
+      -0.04979673489892742,
+      0.08763902171844455
+     ],
+     "ganadoras_pct": 66.07773851590106,
+     "stop_medio_pct": 2.0000240282685513,
+     "stop_en_suelo_pct": 99.82332155477032,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 48,
+      "stop": 188,
+      "stop_entrada": 272,
+      "tiempo": 58
+     }
+    },
+    "2025": {
+     "n": 529,
+     "dias": 291,
+     "r_medio": 0.0027500155284496484,
+     "r_total": 1.454758214549864,
+     "ic90": [
+      -0.06079375099642336,
+      0.06808033366758337
+     ],
+     "ganadoras_pct": 66.351606805293,
+     "stop_medio_pct": 2.0029170132325143,
+     "stop_en_suelo_pct": 99.05482041587902,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 40,
+      "stop": 167,
+      "stop_entrada": 269,
+      "tiempo": 53
+     }
+    },
+    "2026": {
+     "n": 442,
+     "dias": 234,
+     "r_medio": -0.016788832932139487,
+     "r_total": -7.420664156005654,
+     "ic90": [
+      -0.09419040995376825,
+      0.058652373027860284
+     ],
+     "ganadoras_pct": 65.38461538461539,
+     "stop_medio_pct": 2.000377601809955,
+     "stop_en_suelo_pct": 99.77375565610859,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 30,
+      "stop": 143,
+      "stop_entrada": 206,
+      "tiempo": 63
+     }
+    }
+   }
+  },
+  "stop08": {
+   "periodos": {
+    "diseno": {
+     "n": 3190,
+     "dias": 948,
+     "r_medio": -0.12726076247933604,
+     "r_total": -405.96183230908196,
+     "ic90": [
+      -0.15827711803288877,
+      -0.09659233933356164
+     ],
+     "ganadoras_pct": 38.15047021943574,
+     "stop_medio_pct": 0.9778601880877744,
+     "stop_en_suelo_pct": 54.26332288401254,
+     "comisiones_r_medio": 0.088275306309995,
+     "funding_r_medio": -0.0029240218679163735,
+     "salidas": {
+      "objetivo_5": 403,
+      "stop": 1111,
+      "stop_entrada": 1671,
+      "tiempo": 5
+     }
+    },
+    "comprobacion": {
+     "n": 2887,
+     "dias": 931,
+     "r_medio": -0.17640821347456556,
+     "r_total": -509.29051230107075,
+     "ic90": [
+      -0.2086675350921333,
+      -0.14315180053171378
+     ],
+     "ganadoras_pct": 34.39556633183235,
+     "stop_medio_pct": 0.8530543124350537,
+     "stop_en_suelo_pct": 78.14340145479737,
+     "comisiones_r_medio": 0.09699172589664988,
+     "funding_r_medio": -0.002832006881753365,
+     "salidas": {
+      "objetivo_5": 312,
+      "stop": 1056,
+      "stop_entrada": 1506,
+      "tiempo": 13
+     }
+    }
+   },
+   "por_moneda": {
+    "BTC": {
+     "diseno": {
+      "n": 1528,
+      "dias": 850,
+      "r_medio": -0.14099451384313735,
+      "r_total": -215.43961715231387,
+      "ic90": [
+       -0.18002251332065922,
+       -0.1019811141308024
+      ],
+      "ganadoras_pct": 35.99476439790576,
+      "stop_medio_pct": 0.9281457460732984,
+      "stop_en_suelo_pct": 62.761780104712045,
+      "comisiones_r_medio": 0.09159067935347387,
+      "funding_r_medio": -0.0030436919107215063,
+      "salidas": {
+       "objetivo_5": 193,
+       "stop": 545,
+       "stop_entrada": 785,
+       "tiempo": 5
+      }
+     },
+     "comprobacion": {
+      "n": 1336,
+      "dias": 820,
+      "r_medio": -0.20146611751988483,
+      "r_total": -269.15873300656614,
+      "ic90": [
+       -0.24222790047473344,
+       -0.16033787325559942
+      ],
+      "ganadoras_pct": 32.33532934131737,
+      "stop_medio_pct": 0.8267397455089821,
+      "stop_en_suelo_pct": 86.90119760479043,
+      "comisiones_r_medio": 0.09927446627448262,
+      "funding_r_medio": -0.0036759013869388825,
+      "salidas": {
+       "objetivo_5": 141,
+       "stop": 507,
+       "stop_entrada": 677,
+       "tiempo": 11
+      }
+     }
+    },
+    "ETH": {
+     "diseno": {
+      "n": 1662,
+      "dias": 868,
+      "r_medio": -0.11463430514847658,
+      "r_total": -190.52221515676808,
+      "ic90": [
+       -0.15296349405572582,
+       -0.07777187216677657
+      ],
+      "ganadoras_pct": 40.1323706377858,
+      "stop_medio_pct": 1.0235663658243082,
+      "stop_en_suelo_pct": 46.45006016847172,
+      "comisiones_r_medio": 0.08522723771165824,
+      "funding_r_medio": -0.0028140003123169497,
+      "salidas": {
+       "objetivo_5": 210,
+       "stop": 566,
+       "stop_entrada": 886
+      }
+     },
+     "comprobacion": {
+      "n": 1551,
+      "dias": 821,
+      "r_medio": -0.1548238422272757,
+      "r_total": -240.1317792945046,
+      "ic90": [
+       -0.19318179190583426,
+       -0.11517251156273102
+      ],
+      "ganadoras_pct": 36.170212765957444,
+      "stop_medio_pct": 0.8757211476466796,
+      "stop_en_suelo_pct": 70.59961315280464,
+      "comisiones_r_medio": 0.09502541954927106,
+      "funding_r_medio": -0.002105093239633539,
+      "salidas": {
+       "objetivo_5": 171,
+       "stop": 549,
+       "stop_entrada": 829,
+       "tiempo": 2
+      }
+     }
+    }
+   },
+   "por_anio": {
+    "2021": {
+     "n": 1252,
+     "dias": 320,
+     "r_medio": -0.11752180144053248,
+     "r_total": -147.13729540354666,
+     "ic90": [
+      -0.16464019044762945,
+      -0.07063048822696023
+     ],
+     "ganadoras_pct": 40.2555910543131,
+     "stop_medio_pct": 1.0984341054313098,
+     "stop_en_suelo_pct": 30.431309904153355,
+     "comisiones_r_medio": 0.08023788122926821,
+     "funding_r_medio": -0.004136925222038734,
+     "salidas": {
+      "objetivo_5": 160,
+      "stop": 427,
+      "stop_entrada": 665
+     }
+    },
+    "2022": {
+     "n": 1010,
+     "dias": 311,
+     "r_medio": -0.13183601336287679,
+     "r_total": -133.15437349650554,
+     "ic90": [
+      -0.18708222883225917,
+      -0.0752345234430335
+     ],
+     "ganadoras_pct": 37.92079207920792,
+     "stop_medio_pct": 0.9647017821782178,
+     "stop_en_suelo_pct": 54.554455445544555,
+     "comisiones_r_medio": 0.08914211363213019,
+     "funding_r_medio": -0.0006392189781139069,
+     "salidas": {
+      "objetivo_5": 121,
+      "stop": 351,
+      "stop_entrada": 538
+     }
+    },
+    "2023": {
+     "n": 928,
+     "dias": 317,
+     "r_medio": -0.13542043470800624,
+     "r_total": -125.67016340902978,
+     "ic90": [
+      -0.19594829011543538,
+      -0.07409508291519502
+     ],
+     "ganadoras_pct": 35.560344827586206,
+     "stop_medio_pct": 0.8295104525862069,
+     "stop_en_suelo_pct": 86.09913793103448,
+     "comisiones_r_medio": 0.09817550114373792,
+     "funding_r_medio": -0.0037743407465147525,
+     "salidas": {
+      "objetivo_5": 122,
+      "stop": 333,
+      "stop_entrada": 468,
+      "tiempo": 5
+     }
+    },
+    "2024": {
+     "n": 1085,
+     "dias": 332,
+     "r_medio": -0.13604230829987515,
+     "r_total": -147.60590450536455,
+     "ic90": [
+      -0.1867153425192248,
+      -0.08499153830654223
+     ],
+     "ganadoras_pct": 34.83870967741935,
+     "stop_medio_pct": 0.8456817511520738,
+     "stop_en_suelo_pct": 79.63133640552995,
+     "comisiones_r_medio": 0.09707040922958034,
+     "funding_r_medio": -0.00399838082866791,
+     "salidas": {
+      "objetivo_5": 123,
+      "stop": 366,
+      "stop_entrada": 593,
+      "tiempo": 3
+     }
+    },
+    "2025": {
+     "n": 969,
+     "dias": 322,
+     "r_medio": -0.1754775686924836,
+     "r_total": -170.0377640630166,
+     "ic90": [
+      -0.23297245832918365,
+      -0.11667664914894604
+     ],
+     "ganadoras_pct": 34.158926728586174,
+     "stop_medio_pct": 0.8676622291021673,
+     "stop_en_suelo_pct": 74.40660474716202,
+     "comisiones_r_medio": 0.09597437154852731,
+     "funding_r_medio": -0.0021868805614410503,
+     "salidas": {
+      "objetivo_5": 113,
+      "stop": 361,
+      "stop_entrada": 491,
+      "tiempo": 4
+     }
+    },
+    "2026": {
+     "n": 833,
+     "dias": 277,
+     "r_medio": -0.23006823977513757,
+     "r_total": -191.6468437326896,
+     "ic90": [
+      -0.2934858108407824,
+      -0.16557061022015843
+     ],
+     "ganadoras_pct": 34.093637454981994,
+     "stop_medio_pct": 0.8456643457382953,
+     "stop_en_suelo_pct": 80.55222088835534,
+     "comisiones_r_medio": 0.09807269221970058,
+     "funding_r_medio": -0.0020632333787285783,
+     "salidas": {
+      "objetivo_5": 76,
+      "stop": 329,
+      "stop_entrada": 422,
+      "tiempo": 6
+     }
+    }
+   }
+  },
+  "stop08_sin_costes": {
+   "periodos": {
+    "diseno": {
+     "n": 3194,
+     "dias": 947,
+     "r_medio": 0.05111033938342231,
+     "r_total": 163.24642399065087,
+     "ic90": [
+      0.02256940855777646,
+      0.0800232531803383
+     ],
+     "ganadoras_pct": 68.56606136505948,
+     "stop_medio_pct": 0.9795597370068879,
+     "stop_en_suelo_pct": 54.101440200375706,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 412,
+      "stop": 1003,
+      "stop_entrada": 1773,
+      "tiempo": 6
+     }
+    },
+    "comprobacion": {
+     "n": 2881,
+     "dias": 930,
+     "r_medio": 0.013640564855699925,
+     "r_total": 39.29846734927148,
+     "ic90": [
+      -0.017232870120830128,
+      0.04632552714997983
+     ],
+     "ganadoras_pct": 66.26171468240194,
+     "stop_medio_pct": 0.8535085039916696,
+     "stop_en_suelo_pct": 77.9590419993058,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 338,
+      "stop": 971,
+      "stop_entrada": 1561,
+      "tiempo": 11
+     }
+    }
+   },
+   "por_moneda": {
+    "BTC": {
+     "diseno": {
+      "n": 1524,
+      "dias": 846,
+      "r_medio": 0.03631655117496773,
+      "r_total": 55.34642399065082,
+      "ic90": [
+       1.1204066589227128e-05,
+       0.07209220594153727
+      ],
+      "ganadoras_pct": 67.06036745406824,
+      "stop_medio_pct": 0.9294568897637796,
+      "stop_en_suelo_pct": 62.46719160104987,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 201,
+       "stop": 501,
+       "stop_entrada": 816,
+       "tiempo": 6
+      }
+     },
+     "comprobacion": {
+      "n": 1326,
+      "dias": 816,
+      "r_medio": 0.004507657830412793,
+      "r_total": 5.977154283127364,
+      "ic90": [
+       -0.03627986334014125,
+       0.045885153786188085
+      ],
+      "ganadoras_pct": 65.83710407239819,
+      "stop_medio_pct": 0.8265566365007542,
+      "stop_en_suelo_pct": 87.02865761689291,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 153,
+       "stop": 452,
+       "stop_entrada": 712,
+       "tiempo": 9
+      }
+     }
+    },
+    "ETH": {
+     "diseno": {
+      "n": 1670,
+      "dias": 866,
+      "r_medio": 0.0646107784431138,
+      "r_total": 107.90000000000005,
+      "ic90": [
+       0.03015046296296304,
+       0.09891107078039905
+      ],
+      "ganadoras_pct": 69.94011976047904,
+      "stop_medio_pct": 1.0252823353293414,
+      "stop_en_suelo_pct": 46.467065868263475,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 211,
+       "stop": 502,
+       "stop_entrada": 957
+      }
+     },
+     "comprobacion": {
+      "n": 1555,
+      "dias": 820,
+      "r_medio": 0.021428497148645736,
+      "r_total": 33.32131306614412,
+      "ic90": [
+       -0.015786040443574657,
+       0.05867083630247428
+      ],
+      "ganadoras_pct": 66.62379421221866,
+      "stop_medio_pct": 0.8764912540192926,
+      "stop_en_suelo_pct": 70.2250803858521,
+      "comisiones_r_medio": 0.0,
+      "funding_r_medio": 0.0,
+      "salidas": {
+       "objetivo_5": 185,
+       "stop": 519,
+       "stop_entrada": 849,
+       "tiempo": 2
+      }
+     }
+    }
+   },
+   "por_anio": {
+    "2021": {
+     "n": 1248,
+     "dias": 320,
+     "r_medio": 0.050400641025641096,
+     "r_total": 62.90000000000009,
+     "ic90": [
+      0.0061080657791700195,
+      0.09416466826538772
+     ],
+     "ganadoras_pct": 69.23076923076923,
+     "stop_medio_pct": 1.1009602564102563,
+     "stop_en_suelo_pct": 30.368589743589745,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 162,
+      "stop": 384,
+      "stop_entrada": 702
+     }
+    },
+    "2022": {
+     "n": 1014,
+     "dias": 311,
+     "r_medio": 0.047633136094674525,
+     "r_total": 48.29999999999997,
+     "ic90": [
+      -0.005736894164193818,
+      0.10172910662824206
+     ],
+     "ganadoras_pct": 68.73767258382642,
+     "stop_medio_pct": 0.9673654832347139,
+     "stop_en_suelo_pct": 53.94477317554241,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 123,
+      "stop": 317,
+      "stop_entrada": 574
+     }
+    },
+    "2023": {
+     "n": 932,
+     "dias": 316,
+     "r_medio": 0.05584380256507598,
+     "r_total": 52.04642399065081,
+     "ic90": [
+      0.001845386650718916,
+      0.10985059387328325
+     ],
+     "ganadoras_pct": 67.4892703862661,
+     "stop_medio_pct": 0.8302648068669528,
+     "stop_en_suelo_pct": 86.05150214592274,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 127,
+      "stop": 302,
+      "stop_entrada": 497,
+      "tiempo": 6
+     }
+    },
+    "2024": {
+     "n": 1086,
+     "dias": 332,
+     "r_medio": 0.040934421002368764,
+     "r_total": 44.45478120857248,
+     "ic90": [
+      -0.009283088235293873,
+      0.09131889499805455
+     ],
+     "ganadoras_pct": 68.13996316758748,
+     "stop_medio_pct": 0.8456147329650092,
+     "stop_en_suelo_pct": 79.55801104972376,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 130,
+      "stop": 346,
+      "stop_entrada": 608,
+      "tiempo": 2
+     }
+    },
+    "2025": {
+     "n": 968,
+     "dias": 323,
+     "r_medio": 0.021913075918434072,
+     "r_total": 21.21185748904418,
+     "ic90": [
+      -0.03281126645364901,
+      0.07716443391734978
+     ],
+     "ganadoras_pct": 66.11570247933884,
+     "stop_medio_pct": 0.8679076446280991,
+     "stop_en_suelo_pct": 74.27685950413223,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 126,
+      "stop": 328,
+      "stop_entrada": 511,
+      "tiempo": 3
+     }
+    },
+    "2026": {
+     "n": 827,
+     "dias": 275,
+     "r_medio": -0.03188412496776925,
+     "r_total": -26.368171348345175,
+     "ic90": [
+      -0.09374979356816794,
+      0.029180791661380635
+     ],
+     "ganadoras_pct": 63.966142684401454,
+     "stop_medio_pct": 0.8470203143893592,
+     "stop_en_suelo_pct": 80.16928657799275,
+     "comisiones_r_medio": 0.0,
+     "funding_r_medio": 0.0,
+     "salidas": {
+      "objetivo_5": 82,
+      "stop": 297,
+      "stop_entrada": 442,
+      "tiempo": 6
+     }
+    }
+   }
+  }
+ }
+}

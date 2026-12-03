@@ -57,3 +57,55 @@ Si no se cumple todo, la hipótesis **no pasa** y no se crea la estrategia.
 Nada de esto cambia el criterio.
 
 **Script:** `audit/agresiva/estudio/ruptura_btc_eth_stop2.py`. Resultado en `ruptura_btc_eth_stop2.json`.
+
+## 2. Resultado (ejecutado el 03/12/2026, después de subir el prerregistro en `784a5b2`)
+
+**Veredicto: NO PASA.** No se crea la estrategia.
+
+Datos: 207 360 velas de 15 min por moneda (01/01/2021 – 30/11/2026, sin huecos) y 6 480 cobros de funding por moneda.
+Huella del conjunto de .zip descargados (sha256 de la lista de sha256, 16 primeros caracteres): `ba41de8539f34ef5`. Los
+datos no van a git; se vuelven a bajar del archivo público de Binance.
+
+### Criterio (periodo de comprobación, 2024–2026)
+
+| Condición | Resultado | ¿Cumple? |
+|---|---|---|
+| Al menos 100 operaciones | 1 535 | sí |
+| R medio neto > 0 | **−0,074 R** | no |
+| Extremo inferior del IC 90 % > 0 | **−0,117 R** (IC −0,117 .. −0,034) | no |
+
+### Las cuatro variantes
+
+| Variante | Periodo | Operaciones | R medio | IC 90 % | Ganadoras | Stop medio |
+|---|---|---|---|---|---|---|
+| **Stop mín. 2 %** (la hipótesis) | diseño | 1 900 | −0,065 | −0,104 .. −0,028 | 64,5 % | 2,02 % |
+| | comprobación | 1 535 | −0,074 | −0,117 .. −0,034 | 64,4 % | 2,00 % |
+| Stop mín. 2 %, sin costes | diseño | 1 899 | +0,022 | −0,016 .. +0,059 | 66,5 % | 2,02 % |
+| | comprobación | 1 537 | +0,003 | −0,037 .. +0,044 | 66,0 % | 2,00 % |
+| Stop mín. 0,8 % (como hoy) | diseño | 3 190 | −0,127 | −0,158 .. −0,097 | 38,2 % | 0,98 % |
+| | comprobación | 2 887 | −0,176 | −0,209 .. −0,143 | 34,4 % | 0,85 % |
+| Stop mín. 0,8 %, sin costes | diseño | 3 194 | +0,051 | +0,023 .. +0,080 | 68,6 % | 0,98 % |
+| | comprobación | 2 881 | +0,014 | −0,017 .. +0,046 | 66,3 % | 0,85 % |
+
+Por moneda (stop 2 %, comprobación): BTC −0,100 R (690), ETH −0,053 R (845). Por año: −0,069 (2021), −0,093 (2022),
+−0,022 (2023), −0,060 (2024), −0,075 (2025), −0,093 (2026). **Pierde todos los años y en las dos monedas.**
+
+Salidas (stop 2 %, comprobación): 728 por stop en la entrada tras el primer objetivo, 513 por stop, 176 por tiempo y
+118 llegan al quinto objetivo.
+
+### Lectura
+
+- **Ensanchar el stop ayuda, pero no basta.** El coste por operación baja de ~0,18 R a ~0,08 R (comisiones de 0,097 a
+  0,041 R; el resto es deslizamiento y funding), y la pérdida pasa de −0,18 R a −0,07 R por operación.
+- **El problema es la señal, no el stop.** Antes de costes, la ruptura en BTC y ETH da +0,003 R en la comprobación:
+  prácticamente cero. Sin ventaja antes de costes, ningún stop la hace ganadora después de costes.
+- **Gana 64 de cada 100 y aun así pierde.** Muchas operaciones cobran el primer objetivo (0,5 R sobre el 20 %, es
+  decir, +0,1 R) y luego salen en la entrada; las que saltan el stop cuestan −1 R entero.
+- Con el stop ensanchado, en BTC y ETH el stop queda casi siempre clavado en el 2 % (96–100 % de las veces): ya no
+  depende de la volatilidad.
+
+### Qué NO se ha hecho
+
+- No se han probado otros stops, objetivos ni filtros sobre estos datos (cada intento extra sería buscar hasta que algo
+  salga bien). Si se quiere otra idea, debe prerregistrarse aparte.
+- No se ha cambiado nada en el bot, la agresiva ni la liga.

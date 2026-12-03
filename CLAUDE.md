@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1311 (P13-F, 02/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1375 (noticias, 03/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -810,6 +810,24 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
   (opera_decision / opera_liga / apagada / archivada / observacion / sombra), con las reglas de
   `panel.estrategias_operativas`. La vista de la liga enseña «Qué opera hoy», la etiqueta en cada ficha y «¿Opera ahora?».
   Solo presentación (`panel.py` no entra en la huella). Pruebas: `tests/test_liga_operativa_panel.py`. 1353 pruebas.
+
+## Noticias cripto (03/12/2026, pedido por Roberto)
+
+- `noticias.py` («sin efecto», en `ARCHIVOS_SIN_EFECTO`; bloque `noticias` en `CONFIG_SIN_EFECTO`): titulares de RSS/Atom
+  públicos y gratuitos (`noticias.FUENTES`, lista blanca https: 4 en español y 5 en inglés). Corre en el PROCESO DEL PANEL
+  (`panel.bucle_noticias`, cada `noticias.intervalo_min`, 15 por defecto), nunca en el del bot; ningún módulo de decisión
+  lo importa (prueba). Guarda `registro/noticias/archivo.jsonl` (cada noticia una vez, no se borra) y `estado.json`
+  (últimas 300 y estado de cada fuente). Ya entra en la copia (`registro/**`).
+- Seguridad: solo URL de la lista blanca, límite de 3 MB, XML con DOCTYPE/ENTITY en el prólogo rechazado, HTML quitado,
+  enlaces solo http(s), User-Agent genérico. El panel lo pinta como texto y abre los enlaces con `noopener noreferrer`.
+- Monedas por nombre inequívoco o ticker en MAYÚSCULAS («Trump» por nombre no cuenta; tickers ambiguos fuera). «Lo que
+  hizo el precio» (`noticias.reaccion`): 1 h antes, 1 h y 4 h después, con las velas de 1 h archivadas; no prueba causa.
+- Panel: `#/noticias` (menú lateral → «Mercado», y Más), `GET /api/noticias`, pestañas Últimas y Fuentes, filtros
+  todas / tus monedas / piloto / en español. Sin IA: el analista sigue retirado (P01-T06); un veredicto de IA sobre
+  noticias exigiría la decisión expresa de Roberto. Las URL de los RSS no se pudieron comprobar desde la nube: la pestaña
+  Fuentes dice cuál falla en el PC. `noticias.fuentes_apagadas` apaga una por su id.
+- También: `.chip.aviso` ya no hereda el relleno del bloque `.aviso` (las fichas ámbar salían deformadas). Hilo en `supervisor.HILOS`. 22 pruebas
+  (`tests/test_noticias.py`).
 
 ## Pendientes
 

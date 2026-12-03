@@ -189,6 +189,8 @@ DEFECTOS = {
     "contexto_externo": {"activo": True, "cada_min": 5, "fuentes": ["binance", "bybit"], "desviacion_max_pct": 2.0},
     "archivo": {"activo": True, "velas": True, "libro": True, "libro_cada_min": 5, "libro_niveles": 10,
                 "dias_guardar_libro": 365},
+    # Noticias (03/12/2026): titulares de RSS públicos en el panel; las descarga el proceso del panel, nunca el bot.
+    "noticias": {"activa": True, "intervalo_min": 15, "fuentes_apagadas": []},
     "feed": {"activo": True, "dias_retencion": 14, "max_mb": 20, "min_fill_ballena_usd": 10000,
              "min_cambio_ballena_usd": 25000},
     "tiempo_real": {"websocket": True, "max_ballenas_ws": 10, "silencio_max_seg": 300},
@@ -507,6 +509,12 @@ def validar(c, entorno=None, modulos=None):
     _num(c, ("feed", "max_mb"), 1, 1000, errores=errores)
     _num(c, ("feed", "min_fill_ballena_usd"), 0, 1e9, errores=errores)
     _num(c, ("feed", "min_cambio_ballena_usd"), 0, 1e9, errores=errores)
+
+    # ---- noticias (panel)
+    _bool(c, ("noticias", "activa"), errores)
+    _num(c, ("noticias", "intervalo_min"), 5, 1440, errores=errores)
+    if not isinstance((c.get("noticias") or {}).get("fuentes_apagadas", []), list):
+        errores.append("noticias.fuentes_apagadas debe ser una lista")
 
     # ---- comisiones: explícitas (o leídas de la cuenta en real)
     _num(c, ("comisiones", "maker_pct"), -0.1, 1, errores=errores)

@@ -16,6 +16,7 @@ const ICONOS = {
   liga: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4",
   experto: "M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12",
   objetivo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  noticias: "M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4",
   tema: "M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z",
 };
 
@@ -51,6 +52,9 @@ function pintar(raiz) {
       h("ul", {clase: "lista menu-mas"},
         enlace("#/agresiva", "agresiva", "Cuenta agresiva", "Experimento aparte: su propia cuenta simulada, sus señales y su historia"),
         enlace("#/liga", "liga", "Liga de estrategias", "Todas las estrategias medidas igual; qué le falta a cada una"))),
+    h("section", {clase: "seccion"}, h("h2", {}, "Mercado"),
+      h("ul", {clase: "lista menu-mas"},
+        enlace("#/noticias", "noticias", "Noticias cripto", "Titulares de fuentes gratuitas, con enlace y lo que hizo el precio"))),
     h("section", {clase: "seccion"}, h("h2", {}, "Objetivo"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/objetivo", "objetivo", "Objetivo y analista", "Veredicto del periodo en curso, periodos cerrados e informe diario"))),

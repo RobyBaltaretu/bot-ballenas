@@ -959,6 +959,81 @@ def bucle_veredicto():
             print(f"Veredicto: {ocultar_secretos(str(e))}", file=sys.stderr)
         time.sleep(600)
 
+def _config_noticias():
+    import manual
+    try:
+        c = manual.cargar(ruta("config.json"))
+    except Exception:  # noqa: BLE001        config.json no válida: se lee tal cual, con los defectos de «noticias»
+        from configuracion import DEFECTOS
+        c = leer_json("config.json", {}) or {}
+        c = dict(c, noticias=dict(DEFECTOS["noticias"], **(c.get("noticias") or {})))
+    return c
+
+
+def _monedas_seguidas(c):
+    """Monedas del bot (posiciones abiertas), de la agresiva (abiertas) y del piloto: para marcar las noticias «tuyas»."""
+    bot = leer_json("panel_datos.json", {}) or {}
+    propias = {str(p.get("moneda")) for p in bot.get("posiciones") or [] if p.get("moneda")}
+    ag = leer_json("agresiva_estado.json", {}) or {}
+    abiertas = ag.get("abiertas") or {}
+    filas = abiertas.values() if isinstance(abiertas, dict) else abiertas
+    agresiva = {str(x.get("coin")) for x in filas if isinstance(x, dict) and x.get("coin")}
+    piloto = {str(m) for m in (c.get("piloto_real") or {}).get("mercados") or [] if m and m != "*"}
+    quitar_k = lambda xs: {x[1:] if x.startswith("k") and x[1:].isupper() else x for x in xs}  # kPEPE -> PEPE
+    return {"posiciones": quitar_k(propias), "agresiva": quitar_k(agresiva), "piloto": quitar_k(piloto)}
+
+
+def bucle_noticias():
+    """Noticias (03/12/2026): cada noticias.intervalo_min descarga los RSS públicos de noticias.FUENTES. Solo escribe
+    registro/noticias/; nada del bot lo lee para decidir. Un fallo se anota en el estado de la fuente y se sigue."""
+    import noticias
+    time.sleep(10)
+    while True:
+        espera = 900
+        try:
+            c = _config_noticias()
+            cfg = c.get("noticias") or {}
+            espera = max(300, int(float(cfg.get("intervalo_min", 15)) * 60))
+            if cfg.get("activa", True):
+                seg = _monedas_seguidas(c)
+                noticias.actualizar(AQUI, universo=sorted(set().union(*seg.values())),
+                                    apagadas=tuple(cfg.get("fuentes_apagadas") or ()))
+        except Exception as e:  # noqa: BLE001
+            print(f"Noticias: {ocultar_secretos(str(e))[:200]}", file=sys.stderr)
+        time.sleep(espera)
+
+
+def datos_noticias():
+    """/api/noticias: las últimas noticias guardadas (registro/noticias/estado.json), con las monedas «tuyas» marcadas y
+    lo que hizo el precio antes y después (velas de 1 h archivadas). Solo lectura."""
+    import liga
+    import noticias
+    c = _config_noticias()
+    cfg = c.get("noticias") or {}
+    est = noticias.leer_estado(AQUI)
+    seg = _monedas_seguidas(c)
+    precios = liga.PreciosArchivo(os.path.join(AQUI, "datos_archivo"))
+    ahora = time.time()
+    filas = []
+    for n in (est.get("noticias") or [])[:150]:
+        if not isinstance(n, dict):
+            continue
+        m = set(n.get("monedas") or [])
+        try:
+            reac = noticias.reaccion(n, precios, ahora)
+        except Exception:  # noqa: BLE001
+            reac = None
+        filas.append(dict(n, reaccion=reac, en_posicion=sorted(m & seg["posiciones"]),
+                          en_agresiva=sorted(m & seg["agresiva"]), en_piloto=sorted(m & seg["piloto"])))
+    return {"ts": est.get("ts"), "ahora": ahora, "activa": bool(cfg.get("activa", True)),
+            "intervalo_min": cfg.get("intervalo_min", 15), "noticias": filas,
+            "fuentes": est.get("fuentes") or {},
+            "lista_fuentes": [{"id": f["id"], "nombre": f["nombre"], "idioma": f["idioma"]} for f in noticias.FUENTES],
+            "seguidas": {k: sorted(v) for k, v in seg.items()},
+            "nota": "Las noticias son de fuentes públicas y se muestran tal cual. «Lo que hizo el precio» es lo que se "
+                    "movió, no la prueba de que la noticia lo causara. Nada de esto decide operaciones."}
+
+
 def tunel_sin_clave_efectivo(cfg_panel, clave):
     """CP-E14: panel.tunel_sin_clave (temporal) deja de valer en cuanto hay PANEL_PASSWORD: con contraseña, por el túnel
     siempre se pide (401), aunque la opción siga en config.json. Así poner la contraseña basta para cerrarlo."""
@@ -1207,6 +1282,8 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200, limpio(resumen_piloto()))
             elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
                 self._json(200, limpio(datos_agresiva()))
+            elif url.path == "/api/noticias":    # RSS públicos que descarga este proceso (bucle_noticias); solo lectura
+                self._json(200, limpio(datos_noticias()))
             elif url.path == "/api/liga":        # P13: la escribe el bot; aquí solo se lee (ningún comando)
                 self._json(200, limpio(datos_liga()))
             elif url.path == "/api/carry":       # lo escribe el motor del carry; aquí solo se lee
@@ -1509,6 +1586,7 @@ def main():
     configurar_registro_acceso()
     threading.Thread(target=latido_panel, daemon=True).start()
     threading.Thread(target=bucle_veredicto, daemon=True).start()
+    threading.Thread(target=bucle_noticias, daemon=True).start()
     servidor =ThreadingHTTPServer((host, puerto), Manejador)
     if "--abrir" in sys.argv:
         import webbrowser

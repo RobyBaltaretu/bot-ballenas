@@ -86,6 +86,8 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        "revision_proceso.py",
                        # Calendario FOMC/IPC: hoy solo lo usa el estudio de investigación. Si filtra entradas, pasa arriba.
                        "calendario_macro.py",
+                       # 03/12/2026: noticias del mundo cripto en el panel (RSS públicos); ninguna decisión las usa.
+                       "noticias.py",
                        # Manifiesto de datos del laboratorio (huecos, funding, historia cambiada): solo informa.
                        "manifiesto_datos.py",
                        # Curva de valor diaria (CP-M17): solo escribe un informe.
@@ -114,6 +116,7 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
 # «bloque.clave» = solo esa clave del bloque. RA-08 (30/11/2026): aprendizaje.explorar_en_simulado (CP-E05) y
 # aprendizaje.factor_exploracion (CP-E04) ya no los lee nadie; siguen en DEFECTOS para no romper config.json antiguos.
 CONFIG_SIN_EFECTO = ("panel", "modo", "real", "saldo_simulado_usd", "shadow", "feed", "agenda", "avisos", "carry",
+                     "noticias",
                      "aprendizaje.explorar_en_simulado", "aprendizaje.factor_exploracion",
                      # P01-T02 (ADR-001): la exploración amplia ya no opera y la exploración del cerebro solo cambia
                      # lo que el cerebro predice en sombra.

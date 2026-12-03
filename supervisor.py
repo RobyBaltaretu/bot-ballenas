@@ -23,7 +23,9 @@ HILOS = {
                  ("_funding_hist", "motor", "por hora", "solo uno a la vez", "daemon", "sistema: funding")],
     "notificaciones.py": [("_enviar_en_fondo", "telegram", "cola de avisos", "cola", "daemon", "avisos")],
     "panel.py": [("latido_panel", "panel", "cada pocos s", "—", "daemon", "panel_latido.json"),
-                 ("bucle_veredicto", "panel", "cada 10 min", "—", "daemon", "veredicto (solo archiva)")],
+                 ("bucle_veredicto", "panel", "cada 10 min", "—", "daemon", "veredicto (solo archiva)"),
+                 ("bucle_noticias", "panel", "cada noticias.intervalo_min (15 min)", "—", "daemon",
+                  "registro/noticias/estado.json → fuentes (panel → Noticias → Fuentes)")],
 }
 
 PROCESOS = {

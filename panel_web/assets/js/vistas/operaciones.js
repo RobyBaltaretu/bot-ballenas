@@ -1,4 +1,4 @@
-﻿// OPERACIONES (rediseño 19/11/2026): tres pestañas en vez de una lista larga con filtros —
+// OPERACIONES (rediseño 19/11/2026): tres pestañas en vez de una lista larga con filtros —
 //   · «En vivo»: cada posición abierta como un carril (stop · entrada · objetivo) con el precio actual moviéndose entre ellos;
 //   · «Historial»: las cerradas agrupadas por día, con una tira de pulso de resultados y una barra de R por operación;
 //   · «Descartes»: lo que el bot propuso y no ejecutó, con su motivo.
@@ -11,6 +11,7 @@ import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
 import {chip, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {bot, estado, preferencias} from "../estado.js";
 import {conSigno, corto, duracion, fecha, hace, hay, iso, lado, num, pct, precio, resultado, usd} from "../formato.js";
+import {ticket} from "../componentes.js";
 import {graficoLinea, graficoVelas} from "../grafico.js";
 import {info} from "../info.js";
 
@@ -55,31 +56,111 @@ export function carril(p) {
 }
 
 // ---------------------------------------------------------------- pestaña «En vivo»
-function tarjetaViva(p, k) {
-  const explora = p.exploracion_amplia || p.explorando;
-  const ganando = hay(p.pnl_no_realizado) ? p.pnl_no_realizado >= 0 : null;
+// ---------------------------------------------------------------- consola de posiciones (fase 3 del rediseño)
+// Sustituye a las tarjetas: cada posición es un CANAL de una mesa de mezclas con un fader vertical en R. Todos los canales
+// comparten escala, así que de un vistazo se ve cuál va mejor y cuál está más cerca de su stop:
+//   abajo el stop (−1 R), la raya de la entrada (0 R), los objetivos (rombos) y el mando = el precio de ahora.
+// Arriba siempre es «a favor» (en un corto, que el precio baje). Tocar un canal muestra su hoja de datos completa debajo;
+// desde ella se abre la operación (historia y ajustes, que valida el bot). Solo lee la foto del bot.
+let canalElegido = null;
+
+/** R de un precio en una posición: (avance a favor desde la entrada) / (distancia de la entrada al stop inicial). */
+function rDe(p, v) {
+  const e = Number(p.entrada), s = Number(hay(p.sl_inicial) ? p.sl_inicial : p.sl), lado = p.lado === "S" ? -1 : 1;
+  if (!hay(v) || !hay(e) || !hay(s) || Math.abs(e - s) < 1e-12) return null;
+  return lado * (Number(v) - e) / Math.abs(e - s);
+}
+
+function nivelesCanal(p) {
+  return {
+    ahora: rDe(p, p.precio_mark), stop: rDe(p, p.sl), tp1: hay(p.tp1) ? rDe(p, p.tp1) : null, tpf: hay(p.tpf) ? rDe(p, p.tpf) : null,
+    rPnl: hay(p.pnl_no_realizado) && p.riesgo_usd > 0 ? p.pnl_no_realizado / p.riesgo_usd : null,
+  };
+}
+
+function canal(p, esc, k, elegido, alElegir) {
+  const n = nivelesCanal(p);
+  const y = (r) => `${Math.max(0, Math.min(100, (esc.max - r) / (esc.max - esc.min) * 100)).toFixed(2)}%`;
   const dist = hay(p.distancia_stop_pct) ? p.distancia_stop_pct : null;
-  const riesgoCerca = dist !== null && dist < 0.6;
-  return h("a", {clase: ["viva", p.lado === "L" ? "largo" : "corto", ganando === null ? null : ganando ? "gana" : "pierde", riesgoCerca ? "cerca" : null],
-    href: `#/operacion/${encodeURIComponent(p.trade_id)}`, estilo: {"--k": String(k)}, "aria-label": `${p.moneda} ${lado(p.lado)}: ver la operación`},
-  h("div", {clase: "viva-cab"},
-    h("span", {clase: ["avatar", p.lado === "L" ? "largo" : "corto"], "aria-hidden": "true"}, String(p.moneda || "?").slice(0, 4)),
-    h("div", {clase: "viva-titulo"}, h("strong", {}, p.moneda), h("span", {clase: "tenue"}, `${lado(p.lado)} · ${num(p.tam, 4)}${p.cartera_funding ? " · cartera de funding" : explora ? " · exploración" : ""}`)),
-    h("div", {clase: "viva-pnl"}, h("b", {}, resultado(p.pnl_no_realizado)), h("span", {clase: "tenue"}, "ahora mismo"))),
-  carril(p),
-  h("div", {clase: "viva-datos"},
-    h("span", {}, h("i", {}, "cantidad"), `${num(p.tam, 4)} ${p.moneda || ""}`),
-    h("span", {}, h("i", {}, "entrada"), precio(hay(p.entrada_cuenta) && p.ampliacion ? p.entrada_cuenta : p.entrada)),
-    h("span", {}, h("i", {}, "importe"), usd(p.notional)),
-    h("span", {}, h("i", {}, "apalanc."), hay(p.apalancamiento) ? `${num(p.apalancamiento, 0)}×` : "—"),
-    h("span", {}, h("i", {}, "margen"), usd(p.margen)),
-    h("span", {}, h("i", {}, "riesgo"), usd(p.riesgo_usd))),
-  h("div", {clase: "viva-pie"},
-    p.stop_verificado ? chip("stop confirmado", "ok") : chip("stop sin confirmar", "mal"),
-    p.ampliacion ? chip(`ampliada +${num(p.ampliacion.tam, 4)}`, "info") : null,
-    dist !== null ? h("span", {clase: riesgoCerca ? "aviso-txt" : "tenue"}, `a ${pct(dist, 1)} del stop`) : null,
-    h("span", {clase: "tenue"}, p.estrategia || ""),
-    (() => { const t = p.abierta_ts ? hace(iso(p.abierta_ts) ?? p.abierta_ts, estado.datos?.ahora) : ""; return t && !/sin dato/.test(t) ? h("span", {clase: "tenue"}, `abierta ${t}`) : null; })()));
+  const cerca = dist !== null && dist < 0.6;
+  const r = hay(n.ahora) ? n.ahora : 0;
+  const relleno = hay(n.ahora) ? h("span", {clase: ["fd-relleno", r >= 0 ? "sube" : "baja"],
+    estilo: {top: y(Math.max(r, 0)), height: `${Math.abs(r) / (esc.max - esc.min) * 100}%`}}) : null;
+  const marca = (rr, cls, txt) => (hay(rr) ? h("i", {clase: ["fd-marca", cls], estilo: {top: y(rr)}, title: txt}) : null);
+  const explora = p.cartera_funding ? "cartera" : p.exploracion_amplia || p.explorando ? "explora" : null;
+  return h("button", {type: "button", clase: ["canal", p.lado === "S" ? "corto" : "largo", cerca ? "cerca" : null,
+    !p.stop_verificado ? "sin-stop" : null], "aria-pressed": String(elegido), estilo: {"--k": String(k)},
+  "aria-label": `${p.moneda} ${lado(p.lado)}: ${hay(n.ahora) ? `${conSigno(n.ahora, 2)} R` : "sin precio"}, ${dist !== null ? `a ${pct(dist, 1)} del stop` : ""}. Ver sus datos`,
+  onClick: () => alElegir(p.trade_id)},
+  h("span", {clase: "cn-cab"}, h("b", {clase: ["num", hay(n.ahora) ? (r >= 0 ? "sube" : "baja") : null]}, hay(n.ahora) ? `${conSigno(n.ahora, 2)} R` : "—"),
+    resultado(p.pnl_no_realizado)),
+  h("span", {clase: "fader", "aria-hidden": "true"},
+    h("span", {clase: "fd-pista"}),
+    relleno,
+    marca(n.stop, "stop", `Stop ${precio(p.sl)}`),
+    marca(0, "entrada", `Entrada ${precio(p.entrada)}`),
+    marca(n.tp1, ["obj", p.tp1_hecho ? "hecho" : null], `Objetivo 1 ${precio(p.tp1)}`),
+    marca(n.tpf, "obj", `Objetivo ${precio(p.tpf)}`),
+    hay(n.ahora) ? h("span", {clase: ["fd-mando", r >= 0 ? "sube" : "baja"], estilo: {top: y(Math.max(esc.min, Math.min(esc.max, r)))}}) : null),
+  h("span", {clase: "cn-pie"},
+    h("strong", {}, p.moneda),
+    h("span", {clase: ["cn-lado", p.lado === "S" ? "corto" : "largo"]}, p.lado === "S" ? "▼ corto" : "▲ largo"),
+    h("span", {clase: ["cn-stop", p.stop_verificado ? "ok" : "mal"]}, p.stop_verificado ? "● stop ✓" : "● stop ✕"),
+    dist !== null ? h("span", {clase: cerca ? "aviso-txt" : "tenue"}, `${pct(dist, 1)} al stop`) : null,
+    explora ? h("span", {clase: "cn-via"}, explora) : null));
+}
+
+function hojaPosicion(p) {
+  const n = nivelesCanal(p);
+  const via = p.cartera_funding ? "cartera de funding" : p.exploracion_amplia ? "exploración amplia" : p.explorando ? "exploración" : p.via || "estrategia";
+  const ahoraTs = p.precio_mark_ts ? hace(p.precio_mark_ts, estado.datos?.ahora) : null;
+  const abierta = p.abierta_ts ? hace(iso(p.abierta_ts) ?? p.abierta_ts, estado.datos?.ahora) : null;
+  return ticket(h("span", {}, h("strong", {}, p.moneda), ` · ${lado(p.lado)} · `, h("span", {clase: "tenue"}, p.estrategia || "—")), [
+    ["Resultado abierto", [resultado(p.pnl_no_realizado), hay(n.rPnl) ? h("span", {clase: "tenue"}, ` · ${conSigno(n.rPnl, 2)} R`) : null]],
+    ["Vía", via],
+    ["Cantidad", `${num(p.tam, 4)} ${p.moneda || ""}`, hay(p.tam_inicial) && p.tam_inicial !== p.tam ? `de ${num(p.tam_inicial, 4)} al abrir` : null],
+    ["Entrada", precio(hay(p.entrada_cuenta) && p.ampliacion ? p.entrada_cuenta : p.entrada)],
+    ["Precio ahora (marca)", precio(p.precio_mark), ahoraTs && !/sin dato/.test(ahoraTs) ? `leído ${ahoraTs}` : null],
+    ["Importe", usd(p.notional)],
+    ["Apalancamiento", hay(p.apalancamiento) ? `${num(p.apalancamiento, 0)}×` : null],
+    ["Margen", usd(p.margen)],
+    ["Riesgo hasta el stop", usd(p.riesgo_usd)],
+    ["Stop", [precio(p.sl), " ", p.stop_verificado ? chip("confirmado", "ok") : chip("sin confirmar", "mal")],
+      hay(p.distancia_stop_pct) ? `a ${pct(p.distancia_stop_pct, 1)}${p.en_breakeven ? " · ya en la entrada o mejor" : ""}` : null],
+    hay(p.tp1) ? ["Objetivo 1", `${precio(p.tp1)}${p.tp1_hecho ? " ✓ cobrado" : ""}`] : null,
+    ["Objetivo final", hay(p.tpf) ? precio(p.tpf) : "sin objetivo (sale por stop o por tiempo)"],
+    hay(p.liquidacion) ? ["Liquidación", precio(p.liquidacion), p.liquidacion_estimada ? "estimada" : null] : null,
+    p.ampliacion ? ["Ampliada", `+${num(p.ampliacion.tam, 4)} a ${precio(p.ampliacion.precio)}`] : null,
+    ["Abierta", abierta && !/sin dato/.test(abierta) ? abierta : null],
+    p.motivo ? ["Por qué entró", h("span", {clase: "ticket-texto"}, p.motivo)] : null,
+  ], {pie: h("a", {clase: "boton", href: `#/operacion/${encodeURIComponent(p.trade_id)}`}, "Ver su historia y ajustar →")});
+}
+
+function consola(pos) {
+  if (!pos.some((p) => p.trade_id === canalElegido)) canalElegido = pos[0]?.trade_id ?? null;
+  const ns = pos.map(nivelesCanal);
+  const valores = ns.flatMap((n) => [n.ahora, n.tp1, n.tpf]).filter(hay);
+  const esc = {min: Math.min(-1.15, ...ns.map((n) => n.stop).filter(hay).map((s) => s - 0.15), ...valores.map((v) => v - 0.2)),
+    max: Math.max(2, ...valores.map((v) => v + 0.3))};
+  const marcasEscala = [];
+  for (let r = Math.ceil(esc.min); r <= Math.floor(esc.max); r += 1) marcasEscala.push(r);
+  const y = (r) => `${((esc.max - r) / (esc.max - esc.min) * 100).toFixed(2)}%`;
+  const hoja = h("div", {clase: "consola-hoja", "aria-live": "polite"});
+  const canales = h("div", {clase: "consola-canales"});
+  function pintar() {
+    reemplazar(canales, pos.map((p, k) => canal(p, esc, k, p.trade_id === canalElegido, (id) => { canalElegido = id; pintar(); })));
+    const p = pos.find((x) => x.trade_id === canalElegido);
+    reemplazar(hoja, p ? hojaPosicion(p) : null);
+  }
+  pintar();
+  return h("div", {clase: "consola"},
+    h("div", {clase: "consola-mesa"},
+      h("div", {clase: "consola-escala", "aria-hidden": "true"},
+        marcasEscala.map((r) => h("span", {clase: r === 0 ? "cero" : r === -1 ? "menos1" : null, estilo: {top: y(r)}}, r === 0 ? "0 R" : `${r > 0 ? "+" : "−"}${Math.abs(r)} R`))),
+      canales),
+    h("p", {clase: "consola-leyenda muy-tenue"}, "Escala común en R: −1 R es el stop inicial y 0 R la entrada. Arriba siempre es a favor. ",
+      h("span", {clase: "ley ley-obj"}, "◆ objetivo"), " ", h("span", {clase: "ley ley-stop"}, "▬ stop actual"), " ", h("span", {clase: "ley ley-ent"}, "▬ entrada")),
+    hoja);
 }
 
 function enVivo() {
@@ -96,8 +177,7 @@ function enVivo() {
       h("p", {clase: "muy-tenue"}, "Mientras tanto, mira el Historial, o la pestaña Descartes para ver por qué se descartó cada señal.")));
   }
   return h("section", {clase: "seccion"}, cab,
-    h("p", {clase: "muy-tenue"}, "Cada barra es el camino de la operación: el stop a un lado, el objetivo al otro y el punto es el precio de ahora. Toca una para ver su historia o ajustarla."),
-    h("div", {clase: "vivas"}, pos.map(tarjetaViva)),
+    consola(pos),
     (b.shadow_abiertas || []).length ? h("p", {clase: "muy-tenue"}, `${b.shadow_abiertas.length} intención(es) en sombra abiertas (sin órdenes): se ven en Estrategias.`) : null);
 }
 

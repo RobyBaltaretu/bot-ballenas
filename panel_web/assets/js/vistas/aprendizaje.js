@@ -5,13 +5,13 @@ import {chip, escribiendo, h, pestanasVista, reemplazar, seccion, tabla, vacio} 
 import {bot, estado, preferencias} from "../estado.js";
 import {fecha, num} from "../formato.js";
 import {info} from "../info.js";
+import {barrasDiv, columnas} from "../componentes.js";
 
 const TIPO = {real: "operadas por el bot", sombra: "descartadas, seguidas en papel", shadow: "intenciones shadow (modelado)", backtest: "laboratorio (histórico)"};
 
 let raiz = null;
 
-// El backend da media 0 cuando no hay casos: aquí se muestra «—» (sin datos), no un 0 inventado.
-const media = (x) => (x && x.n ? `${num(x.media, 3)} R` : "—");
+// El backend da media 0 cuando no hay casos: las barras enseñan «sin datos» (v null), nunca un 0 inventado.
 
 function pintar() {
   if (!raiz) return;
@@ -27,17 +27,18 @@ function pintar() {
     ["filtro", "¿Acierta el bot al filtrar?", () => [
     seccion(h("span", {}, "¿Sirve el filtro de aprendizaje? ", info("filtro_aprendizaje", "evaluación del filtro")),
       h("p", {}, chip(ev.veredicto === "sin_datos" ? "sin datos suficientes" : ev.veredicto || "—", ev.veredicto === "aporta" ? "ok" : "aviso"), " ", ev.texto || ""),
-      tabla([{t: "Grupo", v: ([k]) => k}, {t: "Señales cerradas", v: ([, v]) => String(v?.n ?? "—"), der: true},
-        {t: "R medio", v: ([, v]) => (v?.n ? `${num(v.r_medio, 3)} R` : "—"), der: true}],
-      [["aceptadas", ev.aceptadas], ["rechazadas", ev.rechazadas]])),
+      // Fase 3 del rediseño: las dos medias enfrentadas como pilares desde el cero (si acierta, la de las aceptadas va más alta).
+      columnas([{etq: "Aceptadas", sub: `${ev.aceptadas?.n ?? 0} cerradas`, v: ev.aceptadas?.n ? ev.aceptadas.r_medio : null},
+        {etq: "Rechazadas", sub: `${ev.rechazadas?.n ?? 0} cerradas (en papel)`, v: ev.rechazadas?.n ? ev.rechazadas.r_medio : null}],
+      {formato: (v) => `${num(v, 3)} R`, etiqueta: "R medio de las señales aceptadas frente a las rechazadas", clase: "columnas-dos"})),
     seccion("Resultados por tipo de seguimiento",
       simulado ? h("p", {clase: "aviso info"}, "En simulado, «operadas por el bot» son operaciones con dinero ficticio.") : null,
-      tabla([{t: "Tipo", v: ([k]) => TIPO[k] || k}, {t: "Casos", v: ([, v]) => String(v.n), der: true},
-        {t: "Ganadoras", v: ([, v]) => (v.n ? `${v.ganan} %` : "—"), der: true}, {t: "R medio", v: ([, v]) => media(v), der: true}],
-      Object.entries(a.por_tipo || {}))),
+      Object.keys(a.por_tipo || {}).length ? barrasDiv(Object.entries(a.por_tipo).map(([k, v]) => ({etq: TIPO[k] || k, sub: `${v.n} casos`,
+        v: v.n ? v.media : null, nota: v.n ? `${v.ganan} % ganadoras` : null})), {formato: (x) => `${num(x, 3)} R`, etiqueta: "R medio por tipo de seguimiento"})
+        : vacio("Aún no hay resultados.")),
     preferencias.experto ? seccion("Motivos de descarte (resultado en papel de lo descartado)",
-      tabla([{t: "Motivo", v: ([k]) => k}, {t: "Casos", v: ([, v]) => String(v.n), der: true}, {t: "R medio", v: ([, v]) => media(v), der: true}],
-        Object.entries(a.por_filtro || {}).sort((x, y) => y[1].n - x[1].n))) : null]],
+      barrasDiv(Object.entries(a.por_filtro || {}).sort((x, y) => y[1].n - x[1].n).map(([k, v]) => ({etq: k, sub: `${v.n} casos`, v: v.n ? v.media : null})),
+        {formato: (x) => `${num(x, 3)} R`, etiqueta: "R medio en papel de lo descartado, por motivo"})) : null]],
     ["investigacion", "Ideas nuevas", () => [
     seccion(h("span", {}, "Departamento de investigación ", info("investigacion", "investigación")),
       h("p", {}, `${inv.probadas_total ?? "—"} ideas probadas · ${inv.en_cementerio ?? "—"} descartadas · t exigida a una idea ahora ${num(inv.t_requerido_investigacion ?? inv.t_requerido, 2)} (${inv.familias_investigacion ?? "—"} familias de disparador, filtros, salida e intervalo; ${inv.variantes_totales ?? "—"} variantes en total).`),

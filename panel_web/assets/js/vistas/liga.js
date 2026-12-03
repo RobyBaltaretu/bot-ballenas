@@ -4,6 +4,7 @@
 import {obtener} from "../api.js";
 import {chip, errorCarga, h, listaDef, plegable, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {conSigno, fecha, num} from "../formato.js";
+import {ticket} from "../componentes.js";
 
 // Cada estado con su texto: el color nunca es la única pista.
 const ESTADOS = {
@@ -82,19 +83,82 @@ function ficha(f) {
   return h("article", {clase: "liga-ficha"},
     h("header", {}, h("h3", {}, f.nombre || f.id), estadoChip(f.estado),
       f.etiqueta ? chip("Candidata a testnet (solo etiqueta)", "aviso", {titulo: "No inicia testnet: lo decide Roberto"}) : null),
-    listaDef(pares), ...extra,
-    plegable(f.siguiente ? `Condiciones de la siguiente puerta (${f.siguiente})` : "Condiciones (solo informan: sin puerta)", false,
+    ticket(null, pares, {clase: "liga-recibo"}), ...extra,
+    plegable(f.siguiente ? `Condiciones de la siguiente puerta (${f.siguiente})` : "Condiciones (solo informan: sin puerta)", true,
       f.condiciones?.length ? h("ul", {clase: "lista-simple liga-condiciones"}, f.condiciones.map(condicion)) : vacio("Sin puerta siguiente.")),
     f.versiones_anteriores?.length ? plegable("Versiones anteriores (su muestra se conserva)", false,
       h("ul", {clase: "lista-simple"}, f.versiones_anteriores.map((x) => h("li", {}, `${x.version}: ${x.estado} · ${x.n ?? 0} cierres · cerrada ${fecha(x.cerrada_ts)}`)))) : null);
 }
 
+// ---------------------------------------------------------------- escalera de puertas (fase 3 del rediseño)
+// En vez de una tabla de 22 filas: una ESCALERA. Cada peldaño es un nivel simulado (sombra → 0,25 % → 0,5 % → 1 %) y cada
+// participante es una ficha sobre el suyo, con su R neto (signo y flecha) y cuántas condiciones de su siguiente puerta
+// cumple. Aparte, las cuentas independientes (agresiva, carry) y lo que está fuera (bloqueada, caducada, rechazada).
+// Pulsar una ficha enseña su hoja debajo. Ordenar o pulsar no promociona nada: la escalera solo dibuja el estado.
+const PELDANOS = [
+  {id: "sombra", t: "Sombra", sub: "sin capital · hipotético", estados: ["SOMBRA", "REGISTRADA"]},
+  {id: "prob", t: "Probatorio", sub: "0,25 % · 1 posición", estados: ["SIMULADO_PROBATORIO"]},
+  {id: "conf", t: "Confirmatorio", sub: "0,5 %", estados: ["SIMULADO_CONFIRMATORIO"]},
+  {id: "apro", t: "Aprobado", sub: "1 % · sigue siendo ficticio", estados: ["SIMULADO_APROBADO"]},
+];
+const CARRILES = [
+  {id: "aparte", t: "Cuentas aparte", sub: "experimento con su propia cuenta ficticia", estados: ["SIMULADO_EXPERIMENTAL"]},
+  {id: "fuera", t: "Fuera", sub: "bloqueadas, caducadas o rechazadas", estados: ["BLOQUEADA", "CADUCADA", "RECHAZADO"]},
+];
+let elegida = null;
+
+function progreso(f) {
+  const obligatorias = (f.condiciones || []).filter((c) => c.obligatoria).length;
+  const cumple = Math.max(0, obligatorias - (f.criterios_pendientes || []).length);
+  return {cumple, total: obligatorias};
+}
+
+function ficha_(f, alElegir) {
+  const m = f.metricas || {};
+  const {cumple, total} = progreso(f);
+  const r = m.r_neto_medio;
+  return h("button", {type: "button", clase: ["liga-ficha-btn", r == null ? null : r >= 0 ? "sube" : "baja"], "aria-pressed": String(f.id === elegida),
+    "aria-label": `${f.nombre || f.id}: ${(ESTADOS[f.estado] || [f.estado])[0]}, ${r == null ? "sin muestra" : `${conSigno(r, 3)} R`} en ${m.n_cerradas ?? 0} cierres. Ver su hoja`,
+    onClick: () => alElegir(f.id)},
+  h("span", {clase: "lf-nombre"}, f.nombre || f.id),
+  h("span", {clase: "lf-r num"}, r == null ? h("span", {clase: "tenue"}, "sin muestra") : `${r > 0 ? "▲" : r < 0 ? "▼" : ""} ${conSigno(r, 2)} R`,
+    h("small", {}, ` · ${m.n_cerradas ?? 0}`)),
+  f.siguiente && total ? h("span", {clase: "lf-puerta", title: `Cumple ${cumple} de ${total} condiciones obligatorias de ${f.siguiente}`},
+    h("i", {estilo: {width: `${cumple / total * 100}%`}}), h("small", {}, `${cumple}/${total}`)) : h("span", {clase: "lf-puerta sin"}, h("small", {}, "sin puerta")));
+}
+
+function escalera(filas, alElegir) {
+  const de = (estados) => filas.filter((f) => estados.includes(f.estado)).sort((a, b) => (a.puesto ?? 99) - (b.puesto ?? 99));
+  const peldano = (p, k) => h("div", {clase: ["peldano", `p-${p.id}`], estilo: {"--k": String(k)}, role: "group", "aria-label": `${p.t}: ${de(p.estados).length}`},
+    h("div", {clase: "peldano-fichas"}, de(p.estados).map((f) => ficha_(f, alElegir))),
+    h("div", {clase: "peldano-base"}, h("strong", {}, p.t), h("small", {}, p.sub), h("b", {clase: "num"}, String(de(p.estados).length))));
+  const carril = (c) => (de(c.estados).length ? h("div", {clase: ["liga-carril", `c-${c.id}`], role: "group", "aria-label": c.t},
+    h("div", {clase: "lc-cab"}, h("strong", {}, c.t), h("small", {}, c.sub)), h("div", {clase: "peldano-fichas"}, de(c.estados).map((f) => ficha_(f, alElegir)))) : null);
+  return h("div", {clase: "liga-escalera"},
+    h("div", {clase: "escalera"}, PELDANOS.map(peldano)),
+    h("div", {clase: "liga-carriles"}, CARRILES.map(carril)),
+    h("p", {clase: "muy-tenue"}, "La barrita de cada ficha es cuántas condiciones obligatorias de su siguiente puerta cumple. Las puertas solo llevan a niveles simulados: nunca a testnet ni a real."));
+}
+
 function cuerpo(d) {
   const filas = d.filas || [];
   if (!filas.length) return [vacio("La liga aún no tiene participantes (el bot la registra al arrancar).")];
+  if (!filas.some((f) => f.id === elegida)) elegida = filas[0].id;
+  const hoja = h("div", {clase: "liga-hoja", "aria-live": "polite"});
+  const zonaEscalera = h("div", {});
+  const elegir = (id) => {
+    elegida = id;
+    reemplazar(zonaEscalera, escalera(filas, elegir));
+    reemplazar(hoja, ficha(filas.find((f) => f.id === id)));
+    hoja.scrollIntoView?.({block: "nearest", behavior: "smooth"});
+  };
+  reemplazar(zonaEscalera, escalera(filas, elegir));
+  reemplazar(hoja, ficha(filas.find((f) => f.id === elegida)));
   return [
     h("p", {clase: "tenue"}, `Política ${d.politica?.id} v${d.politica?.version} · hash ${d.politica?.hash} · autopromoción ${d.autopromocion ? "activa (solo a niveles simulados)" : "apagada"}. ${d.nota}.`),
-    seccion("Clasificación", tabla([
+    seccion("La escalera", zonaEscalera),
+    seccion("Hoja de la participante elegida", hoja),
+    plegable("Clasificación completa (tabla)", false, tabla([
       {t: "#", v: (f) => f.puesto, der: true},
       {t: "Estrategia", v: (f) => h("div", {}, h("strong", {}, f.nombre || f.id),
         h("div", {clase: "tenue mono"}, `${(f.version || "").split(":").pop()} · ${f.hash} · ${f.familia}`))},
@@ -108,7 +172,6 @@ function cuerpo(d) {
         ? `${(f.criterios_pendientes || []).length} de ${(f.condiciones || []).filter((c) => c.obligatoria).length}`
         : "sin puerta", der: true},
     ], filas, {titulo: "Liga de estrategias (los números negativos se muestran igual que los positivos)"})),
-    seccion("Cada participante", ...filas.map(ficha)),
     seccion("Últimos cambios", tabla([
       {t: "Cuándo", v: (e) => fecha(e.ts)}, {t: "Qué", v: (e) => e.tipo}, {t: "Participante", v: (e) => e.participante},
       {t: "De → a", v: (e) => `${e.de ?? "—"} → ${e.a ?? "—"}`}, {t: "Motivo", v: (e) => e.motivo},

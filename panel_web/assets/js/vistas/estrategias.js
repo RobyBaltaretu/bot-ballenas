@@ -8,6 +8,7 @@ import {bot, preferencias} from "../estado.js";
 import {conSigno, fecha, hay, iso, num} from "../formato.js";
 import {graficoLinea, svg} from "../grafico.js";
 import {ayuda, info, titulo} from "../info.js";
+import {regleta} from "../componentes.js";
 import {explicacion} from "./explicaciones.js";
 import {pestanaCarry} from "./carry.js";
 
@@ -35,30 +36,75 @@ function mini(vals) {
   return lienzo;
 }
 
-/** Barra «fuerza de la evidencia»: t fuera de muestra frente al listón (corrección por todas las variantes). */
-function barraEvidencia(t, liston) {
-  const uso = hay(t) && liston ? Math.max(0, Math.min(100, t / liston * 100)) : 0;
-  return h("div", {clase: "evidencia", title: hay(t) ? `t ${num(t, 2)} de ${num(liston, 1)} necesarios` : "sin datos"},
-    h("span", {estilo: {width: `${uso}%`}}));
-}
+const AYUDA_LISTA = ["Cada estrategia con el resultado del laboratorio fuera de muestra (datos que no usó para elegir sus parámetros).",
+  "El MAPA pone cada una según su R medio (horizontal) y su estadístico t (vertical). La raya ámbar es el listón: por encima y a la derecha del cero estaría la zona que pasaría esa prueba.",
+  "La REGLETA de cada fila dice lo mismo en una línea: el rombo es su t; la raya ámbar, el listón. Rojo = por debajo de cero.",
+  "El minigráfico es su curva de capital fuera de muestra. Nada de esto es dinero ni una promesa: es lo que pasó en el laboratorio."];
 
-const AYUDA_LISTA = ["Cada fila es una estrategia con el resultado del laboratorio fuera de muestra (datos que no usó para elegir sus parámetros).",
-  "La barra es la fuerza de la evidencia: hasta dónde llega su estadístico t frente al listón necesario. Llena = pasaría esa prueba.",
-  "El minigráfico es su curva de capital fuera de muestra (aparece tras el laboratorio del 22/11)."];
+// ---------------------------------------------------------------- mapa de evidencia (fase 3 del rediseño)
+// Dispersión R medio × t de todas las estrategias, con el listón y la zona que «pasaría». El tamaño del punto es la muestra.
+// Es un SVG con viewBox fijo (el texto no se deforma). Pulsar un punto abre su ficha; la lista de abajo es la alternativa
+// accesible (los mismos datos, con enlaces).
+function mapaEvidencia(est, liston) {
+  const pts = est.filter((e) => hay(e.lab?.oos_t) && hay(e.lab?.oos_r));
+  if (pts.length < 2) return null;
+  // El viewBox se ajusta al ancho real de la vista: así 1 unidad ≈ 1 px y el texto se lee igual en el móvil que en el escritorio.
+  const W = Math.round(Math.min(1100, Math.max(320, (document.querySelector("main")?.clientWidth || 720) - 56))), H = W < 520 ? 280 : 320;
+  const m = {i: 46, d: 16, a: 16, b: 34};
+  const xs = pts.map((e) => e.lab.oos_r), ys = pts.map((e) => e.lab.oos_t);
+  const xMax = Math.max(0.1, ...xs.map(Math.abs)) * 1.18, yMin = Math.min(-1, ...ys) - 0.4, yMax = Math.max(liston + 0.6, ...ys) + 0.4;
+  const X = (v) => m.i + (v + xMax) / (2 * xMax) * (W - m.i - m.d), Y = (v) => m.a + (yMax - v) / (yMax - yMin) * (H - m.a - m.b);
+  const nMax = Math.max(...pts.map((e) => e.lab.oos_n || 1));
+  const lienzo = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "mapa-svg", role: "img",
+    "aria-label": `Mapa de evidencia: ${pts.length} estrategias. Ninguna por encima del listón de t ${num(liston, 2)}` +
+      (pts.some((e) => e.lab.oos_t >= liston && e.lab.oos_r > 0) ? " salvo alguna: ver la lista." : ".")});
+  lienzo.append(svg("rect", {x: X(0), y: Y(yMax), width: X(xMax) - X(0), height: Math.max(0, Y(liston) - Y(yMax)), class: "mapa-zona"}));
+  const txt = (x, y, t, cls, anchor = "middle") => { const e = svg("text", {x, y, class: cls, "text-anchor": anchor}); e.textContent = t; return e; };
+  lienzo.append(txt(X(xMax) - 6, Y(yMax) + 14, "pasaría", "mapa-zona-txt", "end"));
+  for (let t = Math.ceil(yMin); t <= Math.floor(yMax); t += 1) {
+    lienzo.append(svg("line", {x1: m.i, x2: W - m.d, y1: Y(t), y2: Y(t), class: t === 0 ? "mapa-eje" : "mapa-rejilla"}));
+    lienzo.append(txt(m.i - 6, Y(t) + 4, `t ${t}`, "mapa-txt", "end"));
+  }
+  lienzo.append(svg("line", {x1: X(0), x2: X(0), y1: m.a, y2: H - m.b, class: "mapa-eje"}));
+  lienzo.append(svg("line", {x1: m.i, x2: W - m.d, y1: Y(liston), y2: Y(liston), class: "mapa-liston"}));
+  lienzo.append(txt(m.i + 4, Y(liston) - 6, `listón t ≥ ${num(liston, 2)}`, "mapa-liston-txt", "start"));
+  lienzo.append(txt(X(-xMax * 0.92), H - 10, `← pierde (R medio)`, "mapa-txt", "start"), txt(X(xMax * 0.92), H - 10, `gana (R medio) →`, "mapa-txt", "end"));
+  const puestas = [];                              // etiquetas ya colocadas: si dos chocan, la siguiente sube una línea
+  pts.sort((a, b) => (b.lab.oos_n || 0) - (a.lab.oos_n || 0)).forEach((e) => {
+    const r = 4 + 9 * Math.sqrt((e.lab.oos_n || 1) / nMax);
+    const ex = X(e.lab.oos_r), largo = e.clave.length * 6.2;
+    let ey = Y(e.lab.oos_t) - r - 4;
+    while (puestas.some(([px, py, pl]) => Math.abs(py - ey) < 12 && Math.abs(px - ex) < (pl + largo) / 2 + 4)) ey -= 12;
+    puestas.push([ex, ey, largo]);
+    const g = svg("g", {class: `mapa-punto ${e.lab.oos_r >= 0 ? "sube" : "baja"}${e.activa ? "" : " apagada"}`, tabindex: "0", role: "link",
+      "aria-label": `${e.clave}: t ${num(e.lab.oos_t, 2)}, ${conSigno(e.lab.oos_r, 3)} R en ${e.lab.oos_n} operaciones. Abrir ficha`});
+    const tt = svg("title", {}); tt.textContent = `${e.clave} · t ${num(e.lab.oos_t, 2)} · ${conSigno(e.lab.oos_r, 3)} R · ${e.lab.oos_n} ops`;
+    g.append(tt, svg("circle", {cx: X(e.lab.oos_r), cy: Y(e.lab.oos_t), r: r.toFixed(1)}),
+      txt(ex, ey, e.clave.replace(/_/g, " "), "mapa-etq"));
+    const abrir = () => { location.hash = `#/estrategia/${encodeURIComponent(e.clave)}`; };
+    g.addEventListener("click", abrir);
+    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); abrir(); } });
+    lienzo.append(g);
+  });
+  return h("figure", {clase: "mapa-evidencia"}, lienzo,
+    h("figcaption", {clase: "muy-tenue"}, "Tamaño del punto = operaciones fuera de muestra. Apagadas, con borde discontinuo. Pulsa un punto para abrir su ficha."));
+}
 
 function lista(est, liston) {
   if (!est.length) return vacio("El bot no ha informado de estrategias (¿está en marcha?).");
-  return h("ul", {clase: "lista lista-estrategias"}, est.map((e) => {
+  return h("ol", {clase: "regletas"}, est.map((e) => {
     const [nombre, iv] = partes(e.clave);
-    return h("li", {}, h("a", {clase: "fila", href: `#/estrategia/${encodeURIComponent(e.clave)}`, "aria-label": `${e.clave}: ver ficha`},
-      h("span", {clase: "avatar", "aria-hidden": "true"}, iv || "—"),
-      h("div", {clase: "centro"},
-        h("div", {clase: "titulo"}, nombre, e.activa ? null : h("span", {clase: "muy-tenue"}, " · apagada")),
-        explicacion(e.clave) ? h("div", {clase: "sub resumen-estrategia"}, explicacion(e.clave).resumen) : null,
-        h("div", {clase: "sub"}, barraEvidencia(e.lab?.oos_t, liston),
-          h("span", {}, hay(e.lab?.oos_n) ? `${e.lab.oos_n} ops · ${conSigno(e.lab.oos_r, 3)} R` : "sin muestra"))),
-      mini(e.lab?.mini),
-      h("div", {clase: "derecha"}, veredicto(e.lab?.estado))));
+    const l = e.lab || {};
+    return h("li", {}, h("a", {clase: ["regleta-fila", e.activa ? null : "apagada"], href: `#/estrategia/${encodeURIComponent(e.clave)}`, "aria-label": `${e.clave}: ver ficha`},
+      h("span", {clase: "rf-iv", "aria-hidden": "true"}, iv || "—"),
+      h("span", {clase: "rf-nombre"}, h("strong", {}, nombre), e.activa ? null : h("small", {}, "apagada · sigue en sombra"),
+        explicacion(e.clave) ? h("small", {clase: "resumen-estrategia"}, explicacion(e.clave).resumen) : null),
+      h("span", {clase: "rf-regleta"}, regleta(l.oos_t, liston, {etiqueta: "t fuera de muestra"}),
+        h("small", {}, hay(l.oos_t) ? `t ${num(l.oos_t, 2)} de ${num(liston, 2)}` : "sin muestra")),
+      h("span", {clase: "rf-cifras num"}, h("b", {clase: hay(l.oos_r) ? (l.oos_r >= 0 ? "sube" : "baja") : null}, hay(l.oos_r) ? `${conSigno(l.oos_r, 3)} R` : "—"),
+        h("small", {}, hay(l.oos_n) ? `${l.oos_n} ops${hay(l.holdout_r) ? ` · holdout ${conSigno(l.holdout_r, 2)}` : ""}` : "sin operaciones")),
+      mini(l.mini),
+      h("span", {clase: "rf-veredicto"}, veredicto(l.estado))));
   }));
 }
 
@@ -157,16 +203,13 @@ async function pintar() {
   reemplazar(raiz,
     h("div", {clase: "titulo-vista"}, h("div", {}, h("h1", {}, "Estrategias"),
       h("p", {}, `Laboratorio del ${fecha(iso(lab.generado))} `, info("etapa", "etapas")))),
-    seccion("Experimentos", h("div", {clase: "decisiones"},
-      h("a", {clase: ["decision", "aviso"], href: "#/agresiva"}, h("div", {clase: "etq"}, "Experimento aparte"),
-        h("div", {clase: "titulo"}, "Cuenta agresiva"),
-        h("div", {clase: "tenue"}, "Su propia cuenta simulada: señales de 15 min, su historia y su resultado")),
-      h("a", {clase: "decision", href: "#/liga"}, h("div", {clase: "etq"}, "Evidencia comparable"),
-        h("div", {clase: "titulo"}, "Liga de estrategias"),
-        h("div", {clase: "tenue"}, "Todas medidas igual en sombra; qué le falta a cada una para su puerta")))),
+    // Fase 3: accesos compactos (antes, dos tarjetas grandes). Siguen aquí porque en el móvil son el camino a estas vistas.
+    h("nav", {clase: "atajos", "aria-label": "Experimentos"},
+      h("a", {clase: "atajo atajo-agresiva", href: "#/agresiva"}, h("strong", {}, "Cuenta agresiva →"), h("small", {}, "experimento aparte: su cuenta, su sombra y su historia")),
+      h("a", {clase: "atajo", href: "#/liga"}, h("strong", {}, "Liga de estrategias →"), h("small", {}, "la escalera de puertas: qué le falta a cada una"))),
     pestanasVista("estrategias", [
       ["lista", "Estrategias", () => seccion(titulo("Qué dice el laboratorio", "Cómo leer esta lista", ...AYUDA_LISTA),
-        errLab ? errorCarga(`No se pudo leer el laboratorio: ${errLab}`) : null, lista(est, liston))],
+        errLab ? errorCarga(`No se pudo leer el laboratorio: ${errLab}`) : null, mapaEvidencia(est, liston), lista(est, liston))],
       ["vivo", "En vivo", () => [probador(b), preregistro(lab.preregistro)]],
       ["cerebro", "Cerebro y tendencia", () => [cerebro(b), regimenBtc(b)]],
       ["carry", "Carry (2 patas)", () => pestanaCarry()],

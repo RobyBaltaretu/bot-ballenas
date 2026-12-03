@@ -5,6 +5,7 @@
 import {obtener} from "../api.js";
 import {chip, errorCarga, h, pestanasVista, reemplazar, seccion, vacio} from "../dom.js";
 import {fecha, num, resultado} from "../formato.js";
+import {barrasDiv, columnas, sello} from "../componentes.js";
 
 const RESULTADOS = {
   pendiente: ["Aún sin resultado", null, "Falta un laboratorio de este periodo (se ejecuta los domingos)."],
@@ -27,65 +28,65 @@ function nombrePeriodo(v) {
 
 /** Veredicto del periodo: solo lo que calculó el código (criterios, alarmas y días que quedan). P09-T01: sin Ceto. */
 function cabecera(v, alarmasActivas) {
+  // Fase 3 del rediseño: el veredicto como SELLO y los criterios como casillas (✓ cumple · ✕ no cumple · … pendiente).
   const [titulo, clase, texto] = RESULTADOS[v.resultado] || RESULTADOS.pendiente;
   const cr = v.criterios || [];
   const cumplen = cr.filter((c) => c.estado === "cumple").length, fallan = cr.filter((c) => c.estado === "no_cumple").length;
   return seccion(v.terminada ? `Veredicto final · ${nombrePeriodo(v)}` : `${nombrePeriodo(v)} · si terminara hoy`,
-    h("p", {}, chip(titulo, clase), ` ${texto}`),
-    h("p", {clase: "tenue"}, `Criterios: ${cumplen} cumplen, ${fallan} no cumplen y ${cr.length - cumplen - fallan} pendientes de ${cr.length}.` +
-      (v.terminada ? "" : ` Quedan ${num(v.dias_restantes, 0)} días.`) + ((alarmasActivas || []).length ? ` ${alarmasActivas.length} alarma(s) activas.` : "")),
+    sello(titulo, clase, texto),
+    h("div", {clase: "obj-contador", role: "list", "aria-label": "Recuento de criterios"},
+      h("span", {role: "listitem", clase: "ok"}, h("b", {clase: "num"}, String(cumplen)), " cumplen"),
+      h("span", {role: "listitem", clase: "mal"}, h("b", {clase: "num"}, String(fallan)), " no cumplen"),
+      h("span", {role: "listitem"}, h("b", {clase: "num"}, String(cr.length - cumplen - fallan)), " pendientes"),
+      v.terminada ? null : h("span", {role: "listitem"}, h("b", {clase: "num"}, num(v.dias_restantes, 0)), " días por delante"),
+      (alarmasActivas || []).length ? h("span", {role: "listitem", clase: "mal"}, h("b", {clase: "num"}, String(alarmasActivas.length)), " alarmas") : null),
     h("p", {clase: "muy-tenue"}, "Calculado por código con criterios fijados el 04/11, iguales en cada periodo."));
 }
 
 function criterios(v) {
-  return seccion("Criterios", h("ul", {clase: "lista"}, v.criterios.map((c) => h("li", {}, h("div", {clase: "fila"},
-    h("div", {clase: "centro"}, h("div", {clase: "titulo"}, c.texto), h("div", {clase: "sub"}, c.detalle)),
-    h("div", {clase: "derecha"}, chip(...ESTADOS[c.estado])))))));
+  const icono = {cumple: "✓", no_cumple: "✕", pendiente: "…"};
+  return seccion("Criterios", h("ul", {clase: "casillas"}, v.criterios.map((c, k) => h("li", {clase: ["casilla", c.estado], estilo: {"--k": String(k)}},
+    h("span", {clase: "casilla-icono", "aria-hidden": "true"}, icono[c.estado] || "?"),
+    h("div", {}, h("strong", {}, c.texto), h("p", {}, c.detalle), chip(...(ESTADOS[c.estado] || [c.estado, null])))))));
 }
 
 /** «Semana 4 · 23/11–29/11» (de lunes a domingo, UTC; el fin es exclusivo). */
 const nombreSemana = (s) => `Semana ${s.semana} · ${FECHA.format(new Date(s.desde * 1000))}–${FECHA.format(new Date((s.hasta - 1) * 1000))}`;
 
-function filaSemana(s) {
-  return h("li", {}, h("div", {clase: "fila"},
-    h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombreSemana(s)),
-      h("div", {clase: "sub"}, !s.empezada ? "Aún no ha empezado"
-        : `${s.n} cerradas${s.en_curso && s.latente_usd !== null ? " + abiertas" : ""}${s.desconocidas ? ` · ${s.desconocidas} sin resultado` : ""}`)),
-    h("div", {clase: "derecha"}, s.empezada ? h("div", {clase: "titulo"}, resultado(s.total_eur, 2, " €")) : null,
-      s.empezada ? h("div", {clase: "sub"}, chip(s.llega_al_objetivo ? "En objetivo" : s.en_positivo ? "En positivo" : "En negativo",
-        s.llega_al_objetivo ? "ok" : s.en_positivo ? null : "mal")) : null)));
+function columnasSemanas(lista, objetivo) {
+  const empezadas = (lista || []).filter((s) => s.empezada);
+  if (!empezadas.length) return vacio("Aún no ha empezado ninguna semana.");
+  const banda = objetivo?.eur_semana ? [objetivo.eur_semana[0], objetivo.eur_semana[1], "objetivo"] : null;
+  return columnas([...empezadas].sort((a, b) => a.desde - b.desde).map((s) => ({
+    etq: `S${s.semana}`, sub: `${FECHA.format(new Date(s.desde * 1000))}${s.en_curso ? " · en curso" : ""}`, v: s.total_eur,
+    titulo: `${nombreSemana(s)}: ${s.n} cerradas${s.en_curso ? " + abiertas" : ""}${s.desconocidas ? ` · ${s.desconocidas} sin resultado` : ""}`,
+    clase: s.en_curso ? "en-curso" : null})), {formato: (v) => `${num(v, 2)} €`, banda, etiqueta: "Resultado de cada semana en euros"});
 }
 
-/** Todas las semanas de lunes a domingo desde el 02/11, la más reciente primero. */
-function todasLasSemanas(lista) {
+/** Todas las semanas de lunes a domingo desde el 02/11. */
+function todasLasSemanas(lista, objetivo) {
   if (!(lista || []).length) return null;
-  return seccion("Todas las semanas desde el 02/11", h("ul", {clase: "lista"}, lista.map(filaSemana)),
-    h("p", {clase: "muy-tenue"}, "De lunes a domingo (hora UTC). Cuentan las operaciones cerradas en esa semana; la semana en curso suma también lo abierto."));
+  return seccion("Todas las semanas desde el 02/11", columnasSemanas(lista, objetivo),
+    h("p", {clase: "muy-tenue"}, "De lunes a domingo (hora UTC). Cuentan las operaciones cerradas en esa semana; la semana en curso (borde discontinuo) suma también lo abierto. La franja verde es el objetivo semanal."));
 }
 
 function semanas(v) {
   const o = v.objetivo;
   const pct = o.pct_semana_sobre_saldo;
-  return seccion("Objetivo semanal", h("ul", {clase: "lista"}, v.semanas.map((s) => h("li", {}, h("div", {clase: "fila"},
-    h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombreSemana(s)),
-      h("div", {clase: "sub"}, !s.empezada ? "Aún no ha empezado"
-        : `${s.n} cerradas${s.en_curso && s.latente_usd !== null ? " + abiertas" : ""}${s.desconocidas ? ` · ${s.desconocidas} sin resultado` : ""}`)),
-    h("div", {clase: "derecha"}, s.empezada ? h("div", {clase: "titulo"}, resultado(s.total_eur, 2, " €")) : null,
-      s.empezada ? h("div", {clase: "sub"}, chip(s.llega_al_objetivo ? "En objetivo" : s.en_positivo ? "En positivo" : "En negativo",
-        s.llega_al_objetivo ? "ok" : s.en_positivo ? null : "mal")) : null))))),
-  h("p", {clase: "muy-tenue"}, `Objetivo: ${o.eur_semana[0]}–${o.eur_semana[1]} € por semana`,
-    pct ? ` (${num(pct[0], 0)}–${num(pct[1], 0)} % semanal). ` : ". ",
-    "Solo informa: en dos semanas pesa mucho la suerte."));
+  return seccion("Objetivo semanal de este periodo", columnasSemanas(v.semanas, o),
+    h("p", {clase: "muy-tenue"}, `Objetivo: ${o.eur_semana[0]}–${o.eur_semana[1]} € por semana`,
+      pct ? ` (${num(pct[0], 0)}–${num(pct[1], 0)} % semanal). ` : ". ",
+      "Solo informa: en dos semanas pesa mucho la suerte."));
 }
 
 /** Periodos ya cerrados, archivados solos al terminar (registro/veredictos.jsonl). */
 function periodos(lista) {
   if (!(lista || []).length) return seccion("Periodos cerrados", vacio("Aún no hay periodos cerrados archivados."));
-  return seccion("Periodos cerrados", h("ul", {clase: "lista"}, lista.map((p) => {
+  return seccion("Periodos cerrados", h("ol", {clase: "linea-tiempo"}, lista.map((p) => {
     const [titulo, clase] = RESULTADOS[p.resultado] || RESULTADOS.pendiente;
     const total = (p.semanas || []).reduce((a, s) => a + (s.total_eur || 0), 0);
     const n = (p.semanas || []).reduce((a, s) => a + (s.n || 0), 0);
-    return h("li", {}, h("div", {clase: "fila"},
+    return h("li", {clase: ["lt-nodo", clase ? `lt-${clase}` : null]}, h("div", {clase: "fila"},
       h("div", {clase: "centro"}, h("div", {clase: "titulo"}, nombrePeriodo(p)),
         h("div", {clase: "sub"}, `${n} cerradas · laboratorio ${p.lab_generado ? `del ${FECHA.format(new Date(p.lab_generado))}` : "ninguno"}`
           + (p.lab_fuente && p.lab_fuente !== "estrategia_elegida.json" ? " (reconstruido)" : "")
@@ -99,12 +100,12 @@ function periodos(lista) {
 function contraMercado(v) {
   const c = v.contra_mercado;
   if (!c || !c.n) return seccion("¿Bot o mercado?", h("p", {clase: "tenue"}, c?.lectura || "Aún no hay datos para comparar."));
-  const fila = (texto, valor, clase) => h("li", {}, h("div", {clase: "fila"}, h("div", {clase: "centro"}, h("div", {clase: "titulo"}, texto)),
-    h("div", {clase: "derecha"}, h("div", {clase: "titulo"}, resultado(valor, 2, " $")), clase ? chip(clase[0], clase[1]) : null)));
   return seccion("¿Bot o mercado?", h("p", {}, c.lectura),
-    h("ul", {clase: "lista"}, fila(`El bot (${c.cortos} cortos, ${c.largos} largos)`, c.bot_usd),
-      fila("Las mismas operaciones, todas cortas", c.todo_corto_usd, c.mejor_que_todo_corto ? null : ["Igual o mejor que el bot", "aviso"]),
-      fila("Las mismas operaciones, todas largas", c.todo_largo_usd)),
+    barrasDiv([
+      {etq: "El bot", sub: `${c.cortos} cortos, ${c.largos} largos`, v: c.bot_usd},
+      {etq: "Todas cortas", sub: "las mismas operaciones", v: c.todo_corto_usd, nota: c.mejor_que_todo_corto ? null : "igual o mejor que el bot"},
+      {etq: "Todas largas", sub: "las mismas operaciones", v: c.todo_largo_usd},
+    ], {formato: (x) => `${num(x, 2)} $`, etiqueta: "El bot frente a las mismas operaciones en un solo sentido"}),
     h("p", {clase: "muy-tenue"}, `${c.nota} Solo informa: no cambia el veredicto.`));
 }
 
@@ -150,7 +151,7 @@ export const vista = {
     reemplazar(el, h("div", {clase: "titulo-vista"}, h("h1", {}, "Objetivo y analista")),
       pestanasVista("objetivo", [
         ["veredicto", "Veredicto", () => [cabecera(d.veredicto, d.alarmas_activas), criterios(d.veredicto)]],
-        ["semanas", "Semanas", () => [semanas(d.veredicto), todasLasSemanas(d.semanas), contraMercado(d.veredicto)]],
+        ["semanas", "Semanas", () => [semanas(d.veredicto), todasLasSemanas(d.semanas, d.veredicto?.objetivo), contraMercado(d.veredicto)]],
         ["periodos", "Periodos", () => periodos(d.periodos)],
         ["analista", "Resumen", () => [analista(d.analista)]],
       ], "Secciones del objetivo"));

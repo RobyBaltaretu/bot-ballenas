@@ -420,6 +420,97 @@ def datos_carry():
     return d
 
 
+def _stats_r(rs):
+    """n, R medio, acierto, R total y t (media / error típico) de una lista de R. Sin casos, solo n = 0."""
+    rs = [float(r) for r in rs if r is not None]
+    n = len(rs)
+    if not n:
+        return {"n": 0}
+    m = sum(rs) / n
+    sd = (sum((r - m) ** 2 for r in rs) / (n - 1)) ** 0.5 if n > 1 else None
+    return {"n": n, "r_media": round(m, 4), "r_total": round(sum(rs), 3), "acierto_pct": round(sum(r > 0 for r in rs) / n * 100, 1),
+            "t": round(m / (sd / n ** 0.5), 2) if sd else None}
+
+
+def _motivo_descarte(texto):
+    """Agrupa los motivos de descarte de la agresiva en familias legibles (el texto completo sigue en cada fila)."""
+    t = str(texto or "")
+    if t.startswith("sin hueco"):
+        return "sin hueco"
+    if t.startswith("regla archivada"):
+        return "regla archivada"
+    if "stop" in t and "<" in t:
+        return "stop corto"
+    if t.startswith("patrón perdedor"):
+        return "patrón perdedor"
+    return t.split(":")[0][:60] or "otro"
+
+
+def datos_agresiva():
+    """/api/agresiva: agresiva_estado.json (lo escribe su motor) + «sombra», SOLO LECTURA (rediseño, fase 3):
+    · referencias abiertas (papel_agresiva.json → referencias) y cerradas (registro: referencia_cerrada): la regla base
+      ruptura_15m SIN filtros, medida en R con 1 000 $ ficticios a 1x (A-03). Con «pasa_filtros» se separa lo que la
+      versión actual habría operado de lo que sus filtros quitan;
+    · señales descartadas (registro: senal_descartada), agrupadas por motivo. Éstas no tienen resultado: no se siguen.
+    No cambia nada del motor ni de la cuenta."""
+    d = leer_json("agresiva_estado.json", {}) or {}
+    if not isinstance(d, dict):
+        return d
+    papel = leer_json("papel_agresiva.json", {}) or {}
+    abiertas = []
+    for x in (papel.get("referencias") or {}).values():
+        p = x.get("p") or {}
+        abiertas.append({"id": x.get("id"), "coin": x.get("coin"), "regla": x.get("regla"), "lado": x.get("lado"),
+                         "t_senal": x.get("t_senal"), "stop_pct": x.get("stop_pct"), "pasa_filtros": x.get("pasa_filtros"),
+                         "filtro": x.get("filtro"), "entrada": p.get("entrada"), "stop": p.get("stop"),
+                         "objetivos": p.get("objetivos"), "toc": p.get("toc")})
+    abiertas.sort(key=lambda x: x.get("t_senal") or 0, reverse=True)
+    cerradas, descartes, version_desde = [], [], None
+    try:
+        with open(ruta(os.path.join("registro", "agresiva.jsonl")), encoding="utf-8") as fh:
+            for linea in fh:
+                try:
+                    e = json.loads(linea)
+                except ValueError:
+                    continue
+                tipo = e.get("tipo")
+                if tipo == "referencia_cerrada":
+                    cerradas.append({k: e.get(k) for k in ("id", "coin", "regla", "lado", "t_senal", "stop_pct", "pasa_filtros",
+                                                            "filtro", "r", "salida", "cerrada_ms")})
+                elif tipo == "senal_descartada":
+                    descartes.append({"ts": e.get("ts"), "coin": e.get("coin"), "regla": e.get("regla"), "lado": e.get("lado"),
+                                      "precio": e.get("precio"), "t": e.get("t"), "motivo": e.get("motivo"),
+                                      "grupo": _motivo_descarte(e.get("motivo"))})
+                elif tipo == "cambio_reglas":
+                    version_desde = e.get("ts")
+    except OSError:
+        pass
+    con_r = [c for c in cerradas if c.get("r") is not None]
+    grupos = {"pasa": _stats_r([c["r"] for c in con_r if c.get("pasa_filtros")]),
+              "filtradas": _stats_r([c["r"] for c in con_r if not c.get("pasa_filtros")])}
+    por_filtro = {}
+    for c in con_r:
+        if not c.get("pasa_filtros"):
+            por_filtro.setdefault(c.get("filtro") or "otro", []).append(c["r"])
+    por_lado = {str(l): _stats_r([c["r"] for c in con_r if c.get("lado") == l]) for l in (1, -1)}
+    motivos = {}
+    for x in descartes:
+        motivos[x["grupo"]] = motivos.get(x["grupo"], 0) + 1
+    d = dict(d)
+    d["sombra"] = {
+        "referencias_abiertas": abiertas[:120], "n_referencias_abiertas": len(abiertas),
+        "referencias_cerradas": cerradas[-150:][::-1], "n_referencias_cerradas": len(cerradas),
+        "sin_resultado": len(cerradas) - len(con_r),
+        "total": _stats_r([c["r"] for c in con_r]), "grupos": grupos,
+        "por_filtro": {k: _stats_r(v) for k, v in por_filtro.items()}, "por_lado": por_lado,
+        "descartes": descartes[-60:][::-1], "n_descartes": len(descartes),
+        "descartes_por_motivo": dict(sorted(motivos.items(), key=lambda kv: -kv[1])),
+        "version_desde": version_desde,
+        "motor_mide_referencias": "referencias" in papel,
+    }
+    return d
+
+
 def resumen_ampliaciones():
     """Prueba de «ampliar ganadoras» (SOLO simulado): cada operación ampliada con su resultado CON y SIN la parte
     añadida (estimado al cerrar, gestor._separar_ampliacion) y el total. Las abiertas ampliadas, aparte."""
@@ -1015,7 +1106,7 @@ class Manejador(BaseHTTPRequestHandler):
             elif url.path == "/api/piloto":
                 self._json(200, limpio(resumen_piloto()))
             elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
-                self._json(200, limpio(leer_json("agresiva_estado.json", {})))
+                self._json(200, limpio(datos_agresiva()))
             elif url.path == "/api/liga":        # P13: la escribe el bot; aquí solo se lee (ningún comando)
                 self._json(200, limpio(datos_liga()))
             elif url.path == "/api/carry":       # lo escribe el motor del carry; aquí solo se lee

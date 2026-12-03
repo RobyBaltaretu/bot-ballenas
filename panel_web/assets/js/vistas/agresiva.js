@@ -7,6 +7,7 @@
 import {obtener} from "../api.js";
 import {chip, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {conSigno, fecha, hay, num, precio, resultado, usd} from "../formato.js";
+import {barraR, barrasDiv, columnas, manometro, marcador, pips, ticket} from "../componentes.js";
 import {graficoLinea, graficoVelas} from "../grafico.js";
 import {titulo} from "../info.js";
 
@@ -52,15 +53,29 @@ function cabecera(d) {
 }
 
 function kpis(d) {
-  const a = d.agresiva || {}, g = d.gemela || {}, t = d.resumen?.total || {};
+  // Fase 3 del rediseño: en vez de cinco cajas, un MARCADOR agresiva frente a gemela (mismas señales, distinto tamaño) y una
+  // tira de datos debajo. Lo que separa las dos cifras es solo el apalancamiento y el riesgo por operación.
+  const a = d.agresiva || {}, g = d.gemela || {}, t = d.resumen?.total || {}, c = d.criterios || {};
   const ab = (d.abiertas || []).length;
-  return h("section", {clase: "embudo kpis agr-kpis", "aria-label": "Resumen de la cuenta agresiva"},
-    kpi("Cuenta agresiva", usd(a.equity_usd), [resultado(a.rendimiento_usd, 2, " $"), ` (${conSigno(a.rendimiento_pct, 1, " %")}) desde ${usd(a.inicial_usd, 0)}`],
-      a.estado === "quebrada" ? "agr-mal" : null),
-    kpi("Gemela (tamaño normal)", usd(g.equity_usd), [resultado(g.rendimiento_usd, 2, " $"), ` (${conSigno(g.rendimiento_pct, 1, " %")}) · mismas señales`]),
-    kpi("Abiertas", `${ab} / ${d.criterios?.max_abiertas ?? 3}`, `margen agresivo en uso ${usd(a.margen_usado_usd)}`),
-    kpi("Cerradas", num(t.gemela?.n || 0, 0), t.gemela?.n ? `acierto ${pct(t.gemela.acierto_pct)} · R medio ${num(t.gemela.r_media, 2)}` : "sin cierres todavía"),
-    kpi("Peor caída", pct(a.caida_max_pct), `gemela ${pct(g.caida_max_pct)} · quiebra por debajo de ${usd(a.quiebra_usd)}`, a.caida_max_pct >= 30 ? "agr-mal" : null));
+  const dif = hay(a.equity_usd) && hay(g.equity_usd) ? a.equity_usd - g.equity_usd : null;
+  const centro = hay(dif)
+    ? [h("span", {}, "La agresiva va "), resultado(dif, 2, " $"), h("span", {}, dif >= 0 ? " por delante: el apalancamiento suma" : " por detrás: el apalancamiento resta")]
+    : [h("span", {}, "Sin datos para comparar")];
+  return [
+    marcador(
+      {nombre: `Agresiva · riesgo ${c.riesgo_pct ?? 5} % · hasta ${c.apalancamiento ?? 20}×`, cifra: usd(a.equity_usd), clase: a.estado === "quebrada" ? "mal" : null,
+        pie: [resultado(a.rendimiento_usd, 2, " $"), ` (${conSigno(a.rendimiento_pct, 1, " %")}) desde ${usd(a.inicial_usd, 0)}`]},
+      {nombre: `Gemela · riesgo ${c.gemela_riesgo_pct ?? 2} % · hasta ${c.gemela_apal_max ?? 5}×`, cifra: usd(g.equity_usd),
+        pie: [resultado(g.rendimiento_usd, 2, " $"), ` (${conSigno(g.rendimiento_pct, 1, " %")})`]},
+      centro),
+    h("div", {clase: "agr-tira", role: "list", "aria-label": "Datos de la cuenta agresiva"},
+      [["Abiertas", `${ab} / ${c.max_abiertas ?? 3}`, `margen en uso ${usd(a.margen_usado_usd)}`],
+        ["Cerradas", num(t.gemela?.n || 0, 0), t.gemela?.n ? `acierto ${pct(t.gemela.acierto_pct)}` : "sin cierres"],
+        ["R medio (gemela)", t.gemela?.n ? conSigno(t.gemela.r_media, 3) : "—", "por señal, con costes"],
+        ["Peor caída", pct(a.caida_max_pct), `gemela ${pct(g.caida_max_pct)}`],
+        ["Pico", usd(a.pico_usd), `quiebra < ${usd(a.quiebra_usd)}`],
+        ["Señales", num(d.contadores?.senales || 0, 0), `${num(d.contadores?.sin_hueco || 0, 0)} sin hueco`]]
+        .map(([k, v, pie]) => h("div", {role: "listitem"}, h("span", {}, k), h("b", {clase: "num"}, v), h("small", {}, pie))))];
 }
 
 // ---------------------------------------------------------------- resumen
@@ -75,14 +90,9 @@ function curva(d, indice, etiqueta) {
 }
 
 function frenos(d) {
+  // Fase 3: cada freno es un MANÓMETRO (cuánto se ha comido de su límite); ámbar desde el 70 %, rojo al llegar.
   const a = d.agresiva || {}, c = d.criterios || {};
   const ini = a.inicial_usd || 0, eq = a.equity_usd || 0;
-  const barra = (texto, valor, limite, clase) => {
-    const p = limite ? Math.max(0, Math.min(100, valor / limite * 100)) : 0;
-    return h("div", {clase: "agr-freno"}, h("div", {clase: "agr-freno-etq"}, texto),
-      h("div", {clase: "agr-freno-barra"}, h("span", {clase: ["agr-freno-relleno", clase], estilo: {width: `${p}%`}})),
-      h("div", {clase: "agr-freno-v"}, `${num(valor, 1)} % de ${num(limite, 0)} %`));
-  };
   const perdidaEtapa = ini ? Math.max(0, (1 - eq / ini) * 100) : 0;
   const perdidaDia = a.equity_dia_usd ? Math.max(0, (1 - eq / a.equity_dia_usd) * 100) : 0;
   return seccion(titulo("Frenos", "Frenos de la cuenta agresiva",
@@ -90,9 +100,11 @@ function frenos(d) {
     `Sin entradas hasta las 00:00 UTC si pierde el ${c.freno_diario_pct ?? 15} % en el día.`,
     `Quebrada si baja del ${c.quiebra_pct ?? 10} % del saldo inicial: se cierra todo y se para. Volver a empezar solo a mano, y cada reinicio queda contado.`,
     "Una pausa solo impide entradas nuevas: lo abierto sigue con sus stops y objetivos. La gemela no tiene frenos: sigue midiendo las señales."),
-  barra("Pérdida de la etapa (pausa)", perdidaEtapa, c.freno_caida_pct || 50, perdidaEtapa >= (c.freno_caida_pct || 50) * 0.7 ? "mal" : null),
-  barra("Pérdida de hoy (freno diario)", perdidaDia, c.freno_diario_pct || 15, perdidaDia >= (c.freno_diario_pct || 15) * 0.7 ? "mal" : null),
-  barra("Camino a la quiebra", perdidaEtapa, 100 - (c.quiebra_pct || 10), perdidaEtapa >= 60 ? "mal" : null),
+  h("div", {clase: "manometros"},
+    manometro({valor: perdidaEtapa, limite: c.freno_caida_pct || 50, etq: "Pérdida de la etapa", pie: `pausa de ${c.pausa_freno_h ?? 24} h al llegar`}),
+    manometro({valor: perdidaDia, limite: c.freno_diario_pct || 15, etq: "Pérdida de hoy", pie: "sin entradas hasta las 00:00 UTC"}),
+    manometro({valor: perdidaEtapa, limite: 100 - (c.quiebra_pct || 10), etq: "Camino a la quiebra", pie: `quiebra por debajo de ${usd(a.quiebra_usd)}`, aviso: 0.6})),
+  eq > ini ? h("p", {clase: "muy-tenue"}, `Ahora gana desde el inicio de la etapa (${usd(eq)} frente a ${usd(ini, 0)}): los frenos de etapa están a cero.`) : null,
   a.estado === "quebrada" ? h("p", {clase: "agr-quebrada"}, "La cuenta agresiva ha quebrado. Para empezar otra etapa hay que pedirlo (python -m agresiva.motor --reiniciar). El historial se conserva.") : null,
   a.estado === "pausa" ? h("p", {clase: "agr-pausa"}, `${a.motivo_pausa} · hasta ${fecha(a.pausa_hasta)}`) : null);
 }
@@ -220,23 +232,61 @@ function abiertas(d) {
 }
 
 // ---------------------------------------------------------------- cerradas
+// Fase 3: cada cierre es una TIRA desplegable (no una tabla de 12 columnas): arriba lo esencial (moneda, lado, regla,
+// salida, objetivos tocados y resultado de las dos piernas) y, al abrirla, la hoja completa de cada pierna.
+const duracionMs = (a, b) => {
+  if (!hay(a) || !hay(b)) return "—";
+  const m = (b - a) / 60000;
+  return m < 90 ? `${num(m, 0)} min` : m < 48 * 60 ? `${num(m / 60, 1)} h` : `${num(m / 1440, 1)} d`;
+};
+
+function hojaPierna(nombre, p, motivo, x) {
+  if (!p) return ticket(nombre, [["Estado", h("span", {clase: "tenue"}, motivo || "no se abrió")]], {clase: "agr-hoja"});
+  return ticket(h("span", {}, h("strong", {}, nombre), " ", chip(`${p.apal}×`, p.apal >= 10 ? "mal" : "info", {punto: false})), [
+    ["Resultado", resultado(p.pnl_usd, 2, " $"), hay(p.r) ? `${conSigno(p.r, 2)} R` : null],
+    ["% de la cuenta", hay(p.pct_cuenta) ? conSigno(p.pct_cuenta, 2, " %") : null],
+    ["Riesgo hasta el stop", hay(p.riesgo_pct) ? pct(p.riesgo_pct, 2) : null],
+    ["Entrada → salida", `${precio(p.entrada)} → ${precio(p.salida_px)}`],
+    ["Cómo salió", salida(p)],
+    ["Objetivos tocados", [pips(p.objetivos_tocados, 5, "objetivos: "), ` ${p.objetivos_tocados ?? 0} de 5`]],
+    ["Margen aislado", usd(p.margen_usd)],
+    ["Liquidación", hay(p.liq) ? precio(p.liq) : null],
+    ["Comisiones", usd(p.comisiones_usd)],
+    ["Funding", resultado(p.funding_usd, 4, " $")],
+    ["Duración", duracionMs(x.abierta_ms, p.cerrada_ms ?? x.cerrada_ms)],
+  ], {clase: "agr-hoja"});
+}
+
+function tiraCerrada(x) {
+  const a = x.agresiva, g = x.gemela, ref = a || g || {};
+  const [ladoTxt] = LADO[String(x.lado)] || ["?"];
+  const r = g?.r ?? a?.r;
+  return h("details", {clase: ["agr-tira-op", (a?.pnl_usd ?? g?.pnl_usd ?? 0) >= 0 ? "gana" : "pierde"]},
+    h("summary", {},
+      h("span", {clase: ["agr-op-lado", x.lado === 1 ? "largo" : "corto"], "aria-hidden": "true"}, x.lado === 1 ? "▲" : "▼"),
+      h("span", {clase: "agr-op-id"}, h("strong", {}, x.coin), h("small", {}, `${ladoTxt} · ${nombreRegla(x.regla)} · ${fechaMs(x.abierta_ms)}`)),
+      h("span", {clase: "agr-op-salida"}, h("small", {}, salida(ref)), pips(ref.objetivos_tocados, 5, "objetivos tocados: ")),
+      h("span", {clase: "agr-op-r"}, barraR(r), h("small", {clase: "num"}, hay(r) ? `${conSigno(r, 2)} R` : "—")),
+      h("span", {clase: "agr-op-pnl"}, a ? resultado(a.pnl_usd, 2, " $") : h("span", {clase: "tenue"}, "sin agresiva"),
+        h("small", {}, g ? ["gemela ", resultado(g.pnl_usd, 2, " $")] : "sin gemela"))),
+    h("div", {clase: "agr-tira-cuerpo"},
+      h("p", {clase: "muy-tenue"}, `Señal a ${precio(x.precio_senal)} · stop a ${pct(x.stop_pct, 2)} · máx. ${x.apal_max_mercado ?? "—"}× en esta moneda · etapa ${x.etapa ?? 1}`),
+      h("div", {clase: "agr-hojas"}, hojaPierna("Agresiva", a, x.sin_agresiva, x), hojaPierna("Gemela", g, x.sin_gemela, x))));
+}
+
 function cerradas(d) {
-  return seccion(titulo("Cerradas", "Operaciones cerradas", "Cada fila es una señal: su resultado en la cuenta agresiva y en la gemela.",
-    "«% cuenta» es lo que ganó o perdió la agresiva respecto a lo que valía la cuenta al abrir. R es el resultado dividido por lo que se arriesgaba hasta el stop."),
-  tabla([
-    {t: "Moneda", v: (x) => h("strong", {}, x.coin)},
-    {t: "Lado", v: (x) => (LADO[String(x.lado)] || ["?"])[0]},
-    {t: "Regla", v: (x) => nombreRegla(x.regla)},
-    {t: "Abierta", v: (x) => fechaMs(x.abierta_ms)},
-    {t: "Salida agresiva", v: (x) => (x.agresiva ? salida(x.agresiva) : h("span", {clase: "tenue", title: x.sin_agresiva || ""}, "no se abrió"))},
-    {t: "Apal.", v: (x) => (x.agresiva ? `${x.agresiva.apal}×` : "—"), der: true},
-    {t: "Agresiva", v: (x) => (x.agresiva ? resultado(x.agresiva.pnl_usd, 2, " $") : "—"), der: true},
-    {t: "% cuenta", v: (x) => (x.agresiva ? conSigno(x.agresiva.pct_cuenta, 2, " %") : "—"), der: true},
-    {t: "Riesgo", v: (x) => (x.agresiva && hay(x.agresiva.riesgo_pct) ? pct(x.agresiva.riesgo_pct, 1) : "—"), der: true},
-    {t: "Gemela R", v: (x) => (x.gemela ? conSigno(x.gemela.r, 2) : h("span", {clase: "tenue", title: x.sin_gemela || ""}, "—")), der: true},
-    {t: "Objetivos", v: (x) => (x.gemela ? `${x.gemela.objetivos_tocados}/5` : "—"), der: true},
-    {t: "Etapa", v: (x) => num(x.etapa, 0), der: true},
-  ], d.cerradas || [], {vacioTexto: "Aún no se ha cerrado ninguna señal."}));
+  const lis = d.cerradas || [];
+  const ultimas = lis.slice(0, 30).reverse();
+  return [
+    seccion(titulo("Últimos 30 cierres", "Cómo leer las columnas", "Cada pilar es un cierre, en R de la gemela (resultado / lo que arriesgaba hasta el stop), del más antiguo al más reciente.",
+      "La gemela lleva las mismas señales con riesgo normal: así se ve la calidad de la señal sin el efecto del apalancamiento."),
+    ultimas.length ? columnas(ultimas.map((x) => ({etq: x.coin, v: x.gemela?.r ?? x.agresiva?.r ?? null, titulo: `${x.coin} ${fechaMs(x.abierta_ms)}: ${conSigno(x.gemela?.r ?? x.agresiva?.r, 2)} R`})),
+      {formato: (v) => conSigno(v, 1), etiqueta: "R de los últimos cierres", clase: "agr-columnas"}) : vacio("Aún no se ha cerrado ninguna señal.")),
+    seccion(titulo("Cerradas", "Operaciones cerradas", "Cada tira es una señal: arriba, la salida, los objetivos tocados, la R y el resultado de las dos piernas.",
+      "Ábrela para ver la hoja completa de cada pierna: entrada y salida, riesgo, margen, liquidación, comisiones, funding y duración.",
+      "«% cuenta» es lo que ganó o perdió esa pierna respecto a lo que valía su cuenta al abrir."),
+    lis.length ? h("div", {clase: "agr-tiras"}, lis.map(tiraCerrada)) : vacio("Aún no se ha cerrado ninguna señal."),
+    lis.length >= 100 ? h("p", {clase: "muy-tenue"}, "Se muestran las 100 más recientes; el registro completo está en registro/agresiva.jsonl.") : null)];
 }
 
 // ---------------------------------------------------------------- por regla
@@ -247,11 +297,14 @@ function filaRegla(nombre, r) {
 
 function porRegla(d) {
   const filas = Object.values(d.resumen?.por_regla || {}).map((r) => filaRegla(r.nombre, r));
+  const barras = barrasDiv(filas.map((x) => ({etq: x.nombre, sub: `${x.n} cerradas${x.n && x.n < 30 ? " · pocos casos" : ""}`,
+    v: x.n ? x.g.r_media : null, nota: x.n ? `acierto ${pct(x.g.acierto_pct)}` : null})), {formato: (v) => `${conSigno(v, 3)} R`, etiqueta: "R medio por regla (gemela)"});
   return seccion(titulo("Por regla de entrada", "Cada regla, por separado",
     "Ruptura con volumen: cierre por encima del máximo (o debajo del mínimo) de las 20 velas previas con volumen alto y la media de 50 a favor.",
     "Retroceso a la media: en tendencia, la vela baja hasta la media de 20 y cierra por encima (al revés en cortos).",
     "Giro tras exceso: RSI por debajo de 25 (o encima de 75) y vuelta, con el precio aún lejos de la media de 50.",
     "Con menos de 30 cerradas por regla no es concluyente; lo serio empieza hacia las 100."),
+  barras,
   tabla([
     {t: "Regla", v: (x) => h("strong", {}, x.nombre)},
     {t: "Cerradas", v: (x) => num(x.n, 0), der: true},
@@ -262,6 +315,71 @@ function porRegla(d) {
     {t: "Liquidaciones", v: (x) => num(x.a.liquidaciones || 0, 0), der: true},
     {t: "Veredicto", v: (x) => (x.n < 30 ? chip("pocos casos", "aviso") : x.g.r_media > 0 ? chip("positiva", "ok") : chip("negativa", "mal"))},
   ], filas, {vacioTexto: "Sin reglas activas."}));
+}
+
+// ---------------------------------------------------------------- sombra (fase 3 del rediseño)
+// Lo que la agresiva mide SIN operar: las piernas de REFERENCIA (A-03, decisión de Roberto del 02/12/2026). Por cada señal
+// de la regla base (ruptura de 15 min, en los dos lados y con cualquier stop) se abre una pierna ficticia de 1 000 $ a 1×
+// y se sigue con las mismas salidas; su resultado en R dice si los filtros de la versión actual quitan lo que pierde.
+// Las señales descartadas (regla archivada, lado excluido, stop corto, sin hueco) se cuentan; las que no son de la regla
+// base NO tienen resultado: no se siguen.
+const FILTRO = {"lado excluido": "lado excluido (cortos)", "stop corto": "stop demasiado corto", "regla apagada": "regla apagada"};
+
+function sombra(d) {
+  const s = d.sombra || {};
+  const g = s.grupos || {};
+  const filas = [
+    {etq: "Lo que opera", sub: `pasa los filtros · ${g.pasa?.n || 0} cierres`, v: g.pasa?.n ? g.pasa.r_media : null,
+      nota: g.pasa?.n ? `acierto ${pct(g.pasa.acierto_pct)}${hay(g.pasa.t) ? ` · t ${num(g.pasa.t, 1)}` : ""}` : null},
+    {etq: "Lo que quitan los filtros", sub: `${g.filtradas?.n || 0} cierres`, v: g.filtradas?.n ? g.filtradas.r_media : null,
+      nota: g.filtradas?.n ? `acierto ${pct(g.filtradas.acierto_pct)}${hay(g.filtradas.t) ? ` · t ${num(g.filtradas.t, 1)}` : ""}` : null},
+    ...Object.entries(s.por_filtro || {}).map(([k, x]) => ({etq: `· ${FILTRO[k] || k}`, sub: `${x.n} cierres`, v: x.r_media,
+      nota: `acierto ${pct(x.acierto_pct)}`})),
+  ];
+  const lados = Object.entries(s.por_lado || {}).map(([l, x]) => ({etq: l === "1" ? "Largos" : "Cortos", sub: `${x.n || 0} cierres`, v: x.n ? x.r_media : null}));
+  const nuevo = !s.motor_mide_referencias;
+  return [
+    seccion(titulo("Qué se mide en sombra", "Sombra de la cuenta agresiva",
+      "Cada señal de la regla base (ruptura de 15 min) se sigue SIN dinero: una pierna ficticia de 1 000 $ a 1× con el mismo stop, los mismos objetivos y el mismo cierre a 48 h.",
+      "Se sigue en los dos lados y con cualquier stop, aunque los filtros de la versión actual la quiten. Así se ve si los filtros aciertan.",
+      "Las señales de otras reglas (retroceso, archivado) no se siguen: solo se cuentan.",
+      "Todo es hipotético: no paga comisiones de la cuenta, no ocupa huecos ni margen y no decide nada."),
+    nuevo ? h("p", {clase: "aviso"}, "El motor de la agresiva que está en marcha arrancó antes de P13-F (02/12) y todavía no mide las referencias. "
+      + "Empezarán a aparecer cuando se reinicie ese proceso (python -m agresiva.motor); hasta entonces aquí solo se ven las señales descartadas.") : null,
+    h("div", {clase: "agr-tira", role: "list", "aria-label": "Resumen de la sombra"},
+      [["En el agua", num(s.n_referencias_abiertas || 0, 0), "referencias abiertas"],
+        ["Cerradas", num(s.n_referencias_cerradas || 0, 0), s.sin_resultado ? `${s.sin_resultado} sin datos` : "con resultado en R"],
+        ["R medio", s.total?.n ? conSigno(s.total.r_media, 3) : "—", s.total?.n ? `acierto ${pct(s.total.acierto_pct)}` : "sin cierres"],
+        ["Descartadas", num(s.n_descartes || 0, 0), "señales no abiertas"]]
+        .map(([k, v, pie]) => h("div", {role: "listitem"}, h("span", {}, k), h("b", {clase: "num"}, v), h("small", {}, pie))))),
+    seccion(titulo("¿Aciertan los filtros?", "Cómo leer las barras", "R medio por señal de cada grupo, a 1× y con costes de tomador. A la derecha de la raya, gana; a la izquierda, pierde.",
+      "Si «lo que quitan los filtros» pierde más que «lo que opera», los filtros aciertan. Con menos de 30 cierres por grupo no es concluyente."),
+    s.total?.n ? [barrasDiv(filas, {formato: (v) => `${conSigno(v, 3)} R`, etiqueta: "R medio en sombra por grupo"}),
+      lados.some((x) => hay(x.v)) ? [h("h3", {}, "Por lado"), barrasDiv(lados, {formato: (v) => `${conSigno(v, 3)} R`, etiqueta: "R medio en sombra por lado"})] : null]
+      : vacio("Aún no se ha cerrado ninguna referencia: el resultado aparece cuando la primera llegue a su stop, sus objetivos o las 48 h.")),
+    seccion("En el agua ahora", (s.referencias_abiertas || []).length
+      ? h("div", {clase: "agr-tiras"}, s.referencias_abiertas.map((x) => h("div", {clase: "agr-sombra-fila"},
+        h("span", {clase: ["agr-op-lado", x.lado === 1 ? "largo" : "corto"], "aria-hidden": "true"}, x.lado === 1 ? "▲" : "▼"),
+        h("span", {clase: "agr-op-id"}, h("strong", {}, x.coin), h("small", {}, `${(LADO[String(x.lado)] || ["?"])[0]} · ${fechaMs(x.t_senal + 900000)}`)),
+        h("span", {}, x.pasa_filtros ? chip("la habría operado", "ok") : chip(`filtrada: ${FILTRO[x.filtro] || x.filtro || "—"}`, "hipo")),
+        h("span", {clase: "agr-op-salida"}, h("small", {}, `entrada ${precio(x.entrada)} · stop ${precio(x.stop)} (${pct(x.stop_pct, 2)})`), pips(x.toc, (x.objetivos || []).length || 5, "objetivos tocados: ")))))
+      : vacio(nuevo ? "Sin referencias: el motor en marcha aún no las mide." : "Ninguna referencia abierta ahora mismo.")),
+    seccion("Cerradas en sombra", (s.referencias_cerradas || []).length
+      ? h("div", {clase: "agr-tiras"}, s.referencias_cerradas.map((x) => h("div", {clase: ["agr-sombra-fila", hay(x.r) ? (x.r >= 0 ? "gana" : "pierde") : null]},
+        h("span", {clase: ["agr-op-lado", x.lado === 1 ? "largo" : "corto"], "aria-hidden": "true"}, x.lado === 1 ? "▲" : "▼"),
+        h("span", {clase: "agr-op-id"}, h("strong", {}, x.coin), h("small", {}, `${fechaMs(x.t_senal + 900000)} → ${fechaMs(x.cerrada_ms)}`)),
+        h("span", {}, x.pasa_filtros ? chip("la habría operado", "ok") : chip(`filtrada: ${FILTRO[x.filtro] || x.filtro || "—"}`, "hipo")),
+        h("span", {clase: "agr-op-r"}, barraR(x.r), h("small", {clase: "num"}, hay(x.r) ? `${conSigno(x.r, 2)} R · ${SALIDA[x.salida] || x.salida || ""}` : "sin datos")))))
+      : vacio("Todavía no hay referencias cerradas.")),
+    seccion(titulo("Señales descartadas", "Señales que no se abrieron", "Cada señal que la cuenta no abrió, con su motivo. «Sin hueco» = ya había 3 abiertas.",
+      "Solo las de la regla base tienen su resultado arriba (referencias); las demás no se siguen."),
+    Object.keys(s.descartes_por_motivo || {}).length ? columnas(Object.entries(s.descartes_por_motivo).map(([k, n]) => ({etq: k, v: n})),
+      {formato: (v) => num(v, 0), etiqueta: "Señales descartadas por motivo", clase: "agr-columnas neutras", flechas: false}) : null,
+    (s.descartes || []).length ? h("details", {clase: "plegable"}, h("summary", {}, `Las ${s.descartes.length} más recientes`),
+      h("div", {clase: "cuerpo"}, h("ul", {clase: "lista-simple"}, s.descartes.map((x) => h("li", {},
+        h("strong", {}, x.coin), ` · ${(LADO[String(x.lado)] || ["?"])[0]} · ${nombreRegla(x.regla)} · ${hay(x.t) ? fechaMs(x.t + 900000) : x.ts || ""}: `,
+        h("span", {clase: "tenue"}, x.motivo)))))) : vacio("Ninguna señal descartada.")),
+  ];
 }
 
 // ---------------------------------------------------------------- historia (prueba atrás)
@@ -365,6 +483,7 @@ function pintar() {
       ["abiertas", `Abiertas (${(d.abiertas || []).length})`, () => abiertas(d)],
       ["cerradas", "Cerradas", () => cerradas(d)],
       ["reglas", "Por regla", () => porRegla(d)],
+      ["sombra", `Sombra (${d.sombra?.n_referencias_abiertas ?? 0})`, () => sombra(d)],
       ["historia", "Prueba con historia", () => historia(d)],
       ["juego", "Reglas del juego", () => juego(d)],
     ], "Secciones de la cuenta agresiva"),

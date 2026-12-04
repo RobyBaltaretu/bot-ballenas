@@ -127,12 +127,23 @@ function fuentes(d) {
   ], d.lista_fuentes || [], {titulo: "Fuentes de noticias (RSS públicos y gratuitos)"});
 }
 
+const MILES = new Intl.NumberFormat("es-ES");
+
 function estadoIA(e) {
   if (!e) return "";
   if (!e.activa) return "Analista de IA: apagado en la configuración.";
   if (!e.configurada) return "Analista de IA: falta GROQ_API_KEY en .env.";
   const err = e.ultimo_error && (!e.ultimo_ok_ts || e.ultimo_error.ts > e.ultimo_ok_ts) ? ` · último error: ${e.ultimo_error.error}` : "";
-  return `Analista de IA: ${e.analizadas} noticias analizadas · consultas hoy ${e.consultas_hoy} de ${e.tope_dia}${err}`;
+  const modelos = (e.modelos || []).map((m) => {
+    const nombre = String(m.modelo || "").replace(/^openai\//, "");
+    if (m.agotado) return `${nombre}: cupo de hoy agotado`;
+    if (!m.consultas) return `${nombre}: sin usar hoy`;
+    const unidades = e.tope_unidades ? `${MILES.format(m.unidades)} de ${MILES.format(e.tope_unidades)} tokens`
+      : `${MILES.format(m.unidades)} tokens`;
+    return `${nombre}: ${m.consultas} de ${e.tope_dia} consultas, ${unidades}`;
+  });
+  return `Analista de IA: ${e.analizadas_hoy ?? 0} noticias analizadas hoy (${e.analizadas} guardadas, ` +
+    `${e.noticias_por_consulta || "?"} por consulta)` + (modelos.length ? ` · ${modelos.join(" · ")}` : "") + err;
 }
 
 function cuerpo(d, zona) {
@@ -165,7 +176,8 @@ export const vista = {
             `Se leen solo estas fuentes, sin cuenta ni clave. Si una falla, las demás siguen. Último repaso: ${d.ts ? fecha(d.ts) : "nunca"}.`),
             h("p", {clase: "tenue"}, estadoIA(d.ia_estado)),
             h("p", {clase: "muy-tenue"}, "A la IA (Groq) solo se envía el texto público de cada noticia: nada de tu cuenta, " +
-              "posiciones ni configuración. Tiene un tope de consultas al día y su respuesta se muestra como texto."))],
+              "posiciones ni configuración. Tiene topes al día por modelo (consultas y tokens, por debajo del plan gratuito de Groq); " +
+              "si el principal agota su cupo, sigue con el de reserva. Su respuesta se muestra como texto."))],
         ], "Noticias"));
       } catch (e) {
         reemplazar(raiz, errorCarga(`No se pudieron leer las noticias: ${e.message}`));

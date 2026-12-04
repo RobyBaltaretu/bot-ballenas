@@ -1,7 +1,7 @@
 """La cuenta agresiva y la liga deben poder abrirse también desde el móvil (01/12/2026, pedido por Roberto).
 
 En pantallas estrechas el menú lateral se oculta y la barra inferior solo tiene Cuenta, Operaciones, Evidencia y
-Salud: lo demás tiene que estar en «Más», y la agresiva además se ve en Inicio. Sin enlaces a vistas retiradas.
+Más (antes «Salud»): lo demás tiene que estar en «Más», y la agresiva además se ve en Inicio. Sin enlaces a vistas retiradas.
 """
 import os
 import unittest

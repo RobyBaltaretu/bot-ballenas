@@ -350,6 +350,125 @@ class AnalistaNoticias(unittest.TestCase):
         self.assertNotIn(self.CLAVE, json.dumps(d))
 
 
+class TopesGroq(unittest.TestCase):
+    """04/12/2026 (Roberto: «30 análisis al día son muy pocos»): topes por modelo, por consultas y por tokens, y
+    modelo de reserva cuando el principal agota el cupo del día."""
+    CLAVE = "gsk_prueba_no_real_1111"
+    DIARIO = (429, {"error": {"code": "rate_limit_exceeded", "message": "Rate limit reached for model `openai/gpt-oss-120b` "
+                              "in organization `org_secreta123` on tokens per day (TPD): Limit 200000, Used 199900"}},
+              {"retry-after": "600"})
+
+    def setUp(self):
+        self.raiz = tempfile.mkdtemp()
+        with open(os.path.join(self.raiz, ".env"), "w", encoding="utf-8") as fh:
+            fh.write(f"GROQ_API_KEY={self.CLAVE}\n")
+        self.ahora = 2e9
+        self.cfg = {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000, "noticias_por_consulta": 12,
+                    "consultas_por_pasada": 2, "horas_max": 24, "modelos_reserva": ["openai/gpt-oss-20b"]}
+
+    def tearDown(self):
+        shutil.rmtree(self.raiz, ignore_errors=True)
+
+    def test_limite_diario_pasa_al_modelo_de_reserva_sin_guardar_el_mensaje(self):
+        ns = lista_noticias(20, self.ahora)
+        pausas = []
+        groq = GroqFalso([self.DIARIO, respuesta([f"id{i}" for i in range(12)])])
+        r = noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=groq, dormir=pausas.append)
+        self.assertEqual((r["consultas"], r["analizadas"]), (2, 12))
+        self.assertEqual([e["json"]["model"] for e in groq.enviado], ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
+        self.assertEqual(pausas, [noticias_ia.PAUSA_ENTRE_CONSULTAS])       # un 429 diario no espera retry-after
+        est = noticias_ia.leer_estado(self.raiz)
+        self.assertNotIn("ultimo_error", est)                               # no es un fallo: no frena 30 min
+        uso = est["consumo"]["modelos"]
+        self.assertTrue(uso["openai/gpt-oss-120b"]["agotado"])
+        self.assertEqual(est["analisis"]["id0"]["modelo"], "openai/gpt-oss-20b")
+        texto = json.dumps(est)
+        self.assertNotIn("org_secreta123", texto)
+        self.assertNotIn(self.CLAVE, texto)
+        # la pasada siguiente ya no prueba el principal; al día siguiente vuelve a él
+        groq = GroqFalso([respuesta([f"id{i}" for i in range(12, 20)])])
+        noticias_ia.analizar(self.raiz, ns, dict(self.cfg, consultas_por_pasada=1), ahora=self.ahora + 900, post=groq)
+        self.assertEqual(groq.enviado[0]["json"]["model"], "openai/gpt-oss-20b")
+        groq = GroqFalso([respuesta(["x"])])
+        manana = [dict(n, id="m" + n["id"]) for n in lista_noticias(3, self.ahora + 86400)]
+        noticias_ia.analizar(self.raiz, manana, dict(self.cfg, consultas_por_pasada=1), ahora=self.ahora + 86400, post=groq)
+        self.assertEqual(groq.enviado[0]["json"]["model"], "openai/gpt-oss-120b")
+
+    def test_tope_de_unidades_por_modelo(self):
+        ns = lista_noticias(60, self.ahora)
+        cfg = dict(self.cfg, max_unidades_dia=2000, noticias_por_consulta=4, consultas_por_pasada=4)
+        groq = GroqFalso([respuesta([f"id{i}" for i in range(60)])] * 4)     # cada consulta gasta 900
+        r = noticias_ia.analizar(self.raiz, ns, cfg, ahora=self.ahora, post=groq, dormir=lambda s: None)
+        modelos = [e["json"]["model"] for e in groq.enviado]
+        self.assertEqual(modelos, ["openai/gpt-oss-120b"] * 2 + ["openai/gpt-oss-20b"] * 2)   # 900 + 900 + ~900 > 2000
+        self.assertEqual(r["consultas"], 4)
+        r = noticias_ia.analizar(self.raiz, ns, cfg, ahora=self.ahora + 900, post=GroqFalso([]))
+        self.assertEqual(r["estado"], "tope")
+        res = noticias_ia.resumen(self.raiz, cfg, ahora=self.ahora + 900)
+        self.assertEqual([(m["modelo"], m["consultas"], m["unidades"]) for m in res["modelos"]],
+                         [("openai/gpt-oss-120b", 2, 1800), ("openai/gpt-oss-20b", 2, 1800)])
+        self.assertEqual((res["consultas_hoy"], res["unidades_hoy"], res["analizadas_hoy"]), (4, 3600, 16))
+
+    def test_cabecera_sin_consultas_restantes_agota_el_modelo(self):
+        ns = lista_noticias(30, self.ahora)
+        cuerpo = {"choices": [{"message": {"content": json.dumps(respuesta([f"id{i}" for i in range(30)]))}}],
+                  "usage": {"total_tokens": 500}}
+        groq = GroqFalso([(200, cuerpo, {"x-ratelimit-remaining-requests": "0"}), respuesta(["id12"])])
+        noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=groq, dormir=lambda s: None)
+        self.assertEqual([e["json"]["model"] for e in groq.enviado], ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
+        uso = noticias_ia.leer_estado(self.raiz)["consumo"]["modelos"]["openai/gpt-oss-120b"]
+        self.assertEqual((uso["agotado"], uso["restantes"]), (True, 0))
+
+    def test_429_por_minuto_reintenta_una_vez(self):
+        por_minuto = (429, {"error": {"code": "rate_limit_exceeded", "message": "tokens per minute (TPM)"}},
+                      {"retry-after": "3"})
+        groq = GroqFalso([por_minuto, respuesta(["id0"])])
+        with mock.patch.object(noticias_ia.time, "sleep") as dormir:
+            texto, tokens, restantes = noticias_ia.consultar({"noticias": []}, self.CLAVE, "openai/gpt-oss-120b", groq)
+        dormir.assert_called_once_with(5.0)
+        self.assertEqual((tokens, restantes), (900, None))
+
+    def test_lotes_dentro_del_limite_por_minuto(self):
+        """12 noticias con el resumen recortado + la respuesta pedida caben en los 8 000 tokens por minuto."""
+        lote = lista_noticias(12, self.ahora)
+        for n in lote:
+            n["titulo"] = "x" * 200
+        caracteres = len(noticias_ia.INSTRUCCIONES) + len(json.dumps(noticias_ia.peticion(lote), ensure_ascii=False))
+        self.assertLess(caracteres / 3 + noticias_ia.tokens_respuesta(12), 8000)   # ~3 caracteres por token, a lo malo
+        self.assertEqual(noticias_ia.tokens_respuesta(1), 880)
+        groq = GroqFalso([respuesta(["id0"])])
+        noticias_ia.consultar(noticias_ia.peticion(lote[:3]), self.CLAVE, "openai/gpt-oss-120b", groq, n=3)
+        self.assertEqual(groq.enviado[0]["json"]["max_tokens"], noticias_ia.tokens_respuesta(3))
+
+    def test_estado_de_antes_se_atribuye_al_modelo_principal(self):
+        est = {"modelo": "openai/gpt-oss-120b", "consumo": {"dia": noticias_ia._dia(self.ahora), "consultas": 30,
+                                                            "unidades": 50_000}}
+        uso = noticias_ia.consumo(est, self.ahora)
+        self.assertEqual(uso["modelos"]["openai/gpt-oss-120b"]["consultas"], 30)
+        self.assertEqual(noticias_ia.elegir_modelo(uso, ["openai/gpt-oss-120b", "b"], 30, 0), "b")
+        self.assertEqual(noticias_ia.modelos_de({"modelos_reserva": ["openai/gpt-oss-120b", "mal nombre!", "b"]},
+                                                "openai/gpt-oss-120b"), ["openai/gpt-oss-120b", "b"])
+
+    def test_configuracion_valida_los_topes(self):
+        import copy
+        import configuracion
+        ia = configuracion.DEFECTOS["noticias"]["ia"]
+        self.assertGreaterEqual(ia["max_consultas_dia"] * ia["noticias_por_consulta"], 1000)
+        self.assertLess(ia["max_unidades_dia"], 200_000)
+        self.assertLess(ia["max_consultas_dia"], 1000)
+        with open(os.path.join(RAIZ, "config.json"), encoding="utf-8") as fh:
+            base = json.load(fh)
+        for malo, campo in (({"modelos_reserva": "openai/gpt-oss-20b"}, "modelos_reserva"),
+                            ({"modelos_reserva": ["a b"]}, "modelos_reserva"),
+                            ({"max_unidades_dia": -1}, "max_unidades_dia"),
+                            ({"consultas_por_pasada": 9}, "consultas_por_pasada")):
+            c = copy.deepcopy(base)
+            c.setdefault("noticias", {})["ia"] = dict(ia, **malo)
+            with self.subTest(campo=campo), self.assertRaises(configuracion.ErrorConfig) as e:
+                configuracion.validar(c, entorno={})
+            self.assertIn(campo, str(e.exception))
+
+
 class SinEfecto(unittest.TestCase):
     def test_clasificado_sin_efecto(self):
         self.assertIn("noticias.py", promocion.ARCHIVOS_SIN_EFECTO)

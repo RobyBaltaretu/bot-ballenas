@@ -13,8 +13,15 @@ Es una OPINIÓN que se enseña en el panel y NADA MÁS:
     configuración, ni monedas «tuyas» (esas solo se usan aquí para decidir qué se analiza antes).
   - La clave GROQ_API_KEY se lee de .env en cada consulta (sin reiniciar), nunca se guarda ni se escribe en un registro;
     un error guarda solo el código HTTP y el código corto de Groq.
-  - Tope de consultas al día (noticias.ia.max_consultas_dia); un fallo también cuenta. Tras un error, espera
-    ESPERA_TRAS_ERROR antes de volver a probar.
+  - Topes por día UTC y POR MODELO (en Groq cada modelo tiene su cupo): consultas (noticias.ia.max_consultas_dia) y
+    unidades de Groq, es decir, tokens de entrada + salida (noticias.ia.max_unidades_dia); un fallo también cuenta.
+    Si el modelo principal agota su cupo (o Groq responde 429 por límite DIARIO), sigue con los de
+    noticias.ia.modelos_reserva. Tras cualquier otro error, espera ESPERA_TRAS_ERROR antes de volver a probar.
+  - Límites del plan gratuito de Groq para openai/gpt-oss-120b según fuentes de terceros (04/12/2026; la tabla oficial
+    está en console.groq.com/docs/rate-limits y no se pudo leer desde la nube): 30 consultas/min, 1 000/día,
+    8 000 tokens/min y 200 000 tokens/día. Por eso los valores por defecto se quedan por debajo: 180 000 unidades y
+    300 consultas al día por modelo, lotes de 12 noticias (≈ 6 000 tokens pedidos, por debajo de los 8 000 por minuto) y
+    una consulta por minuto como mucho (PAUSA_ENTRE_CONSULTAS).
   - Lo que devuelve la IA se valida campo a campo (valores de lista cerrada, textos saneados y recortados). El texto de
     las noticias es de fuera: las instrucciones le dicen que es un dato, no una orden, y aunque la IA se dejara engañar
     su respuesta solo se pinta como texto.
@@ -37,7 +44,8 @@ ARCHIVO = "ia.jsonl"
 ESTADO = "ia_estado.json"
 MAX_ANALISIS = 800
 ESPERA_TRAS_ERROR = 1800          # s
-MAX_TOKENS = 2400
+MAX_TOKENS = 4000                 # tope de la respuesta; cada consulta pide tokens_respuesta(n) (pocos si el lote es corto)
+TOKENS_BASE, TOKENS_POR_NOTICIA = 600, 280
 RESUMEN_ENVIADO = 450             # caracteres del resumen original que se envían (límite por minuto del plan gratuito)
 PAUSA_ENTRE_CONSULTAS = 65        # s: el límite de Groq es por minuto
 
@@ -103,26 +111,98 @@ def _guardar_estado(raiz, d):
     os.replace(tmp, _ruta(raiz, ESTADO))
 
 
+def _entero(v):
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def consumo(estado, ahora):
+    """Consumo del día UTC: totales y, por modelo, consultas, unidades (tokens de Groq), si agotó su cupo y las
+    consultas que Groq dice que le quedan hoy (cabecera x-ratelimit-remaining-requests)."""
     c = estado.get("consumo") or {}
     if c.get("dia") != _dia(ahora):
-        return {"dia": _dia(ahora), "consultas": 0, "unidades": 0}
-    return {"dia": c["dia"], "consultas": int(c.get("consultas") or 0), "unidades": int(c.get("unidades") or 0)}
+        return {"dia": _dia(ahora), "consultas": 0, "unidades": 0, "modelos": {}}
+    crudos = c.get("modelos")
+    if not isinstance(crudos, dict):            # estado de antes del 04/12/2026: todo era del modelo principal
+        crudos = {estado.get("modelo") or MODELO_DEFECTO: {"consultas": c.get("consultas"), "unidades": c.get("unidades")}}
+    modelos = {}
+    for m, u in crudos.items():
+        u = u if isinstance(u, dict) else {}
+        modelos[str(m)] = {"consultas": _entero(u.get("consultas")), "unidades": _entero(u.get("unidades")),
+                           "agotado": bool(u.get("agotado")), "restantes": u.get("restantes")}
+    return {"dia": c["dia"], "consultas": _entero(c.get("consultas")), "unidades": _entero(c.get("unidades")),
+            "modelos": modelos}
+
+
+def modelos_de(cfg, principal):
+    """El principal (GROQ_MODELO en .env o MODELO_DEFECTO) y después los de reserva de la configuración."""
+    out = [principal]
+    for m in (cfg or {}).get("modelos_reserva") or []:
+        m = str(m).strip()
+        if re.fullmatch(r"[A-Za-z0-9._/:-]{1,80}", m) and m not in out:
+            out.append(m)
+    return out
+
+
+def elegir_modelo(uso, modelos, tope, tope_unidades):
+    """El primer modelo con cupo para una consulta más hoy (None si ninguno). Con tope_unidades 0 solo cuenta el de
+    consultas; la consulta siguiente se estima con la media del día de ese modelo (así no se pasa del tope)."""
+    for m in modelos:
+        u = uso["modelos"].get(m) or {}
+        n, unidades = _entero(u.get("consultas")), _entero(u.get("unidades"))
+        if u.get("agotado") or n >= tope:
+            continue
+        estimada = unidades / n if n else 0     # la primera del día siempre cabe (aún no hay medida)
+        if tope_unidades and unidades + estimada > tope_unidades:
+            continue
+        return m
+    return None
+
+
+def tokens_respuesta(n):
+    return min(MAX_TOKENS, TOKENS_BASE + TOKENS_POR_NOTICIA * n)
 
 
 # ------------------------------------------------------------------ Groq
-def consultar(datos, clave, modelo, post=None):
-    """(texto de la respuesta, tokens usados). Lanza RuntimeError con solo el código de error."""
+class LimiteDiario(RuntimeError):
+    """Groq dice que este modelo agotó su cupo del DÍA: se pasa al siguiente modelo, sin esperar."""
+
+
+def _es_limite_diario(r):
+    """Solo se mira el texto del error para saber si el límite es por día (TPD/RPD); no se guarda nada de él."""
+    try:
+        msg = str((r.json().get("error") or {}).get("message") or "").lower()
+    except (ValueError, AttributeError):
+        return False
+    return "per day" in msg or "(tpd)" in msg or "(rpd)" in msg
+
+
+def _restantes(r):
+    """Consultas que le quedan hoy a este modelo según Groq (x-ratelimit-remaining-requests es por día)."""
+    try:
+        return int((r.headers or {}).get("x-ratelimit-remaining-requests"))
+    except (TypeError, ValueError):
+        return None
+
+
+def consultar(datos, clave, modelo, post=None, n=1):
+    """(texto de la respuesta, tokens usados, consultas que le quedan hoy o None). Lanza LimiteDiario si el modelo
+    agotó el cupo del día y RuntimeError con solo el código de error en lo demás."""
     if post is None:
         import requests
         post = requests.post
-    cuerpo = {"model": modelo, "temperature": 0.2, "max_tokens": MAX_TOKENS, "response_format": {"type": "json_object"},
+    cuerpo = {"model": modelo, "temperature": 0.2, "max_tokens": tokens_respuesta(n),
+              "response_format": {"type": "json_object"},
               "messages": [{"role": "system", "content": INSTRUCCIONES},
                            {"role": "user", "content": json.dumps(datos, ensure_ascii=False)}]}
     if str(modelo).startswith("openai/gpt-oss"):
         cuerpo["reasoning_effort"] = "low"          # si razona mucho, el JSON se corta (400)
     cabeceras = {"Authorization": f"Bearer {clave}", "Content-Type": "application/json"}
     r = post(URL_GROQ, timeout=90, headers=cabeceras, json=cuerpo)
+    if r.status_code == 429 and _es_limite_diario(r):
+        raise LimiteDiario("Groq respondió 429 (límite diario del modelo)")
     if r.status_code == 429:                        # límite por minuto: una espera y un solo reintento
         try:
             espera = min(45.0, float(r.headers.get("retry-after", 10)) + 2)
@@ -130,6 +210,8 @@ def consultar(datos, clave, modelo, post=None):
             espera = 12.0
         time.sleep(espera)
         r = post(URL_GROQ, timeout=90, headers=cabeceras, json=cuerpo)
+        if r.status_code == 429 and _es_limite_diario(r):
+            raise LimiteDiario("Groq respondió 429 (límite diario del modelo)")
     if r.status_code != 200:
         try:
             codigo = str((r.json().get("error") or {}).get("code") or "")[:40]
@@ -137,7 +219,7 @@ def consultar(datos, clave, modelo, post=None):
             codigo = ""
         raise RuntimeError(f"Groq respondió {r.status_code}" + (f" ({codigo})" if re.fullmatch(r"[a-z_]+", codigo) else ""))
     d = r.json()
-    return d["choices"][0]["message"]["content"], (d.get("usage") or {}).get("total_tokens")
+    return d["choices"][0]["message"]["content"], (d.get("usage") or {}).get("total_tokens"), _restantes(r)
 
 
 # ------------------------------------------------------------------ qué se analiza y cómo se valida
@@ -194,12 +276,12 @@ def validar(texto, ids):
 
 # ------------------------------------------------------------------ una pasada
 def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=time.sleep):
-    """Analiza las noticias pendientes de `lista` dentro del tope del día. Devuelve un resumen de la pasada."""
+    """Analiza las noticias pendientes de `lista` dentro de los topes del día. Devuelve un resumen de la pasada."""
     cfg = dict(cfg or {})
     ahora = time.time() if ahora is None else ahora
     if not cfg.get("activa", True):
         return {"estado": "apagada"}
-    clave, modelo = leer_clave(raiz)
+    clave, principal = leer_clave(raiz)
     if not clave:
         return {"estado": "sin_clave"}
     est = leer_estado(raiz)
@@ -207,33 +289,47 @@ def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=
     err = est.get("ultimo_error") or {}
     if err.get("ts") and ahora - err["ts"] < ESPERA_TRAS_ERROR and err.get("ts", 0) > (est.get("ultimo_ok_ts") or 0):
         return {"estado": "esperando_tras_error"}
+    modelos = modelos_de(cfg, principal)
     tope = int(cfg.get("max_consultas_dia", 30))
+    tope_unidades = int(cfg.get("max_unidades_dia", 0) or 0)
     por_consulta = int(cfg.get("noticias_por_consulta", 8))
     cola = pendientes(lista, hechos, ahora, float(cfg.get("horas_max", 24)), prioridad)
     hechas = nuevas = 0
+    uso = consumo(est, ahora)
     for i in range(int(cfg.get("consultas_por_pasada", 1))):
-        uso = consumo(est, ahora)
-        if not cola or uso["consultas"] >= tope:
+        modelo = elegir_modelo(uso, modelos, tope, tope_unidades)
+        if not cola or modelo is None:
             break
         if i:
             dormir(PAUSA_ENTRE_CONSULTAS)
-        lote, cola = cola[:por_consulta], cola[por_consulta:]
+        lote = cola[:por_consulta]
         ids = {n["id"] for n in lote}
-        tokens = 0
+        um = uso["modelos"].setdefault(modelo, {"consultas": 0, "unidades": 0, "agotado": False, "restantes": None})
+        tokens, res = 0, None
         try:
-            texto, tokens = consultar(peticion(lote), clave, modelo, post)
+            texto, tokens, restantes = consultar(peticion(lote), clave, modelo, post, n=len(lote))
+            if restantes is not None:
+                um["restantes"] = restantes
+                um["agotado"] = um["agotado"] or restantes <= 0
             res = validar(texto, ids)
+        except LimiteDiario as e:                   # cupo del día agotado: al siguiente modelo, sin esperar
+            um["agotado"] = True
+            est["ultimo_aviso"] = {"ts": ahora, "aviso": f"{modelo}: {e}"}
         except Exception as e:  # noqa: BLE001
             msg = f"{type(e).__name__}: {e}".replace(clave, "***")[:200]
-            est["ultimo_error"] = {"ts": ahora, "error": msg}
-            res = None
+            est["ultimo_error"] = {"ts": ahora, "error": msg, "modelo": modelo}
         finally:                                    # un fallo también cuenta: sin esto, un error repetido no tendría tope
+            um["consultas"] += 1
+            um["unidades"] += int(tokens or 0)
             uso["consultas"] += 1
             uso["unidades"] += int(tokens or 0)
             est["consumo"] = uso
         hechas += 1
         if res is None:
+            if um["agotado"]:
+                continue
             break
+        cola = cola[por_consulta:]
         filas = []
         for n in lote:                              # la que la IA se salte queda marcada, para no pedirla en bucle
             a = res.get(n["id"]) or {"sin_respuesta": True}
@@ -249,7 +345,8 @@ def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=
     if len(hechos) > MAX_ANALISIS:
         hechos = dict(sorted(hechos.items(), key=lambda kv: kv[1].get("ts") or 0)[-MAX_ANALISIS:])
     est["analisis"] = hechos
-    est["modelo"] = modelo
+    est["modelo"] = principal
+    est["consumo"] = uso
     _guardar_estado(raiz, est)
     return {"estado": "ok" if hechas else ("tope" if cola else "al_dia"), "consultas": hechas, "analizadas": nuevas,
             "pendientes": len(cola)}
@@ -257,12 +354,24 @@ def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=
 
 def resumen(raiz, cfg=None, ahora=None):
     """Estado de la IA para el panel (de la clave, solo si está puesta: «configurada»; el filtro del panel oculta
-    cualquier campo cuyo nombre contenga «clave» o «tokens»)."""
+    cualquier campo cuyo nombre contenga «clave» o «token»: por eso se habla de «unidades»)."""
     cfg = dict(cfg or {})
     ahora = time.time() if ahora is None else ahora
     est = leer_estado(raiz)
     uso = consumo(est, ahora)
-    return {"activa": bool(cfg.get("activa", True)), "configurada": hay_clave(raiz), "modelo": est.get("modelo"),
-            "consultas_hoy": uso["consultas"], "tope_dia": int(cfg.get("max_consultas_dia", 30)),
+    principal = leer_clave(raiz)[1]
+    modelos = []
+    for m in modelos_de(cfg, principal):
+        u = uso["modelos"].get(m) or {}
+        modelos.append({"modelo": m, "consultas": _entero(u.get("consultas")), "unidades": _entero(u.get("unidades")),
+                        "agotado": bool(u.get("agotado")), "restantes": u.get("restantes")})
+    analisis = (est.get("analisis") or {}).values()
+    hoy = _dia(ahora)
+    return {"activa": bool(cfg.get("activa", True)), "configurada": hay_clave(raiz), "modelo": principal,
+            "modelos": modelos, "consultas_hoy": uso["consultas"], "unidades_hoy": uso["unidades"],
+            "tope_dia": int(cfg.get("max_consultas_dia", 30)), "tope_unidades": int(cfg.get("max_unidades_dia", 0) or 0),
+            "noticias_por_consulta": int(cfg.get("noticias_por_consulta", 8)),
             "ultimo_ok_ts": est.get("ultimo_ok_ts"), "ultimo_error": est.get("ultimo_error"),
-            "analizadas": sum(1 for a in (est.get("analisis") or {}).values() if not a.get("sin_respuesta"))}
+            "ultimo_aviso": est.get("ultimo_aviso"),
+            "analizadas": sum(1 for a in analisis if not a.get("sin_respuesta")),
+            "analizadas_hoy": sum(1 for a in analisis if not a.get("sin_respuesta") and _dia(a.get("ts") or 0) == hoy)}

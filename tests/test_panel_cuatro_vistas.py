@@ -1,5 +1,8 @@
 """P09-T01 (ADR-004): panel de cuatro vistas (Cuenta, Operaciones, Evidencia, Salud) sin decoración sin efecto en las
-decisiones: ni núcleo 3D, ni Mesa, ni Ceto, ni Macro, ni Sónar de sombras."""
+decisiones: ni núcleo 3D, ni Mesa, ni Ceto, ni Macro, ni Sónar de sombras.
+
+04/12/2026 (Roberto): en la barra inferior del móvil el botón de la cuarta vista se llama «Más» (abre #/mas, que empieza
+por la salud del bot y lleva a lo demás, p. ej. Noticias). La vista sigue siendo la misma."""
 import os
 import re
 import unittest
@@ -18,7 +21,7 @@ class CuatroVistas(unittest.TestCase):
         html = leer("index.html")
         nav = html[html.index('id="navegacion"'):html.index("</nav>")]
         etiquetas = [x.strip() for x in re.findall(r"\n\s+([^<\n]+)</a>", nav)]
-        self.assertEqual(etiquetas, ["Cuenta", "Operaciones", "Evidencia", "Salud"])
+        self.assertEqual(etiquetas, ["Cuenta", "Operaciones", "Evidencia", "Más"])
 
     def test_sin_decoracion(self):
         for archivo in ("assets/js/ceto.js", "assets/js/nucleo.js", "assets/js/vistas/mesa.js",

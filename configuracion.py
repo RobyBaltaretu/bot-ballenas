@@ -192,8 +192,11 @@ DEFECTOS = {
     # Noticias (03/12/2026): titulares de RSS públicos en el panel; las descarga el proceso del panel, nunca el bot.
     "noticias": {"activa": True, "intervalo_min": 15, "fuentes_apagadas": [],
                  # IA solo para noticias (Roberto, 03/12/2026: excepción a P01-T06): traduce y opina; nunca decide.
-                 "ia": {"activa": True, "max_consultas_dia": 30, "noticias_por_consulta": 8, "consultas_por_pasada": 1,
-                        "horas_max": 24}},
+                 # Topes por día y POR MODELO (04/12/2026): Groq gratis da ~200 000 tokens y ~1 000 consultas al día a
+                 # cada modelo (fuentes de terceros); se queda por debajo y, agotado el principal, usa los de reserva.
+                 "ia": {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000,
+                        "noticias_por_consulta": 12, "consultas_por_pasada": 2, "horas_max": 24,
+                        "modelos_reserva": ["openai/gpt-oss-20b"]}},
     "feed": {"activo": True, "dias_retencion": 14, "max_mb": 20, "min_fill_ballena_usd": 10000,
              "min_cambio_ballena_usd": 25000},
     "tiempo_real": {"websocket": True, "max_ballenas_ws": 10, "silencio_max_seg": 300},
@@ -519,9 +522,14 @@ def validar(c, entorno=None, modulos=None):
     if not isinstance((c.get("noticias") or {}).get("fuentes_apagadas", []), list):
         errores.append("noticias.fuentes_apagadas debe ser una lista")
     _bool(c, ("noticias", "ia", "activa"), errores)
-    _num(c, ("noticias", "ia", "max_consultas_dia"), 0, 200, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "max_consultas_dia"), 0, 1000, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "max_unidades_dia"), 0, 2_000_000, entero=True, errores=errores)   # 0 = sin este tope
     _num(c, ("noticias", "ia", "noticias_por_consulta"), 1, 12, entero=True, errores=errores)
-    _num(c, ("noticias", "ia", "consultas_por_pasada"), 1, 3, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "consultas_por_pasada"), 1, 4, entero=True, errores=errores)
+    reserva = ((c.get("noticias") or {}).get("ia") or {}).get("modelos_reserva", [])
+    if not isinstance(reserva, list) or len(reserva) > 4 \
+            or not all(isinstance(m, str) and re.fullmatch(r"[A-Za-z0-9._/:-]{1,80}", m) for m in reserva):
+        errores.append("noticias.ia.modelos_reserva debe ser una lista de hasta 4 nombres de modelo de Groq")
     _num(c, ("noticias", "ia", "horas_max"), 1, 168, errores=errores)
 
     # ---- comisiones: explícitas (o leídas de la cuenta en real)

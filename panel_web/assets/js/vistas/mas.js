@@ -43,7 +43,7 @@ function pintar(raiz) {
     onChange: (e) => { preferencias.tema = e.currentTarget.checked ? "claro" : "terminal"; aplicarTema(preferencias.tema); }});
   reemplazar(raiz,
     h("div", {clase: "titulo-vista"}, h("h1", {}, "Más")),
-    // En el móvil, el botón «Salud» de la barra inferior abre esta página: lo primero, la salud del bot.
+    // En el móvil, el botón «Más» de la barra inferior (antes «Salud», 04/12/2026) abre esta página: lo primero, la salud del bot.
     h("section", {clase: "seccion"}, h("h2", {}, "Salud"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/sistema", "sistema", "Taller y observabilidad", inc ? `${inc} incidente(s) activo(s)` : "Salud del bot, registros e incidentes"),

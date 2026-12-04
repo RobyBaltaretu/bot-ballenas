@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1382 (IA de noticias, 03/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1389 (topes de la IA de noticias, 04/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -830,10 +830,15 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
   Groq. Dentro de `panel.bucle_noticias`, tras descargar: titular y resumen en español y veredicto (`sesgo` alcista /
   bajista / neutral / mixto, `importancia` alta / media / baja, `monedas`, `lectura`), validado campo a campo. A Groq
   solo va el texto público (id, fuente, idioma, titular y 450 caracteres del resumen); las monedas «tuyas» solo ordenan
-  la cola en local. Clave `GROQ_API_KEY` leída de `.env` en cada consulta, nunca guardada. Config `noticias.ia`:
-  `activa`, `max_consultas_dia` 30 (un fallo cuenta), `noticias_por_consulta` 8, `consultas_por_pasada` 1, `horas_max`
-  24; tras un error espera 30 min. Guarda `registro/noticias/ia.jsonl` e `ia_estado.json` (en el panel, `ia_estado`
+  la cola en local. Clave `GROQ_API_KEY` leída de `.env` en cada consulta, nunca guardada. Config `noticias.ia`
+  (04/12/2026, Roberto: «30 al día son muy pocos»): topes por día UTC y POR MODELO, `max_consultas_dia` 300 y
+  `max_unidades_dia` 180 000 (tokens de Groq; un fallo cuenta), `noticias_por_consulta` 12, `consultas_por_pasada` 2
+  (65 s entre consultas), `horas_max` 24 y `modelos_reserva` [`openai/gpt-oss-20b`]: si el principal agota su cupo o
+  Groq responde 429 por límite DIARIO, sigue con el de reserva (sin esperar ni guardar el mensaje de Groq). Unas
+  ~430 noticias al día por modelo. Límites del plan gratuito (fuentes de terceros, sin comprobar en la consola):
+  gpt-oss-120b 30/min, 1 000/día, 8 000 tokens/min y 200 000 tokens/día. Tras otro error espera 30 min. Guarda `registro/noticias/ia.jsonl` e `ia_estado.json` (en el panel, `ia_estado`
   usa `configurada`, no «clave»: el filtro de secretos ocultaría el campo). Sin probar contra Groq desde la nube.
+- Móvil: el cuarto botón de la barra inferior se llama «Más» (antes «Salud», 04/12/2026); abre `#/mas`.
 - También: `.chip.aviso` ya no hereda el relleno del bloque `.aviso` (las fichas ámbar salían deformadas). Hilo en `supervisor.HILOS`. 22 pruebas
   (`tests/test_noticias.py`, 28 con la IA).
 

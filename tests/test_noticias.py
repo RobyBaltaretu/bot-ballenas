@@ -363,7 +363,7 @@ class TopesGroq(unittest.TestCase):
         with open(os.path.join(self.raiz, ".env"), "w", encoding="utf-8") as fh:
             fh.write(f"GROQ_API_KEY={self.CLAVE}\n")
         self.ahora = 2e9
-        self.cfg = {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000, "noticias_por_consulta": 12,
+        self.cfg = {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000, "noticias_por_consulta": 8,
                     "consultas_por_pasada": 2, "horas_max": 24, "modelos_reserva": ["openai/gpt-oss-20b"]}
 
     def tearDown(self):
@@ -372,9 +372,9 @@ class TopesGroq(unittest.TestCase):
     def test_limite_diario_pasa_al_modelo_de_reserva_sin_guardar_el_mensaje(self):
         ns = lista_noticias(20, self.ahora)
         pausas = []
-        groq = GroqFalso([self.DIARIO, respuesta([f"id{i}" for i in range(12)])])
+        groq = GroqFalso([self.DIARIO, respuesta([f"id{i}" for i in range(8)])])
         r = noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=groq, dormir=pausas.append)
-        self.assertEqual((r["consultas"], r["analizadas"]), (2, 12))
+        self.assertEqual((r["consultas"], r["analizadas"]), (2, 8))
         self.assertEqual([e["json"]["model"] for e in groq.enviado], ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
         self.assertEqual(pausas, [noticias_ia.PAUSA_ENTRE_CONSULTAS])       # un 429 diario no espera retry-after
         est = noticias_ia.leer_estado(self.raiz)
@@ -386,7 +386,7 @@ class TopesGroq(unittest.TestCase):
         self.assertNotIn("org_secreta123", texto)
         self.assertNotIn(self.CLAVE, texto)
         # la pasada siguiente ya no prueba el principal; al día siguiente vuelve a él
-        groq = GroqFalso([respuesta([f"id{i}" for i in range(12, 20)])])
+        groq = GroqFalso([respuesta([f"id{i}" for i in range(8, 16)])])
         noticias_ia.analizar(self.raiz, ns, dict(self.cfg, consultas_por_pasada=1), ahora=self.ahora + 900, post=groq)
         self.assertEqual(groq.enviado[0]["json"]["model"], "openai/gpt-oss-20b")
         groq = GroqFalso([respuesta(["x"])])
@@ -429,13 +429,21 @@ class TopesGroq(unittest.TestCase):
         self.assertEqual((tokens, restantes), (900, None))
 
     def test_lotes_dentro_del_limite_por_minuto(self):
-        """12 noticias con el resumen recortado + la respuesta pedida caben en los 8 000 tokens por minuto."""
-        lote = lista_noticias(12, self.ahora)
+        """El lote más grande (8 noticias con el resumen recortado y el contexto de 8 monedas) + la respuesta pedida
+        caben en los 8 000 tokens por minuto, y un lote mayor en la config se recorta a 8."""
+        n_max = noticias_ia.MAX_NOTICIAS_CONSULTA
+        lote = lista_noticias(n_max, self.ahora)
         for n in lote:
             n["titulo"] = "x" * 200
-        caracteres = len(noticias_ia.INSTRUCCIONES) + len(json.dumps(noticias_ia.peticion(lote), ensure_ascii=False))
-        self.assertLess(caracteres / 3 + noticias_ia.tokens_respuesta(12), 8000)   # ~3 caracteres por token, a lo malo
-        self.assertEqual(noticias_ia.tokens_respuesta(1), 880)
+        mercado = {f"MON{i}": {"precio": 12345.678, "cambio_24h_pct": -12.34, "cambio_7d_pct": 23.45,
+                               "cambio_30d_pct": -34.56, "rango_30d_pct": 55} for i in range(8)}
+        caracteres = len(noticias_ia.INSTRUCCIONES) + len(json.dumps(noticias_ia.peticion(lote, mercado), ensure_ascii=False))
+        self.assertLess(caracteres / 3 + noticias_ia.tokens_respuesta(n_max), 8000)   # ~3 caracteres por token, a lo malo
+        self.assertEqual(noticias_ia.tokens_respuesta(99), noticias_ia.MAX_TOKENS)
+        groq = GroqFalso([respuesta([f"id{i}" for i in range(20)])])
+        noticias_ia.analizar(self.raiz, lista_noticias(20, self.ahora),
+                             dict(self.cfg, noticias_por_consulta=12, consultas_por_pasada=1), ahora=self.ahora, post=groq)
+        self.assertEqual(len(json.loads(groq.enviado[0]["json"]["messages"][1]["content"])["noticias"]), n_max)
         groq = GroqFalso([respuesta(["id0"])])
         noticias_ia.consultar(noticias_ia.peticion(lote[:3]), self.CLAVE, "openai/gpt-oss-120b", groq, n=3)
         self.assertEqual(groq.enviado[0]["json"]["max_tokens"], noticias_ia.tokens_respuesta(3))
@@ -454,6 +462,7 @@ class TopesGroq(unittest.TestCase):
         import configuracion
         ia = configuracion.DEFECTOS["noticias"]["ia"]
         self.assertGreaterEqual(ia["max_consultas_dia"] * ia["noticias_por_consulta"], 1000)
+        self.assertLessEqual(ia["noticias_por_consulta"], noticias_ia.MAX_NOTICIAS_CONSULTA)
         self.assertLess(ia["max_unidades_dia"], 200_000)
         self.assertLess(ia["max_consultas_dia"], 1000)
         with open(os.path.join(RAIZ, "config.json"), encoding="utf-8") as fh:
@@ -461,12 +470,131 @@ class TopesGroq(unittest.TestCase):
         for malo, campo in (({"modelos_reserva": "openai/gpt-oss-20b"}, "modelos_reserva"),
                             ({"modelos_reserva": ["a b"]}, "modelos_reserva"),
                             ({"max_unidades_dia": -1}, "max_unidades_dia"),
-                            ({"consultas_por_pasada": 9}, "consultas_por_pasada")):
+                            ({"consultas_por_pasada": 9}, "consultas_por_pasada"),
+                            ({"noticias_por_consulta": 12}, "noticias_por_consulta")):
             c = copy.deepcopy(base)
             c.setdefault("noticias", {})["ia"] = dict(ia, **malo)
             with self.subTest(campo=campo), self.assertRaises(configuracion.ErrorConfig) as e:
                 configuracion.validar(c, entorno={})
             self.assertIn(campo, str(e.exception))
+
+
+class PreciosLineales:
+    """Como liga.PreciosArchivo, sin archivos: precio(serie, ts) = base × (1 + pendiente por día)."""
+
+    def __init__(self, series):
+        self.series = series                       # {serie: (precio en t0, cambio por día, t0)}
+
+    def monedas(self):
+        return sorted(self.series)
+
+    def precio(self, serie, ts):
+        if serie not in self.series:
+            return None
+        base, por_dia, t0 = self.series[serie]
+        return base * (1 + por_dia * (ts - t0) / 86400)
+
+
+def respuesta_v2(ids, **extra):
+    return {"noticias": [dict({"id": i, "titulo_es": f"Titular {i}", "resumen_es": "Resumen con cifras.",
+                               "sesgo": "alcista", "importancia": "alta", "monedas": ["SOL"],
+                               "impacto": {"magnitud": "Moderado", "plazo": "dias"}, "descontado": "parcial",
+                               "analisis": "Entrada de dinero institucional.", "postura": "compra",
+                               "postura_moneda": "sol", "confianza": "media", "postura_porque": "Flujo nuevo.",
+                               "claves": ["ETF de 500 M$", "", "ETF de 500 M$", "Fecha: 10/12"],
+                               "riesgo": "Que BTC caiga.", "vigilar": "Flujos del ETF.", "lectura": "Positiva."},
+                              **extra) for i in ids]}
+
+
+class AnalisisSenior(unittest.TestCase):
+    """05/12/2026 (Roberto: «el veredicto no determina nada»): análisis de analista sénior con postura, contexto de
+    mercado público y un marcador que mide si sus posturas aciertan."""
+    CLAVE = "gsk_prueba_no_real_2222"
+
+    def setUp(self):
+        self.raiz = tempfile.mkdtemp()
+        with open(os.path.join(self.raiz, ".env"), "w", encoding="utf-8") as fh:
+            fh.write(f"GROQ_API_KEY={self.CLAVE}\n")
+        self.ahora = 2e9
+        self.cfg = {"activa": True, "max_consultas_dia": 300, "noticias_por_consulta": 8, "consultas_por_pasada": 1,
+                    "horas_max": 24}
+        self.precios = PreciosLineales({"BTC": (100_000.0, -0.01, self.ahora), "SOL": (150.0, 0.02, self.ahora),
+                                      "kPEPE": (0.01, 0.0, self.ahora)})
+
+    def tearDown(self):
+        shutil.rmtree(self.raiz, ignore_errors=True)
+
+    def test_valida_los_campos_nuevos(self):
+        a = noticias_ia.validar(json.dumps(respuesta_v2(["a"])), {"a"})["a"]
+        self.assertEqual(a["impacto"], {"magnitud": "moderado", "plazo": "dias"})
+        self.assertEqual((a["postura"], a["postura_moneda"], a["confianza"]), ("compra", "SOL", "media"))
+        self.assertEqual(a["claves"], ["ETF de 500 M$", "Fecha: 10/12"])     # sin vacías ni repetidas
+        self.assertEqual((a["descontado"], a["version"]), ("parcial", 2))
+        malas = respuesta_v2(["b", "c"], postura="all in", impacto="mucho", descontado="quizá", claves="x")
+        malas["noticias"][1].update(postura="esperar", postura_moneda="BTC")
+        r = noticias_ia.validar(json.dumps(malas), {"b", "c"})
+        self.assertEqual((r["b"]["postura"], r["b"]["postura_moneda"], r["b"]["confianza"]), (None, None, None))
+        self.assertEqual((r["b"]["impacto"], r["b"]["descontado"], r["b"]["claves"]), (None, None, []))
+        self.assertEqual((r["c"]["postura"], r["c"]["postura_moneda"]), ("esperar", None))   # esperar no lleva moneda
+        sin_moneda = noticias_ia.validar(json.dumps(respuesta_v2(["d"], postura_moneda="?", monedas=[])), {"d"})["d"]
+        self.assertEqual(sin_moneda["postura_moneda"], "BTC")                 # sin moneda: el mercado en general
+
+    def test_contexto_de_mercado_publico(self):
+        lote = [{"id": "x", "monedas": ["SOL", "PEPE", "NOEXISTE"]}]
+        m = noticias_ia.contexto_mercado(lote, self.precios, self.ahora)
+        self.assertEqual(set(m), {"BTC", "SOL", "PEPE"})                     # kPEPE se encuentra por su serie
+        self.assertEqual(m["SOL"]["precio"], 150.0)
+        self.assertAlmostEqual(m["SOL"]["cambio_24h_pct"], 2.04, places=2)
+        self.assertEqual(m["SOL"]["rango_30d_pct"], 100)                      # sube cada día: en el máximo
+        self.assertEqual(m["BTC"]["rango_30d_pct"], 0)
+        self.assertIsNone(m["PEPE"]["rango_30d_pct"])                         # plano: sin rango
+        self.assertEqual(noticias_ia.contexto_mercado(lote, None, self.ahora), {})
+
+    def test_postura_guarda_su_precio_y_va_al_marcador(self):
+        ns = lista_noticias(3, self.ahora, monedas=["SOL"])
+        groq = GroqFalso([respuesta_v2(["id0", "id1", "id2"]) | {}])
+        groq.respuestas[0]["noticias"][1].update(postura="venta", postura_moneda="BTC", confianza="alta")
+        groq.respuestas[0]["noticias"][2].update(postura="esperar")
+        noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=groq, precios=self.precios)
+        enviado = json.loads(groq.enviado[0]["json"]["messages"][1]["content"])
+        self.assertEqual(set(enviado), {"noticias", "mercado"})               # texto público y precios públicos
+        self.assertEqual(set(enviado["mercado"]), {"BTC", "SOL"})
+        est = noticias_ia.leer_estado(self.raiz)
+        self.assertEqual(est["analisis"]["id0"]["precio_ref"], {"moneda": "SOL", "serie": "SOL", "precio": 150.0})
+        self.assertNotIn("precio_ref", est["analisis"]["id2"])                # esperar no se puntúa
+        self.assertEqual([(p["id"], p["postura"]) for p in est["posturas"]], [("id0", "compra"), ("id1", "venta")])
+        # 24 h después: SOL +2 % (la compra acierta) y BTC −1 % (la venta acierta); a 72 h aún no se juzga
+        m = noticias_ia.marcador(est["posturas"], self.precios, self.ahora + 25 * 3600)
+        h24 = m["horizontes"]["24h"]
+        self.assertEqual((h24["evaluadas"], h24["aciertos"], h24["acierto_pct"]), (2, 2, 100.0))
+        self.assertEqual(h24["siempre_compra_pct"], 50.0)                     # la referencia: solo SOL subió
+        self.assertEqual(h24["confianza_alta"]["evaluadas"], 1)
+        self.assertGreater(h24["mov_medio_pct"], 1)
+        self.assertEqual(m["horizontes"]["72h"], {"evaluadas": 0, "confianza_alta": {"evaluadas": 0}})
+        self.assertEqual(noticias_ia.marcador(est["posturas"], self.precios, self.ahora)["pendientes"], 2)
+        self.assertNotIn(self.CLAVE, json.dumps(est))
+
+    def test_el_panel_enseña_el_marcador(self):
+        ns = lista_noticias(1, self.ahora)
+        noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=GroqFalso([respuesta_v2(["id0"])]),
+                             precios=self.precios)
+        os.makedirs(os.path.join(self.raiz, noticias.CARPETA), exist_ok=True)
+        with open(os.path.join(self.raiz, noticias.CARPETA, noticias.ESTADO), "w", encoding="utf-8") as fh:
+            json.dump({"ts": 1, "noticias": ns, "fuentes": {}}, fh)
+        with mock.patch.object(panel, "AQUI", self.raiz):
+            d = panel.limpio(panel.datos_noticias())
+        self.assertEqual(d["noticias"][0]["ia"]["postura"], "compra")
+        self.assertEqual(d["marcador_ia"]["registradas"], 1)
+        self.assertIn("decir siempre compra", d["marcador_ia"]["nota"].lower())
+
+    def test_ningun_modulo_de_decision_lee_las_posturas(self):
+        for nombre in promocion.ARCHIVOS_CODIGO:
+            ruta = os.path.join(RAIZ, nombre)
+            if os.path.isfile(ruta):
+                with open(ruta, encoding="utf-8") as fh, self.subTest(archivo=nombre):
+                    texto = fh.read()
+                    self.assertNotIn("ia_estado.json", texto)
+                    self.assertNotIn("registro/noticias", texto)
 
 
 class SinEfecto(unittest.TestCase):

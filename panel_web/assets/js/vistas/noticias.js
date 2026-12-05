@@ -1,7 +1,9 @@
 // NOTICIAS CRIPTO (03/12/2026, pedido por Roberto). Titulares de fuentes gratuitas (RSS públicos) con enlace a la noticia
 // completa, las monedas que nombran (marcadas si están en una posición tuya, en la agresiva o en el piloto) y lo que hizo
 // el precio antes y después, y (desde el 03/12, decisión de Roberto) el titular y el resumen en español y el veredicto del
-// analista de IA (noticias_ia.py): una opinión sobre el texto que no decide nada. Solo lee /api/noticias. El texto viene de fuera: se pinta SIEMPRE como texto (dom.h usa
+// analista de IA (noticias_ia.py): una opinión sobre el texto que no decide nada. Desde el 05/12 (Roberto) el análisis es de
+// «analista sénior»: impacto, si ya está descontada, postura de 1-3 días (compra / venta / esperar) con su porqué, datos
+// clave, riesgo y qué vigilar; y la pestaña Marcador mide si esas posturas aciertan. Solo lee /api/noticias. El texto viene de fuera: se pinta SIEMPRE como texto (dom.h usa
 // textContent) y los enlaces se abren en otra pestaña sin enviar referer. Nada de esto decide operaciones.
 
 import {obtener} from "../api.js";
@@ -11,6 +13,7 @@ import {conSigno, fecha, hace} from "../formato.js";
 const FILTROS = [
   ["todas", "Todas"],
   ["importantes", "Importantes (IA)"],
+  ["postura", "Compra o venta (IA)"],
   ["tuyas", "Tus monedas"],
   ["piloto", "Mercados del piloto"],
   ["es", "En español"],
@@ -22,6 +25,7 @@ function pasa(n) {
   if (filtro === "piloto") return (n.en_piloto || []).length;
   if (filtro === "es") return n.idioma === "es";
   if (filtro === "importantes") return n.ia?.importancia === "alta";
+  if (filtro === "postura") return n.ia?.postura === "compra" || n.ia?.postura === "venta";
   return true;
 }
 
@@ -66,19 +70,53 @@ function monedas(n) {
 const SESGO = {alcista: ["▲ alcista", "ok"], bajista: ["▼ bajista", "mal"], neutral: ["● neutral", null], mixto: ["◆ mixto", "aviso"]};
 const IMPORTANCIA = {alta: ["importancia alta", "info"], media: ["importancia media", null], baja: ["importancia baja", null]};
 
+const POSTURA = {compra: ["▲ COMPRA", "postura-compra"], venta: ["▼ VENTA", "postura-venta"], esperar: ["⏸ ESPERAR", "postura-esperar"]};
+const MAGNITUD = {fuerte: "impacto fuerte", moderado: "impacto moderado", leve: "impacto leve", nulo: "sin impacto"};
+const PLAZO = {horas: "en horas", dias: "en días", semanas: "en semanas", largo: "a largo plazo"};
+const DESCONTADO = {si: ["ya descontada", "aviso"], parcial: ["descontada en parte", null], no: ["sin descontar", "info"],
+  no_se: ["no se sabe si está descontada", null]};
+const PRECIO = new Intl.NumberFormat("es-ES", {maximumSignificantDigits: 6});
+
+function postura(a) {
+  if (!a.postura) return null;
+  const [t, c] = POSTURA[a.postura] || [a.postura, null];
+  return h("div", {clase: ["noticia-postura", c]},
+    h("div", {clase: "postura-cab"},
+      h("strong", {}, a.postura_moneda ? `${t} ${a.postura_moneda}` : t),
+      h("small", {}, "próximos 1-3 días"),
+      a.confianza ? h("small", {}, `· confianza ${a.confianza}`) : null,
+      a.precio_ref ? h("small", {clase: "tenue"}, `· precio al analizar ${PRECIO.format(a.precio_ref.precio)} $`) : null),
+    a.postura_porque ? h("p", {}, a.postura_porque) : null);
+}
+
+function linea(etiqueta, texto) {
+  return texto ? h("p", {clase: "noticia-linea"}, h("strong", {}, `${etiqueta} `), texto) : null;
+}
+
 function veredicto(n) {
   const a = n.ia;
   if (!a) return null;
   const [ts, cs] = SESGO[a.sesgo] || [a.sesgo, null];
   const [ti, ci] = IMPORTANCIA[a.importancia] || [a.importancia, null];
+  const imp = a.impacto || {};
+  const impacto = [MAGNITUD[imp.magnitud], PLAZO[imp.plazo]].filter(Boolean).join(" ");
+  const [td, cd] = DESCONTADO[a.descontado] || [null, null];
   return h("div", {clase: "noticia-ia"},
     h("div", {clase: "noticia-ia-cab"},
-      h("small", {clase: "tenue"}, "Veredicto del analista de IA:"),
+      h("small", {clase: "tenue"}, "Analista de IA:"),
       chip(ts, cs, {punto: false, titulo: "Efecto probable en el precio, según la IA"}),
       chip(ti, ci, {punto: false}),
+      impacto ? chip(impacto, null, {punto: false, titulo: "Cuánto y cuándo puede mover el precio, según la IA"}) : null,
+      td ? chip(td, cd, {punto: false, titulo: "Si el precio ya lo ha reflejado, según la IA"}) : null,
       (a.monedas || []).length ? h("small", {clase: "tenue"}, `afecta a ${a.monedas.join(", ")}`) : null),
-    a.lectura ? h("p", {}, a.lectura) : null,
-    h("small", {clase: "muy-tenue"}, "Es una opinión de la IA sobre el texto: puede equivocarse y no decide operaciones."));
+    a.lectura ? h("p", {clase: "noticia-lectura"}, a.lectura) : null,
+    postura(a),
+    a.analisis ? h("p", {}, a.analisis) : null,
+    (a.claves || []).length ? h("ul", {clase: "noticia-claves"}, a.claves.map((c) => h("li", {}, c))) : null,
+    linea("Riesgo:", a.riesgo),
+    linea("Qué vigilar:", a.vigilar),
+    h("small", {clase: "muy-tenue"}, "Opinión de la IA con la noticia y los precios públicos: puede equivocarse, no conoce " +
+      "tu cuenta y no decide operaciones. Su acierto se mide en la pestaña Marcador."));
 }
 
 function tarjeta(n) {
@@ -127,6 +165,31 @@ function fuentes(d) {
   ], d.lista_fuentes || [], {titulo: "Fuentes de noticias (RSS públicos y gratuitos)"});
 }
 
+function marcador(m) {
+  if (!m) return vacio("El marcador no está disponible.");
+  const filas = Object.entries(m.horizontes || {}).map(([hz, x]) => ({hz, ...x}));
+  const pct = (v) => (v == null ? "—" : `${String(v).replace(".", ",")} %`);
+  const veredictoFila = (x) => {
+    if (!x.evaluadas) return chip("sin casos aún", null, {punto: false});
+    if (x.evaluadas < 30) return chip(`${x.evaluadas} casos: no concluyente`, "aviso", {punto: false});
+    return x.acierto_pct > x.siempre_compra_pct ? chip("mejor que «siempre compra»", "ok", {punto: false})
+      : chip("no mejora a «siempre compra»", "mal", {punto: false});
+  };
+  return [
+    h("p", {clase: "tenue"}, `${m.registradas} posturas de compra o venta guardadas · ${m.pendientes} aún sin las primeras 24 h.`),
+    tabla([
+      {t: "Horizonte", v: (x) => x.hz.replace("h", " h")},
+      {t: "Evaluadas", v: (x) => x.evaluadas, der: true},
+      {t: "Acierta la dirección", v: (x) => pct(x.acierto_pct), der: true},
+      {t: "«Siempre compra» acertaría", v: (x) => pct(x.siempre_compra_pct), der: true},
+      {t: "Movimiento medio a favor", v: (x) => (x.mov_medio_pct == null ? "—" : conSigno(x.mov_medio_pct, 2, " %")), der: true},
+      {t: "Solo confianza alta", v: (x) => (x.confianza_alta?.evaluadas ? `${pct(x.confianza_alta.acierto_pct)} de ${x.confianza_alta.evaluadas}` : "—"), der: true},
+      {t: "Lectura", v: veredictoFila},
+    ], filas),
+    h("p", {clase: "muy-tenue"}, m.nota),
+  ];
+}
+
 const MILES = new Intl.NumberFormat("es-ES");
 
 function estadoIA(e) {
@@ -172,6 +235,7 @@ export const vista = {
         reemplazar(zona, ...cuerpo(d, zona));
         reemplazar(raiz, pestanasVista("noticias", [
           ["ultimas", "Últimas", () => zona],
+          ["marcador", "Marcador", () => seccion("¿Aciertan las posturas de la IA?", ...marcador(d.marcador_ia))],
           ["fuentes", "Fuentes", () => seccion(null, fuentes(d), h("p", {clase: "muy-tenue"},
             `Se leen solo estas fuentes, sin cuenta ni clave. Si una falla, las demás siguen. Último repaso: ${d.ts ? fecha(d.ts) : "nunca"}.`),
             h("p", {clase: "tenue"}, estadoIA(d.ia_estado)),

@@ -1466,4 +1466,15 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
 .noticia-ia { display: grid; gap: 4px; border-left: 2px solid var(--borde-fuerte); padding: 4px 0 4px 10px; }
 .noticia-ia-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .noticia-ia p { margin: 0; font-size: .88rem; }
+.noticia-lectura { font-weight: 600; }
+.noticia-postura { display: grid; gap: 2px; padding: 6px 10px; border-radius: var(--radio-pequeno);
+  border: 1px solid var(--borde-fuerte); background: var(--superficie-2); }
+.noticia-postura.postura-compra { border-color: var(--verde); background: var(--verde-fondo); }
+.noticia-postura.postura-venta { border-color: var(--rojo); background: var(--rojo-fondo); }
+.noticia-postura.postura-esperar { border-color: var(--borde-fuerte); }
+.postura-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.postura-compra .postura-cab strong { color: var(--verde); }
+.postura-venta .postura-cab strong { color: var(--rojo); }
+.noticia-claves { margin: 0; padding-left: 18px; font-size: .86rem; display: grid; gap: 2px; }
+.noticia-linea { font-size: .86rem; }
 .filtros-noticias { max-width: 100%; overflow-x: auto; }

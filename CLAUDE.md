@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1389 (topes de la IA de noticias, 04/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1394 (análisis v2 de noticias, 05/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -832,12 +832,23 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
   solo va el texto público (id, fuente, idioma, titular y 450 caracteres del resumen); las monedas «tuyas» solo ordenan
   la cola en local. Clave `GROQ_API_KEY` leída de `.env` en cada consulta, nunca guardada. Config `noticias.ia`
   (04/12/2026, Roberto: «30 al día son muy pocos»): topes por día UTC y POR MODELO, `max_consultas_dia` 300 y
-  `max_unidades_dia` 180 000 (tokens de Groq; un fallo cuenta), `noticias_por_consulta` 12, `consultas_por_pasada` 2
+  `max_unidades_dia` 180 000 (tokens de Groq; un fallo cuenta), `noticias_por_consulta` 8 (máx. 8 desde el análisis
+  v2), `consultas_por_pasada` 2
   (65 s entre consultas), `horas_max` 24 y `modelos_reserva` [`openai/gpt-oss-20b`]: si el principal agota su cupo o
   Groq responde 429 por límite DIARIO, sigue con el de reserva (sin esperar ni guardar el mensaje de Groq). Unas
-  ~430 noticias al día por modelo. Límites del plan gratuito (fuentes de terceros, sin comprobar en la consola):
+  ~250-300 noticias al día por modelo con el análisis v2. Límites del plan gratuito (fuentes de terceros, sin comprobar en la consola):
   gpt-oss-120b 30/min, 1 000/día, 8 000 tokens/min y 200 000 tokens/día. Tras otro error espera 30 min. Guarda `registro/noticias/ia.jsonl` e `ia_estado.json` (en el panel, `ia_estado`
   usa `configurada`, no «clave»: el filtro de secretos ocultaría el campo). Sin probar contra Groq desde la nube.
+- **Análisis v2 «analista sénior»** (05/12/2026, Roberto: «el veredicto no determina nada»): además de lo anterior,
+  `impacto` {magnitud, plazo}, `descontado`, `analisis` (cómo puede afectar al precio), `postura` compra / venta /
+  esperar para 1-3 días con `postura_moneda`, `confianza` y `postura_porque`, `claves` (≤ 4 datos), `riesgo` y
+  `vigilar` (`VERSION_ANALISIS` 2). Recibe contexto PÚBLICO de mercado (`contexto_mercado`: precio, variación 24 h /
+  7 d / 30 d y posición en el rango de 30 días de BTC y de las monedas nombradas, con las velas de 1 h archivadas,
+  `liga.PreciosArchivo` que le pasa `panel.bucle_noticias`). Cada compra o venta guarda `precio_ref` y va a
+  `ia_estado.json → posturas` (≤ 4 000); `noticias_ia.marcador` las juzga a 24 h y 72 h (acierto de dirección,
+  movimiento medio a favor, solo confianza alta) frente a «decir siempre compra»; panel → Noticias → Marcador
+  (`/api/noticias → marcador_ia`), «no concluyente» con < 30 casos. Filtro «Compra o venta (IA)». Es una opinión:
+  ningún módulo de decisión lee `ia_estado.json` ni `registro/noticias` (prueba).
 - Móvil: el cuarto botón de la barra inferior se llama «Más» (antes «Salud», 04/12/2026); abre `#/mas`.
 - También: `.chip.aviso` ya no hereda el relleno del bloque `.aviso` (las fichas ámbar salían deformadas). Hilo en `supervisor.HILOS`. 22 pruebas
   (`tests/test_noticias.py`, 28 con la IA).

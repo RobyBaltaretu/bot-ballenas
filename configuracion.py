@@ -195,7 +195,7 @@ DEFECTOS = {
                  # Topes por día y POR MODELO (04/12/2026): Groq gratis da ~200 000 tokens y ~1 000 consultas al día a
                  # cada modelo (fuentes de terceros); se queda por debajo y, agotado el principal, usa los de reserva.
                  "ia": {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000,
-                        "noticias_por_consulta": 12, "consultas_por_pasada": 2, "horas_max": 24,
+                        "noticias_por_consulta": 8, "consultas_por_pasada": 2, "horas_max": 24,
                         "modelos_reserva": ["openai/gpt-oss-20b"]}},
     "feed": {"activo": True, "dias_retencion": 14, "max_mb": 20, "min_fill_ballena_usd": 10000,
              "min_cambio_ballena_usd": 25000},
@@ -524,7 +524,7 @@ def validar(c, entorno=None, modulos=None):
     _bool(c, ("noticias", "ia", "activa"), errores)
     _num(c, ("noticias", "ia", "max_consultas_dia"), 0, 1000, entero=True, errores=errores)
     _num(c, ("noticias", "ia", "max_unidades_dia"), 0, 2_000_000, entero=True, errores=errores)   # 0 = sin este tope
-    _num(c, ("noticias", "ia", "noticias_por_consulta"), 1, 12, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "noticias_por_consulta"), 1, 8, entero=True, errores=errores)   # el análisis v2 es largo
     _num(c, ("noticias", "ia", "consultas_por_pasada"), 1, 4, entero=True, errores=errores)
     reserva = ((c.get("noticias") or {}).get("ia") or {}).get("modelos_reserva", [])
     if not isinstance(reserva, list) or len(reserva) > 4 \

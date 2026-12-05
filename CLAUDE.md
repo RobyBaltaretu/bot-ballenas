@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1394 (análisis v2 de noticias, 05/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1397 (WinError 5 al guardar, 05/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -852,6 +852,16 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
 - Móvil: el cuarto botón de la barra inferior se llama «Más» (antes «Salud», 04/12/2026); abre `#/mas`.
 - También: `.chip.aviso` ya no hereda el relleno del bloque `.aviso` (las fichas ámbar salían deformadas). Hilo en `supervisor.HILOS`. 22 pruebas
   (`tests/test_noticias.py`, 28 con la IA).
+
+## «[WinError 5] Acceso denegado» al guardar aprendizaje.json (05/12/2026)
+
+- El panel avisó «error en el ciclo: [WinError 5] Acceso denegado: '…aprendizaje.json.tmp' -> '…aprendizaje.json'».
+  En Windows `os.replace` falla si otro proceso tiene el destino abierto; el panel lo leía con `json.load(fh)`, que deja
+  el archivo abierto mientras interpreta varios MB, y `compat.reemplazar` solo esperaba 2 s (20 × 0,1 s).
+- Arreglo SIN tocar archivos de la huella: `compat.reemplazar` espera cada vez más (0,05 → 0,5 s, ~10 s en total) y
+  `compat.leer_json` lee los bytes y cierra antes de interpretar. Lo usan `panel.leer_json`, `revisiones.py` e
+  `investigacion.py`. Si aún fallara, ese ciclo se pierde como antes y el siguiente vuelve a guardar (la memoria está
+  en RAM). Pruebas: `tests/test_compat_reemplazar.py`.
 
 ## Pendientes
 

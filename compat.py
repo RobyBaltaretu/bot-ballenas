@@ -2,15 +2,21 @@
 Detalles para que el bot funcione igual en Windows, macOS y Linux.
 """
 
+import json
 import os
 import subprocess
 import sys
 import time
 
+ESPERA_MAX_REEMPLAZO = 0.5        # s entre intentos (empieza en 0,05 y se dobla hasta aquí)
 
-def reemplazar(origen, destino, intentos=20):
-    """os.replace con reintentos: en Windows falla si otro programa (p. ej. el panel)
-    tiene el archivo abierto en ese mismo instante."""
+
+def reemplazar(origen, destino, intentos=25, dormir=time.sleep):
+    """os.replace con reintentos: en Windows falla («[WinError 5] Acceso denegado») si otro proceso (el panel, el
+    antivirus, una copia de seguridad) tiene el archivo abierto en ese mismo instante. Antes esperaba 20 × 0,1 s = 2 s
+    y un archivo grande (aprendizaje.json) leído por varias vistas del panel a la vez podía superar eso (05/12/2026):
+    ahora espera cada vez más (0,05 → 0,5 s), unos 10 s en total, antes de rendirse."""
+    espera = 0.05
     for i in range(intentos):
         try:
             os.replace(origen, destino)
@@ -18,7 +24,17 @@ def reemplazar(origen, destino, intentos=20):
         except PermissionError:
             if i == intentos - 1:
                 raise
-            time.sleep(0.1)
+            dormir(espera)
+            espera = min(ESPERA_MAX_REEMPLAZO, espera * 2)
+
+
+def leer_json(ruta):
+    """Lee un JSON soltando el archivo ANTES de interpretarlo. Con json.load(fh) el archivo sigue abierto mientras se
+    interpreta (en uno de varios MB, más de un segundo) y en Windows eso impide que el bot lo reemplace (reemplazar).
+    Lanza OSError o ValueError como json.load."""
+    with open(ruta, "rb") as fh:
+        datos = fh.read()
+    return json.loads(datos.decode("utf-8-sig"))
 
 
 def consola_utf8():

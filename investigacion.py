@@ -476,8 +476,8 @@ def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=30
             reg["ideas"][k].update(estado="cementerio", motivo="sustituida por aspirantes más sólidas")
     # Juicio de las aspirantes con lo que llevan en vivo
     try:
-        with open(os.path.join(AQUI, "aprendizaje.json"), encoding="utf-8") as fh:
-            memoria = json.load(fh).get("registros", [])
+        from compat import leer_json
+        memoria = leer_json(os.path.join(AQUI, "aprendizaje.json")).get("registros", [])
     except (OSError, ValueError):
         memoria = []
     cambios = juzgar_aspirantes(reg, memoria)

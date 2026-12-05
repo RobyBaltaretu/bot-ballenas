@@ -39,6 +39,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from compat import consola_utf8, reemplazar
+from compat import leer_json as compat_leer_json
 import config_panel
 from configuracion import enmascarar_direccion, sin_secretos
 from feed import TIPOS as TIPOS_FEED
@@ -100,9 +101,9 @@ def asset_web(ruta_url):
 
 
 def leer_json(nombre, defecto):
+    """Suelta el archivo antes de interpretarlo (compat.leer_json): así el bot puede reemplazarlo en Windows."""
     try:
-        with open(ruta(nombre), encoding="utf-8") as f:
-            return json.load(f)
+        return compat_leer_json(ruta(nombre))
     except (OSError, ValueError):  # no existe o se está escribiendo justo ahora
         return defecto
 

@@ -60,8 +60,8 @@ def revision_mensual(raiz, ahora=None):
     ahora = ahora or time.time()
     out = {"tipo": "mensual", "ts": ahora, "nota": "solo evidencia: no cambia reglas, parámetros ni estados"}
     try:
-        with open(os.path.join(raiz, "aprendizaje.json"), encoding="utf-8") as fh:
-            regs = json.load(fh).get("registros", [])
+        from compat import leer_json
+        regs = leer_json(os.path.join(raiz, "aprendizaje.json")).get("registros", [])
         senales = rf.senales_de_memoria(regs)
         out["referencias_operadas"] = rf.comparar(senales, lambda s: s["operada"])
         juzg = sorted(rf.juzgadas_del_cerebro(regs), key=lambda r: r.get("ts") or 0)
@@ -135,8 +135,8 @@ def cuadro_mensual(raiz, desde_ts=None, ahora=None):
     except Exception as e:  # noqa: BLE001
         fila("ledger", None, f"no legible: {type(e).__name__}")
     try:
-        with open(os.path.join(raiz, "aprendizaje.json"), encoding="utf-8") as fh:
-            regs = json.load(fh).get("registros", [])
+        from compat import leer_json
+        regs = leer_json(os.path.join(raiz, "aprendizaje.json")).get("registros", [])
         juzg = sorted((r for r in rf.juzgadas_del_cerebro(regs) if (r.get("ts") or 0) >= desde_ts),
                       key=lambda r: r.get("ts") or 0)
         u = rf.uplift_cerebro([{"r": r["resultado_r"], "abrir": bool(r["cerebro"].get("abrir")),

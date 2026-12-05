@@ -122,7 +122,7 @@ class Descarga(unittest.TestCase):
     def test_cabecera_generica(self):
         visto = {}
 
-        def get(url, timeout, headers, stream):
+        def get(url, timeout, headers, stream, **k):
             visto.update(headers)
             return RespuestaFalsa(RSS)
         noticias.descargar(noticias.FUENTES[0]["url"], get=get)

@@ -984,30 +984,74 @@ def _monedas_seguidas(c):
     return {"posiciones": quitar_k(propias), "agresiva": quitar_k(agresiva), "piloto": quitar_k(piloto)}
 
 
-def bucle_noticias():
-    """Noticias (03/12/2026): cada noticias.intervalo_min descarga los RSS públicos de noticias.FUENTES. Solo escribe
-    registro/noticias/; nada del bot lo lee para decidir. Un fallo se anota en el estado de la fuente y se sigue."""
+def _cfg_inteligencia(cfg):
+    """noticias.inteligencia con los defectos fusionados (también si config.json trae el bloque a medias)."""
+    from configuracion import DEFECTOS
+    base = DEFECTOS["noticias"]["inteligencia"]
+    dado = (cfg or {}).get("inteligencia") or {}
+    out = dict(base, **{k: v for k, v in dado.items() if not isinstance(v, dict)})
+    for k in ("anomalias", "stablecoins", "alertas"):
+        out[k] = dict(base[k], **(dado.get(k) or {}))
+    return out
+
+
+def _posiciones_bot():
+    bot = leer_json("panel_datos.json", {}) or {}
+    return [{"moneda": p.get("moneda"), "lado": p.get("lado")} for p in bot.get("posiciones") or [] if p.get("moneda")]
+
+
+def pasada_noticias(c, ahora=None, dormir=time.sleep):
+    """Una pasada del centro de inteligencia (05/12/2026). Orden: descubrir (RSS por cadencia) -> agrupar y puntuar
+    (inteligencia, sin IA) -> IA ligera solo para lo relevante -> análisis profundo de lo que lo pide -> volver a puntuar
+    -> evaluación cada evaluar_cada_min. Todo escribe en registro/noticias/; nada del bot lo lee para decidir."""
+    import liga
     import noticias
+    import noticias_ia
+    import inteligencia
+    cfg = c.get("noticias") or {}
+    ci = _cfg_inteligencia(cfg)
+    seg = _monedas_seguidas(c)
+    seguidas = sorted(set().union(*seg.values()))
+    noticias.actualizar(AQUI, universo=seguidas, apagadas=tuple(cfg.get("fuentes_apagadas") or ()),
+                        respetar_cadencia=True)
+    if not ci.get("activa", True):
+        noticias_ia.analizar(AQUI, noticias.leer_estado(AQUI).get("noticias") or [], cfg.get("ia") or {},
+                             prioridad=seguidas, precios=liga.PreciosArchivo(os.path.join(AQUI, "datos_archivo")))
+        return {"inteligencia": "apagada"}
+    horas = liga.PreciosArchivo(os.path.join(AQUI, "datos_archivo"))
+    datos = inteligencia.DatosGrabados(os.path.join(AQUI, "datos_mercado"))
+    r = inteligencia.procesar(AQUI, ahora, ci, horas, datos, seguidas, _posiciones_bot())
+    ia_cfg = dict((cfg.get("ia") or {}))
+    hubo = noticias_ia.analizar(AQUI, noticias.leer_estado(AQUI).get("noticias") or [], ia_cfg, prioridad=seguidas,
+                                precios=horas, relevantes=r["relevantes"], dormir=dormir)
+    paquetes = [p for p in (inteligencia.para_informe(AQUI, i, ahora, horas, datos)
+                            for i in r["pide_informe"][:int(ia_cfg.get("informes_por_pasada", 1))]) if p]
+    if paquetes:
+        noticias_ia.informar(AQUI, paquetes, ia_cfg, ahora, dormir=dormir,
+                             pausa_inicial=bool((hubo or {}).get("consultas")))
+        inteligencia.procesar(AQUI, ahora, ci, horas, datos, seguidas, _posiciones_bot(), red=False)
+    ahora_ = time.time() if ahora is None else ahora
+    ev = inteligencia.leer_json(AQUI, inteligencia.EVALUACION, {})
+    if ahora_ - (ev.get("ts") or 0) >= float(ci.get("evaluar_cada_min", 30)) * 60:
+        est_ia = noticias_ia.leer_estado(AQUI)
+        inteligencia._guardar(AQUI, inteligencia.EVALUACION,
+                              inteligencia.evaluar(AQUI, horas, datos, ahora_, est_ia.get("consumo_dias") or []))
+    return r
+
+
+def bucle_noticias():
+    """Noticias (03/12/2026) y centro de inteligencia (05/12/2026): cada noticias.intervalo_min (5 por defecto) una
+    pasada (pasada_noticias). Solo escribe registro/noticias/; nada del bot lo lee para decidir. Un fallo se anota y se
+    sigue."""
     time.sleep(10)
     while True:
-        espera = 900
+        espera = 300
         try:
             c = _config_noticias()
             cfg = c.get("noticias") or {}
-            espera = max(300, int(float(cfg.get("intervalo_min", 15)) * 60))
+            espera = max(300, int(float(cfg.get("intervalo_min", 5)) * 60))
             if cfg.get("activa", True):
-                seg = _monedas_seguidas(c)
-                seguidas = sorted(set().union(*seg.values()))
-                noticias.actualizar(AQUI, universo=seguidas, apagadas=tuple(cfg.get("fuentes_apagadas") or ()))
-                # IA solo para noticias (Roberto, 03/12/2026): traduce y opina; nunca decide. Fallar aquí no para nada.
-                try:
-                    import liga
-                    import noticias_ia
-                    noticias_ia.analizar(AQUI, noticias.leer_estado(AQUI).get("noticias") or [], cfg.get("ia") or {},
-                                         prioridad=seguidas,
-                                         precios=liga.PreciosArchivo(os.path.join(AQUI, "datos_archivo")))
-                except Exception as e:  # noqa: BLE001
-                    print(f"Noticias (IA): {ocultar_secretos(str(e))[:200]}", file=sys.stderr)
+                pasada_noticias(c)
         except Exception as e:  # noqa: BLE001
             print(f"Noticias: {ocultar_secretos(str(e))[:200]}", file=sys.stderr)
         time.sleep(espera)
@@ -1051,6 +1095,74 @@ def datos_noticias():
                     "movió, no la prueba de que la noticia lo causara. El análisis de la IA (también su postura de compra, "
                     "venta o esperar) es una opinión: puede equivocarse, su acierto se mide en «Marcador» y nada de esto "
                     "decide operaciones."}
+
+
+def datos_inteligencia(max_eventos=200):
+    """/api/inteligencia (05/12/2026): acontecimientos con sus fuentes, puntuaciones, estado e historial, el análisis
+    profundo (todas sus versiones), las alertas, el calendario, el contexto de riesgo en sombra y la evaluación. Solo
+    lectura de registro/noticias/ (lo escribe bucle_noticias)."""
+    import inteligencia as intel
+    import noticias
+    import noticias_ia
+    ahora = time.time()
+    c = _config_noticias()
+    cfg = c.get("noticias") or {}
+    est = intel.leer_json(AQUI, intel.ESTADO, {})
+    est_ia = noticias_ia.leer_estado(AQUI)
+    informes = est_ia.get("informes") or {}
+    analisis = est_ia.get("analisis") or {}
+    seg = _monedas_seguidas(c)
+    tuyas = seg["posiciones"] | seg["agresiva"]
+    orden = {"critico": 4, "alto": 3, "moderado": 2, "bajo": 1, "irrelevante": 0}
+    eventos = list((est.get("eventos") or {}).values())
+    eventos.sort(key=lambda e: (e.get("estado") not in ("resuelto", "archivado"), orden.get(e.get("nivel_impacto"), 0),
+                                max((e.get("puntuaciones") or {}).get("impacto", 0),
+                                    (e.get("puntuaciones") or {}).get("sistemico", 0)),
+                                e.get("actualizado_ts") or 0), reverse=True)
+    filas = []
+    for e in eventos[:max_eventos]:
+        versiones = informes.get(e["id"]) or []
+        fs = sorted(e.get("fuentes") or (), key=lambda f: ((f.get("nivel") or 3), f.get("publicada_ts") or 0))
+        filas.append({
+            **{k: e.get(k) for k in ("id", "origen", "titulo", "titulo_es", "resumen_es", "categoria", "categorias",
+                                     "monedas", "entidades", "tipo_hecho", "estado", "puntuaciones", "nivel_impacto",
+                                     "verificacion", "primera_publicacion_ts", "deteccion_ts", "actualizado_ts",
+                                     "programado", "relacionados", "reaccion", "direcciones", "horizonte", "anomalia",
+                                     "depeg", "lectura", "pide_informe", "transferencia_exchange", "usd")},
+            "categoria_nombre": intel.CATEGORIAS.get(e.get("categoria")),
+            "historial": (e.get("historial") or [])[-20:],
+            "fuentes": [dict(f, enlace=noticias.enlace_seguro(f.get("enlace"))) for f in fs[:12]],
+            "n_fuentes": len(fs),
+            "informe": versiones[-1] if versiones else None,
+            "versiones": [{"version": v.get("version"), "ts": v.get("ts"), "motivo": v.get("motivo"),
+                           "conclusion": (v.get("conclusion") or {}).get("texto"), "confianza": v.get("confianza")}
+                          for v in versiones],
+            "ia_ligera": intel.ia_ligera(e, analisis),
+            "en_posicion": sorted(set(e.get("monedas") or ()) & tuyas),
+        })
+    alertas = intel._leer_jsonl(intel._ruta(AQUI, intel.ALERTAS))[-60:][::-1]
+    ctx = intel.leer_json(AQUI, intel.CONTEXTO, {})
+    estados = {}
+    for e in eventos:
+        estados[e.get("estado")] = estados.get(e.get("estado"), 0) + 1
+    return {"ts": est.get("ts"), "ahora": ahora, "activa": bool((cfg.get("inteligencia") or {}).get("activa", True)),
+            "acontecimientos": filas, "total": len(eventos), "por_estado": estados,
+            "contexto": ctx, "alertas": alertas, "catalizadores": intel.catalizadores(ahora, 45),
+            "stablecoins": est.get("stablecoins") or {},
+            "evaluacion": intel.leer_json(AQUI, intel.EVALUACION, {}),
+            "ia_estado": noticias_ia.resumen(AQUI, cfg.get("ia") or {}, ahora),
+            "criterios": intel.CRITERIOS, "categorias": intel.CATEGORIAS,
+            "fuentes_info": [{"id": f["id"], "nombre": f["nombre"], "nivel": f.get("nivel"), "tipo": f.get("tipo"),
+                              "cada_min": f.get("cada_min"), "idioma": f["idioma"]} for f in noticias.FUENTES]
+            + [{"id": "datos_bot", "nombre": "Datos medidos por el bot (precio, interés abierto, funding, operaciones "
+                                             "grandes)", "nivel": 1, "tipo": "dato", "cada_min": 5, "idioma": "—"},
+               {"id": "defillama", "nombre": "DefiLlama · precio de las stablecoins", "nivel": 2, "tipo": "dato",
+                "cada_min": (_cfg_inteligencia(cfg).get("stablecoins") or {}).get("cada_min", 15), "idioma": "—"},
+               {"id": "calendario", "nombre": "Calendario FOMC e IPC (federalreserve.gov, bls.gov)", "nivel": 1,
+                "tipo": "calendario", "cada_min": None, "idioma": "—"}],
+            "nota": "Centro de inteligencia en MODO OBSERVACIÓN: clasifica, contrasta y mide; no decide operaciones. "
+                    "Las puntuaciones siguen reglas escritas (ⓘ) que aún no están calibradas: la pestaña Evaluación "
+                    "dice si sirven. Coincidir en el tiempo no prueba causa."}
 
 
 def _marcador_ia(est_ia, precios, ahora):
@@ -1311,6 +1423,8 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200, limpio(datos_agresiva()))
             elif url.path == "/api/noticias":    # RSS públicos que descarga este proceso (bucle_noticias); solo lectura
                 self._json(200, limpio(datos_noticias()))
+            elif url.path == "/api/inteligencia":   # acontecimientos, alertas, contexto en sombra y evaluación; solo lectura
+                self._json(200, limpio(datos_inteligencia()))
             elif url.path == "/api/liga":        # P13: la escribe el bot; aquí solo se lee (ningún comando)
                 self._json(200, limpio(datos_liga()))
             elif url.path == "/api/carry":       # lo escribe el motor del carry; aquí solo se lee

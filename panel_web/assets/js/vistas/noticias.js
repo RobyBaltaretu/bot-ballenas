@@ -5,9 +5,12 @@
 // «analista sénior»: impacto, si ya está descontada, postura de 1-3 días (compra / venta / esperar) con su porqué, datos
 // clave, riesgo y qué vigilar; y la pestaña Marcador mide si esas posturas aciertan. Solo lee /api/noticias. El texto viene de fuera: se pinta SIEMPRE como texto (dom.h usa
 // textContent) y los enlaces se abren en otra pestaña sin enviar referer. Nada de esto decide operaciones.
+// Desde el 05/12/2026 (Roberto) es el CENTRO DE INTELIGENCIA (vistas/inteligencia.js, /api/inteligencia): Resumen,
+// Acontecimientos (con el análisis profundo), Titulares (lo de antes), Calendario, Alertas, Evaluación y Fuentes.
 
 import {obtener} from "../api.js";
-import {chip, errorCarga, h, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {chip, errorCarga, escribiendo, h, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import * as I from "./inteligencia.js";
 import {conSigno, fecha, hace} from "../formato.js";
 
 const FILTROS = [
@@ -227,28 +230,46 @@ function cuerpo(d, zona) {
 export const vista = {
   async entrar(main) {
     const raiz = h("div", {clase: "noticias"}, h("p", {clase: "cargando"}, "Cargando noticias…"));
-    reemplazar(main, h("h1", {}, "Noticias cripto"), raiz);
+    reemplazar(main, h("h1", {}, "Inteligencia de mercado"), raiz);
     const cargar = async () => {
       try {
-        const d = await obtener("/api/noticias");
+        const [d, intel] = await Promise.all([obtener("/api/noticias"),
+          obtener("/api/inteligencia").catch(() => null)]);   // un panel viejo sin /api/inteligencia sigue mostrando titulares
         const zona = h("div", {});
         reemplazar(zona, ...cuerpo(d, zona));
-        reemplazar(raiz, pestanasVista("noticias", [
-          ["ultimas", "Últimas", () => zona],
-          ["marcador", "Marcador", () => seccion("¿Aciertan las posturas de la IA?", ...marcador(d.marcador_ia))],
-          ["fuentes", "Fuentes", () => seccion(null, fuentes(d), h("p", {clase: "muy-tenue"},
-            `Se leen solo estas fuentes, sin cuenta ni clave. Si una falla, las demás siguen. Último repaso: ${d.ts ? fecha(d.ts) : "nunca"}.`),
+        const marcadorViejo = marcador(d.marcador_ia);
+        const sinIntel = () => vacio("El centro de inteligencia todavía no tiene datos (reinicia el panel para cargar el código nuevo).");
+        let pest;
+        const irA = (id) => { const b = [...pest.querySelectorAll("[role=tab]")].find((x) => x.dataset.id === id); if (b) b.click(); };
+        pest = pestanasVista("noticias", [
+          ["resumen", "Resumen", () => (intel ? seccion(null, ...I.resumen(intel, irA)) : sinIntel())],
+          ["acontecimientos", "Acontecimientos", () => (intel ? seccion(null, ...I.acontecimientos(intel)) : sinIntel())],
+          ["ultimas", "Titulares", () => zona],
+          ["calendario", "Calendario", () => (intel ? I.calendario(intel) : sinIntel())],
+          ["alertas", "Alertas", () => (intel ? seccion(null, ...I.alertas(intel)) : sinIntel())],
+          ["evaluacion", "Evaluación", () => (intel ? seccion(null, ...I.evaluacion(intel, marcadorViejo))
+            : seccion("¿Aciertan las posturas de la IA?", ...marcadorViejo))],
+          ["fuentes", "Fuentes", () => seccion(null, intel ? I.fuentesInfo(intel, d.fuentes) : fuentes(d), h("p", {clase: "muy-tenue"},
+            `Si una fuente falla, las demás siguen. Último repaso: ${d.ts ? fecha(d.ts) : "nunca"}.`),
             h("p", {clase: "tenue"}, estadoIA(d.ia_estado)),
-            h("p", {clase: "muy-tenue"}, "A la IA (Groq) solo se envía el texto público de cada noticia: nada de tu cuenta, " +
-              "posiciones ni configuración. Tiene topes al día por modelo (consultas y tokens, por debajo del plan gratuito de Groq); " +
-              "si el principal agota su cupo, sigue con el de reserva. Su respuesta se muestra como texto."))],
-        ], "Noticias"));
+            h("p", {clase: "muy-tenue"}, "A la IA (Groq) solo se envía el texto público de cada noticia y precios públicos: nada de tu " +
+              "cuenta, posiciones ni configuración. Tiene topes al día por modelo (consultas y tokens, por debajo del plan gratuito de " +
+              "Groq) y un tope aparte de análisis profundos. Su respuesta se muestra como texto y no decide operaciones."))],
+        ], "Noticias");
+        pest.querySelectorAll("[role=tab]").forEach((b, k) => { b.dataset.id = ["resumen", "acontecimientos", "ultimas", "calendario",
+          "alertas", "evaluacion", "fuentes"][k]; });
+        reemplazar(raiz, pest);
       } catch (e) {
         reemplazar(raiz, errorCarga(`No se pudieron leer las noticias: ${e.message}`));
       }
     };
     await cargar();
-    this.t = setInterval(() => { if (!raiz.isConnected) clearInterval(this.t); else cargar(); }, 300000);
+    // Cada 5 min, salvo que haya un análisis abierto o un filtro elegido (no se pierde lo que estás leyendo).
+    this.t = setInterval(() => {
+      if (!raiz.isConnected) { clearInterval(this.t); return; }
+      if (raiz.querySelector(".intel-abrir[aria-expanded=true]") || escribiendo(raiz)) return;
+      cargar();
+    }, 300000);
   },
   salir() {
     clearInterval(this.t);

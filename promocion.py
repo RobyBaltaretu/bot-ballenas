@@ -88,6 +88,9 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        "calendario_macro.py",
                        # 03/12/2026: noticias del mundo cripto en el panel (RSS públicos); ninguna decisión las usa.
                        "noticias.py", "noticias_ia.py",
+                       # 05/12/2026: centro de inteligencia de noticias (acontecimientos, alertas, evaluación) en MODO
+                       # OBSERVACIÓN; corre en el proceso del panel y ninguna decisión lo usa (prueba).
+                       "inteligencia.py",
                        # Manifiesto de datos del laboratorio (huecos, funding, historia cambiada): solo informa.
                        "manifiesto_datos.py",
                        # Curva de valor diaria (CP-M17): solo escribe un informe.

@@ -33,7 +33,10 @@ ventaja, y el dinero real está bloqueado por diseño.
 - **Retirados del funcionamiento:** la cartera direccional de funding, el analista de IA, macro, CoinGlass y las
   liquidaciones inferidas. **Única excepción de IA (Roberto, 03/12/2026):** `noticias_ia.py` traduce los titulares
   públicos de la sección Noticias y da un veredicto de opinión (sesgo e importancia). Corre en el panel, no ve la
-  cuenta y no decide nada.
+  cuenta y no decide nada. Desde el 05/12/2026 la sección es un **centro de inteligencia en modo observación**
+  (`inteligencia.py`, ver `inteligencia_mercado/INFORME.md`): agrupa noticias en acontecimientos, los puntúa con
+  reglas escritas, pide un análisis profundo a la IA solo para los importantes y mide después si acertó. Ningún
+  módulo de decisión lo lee.
 - **La investigación nocturna está congelada** (ADR-002). El laboratorio de los domingos sigue.
 - **La cuenta agresiva sigue** como experimento SIMULADO independiente (ADR-003 «mantenerla»; ADR-005 propuesta,
   decisión de Roberto del 01/12/2026): su propia cuenta, capital, registro y riesgo; no suma al PnL principal.

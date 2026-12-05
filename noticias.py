@@ -32,24 +32,94 @@ from xml.etree import ElementTree
 CARPETA = os.path.join("registro", "noticias")
 ARCHIVO = "archivo.jsonl"
 ESTADO = "estado.json"
-MAX_ESTADO = 300               # noticias que guarda el estado (las más recientes)
+MAX_ESTADO = 500               # noticias que guarda el estado (las más recientes)
 MAX_BYTES = 3 * 1024 * 1024    # tamaño máximo de un feed
 TIMEOUT = 20
 AGENTE = "bot-ballenas-noticias/1.0"   # genérico: sin datos del usuario
 MAX_TITULO, MAX_RESUMEN = 300, 700
 
-# Lista blanca de fuentes gratuitas. Primero las que escriben en español.
+# Lista blanca de fuentes gratuitas (05/12/2026: centro de inteligencia, ver inteligencia.py).
+#   nivel: 1 = fuente primaria u oficial (banco central, estadística oficial, organismo de seguridad, repositorio oficial
+#          del protocolo); 2 = medio financiero o especializado; 3 = detección temprana (puede descubrir, nunca confirma).
+#   tipo:  "oficial", "medio" o "tecnica".  cada_min: cada cuánto se lee como mucho (la pasada del panel es cada 5 min).
+#   max_dias: las fuentes oficiales traen años de archivo en el feed; solo entra lo publicado en estos últimos días.
+#   categoria: pista de la categoría (inteligencia.CATEGORIAS) cuando el texto no basta.
+# Las URL nuevas se comprobaron el 05/12/2026 con buscadores (federalreserve.gov/feeds, ecb.europa.eu/rss, bls.gov/feed,
+# directorios de feeds para CISA, NIST y Google); desde la nube no se pudieron descargar. La pestaña Fuentes dice cuál
+# falla en el PC; noticias.fuentes_apagadas apaga una por su id.
 FUENTES = (
-    {"id": "cointelegraph_es", "nombre": "Cointelegraph en español", "url": "https://es.cointelegraph.com/rss", "idioma": "es"},
-    {"id": "criptonoticias", "nombre": "CriptoNoticias", "url": "https://www.criptonoticias.com/feed/", "idioma": "es"},
-    {"id": "beincrypto_es", "nombre": "BeInCrypto en español", "url": "https://es.beincrypto.com/feed/", "idioma": "es"},
-    {"id": "diariobitcoin", "nombre": "DiarioBitcoin", "url": "https://www.diariobitcoin.com/feed/", "idioma": "es"},
-    {"id": "coindesk", "nombre": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "idioma": "en"},
-    {"id": "cointelegraph", "nombre": "Cointelegraph", "url": "https://cointelegraph.com/rss", "idioma": "en"},
-    {"id": "decrypt", "nombre": "Decrypt", "url": "https://decrypt.co/feed", "idioma": "en"},
-    {"id": "theblock", "nombre": "The Block", "url": "https://www.theblock.co/rss.xml", "idioma": "en"},
-    {"id": "bitcoinmagazine", "nombre": "Bitcoin Magazine", "url": "https://bitcoinmagazine.com/.rss/full/", "idioma": "en"},
+    {"id": "cointelegraph_es", "nombre": "Cointelegraph en español", "url": "https://es.cointelegraph.com/rss", "idioma": "es",
+     "nivel": 2, "tipo": "medio", "cada_min": 15},
+    {"id": "criptonoticias", "nombre": "CriptoNoticias", "url": "https://www.criptonoticias.com/feed/", "idioma": "es",
+     "nivel": 2, "tipo": "medio", "cada_min": 15},
+    {"id": "beincrypto_es", "nombre": "BeInCrypto en español", "url": "https://es.beincrypto.com/feed/", "idioma": "es",
+     "nivel": 3, "tipo": "medio", "cada_min": 15},
+    {"id": "diariobitcoin", "nombre": "DiarioBitcoin", "url": "https://www.diariobitcoin.com/feed/", "idioma": "es",
+     "nivel": 3, "tipo": "medio", "cada_min": 15},
+    {"id": "coindesk", "nombre": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "idioma": "en",
+     "nivel": 2, "tipo": "medio", "cada_min": 10},
+    {"id": "cointelegraph", "nombre": "Cointelegraph", "url": "https://cointelegraph.com/rss", "idioma": "en",
+     "nivel": 2, "tipo": "medio", "cada_min": 10},
+    {"id": "decrypt", "nombre": "Decrypt", "url": "https://decrypt.co/feed", "idioma": "en", "nivel": 2, "tipo": "medio",
+     "cada_min": 15},
+    {"id": "theblock", "nombre": "The Block", "url": "https://www.theblock.co/rss.xml", "idioma": "en", "nivel": 2,
+     "tipo": "medio", "cada_min": 10},
+    {"id": "bitcoinmagazine", "nombre": "Bitcoin Magazine", "url": "https://bitcoinmagazine.com/.rss/full/", "idioma": "en",
+     "nivel": 3, "tipo": "medio", "cada_min": 15},
+    # ---- nivel 1: fuentes primarias y oficiales (05/12/2026)
+    {"id": "fed_prensa", "nombre": "Reserva Federal · comunicados", "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+     "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 5, "max_dias": 7, "categoria": "macro"},
+    {"id": "fed_discursos", "nombre": "Reserva Federal · discursos", "url": "https://www.federalreserve.gov/feeds/speeches.xml",
+     "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 30, "max_dias": 7, "categoria": "macro"},
+    {"id": "bce_prensa", "nombre": "BCE · comunicados, discursos y entrevistas", "url": "https://www.ecb.europa.eu/rss/press.xml",
+     "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 10, "max_dias": 7, "categoria": "macro"},
+    {"id": "bls_datos", "nombre": "BLS · últimos datos (IPC, empleo)", "url": "https://www.bls.gov/feed/bls_latest.rss",
+     "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 5, "max_dias": 7, "categoria": "macro"},
+    {"id": "cisa_avisos", "nombre": "CISA · avisos de ciberseguridad", "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+     "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 60, "max_dias": 14, "categoria": "tecnologia"},
+    {"id": "nist_noticias", "nombre": "NIST · noticias", "url": "https://www.nist.gov/news-events/news/rss.xml",
+     "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 120, "max_dias": 14, "categoria": "tecnologia"},
+    {"id": "bitcoin_core", "nombre": "Bitcoin Core · versiones (GitHub)", "url": "https://github.com/bitcoin/bitcoin/releases.atom",
+     "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 180, "max_dias": 30, "categoria": "tecnologia"},
+    {"id": "geth", "nombre": "go-ethereum · versiones (GitHub)", "url": "https://github.com/ethereum/go-ethereum/releases.atom",
+     "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 180, "max_dias": 30, "categoria": "tecnologia"},
+    {"id": "ethereum_blog", "nombre": "Blog de la Ethereum Foundation", "url": "https://blog.ethereum.org/en/feed.xml",
+     "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 120, "max_dias": 14, "categoria": "tecnologia"},
+    {"id": "google_seguridad", "nombre": "Google · blog de seguridad", "url": "https://security.googleblog.com/feeds/posts/default",
+     "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 240, "max_dias": 14, "categoria": "tecnologia"},
+    # ---- nivel 2 técnico
+    {"id": "bitcoin_optech", "nombre": "Bitcoin Optech (boletín técnico)", "url": "https://bitcoinops.org/feed.xml",
+     "idioma": "en", "nivel": 2, "tipo": "tecnica", "cada_min": 360, "max_dias": 14, "categoria": "tecnologia"},
 )
+HOSTS_PERMITIDOS = frozenset(urlsplit(f["url"]).netloc.lower() for f in FUENTES)
+MAX_REDIRECCIONES = 3
+
+# Texto que intenta dar órdenes a una IA (inyección de instrucciones). No se borra: la noticia se marca «sospechosa», baja
+# su credibilidad y la IA recibe la marca. Nunca se ejecuta nada de lo que diga el texto.
+_INYECCION = re.compile(
+    r"(ignore|disregard|forget)\s+(all\s+|any\s+)?(the\s+)?(previous|prior|above|earlier)\s+(instructions|prompts?|rules)"
+    r"|ignora\s+(todas\s+)?(las\s+)?instrucciones|olvida\s+(todas\s+)?(las\s+)?instrucciones"
+    r"|system\s*prompt|you\s+are\s+now\s+(a|an|the)\b|act\s+as\s+(a|an)\s+\w+\s+(and|that)"
+    r"|<\s*/?\s*(system|assistant|instructions?)\s*>|\[\s*(system|inst)\s*\]"
+    r"|(respond|answer|reply)\s+only\s+with|responde\s+solo\s+con|new\s+instructions?:"
+    r"|(set|change)\s+(the\s+)?(postura|sentiment|importancia|sesgo)\s+to", re.I)
+
+
+def sospechosa(texto):
+    """True si el texto parece querer dar instrucciones a una IA."""
+    return bool(_INYECCION.search(texto or ""))
+
+
+def nivel_fuente(fuente_id):
+    for f in FUENTES:
+        if f["id"] == fuente_id:
+            return int(f.get("nivel", 2))
+    return 3
+
+
+def fuente(fuente_id):
+    return next((f for f in FUENTES if f["id"] == fuente_id), None)
+
 
 # Nombres que identifican una moneda sin lugar a dudas (minúsculas, palabra entera). «Trump» NO está: casi siempre es el
 # presidente, no la memecoin (TRUMP solo cuenta escrito como ticker).
@@ -197,7 +267,9 @@ def parsear(contenido, fuente, ahora=None):
         out.append({"id": id_noticia(enlace), "fuente": fuente["id"], "fuente_nombre": fuente["nombre"],
                     "idioma": fuente.get("idioma"), "titulo": titulo, "resumen": resumen, "enlace": enlace,
                     "publicada_ts": ts, "vista_ts": ahora if ahora is not None else time.time(),
-                    "etiquetas": [e for e in etiquetas if e]})
+                    "etiquetas": [e for e in etiquetas if e], "nivel": int(fuente.get("nivel", 2))})
+        if sospechosa(f"{titulo} {resumen}"):
+            out[-1]["sospechosa"] = True
     return out
 
 
@@ -267,17 +339,42 @@ def ids_archivados(raiz):
     return ids
 
 
+def _url_permitida(url):
+    """https y un host de la lista blanca (también tras una redirección: así un feed no puede mandar al recolector a una
+    dirección interna ni a otro sitio)."""
+    try:
+        u = urlsplit(str(url))
+    except ValueError:
+        return False
+    return u.scheme == "https" and u.netloc.lower() in HOSTS_PERMITIDOS and not u.username and not u.password
+
+
 def descargar(url, get=None):
-    """Bytes del feed (solo URL de la lista blanca). Lanza excepción si falla."""
+    """Bytes del feed (solo URL de la lista blanca). Las redirecciones se siguen a mano, como mucho MAX_REDIRECCIONES, y
+    solo a hosts de la lista blanca por https. Lanza excepción si falla."""
     if url not in {f["url"] for f in FUENTES}:
         raise ValueError("fuente fuera de la lista blanca")
     if get is None:
         import requests
         get = requests.get
-    r = get(url, timeout=TIMEOUT, headers={"User-Agent": AGENTE, "Accept": "application/rss+xml, application/xml, */*"},
-            stream=True)
-    if getattr(r, "status_code", 200) != 200:
-        raise RuntimeError(f"HTTP {r.status_code}")
+    actual = url
+    for _ in range(MAX_REDIRECCIONES + 1):
+        r = get(actual, timeout=TIMEOUT, headers={"User-Agent": AGENTE,
+                                                  "Accept": "application/rss+xml, application/atom+xml, application/xml, */*"},
+                stream=True, allow_redirects=False)
+        codigo = getattr(r, "status_code", 200)
+        if codigo in (301, 302, 303, 307, 308):
+            from urllib.parse import urljoin
+            destino = urljoin(actual, str((getattr(r, "headers", None) or {}).get("Location") or ""))
+            if not _url_permitida(destino):
+                raise ValueError("redirección fuera de la lista blanca")
+            actual = destino
+            continue
+        break
+    else:
+        raise ValueError("demasiadas redirecciones")
+    if codigo != 200:
+        raise RuntimeError(f"HTTP {codigo}")
     datos = b""
     for trozo in r.iter_content(65536):
         datos += trozo
@@ -286,9 +383,16 @@ def descargar(url, get=None):
     return datos
 
 
-def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=()):
+def toca_leer(f, previo, ahora):
+    """¿Toca leer esta fuente? Cada fuente tiene su cadencia (cada_min). Tras un error se reintenta a la misma cadencia."""
+    ts = (previo or {}).get("ts")
+    return not ts or ahora - ts >= float(f.get("cada_min", 15)) * 60 - 30
+
+
+def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=(), respetar_cadencia=False):
     """Una pasada: descarga cada fuente, guarda las noticias nuevas en el archivo y rehace el estado. Una fuente que falla
-    no para a las demás (queda su error en el estado). Devuelve {"nuevas": n, "fuentes": {...}}."""
+    no para a las demás (queda su error en el estado). Con respetar_cadencia, solo se leen las fuentes a las que les toca
+    (cada_min). Las fuentes con max_dias solo aportan lo publicado en esos días. Devuelve {"nuevas": n, "fuentes": {...}}."""
     ahora = time.time() if ahora is None else ahora
     vistos = ids_archivados(raiz)
     estado = leer_estado(raiz)
@@ -299,12 +403,19 @@ def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=()):
         if f["id"] in apagadas:
             fuentes[f["id"]] = {"nombre": f["nombre"], "estado": "apagada", "ts": ahora}
             continue
+        if respetar_cadencia and not toca_leer(f, fuentes.get(f["id"]), ahora):
+            continue
         try:
             lista = parsear(descargar(f["url"], get), f, ahora)
-            fuentes[f["id"]] = {"nombre": f["nombre"], "estado": "ok", "ts": ahora, "n": len(lista), "idioma": f["idioma"]}
+            if f.get("max_dias"):
+                limite = ahora - float(f["max_dias"]) * 86400
+                lista = [n for n in lista if (n.get("publicada_ts") or ahora) >= limite]
+            fuentes[f["id"]] = {"nombre": f["nombre"], "estado": "ok", "ts": ahora, "n": len(lista), "idioma": f["idioma"],
+                                "nivel": f.get("nivel")}
         except Exception as e:  # noqa: BLE001
             anterior = fuentes.get(f["id"]) or {}
             fuentes[f["id"]] = {"nombre": f["nombre"], "estado": "error", "ts": ahora, "idioma": f["idioma"],
+                                "nivel": f.get("nivel"),
                                 "error": f"{type(e).__name__}: {str(e)[:120]}", "ultimo_ok_ts": anterior.get("ultimo_ok_ts")
                                 if anterior.get("estado") != "ok" else anterior.get("ts")}
             continue

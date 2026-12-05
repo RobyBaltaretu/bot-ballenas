@@ -190,13 +190,26 @@ DEFECTOS = {
     "archivo": {"activo": True, "velas": True, "libro": True, "libro_cada_min": 5, "libro_niveles": 10,
                 "dias_guardar_libro": 365},
     # Noticias (03/12/2026): titulares de RSS públicos en el panel; las descarga el proceso del panel, nunca el bot.
-    "noticias": {"activa": True, "intervalo_min": 15, "fuentes_apagadas": [],
+    # 05/12/2026: centro de inteligencia (inteligencia.py). intervalo_min = cada cuánto se repasa; cada fuente tiene su
+    # propia cadencia (noticias.FUENTES[*].cada_min). Todo en modo observación: nada decide operaciones.
+    "noticias": {"activa": True, "intervalo_min": 5, "fuentes_apagadas": [],
                  # IA solo para noticias (Roberto, 03/12/2026: excepción a P01-T06): traduce y opina; nunca decide.
                  # Topes por día y POR MODELO (04/12/2026): Groq gratis da ~200 000 tokens y ~1 000 consultas al día a
                  # cada modelo (fuentes de terceros); se queda por debajo y, agotado el principal, usa los de reserva.
                  "ia": {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000,
                         "noticias_por_consulta": 8, "consultas_por_pasada": 2, "horas_max": 24,
-                        "modelos_reserva": ["openai/gpt-oss-20b"]}},
+                        "modelos_reserva": ["openai/gpt-oss-20b"],
+                        # análisis profundo por acontecimiento (una consulta cada uno; comparte el cupo del modelo)
+                        "informes_activos": True, "max_informes_dia": 40, "informes_por_pasada": 1},
+                 "inteligencia": {"activa": True, "umbral_ia": 30, "umbral_informe": 60, "versiones_dia": 2,
+                                  "evaluar_cada_min": 30,
+                                  "anomalias": {"activas": True, "z_min": 4.0, "oi_cambio_min_pct": 8.0,
+                                                "funding_min_pct_h": 0.05},
+                                  "stablecoins": {"activa": True, "cada_min": 15, "desvio_aviso_pct": 0.5,
+                                                  "circulante_min_musd": 500},
+                                  "alertas": {"activas": True, "impacto_min": 80, "sistemico_min": 70,
+                                              "credibilidad_min": 50, "enfriamiento_h": 6, "max_por_hora": 6,
+                                              "telegram": False}}},
     "feed": {"activo": True, "dias_retencion": 14, "max_mb": 20, "min_fill_ballena_usd": 10000,
              "min_cambio_ballena_usd": 25000},
     "tiempo_real": {"websocket": True, "max_ballenas_ws": 10, "silencio_max_seg": 300},
@@ -531,6 +544,29 @@ def validar(c, entorno=None, modulos=None):
             or not all(isinstance(m, str) and re.fullmatch(r"[A-Za-z0-9._/:-]{1,80}", m) for m in reserva):
         errores.append("noticias.ia.modelos_reserva debe ser una lista de hasta 4 nombres de modelo de Groq")
     _num(c, ("noticias", "ia", "horas_max"), 1, 168, errores=errores)
+    _bool(c, ("noticias", "ia", "informes_activos"), errores)
+    _num(c, ("noticias", "ia", "max_informes_dia"), 0, 500, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "informes_por_pasada"), 1, 3, entero=True, errores=errores)
+    _bool(c, ("noticias", "inteligencia", "activa"), errores)
+    _num(c, ("noticias", "inteligencia", "umbral_ia"), 0, 100, errores=errores)
+    _num(c, ("noticias", "inteligencia", "umbral_informe"), 0, 100, errores=errores)
+    _num(c, ("noticias", "inteligencia", "versiones_dia"), 1, 10, entero=True, errores=errores)
+    _num(c, ("noticias", "inteligencia", "evaluar_cada_min"), 5, 1440, errores=errores)
+    _bool(c, ("noticias", "inteligencia", "anomalias", "activas"), errores)
+    _num(c, ("noticias", "inteligencia", "anomalias", "z_min"), 2, 20, errores=errores)
+    _num(c, ("noticias", "inteligencia", "anomalias", "oi_cambio_min_pct"), 1, 100, errores=errores)
+    _num(c, ("noticias", "inteligencia", "anomalias", "funding_min_pct_h"), 0.005, 1, errores=errores)
+    _bool(c, ("noticias", "inteligencia", "stablecoins", "activa"), errores)
+    _num(c, ("noticias", "inteligencia", "stablecoins", "cada_min"), 5, 1440, errores=errores)
+    _num(c, ("noticias", "inteligencia", "stablecoins", "desvio_aviso_pct"), 0.1, 20, errores=errores)
+    _num(c, ("noticias", "inteligencia", "stablecoins", "circulante_min_musd"), 1, 1e6, errores=errores)
+    _bool(c, ("noticias", "inteligencia", "alertas", "activas"), errores)
+    _num(c, ("noticias", "inteligencia", "alertas", "impacto_min"), 0, 100, errores=errores)
+    _num(c, ("noticias", "inteligencia", "alertas", "sistemico_min"), 0, 100, errores=errores)
+    _num(c, ("noticias", "inteligencia", "alertas", "credibilidad_min"), 0, 100, errores=errores)
+    _num(c, ("noticias", "inteligencia", "alertas", "enfriamiento_h"), 0, 168, errores=errores)
+    _num(c, ("noticias", "inteligencia", "alertas", "max_por_hora"), 1, 60, entero=True, errores=errores)
+    _bool(c, ("noticias", "inteligencia", "alertas", "telegram"), errores)
 
     # ---- comisiones: explícitas (o leídas de la cuenta en real)
     _num(c, ("comisiones", "maker_pct"), -0.1, 1, errores=errores)

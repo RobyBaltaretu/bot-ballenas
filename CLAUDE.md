@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1397 (WinError 5 al guardar, 05/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1448 (centro de inteligencia, 05/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -862,6 +862,52 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
   `compat.leer_json` lee los bytes y cierra antes de interpretar. Lo usan `panel.leer_json`, `revisiones.py` e
   `investigacion.py`. Si aún fallara, ese ciclo se pierde como antes y el siguiente vuelve a guardar (la memoria está
   en RAM). Pruebas: `tests/test_compat_reemplazar.py`.
+
+## Centro de inteligencia de mercado (05/12/2026, pedido por Roberto; MODO OBSERVACIÓN)
+
+- Informe completo (fuentes elegidas y descartadas con motivo, costes, limitaciones, despliegue y marcha atrás):
+  `inteligencia_mercado/INFORME.md`. `inteligencia.py` («sin efecto», en `ARCHIVOS_SIN_EFECTO`) corre en el PROCESO
+  DEL PANEL (`panel.pasada_noticias`, cada ≥ 5 min) y escribe solo en `registro/noticias/`. Ningún módulo de decisión
+  lo importa ni lee sus archivos (prueba `tests/test_inteligencia.py → SinEfecto`). Las «propuestas» y los choques con
+  posiciones son texto: nunca abren, cierran ni bloquean nada. Usarlo para operar exige backtest, simulado, fuera de
+  muestra, comparación con el bot sin noticias y aprobación expresa de Roberto.
+- `noticias.FUENTES`:
+  - nivel N1 oficial o primaria / N2 medio / N3 temprana (una N3 sola nunca confirma), `tipo`, `cada_min` y
+    `max_dias`;
+  - nuevas Fed (comunicados y discursos), BCE, BLS, CISA, NIST, versiones de Bitcoin Core y geth, blog de la
+    Ethereum Foundation, Google Security y Bitcoin Optech;
+  - redirecciones solo a hosts de la lista blanca, con https y como mucho 3;
+  - `sospechosa` = el texto parece dar órdenes a una IA.
+- **Pasada sin IA** (`inteligencia.procesar`), por orden:
+  - clasificación por reglas en 8 categorías, con tipo de hecho (amenaza teórica… ataque confirmado; intención…
+    operación confirmada; movimiento on-chain sin identificar; una transferencia a un exchange NO es una venta);
+  - agrupación en acontecimientos (tokens + `SINONIMOS`, entidad, la misma cifra en $ entre idiomas);
+  - anomalías de los datos del bot (`datos_mercado/ctx_*`, `flujo_*`);
+  - depeg de stablecoins (DefiLlama, público);
+  - calendario FOMC/IPC;
+  - 7 puntuaciones con criterio escrito (`CRITERIOS`);
+  - estados con historial (resuelto a 72 h, archivado a 14 días);
+  - alertas (una por acontecimiento, enfriamiento, tope por hora con resumen; Telegram apagado por defecto);
+  - contexto en sombra;
+  - predicciones congeladas.
+- **IA:** la lectura rápida por noticia (`noticias_ia.analizar`) solo para relevancia ≥ `umbral_ia` y sin ruido ni
+  texto sospechoso.
+  - El **análisis profundo** (`noticias_ia.informar`, 14 apartados, cinco perspectivas, sin porcentajes) solo para
+    impacto o sistémico ≥ `umbral_informe`, o ante un cambio material.
+  - Las fuentes se citan como F1..Fn; los enlaces los pone el código.
+  - Las versiones se añaden y ninguna se sobrescribe (`informes.jsonl`).
+  - Comparte los topes diarios por modelo con la lectura rápida y además tiene `max_informes_dia` (40).
+- **Evaluación** (`inteligencia.evaluar`, cada 30 min, en `evaluacion.json`):
+  - usa solo precios POSTERIORES al análisis, a 5 min-30 días, comparando con «siempre alcista» y ajustando por BTC;
+  - mide falsos positivos y negativos, latencia y coste;
+  - no calcula Brier (no hay probabilidades);
+  - con < 30 casos, «no concluyente».
+- **Panel:** `GET /api/inteligencia`; la vista Noticias pasa a «Noticias e inteligencia» (`vistas/inteligencia.js`),
+  con pestañas Resumen · Acontecimientos · Titulares · Calendario · Alertas · Evaluación · Fuentes. Se aplica
+  reiniciando el PANEL (no basta `/aplicarconfig`). Se apaga con `noticias.inteligencia.activa: false`.
+- Las fuentes nuevas no se pudieron descargar desde la nube (sin red): las URL se comprobaron con búsquedas. La
+  pestaña Fuentes dice en el PC cuál falla.
+- Las reglas y umbrales son de criterio y no están calibrados.
 
 ## Pendientes
 

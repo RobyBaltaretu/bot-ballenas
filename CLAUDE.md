@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1448 (centro de inteligencia, 05/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1511 (The Mathematical Indicator, 09/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -908,6 +908,36 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
 - Las fuentes nuevas no se pudieron descargar desde la nube (sin red): las URL se comprobaron con búsquedas. La
   pestaña Fuentes dice en el PC cuál falla.
 - Las reglas y umbrales son de criterio y no están calibrados.
+
+## The Mathematical Indicator en la agresiva (09/12/2026, pedido por Roberto; SOLO PAPER)
+
+- Réplica en Python de https://github.com/roan-maverick/tradingview-mathematical-indicator (commit `8a53719`, MIT, el
+  `.pine` es la fuente de verdad), estrategia de 15 min aparte dentro del proceso de la agresiva. Informe:
+  `audit/agresiva/tmi/INFORME.md`; matriz línea del Pine → función → prueba: `audit/agresiva/tmi/PARIDAD.md`.
+  **La paridad con TradingView NO está demostrada**: `python -m agresiva.tmi.paridad --csv <export de TradingView>`
+  la mide (falta exportar los datos).
+- Paquete `agresiva/tmi/`:
+  - `preset.py`: preset ORIGINAL literal, no se cambia;
+  - `pine.py`: primitivas de Pine;
+  - `indicador.py`: capa A, el indicador vela a vela con R teórica y paquetes PACKET_SCHEMA;
+  - `ejecucion.py`: capa B, cuenta `CuentaTMI` con velas de 1 min, sin llenados retroactivos, costes y límites de la
+    agresiva, riesgo 0,5 %, ≤ 10×; una orden que el indicador cancela tras llenarse se cierra a mercado
+    (`ejecutada_divergente`);
+  - `vivo.py`: `MotorTMI`, que siembra D/W/4 h/1 h y repasa 15 min sin operar; diario idempotente;
+  - `analista.py`: DETERMINISTA, sin LLM por la regla de `analista_ia`; sin veto; las divergencias van a
+    `registro/tmi_analista.jsonl`;
+  - `historia.py`: backtests A, B y C;
+  - `paridad.py`.
+- Lo llama `agresiva.motor` al final de cada pasada (dentro de try: un fallo no para la agresiva). Archivos:
+  `papel_tmi.json`, `tmi_estado.json`, `registro/tmi.jsonl`, `registro/tmi_analista.jsonl` y `tmi_historia.json`.
+  Panel: `#/agresiva` → pestaña «Mathematical Indicator» (`vistas/agresiva_tmi.js`, `panel.datos_tmi`).
+  Apagar: `agresiva_config.json → {"tmi": {"activo": false}}`. No toca el bot, la cuenta principal ni la huella.
+- Backtest (preset ORIGINAL, 190 monedas de Binance, 01/03/2023–05/12/2026, sin optimizar):
+  - A: 1 546 operaciones, −0,13 R (t −5,1);
+  - B: −0,49 R, −420 $ y 2 quiebras;
+  - C, junto a la agresiva vigente: correlación diaria −0,13.
+
+  No es rentable. 63 pruebas en `tests/test_tmi.py`.
 
 ## Pendientes
 

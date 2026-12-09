@@ -483,6 +483,16 @@ def _motivo_descarte(texto):
     return t.split(":")[0][:60] or "otro"
 
 
+def datos_tmi():
+    """The Mathematical Indicator (tmi_15m) dentro de la agresiva: tmi_estado.json, lo escribe su motor. SOLO LECTURA."""
+    t = leer_json("tmi_estado.json", None)
+    if not isinstance(t, dict):
+        return None
+    t = dict(t)
+    t["paquetes"] = (t.get("paquetes") or [])[:25]
+    return t
+
+
 def datos_agresiva():
     """/api/agresiva: agresiva_estado.json (lo escribe su motor) + «sombra», SOLO LECTURA (rediseño, fase 3):
     · referencias abiertas (papel_agresiva.json → referencias) y cerradas (registro: referencia_cerrada): la regla base
@@ -548,6 +558,7 @@ def datos_agresiva():
         sd = (sum((x - m) ** 2 for x in difs) / (len(difs) - 1)) ** 0.5
         comp["ic90"] = [round(m - 1.645 * sd / len(difs) ** 0.5, 4), round(m + 1.645 * sd / len(difs) ** 0.5, 4)]
     d = dict(d)
+    d["tmi"] = datos_tmi()
     d["referencia"] = comp
     d["sombra"] = {
         "referencias_abiertas": abiertas[:120], "n_referencias_abiertas": len(abiertas),

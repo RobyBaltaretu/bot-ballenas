@@ -29,6 +29,7 @@ import requests
 
 from agresiva import logica
 from agresiva.cuenta import Cuenta, estado_nuevo, migrar_estado
+from agresiva.tmi.vivo import MotorTMI
 from compat import reemplazar
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -184,6 +185,11 @@ class MotorAgresiva:
         self.velas15 = {}
         self.graf = {}                     # coin -> {"id", "1m": [velas], "15m": [velas], "b15": bloque}
         self.ultimas_senales, self.descartadas, self.alertas = [], [], []
+        self.tmi = None                    # The Mathematical Indicator (tmi_15m): cuenta y registros propios, SIMULADO
+        try:
+            self.tmi = MotorTMI(raiz, info=lambda carga: _info(carga, self.post), esperar=self.esperar, reloj=self.reloj)
+        except Exception as e:             # noqa: BLE001 — el indicador nunca impide arrancar la agresiva
+            self._alerta(f"TMI: no pude arrancar ({type(e).__name__}: {e})")
 
     # ------------------------------------------------------------ configuración y seguridad
     def recargar_config(self):
@@ -424,8 +430,10 @@ class MotorAgresiva:
         ahora = self.reloj()
         self.recargar_config()
         if not self.extra["activo"]:
+            self._tmi_parado(ahora, "la cuenta agresiva está apagada")
             return self._estado(ahora, "apagado", "agresiva_config.json tiene activo=false", {})
         if not self.modo_permitido():
+            self._tmi_parado(ahora, "el bot no está en modo simulado")
             return self._estado(ahora, "parado", "el bot no está en modo simulado: la cuenta agresiva solo funciona con dinero ficticio", {})
         marcas = self._leer_mercado(ahora)
         if os.path.exists(self.ruta_reinicio):
@@ -451,7 +459,26 @@ class MotorAgresiva:
             self.registro.anotar(ev.pop("tipo"), **ev)
         self.cuenta.anotar_curva(ahora, marcas)
         self._guardar()
-        return self._estado(ahora, "activo", None, marcas, duracion=time.time() - t0)
+        out = self._estado(ahora, "activo", None, marcas, duracion=time.time() - t0)
+        self._tmi(marcas)
+        return out
+
+    def _tmi(self, marcas):
+        """The Mathematical Indicator, después de lo de la agresiva y con lo que ella ya leyó (mercado, universo, velas de
+        15 min). Su cuenta es otra: un fallo aquí se anota y la agresiva sigue igual."""
+        if self.tmi is None:
+            return
+        try:
+            self.tmi.pasada(self.reloj(), self.mercado, marcas, self.universo, self.velas15, self.extra["pausa_peticion_s"])
+        except Exception as e:             # noqa: BLE001
+            self._alerta(f"TMI: fallo en la pasada ({type(e).__name__}: {e})")
+
+    def _tmi_parado(self, ahora, motivo):
+        if self.tmi is not None:
+            try:
+                self.tmi.parado(ahora, motivo)
+            except Exception:              # noqa: BLE001
+                pass
 
     def _guardar(self):
         _escribir_json(self.ruta_cuenta, self.cuenta.d)

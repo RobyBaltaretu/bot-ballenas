@@ -10,6 +10,7 @@ import {conSigno, fecha, hay, num, precio, resultado, usd} from "../formato.js";
 import {barraR, barrasDiv, columnas, manometro, marcador, pips, ticket} from "../componentes.js";
 import {graficoLinea, graficoVelas} from "../grafico.js";
 import {titulo} from "../info.js";
+import {seccionTMI} from "./agresiva_tmi.js";
 
 let raiz = null, datos = null, cargado = 0;
 const intervalo = new Map();          // señal -> "1m" | "15m" (solo en memoria)
@@ -507,6 +508,7 @@ function pintar() {
       ["reglas", "Por regla", () => porRegla(d)],
       ["sombra", `Sombra (${d.sombra?.n_referencias_abiertas ?? 0})`, () => sombra(d)],
       ["historia", "Prueba con historia", () => historia(d)],
+      ["tmi", "Mathematical Indicator", () => seccionTMI(d.tmi)],
       ["juego", "Reglas del juego", () => juego(d)],
     ], "Secciones de la cuenta agresiva"),
     h("p", {clase: "muy-tenue"}, "Dinero ficticio con precios reales. Con menos de 30 cierres por regla nada es concluyente. Este experimento no decide nada del bot de ballenas ni puede pasar a real.")));

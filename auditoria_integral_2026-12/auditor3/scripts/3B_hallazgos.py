@@ -40,8 +40,10 @@ h(id="A3-U-001", titulo="Cuatro cifras distintas para «cuántas operaciones y c
                "Operaciones → Historial y comparar.",
   esperado="Una sola cifra de referencia «desde la última puesta a cero» (la que cuadra con el saldo) en todas las vistas, y las "
            "demás etiquetadas con su ámbito.",
-  observado="Historial suma TODO el ledger (desde el 23/10, antes de la puesta a cero del 28/10); Por vía cuenta n sin las "
-            "desconocidas y Inicio con ellas; el informe excluye 3 operaciones sin valor de R.",
+  observado="Conciliado a mano: 52 (Historial) = 43 posteriores a la puesta a cero del 28/10 + 9 anteriores (−10,10 $); "
+            "43 (Inicio) = 40 ejecutadas + 2 «entrada sin ejecutar» contadas como cerradas a 0,00 $ (SKY 19/11, CASHCAT 12/11) "
+            "+ 1 incompleta (kPEPE, resultado desconocido); 42 (Por vía) = 43 − la incompleta; 40 (informe) = solo las que "
+            "tienen R. Las cuatro son «verdad» con filtros distintos que la pantalla no dice.",
   causa_raiz="Cada vista calcula su propio resumen con un filtro distinto (sin puesta a cero en filtrar_operaciones; n con o sin "
              "desconocidas en _estadistica frente a resumen_cerradas; el informe filtra por r_neto) y no hay un único servicio "
              "de «resultado contable» compartido ni etiqueta del ámbito en la pantalla.",
@@ -157,7 +159,7 @@ h(id="A3-U-005", titulo="El Taller da por sanos subsistemas que no vigila (carry
 
 h(id="A3-U-006", titulo="taller._json abre los JSON con json.load(fh) (riesgo del «WinError 5» del 05/12)",
   categoria="persistencia", severidad="P3", confianza="media", verificacion="analisis_estatico",
-  componente="taller.py", ubicacion=["taller.py (_json)"],
+  componente="taller.py", ubicacion=["taller.py:37-40"],
   descripcion="El 05/12 se arregló el «[WinError 5] Acceso denegado» haciendo que el panel lea con compat.leer_json (bytes y "
               "cierra antes de interpretar). taller._json sigue con json.load(fh), que mantiene abierto aprendizaje.json y "
               "panel_datos.json mientras interpreta, cada 30 s por pestaña abierta.",
@@ -168,6 +170,224 @@ h(id="A3-U-006", titulo="taller._json abre los JSON con json.load(fh) (riesgo de
   impacto_operativo="Aviso «error en el ciclo» esporádico.", solucion="Usar compat.leer_json en taller._json.",
   complejidad="baja", urgencia="cuando_se_pueda", pruebas_necesarias="La de tests/test_compat_reemplazar.py aplicada al taller.",
   criterios_aceptacion="Ningún json.load(fh) sobre archivos que el bot reescribe.")
+
+h(id="A3-U-007", titulo="Historial: posiciones abiertas con la etiqueta «completada» y entradas que nunca se ejecutaron contadas como «cerrada · 0,00 $»",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="operaciones.js (ESTADOS, filaHistorial) · panel.py (filtrar_operaciones)",
+  ubicacion=["panel_web/assets/js/vistas/operaciones.js:18-33", "panel_web/assets/js/vistas/operaciones.js:283-291"],
+  descripcion="En Operaciones → Historial las posiciones abiertas aparecen con el chip gris «completada» (la orden de entrada se "
+              "completó, pero la operación sigue abierta) y sin resultado, mezcladas con las cerradas. Las entradas que nunca se "
+              "llenaron («entrada sin ejecutar») salen como «cerrada» con «0,00 $», sin tamaño ni precio, y cuentan en el KPI "
+              "«Cerradas» y en el % de ganadoras.",
+  evidencia="Captura escritorio_operaciones__1_Historial.png (copia local, 29/11): XMR, PAXG, kBONK, BNB «completada»; SKY 19/11 y "
+            "CASHCAT 12/11 «cerrada 0,00 $». En vivo (10/12) las dos sin ejecutar siguen en las 52 cerradas.",
+  reproduccion="Operaciones → Historial sin filtros.", esperado="«abierta» para las abiertas; «no ejecutada» fuera de los KPIs de cerradas.",
+  observado="«completada» y «cerrada 0,00 $».", causa_raiz="El estado de la operación del ledger se pinta tal cual; el ledger cierra "
+  "con pnl 0 las entradas sin fill.", impacto_tecnico="KPIs de cerradas inflados (n) y % de ganadoras sesgado a la baja.",
+  impacto_operativo="Confusión sobre qué sigue abierto.", solucion="Mapear completada/parcial → «abierta»; estado derivado "
+  "«no ejecutada» cuando no hay fills de entrada, excluido de los KPIs y con su propio filtro.", complejidad="baja",
+  urgencia="cuando_se_pueda", pruebas_necesarias="Prueba de filtrar_operaciones con una operación sin fills de entrada.",
+  criterios_aceptacion="Ninguna fila sin fills cuenta como cerrada; ninguna abierta dice «completada».")
+
+h(id="A3-U-008", titulo="El «precio de entrada» de la lista mezcla la ampliación: XMR enseña 437,73, un precio que no cotizó en la hora de entrada",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="operaciones.js (filaHistorial) · panel.py (fila_operacion)", ubicacion=["panel_web/assets/js/vistas/operaciones.js:225-245"],
+  descripcion="La fila del historial dice «0,1210 XMR a 437,73» con la fecha de apertura 26/11 17:02 (hora local). La vela de 1 h de "
+              "Hyperliquid de esa hora fue 442,90–454,70. El 437,73 es la media ponderada de la entrada (0,081 a 453,35, 26/11 "
+              "16:02 UTC) y la ampliación (0,04 a 406,10, 27/11 14:38 UTC). La ficha lo separa; la lista no.",
+  evidencia=R + "3B_comparacion_vivo.json (cerradas_precios_dentro_de_vela_hl: XMR entrada fuera de la vela); fills en "
+            "registro/ledger.jsonl de la copia (op-20261126160220-6f8b7a). Las otras 11 entradas/salidas comprobadas caen "
+            "dentro de su vela de Hyperliquid.",
+  reproduccion="python -I " + S + "3B_vivo_comparar.py …", esperado="«entrada 453,35 + ampliación 406,10 (media 437,73)».",
+  observado="Solo la media, junto a la hora de la primera entrada.", causa_raiz="precio_medio_entrada incluye los fills de "
+  "ampliación (CLAUDE.md 19/11: «fills ampliacion cuentan como entrada»).", impacto_tecnico="—",
+  impacto_operativo="Al comparar con el gráfico parece un llenado imposible.", solucion="En la lista, precio de la entrada "
+  "original y chip «ampliada» con la media en el título; o rotular «precio medio (con ampliación)».", complejidad="baja",
+  urgencia="cuando_se_pueda", pruebas_necesarias="Prueba de fila_operacion con fills de ampliación.",
+  criterios_aceptacion="La fila de una operación ampliada no muestra como entrada un precio sin rotular.")
+
+h(id="A3-U-009", titulo="La portada no contesta lo básico: la pestaña por defecto no enseña saldo, posiciones ni resultado, y la cabecera gasta su espacio en «Variantes 1098» y «Listón t»",
+  categoria="producto", severidad="P2", confianza="alta", verificacion="reproducido",
+  componente="inicio.js (pestañas Resumen/Cuenta/Control, embudo) · marco.js (contadores de la cabecera)",
+  ubicacion=["panel_web/assets/js/vistas/inicio.js", "panel_web/assets/js/marco.js"],
+  descripcion="Al abrir el panel (Inicio → Resumen) se ve el embudo de ideas (840 ideas, 1 098 variantes, 0 aspirantes: la "
+              "investigación está congelada), «Necesita tu decisión», el informe del día y la tarjeta de la agresiva. El saldo, "
+              "las posiciones, el resultado y el riesgo están en la segunda pestaña («Cuenta») y en la tercera («Control»). La "
+              "cabecera, visible en todas las vistas, enseña Variantes, Listón t, Abiertas y Riesgo, pero no el saldo ni el "
+              "resultado. El embudo dice «En simulado» contando estrategias con activa=true en la configuración, no las que "
+              "pueden abrir (2).",
+  evidencia="Capturas movil_inicio.png, escritorio_inicio.png (local y vivo); tiempos de las 10 preguntas en informe_3B.md §3.",
+  reproduccion="Abrir el panel.", esperado="Arriba y sin tocar nada: saldo y resultado desde la puesta a cero, posiciones "
+  "abiertas con su riesgo, estado (operando / sin entradas desde X / bloqueado) y problemas activos.",
+  observado="Hace falta cambiar de pestaña para las preguntas 6, 7 y 8.", causa_raiz="El rediseño del 18/11 puso en portada el "
+  "embudo de investigación cuando la investigación era la actividad principal; tras congelarla (ADR-002) no se reordenó.",
+  impacto_tecnico="—", impacto_operativo="Preguntas 1, 6, 7 y 8 en 10–25 s en lugar de < 5 s; información decorativa por "
+  "delante de la crítica.", solucion="Resumen = tira fija «Saldo · resultado desde 28/10 · abiertas n/3 · riesgo x/3 % · "
+  "última entrada hace X · problemas n» y debajo posiciones; embudo y variantes a Estrategias; cabecera con saldo y "
+  "resultado en vez de Variantes/Listón.", complejidad="media", urgencia="proxima_fase",
+  efectos_secundarios="Cambia la costumbre de uso; conviene mantener las pestañas.",
+  pruebas_necesarias="Prueba de humo de la vista con y sin posiciones; repetir el cronometraje de las 10 preguntas.",
+  criterios_aceptacion="Las preguntas 1, 6, 7 y 8 se responden sin pulsar nada en < 10 s.")
+
+h(id="A3-U-010", titulo="Textos e instrucciones obsoletos en el panel (carry como proceso aparte, «tras el laboratorio del 22/11», «Dos hipótesis», regla «Giro», «las 25 monedas»…)",
+  categoria="documentacion", severidad="P3", confianza="alta", verificacion="analisis_estatico",
+  componente="carry.js · estrategias.js · agresiva.js · mas.js · objetivo.js · explicaciones.js",
+  ubicacion=["panel_web/assets/js/vistas/carry.js:79-88", "panel_web/assets/js/vistas/estrategias.js:31", "panel_web/assets/js/vistas/estrategias.js:210-219",
+             "panel_web/assets/js/vistas/estrategias.js:339-343", "panel_web/assets/js/vistas/agresiva.js", "panel_web/assets/js/vistas/explicaciones.js:47-58"],
+  descripcion="Ejemplos: (1) carry.js manda arrancar el carry con «INICIAR.bat o python -m carry.motor», pero desde el 29/11 el "
+              "carry corre en un hilo del bot y lanzar el proceso aparte compite por carry.lock; (2) «La curva aparece tras el "
+              "laboratorio del 22/11» y «Aparece tras el laboratorio del domingo 22/11» (ya pasó); (3) Hipótesis prerregistradas: "
+              "«Dos estrategias fijadas (17/11)» cuando hay tres (CP-A05, 29/11); (4) la agresiva menciona la regla «Giro», "
+              "retirada en v4; (5) «las 25 de más volumen (mínimo 20 M$)» cuando hoy solo 9 monedas pasan el mínimo; (6) Más → "
+              "«Noticias cripto» lleva a «Inteligencia de mercado» y el menú dice «Noticias e inteligencia»; (7) «Objetivo y "
+              "analista» cuando el analista está retirado (P01-T06); (8) menú «Salud» → título «Taller»; (9) explicaciones de "
+              "ballenas/liquidaciones como si fueran hipótesis activas (liquidaciones está apagada).",
+  evidencia="Líneas citadas; /api/agresiva en vivo: universo de 9 monedas con universo_n=25 y volumen_min_usd=20e6; "
+            "metaAndAssetCtxs de Hyperliquid (10/12 06:2x UTC): solo 9 monedas ≥ 20 M$ de volumen diario.",
+  reproduccion="grep de los textos citados.", esperado="Textos que describen el estado vigente (ESTADO_ACTUAL.md).",
+  observado="Textos de fechas pasadas.", causa_raiz="Los textos se escriben a mano en cada vista y no hay una revisión de textos "
+  "al cambiar de estado (no hay prueba que compare textos con ESTADO_ACTUAL).", impacto_tecnico="—",
+  impacto_operativo="Instrucciones equivocadas en caso de fallo (carry) y desconfianza en el resto de textos.",
+  solucion="Corregir los textos; para el carry, «el carry corre dentro del bot: si el hilo está parado, reinicio ordenado "
+           "(/aplicarconfig)»; sustituir fechas fijas por condiciones («aparece cuando el laboratorio guarde la curva»).",
+  complejidad="baja", urgencia="cuando_se_pueda", pruebas_necesarias="Prueba que busque «python -m carry.motor» y fechas "
+  "pasadas en panel_web.", criterios_aceptacion="Ningún texto del panel contradice ESTADO_ACTUAL.md.")
+
+h(id="A3-U-011", titulo="Accesibilidad: contraste insuficiente en el botón de emergencia y en textos pequeños, información solo por color y objetivos táctiles de 18 px",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="app.css · estrategias.js (meses, regletas) · info.js (botón ⓘ)",
+  ubicacion=["panel_web/assets/app.css:384", "panel_web/assets/app.css:693-695", "panel_web/assets/app.css:1325",
+             "panel_web/assets/js/vistas/estrategias.js:275-282"],
+  descripcion="Medido con Playwright (Chromium, contraste calculado sobre el color de fondo efectivo): (1) «Cerrar todas las "
+              "posiciones del bot» (button.peligro-btn) blanco sobre #ff6b5e = 2,79:1 (mínimo 4,5:1 para 13,8 px); (2) casillas de "
+              "«Robustez por meses» con opacidad 0,35–1 y texto de 9,6 px: 3,0–4,4:1, y el resultado del mes solo se lee por "
+              "color/intensidad o en un title (inaccesible al tacto); (3) textos secundarios de las estrategias apagadas (opacidad "
+              ",8): 3,97:1; (4) 78 botones ⓘ de 18×18 px y 4 de 15×15 (WCAG 2.5.8 pide 24×24 o separación equivalente). Lo "
+              "demás pasa: los tokens declarados cumplen (texto-3 #7f8c99 sobre superficie = 5,59:1) y el foco es visible en los 40 "
+              "primeros elementos con Tab.",
+  evidencia=R + "3B_recorrido_local_movil.json y 3B_recorrido_local_escritorio.json (contraste_fallos, objetivos_pequenos, foco). "
+            "El botón primario con degradado salió como falso positivo y se descartó (11,5:1 real).",
+  reproduccion="node " + S + "3B_recorrido.js http://127.0.0.1:8791 <capturas> movil 1 salida.json",
+  esperado="WCAG 2.2 AA: 1.4.3 (4,5:1), 1.4.1 (no solo color), 2.5.8 (24×24).", observado="Ver descripción.",
+  causa_raiz="Opacidad aplicada al contenedor entero (también al texto) y rojo de marca claro con texto blanco.",
+  impacto_tecnico="—", impacto_operativo="El botón de emergencia es el que menos se lee.", solucion="Texto oscuro (#06080a) en "
+  "peligro-btn o rojo más oscuro; opacidad solo en el fondo de .mes (color-mix) y la cifra del mes como texto visible; "
+  "área táctil de 24×24 en .info-btn con padding.", complejidad="baja", urgencia="cuando_se_pueda",
+  pruebas_necesarias="Repetir el recorrido y comprobar 0 fallos de contraste en texto activo.",
+  criterios_aceptacion="0 fallos de contraste en controles activos; ⓘ ≥ 24×24.")
+
+h(id="A3-U-012", titulo="Accesibilidad: la cinta de eventos se mueve sin control de pausa en el móvil y las pestañas no siguen el patrón ARIA",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="analisis_estatico",
+  componente="marco.js / index.html (cinta) · dom.js (pestanasVista)",
+  ubicacion=["panel_web/index.html:39-40", "panel_web/assets/app.css:181", "panel_web/assets/js/dom.js:52-71"],
+  descripcion="(1) La cinta «LIVE» se desplaza sola sin fin; solo se para con hover o foco (no existe en pantallas táctiles) o "
+              "con «reducir movimiento». WCAG 2.2.2 (nivel A) pide un mecanismo para pausar contenido en movimiento que dura más "
+              "de 5 s, que no dependa solo de hover/foco. (2) Las pestañas tienen role=tab pero no se mueven con las flechas, no "
+              "tienen aria-controls ni tabindex itinerante, y llevan aria-pressed (atributo no válido en role=tab). «Reducir "
+              "movimiento» sí funciona: con reducedMotion=reduce no queda ninguna animación activa (sin él: pulso-anillo y "
+              "rodar).",
+  evidencia="Código citado; " + R + "3B_recorrido_local_movil.json (reducir_movimiento: 0 animaciones; sin_reducir: 2).",
+  reproduccion="Abrir el panel en un móvil e intentar parar la cinta.", esperado="Botón de pausa en la cinta; pestañas con el "
+  "patrón APG (flechas, aria-controls, tabindex).", observado="Ver descripción.", causa_raiz="Diseño pensado para escritorio.",
+  impacto_tecnico="—", impacto_operativo="Distracción constante en móvil; navegación por teclado más lenta.",
+  solucion="Botón «pausar cinta» (recordado en localStorage) y patrón de pestañas del APG en pestanasVista.",
+  complejidad="baja", urgencia="cuando_se_pueda", pruebas_necesarias="Prueba de teclado de pestanasVista.",
+  criterios_aceptacion="La cinta se puede parar con un toque; ← → cambian de pestaña.")
+
+h(id="A3-U-013", titulo="Las posturas «▲ COMPRA / ▼ VENTA» de la IA se muestran en grande en cada noticia aunque su acierto medido es peor que «decir siempre compra»",
+  categoria="producto", severidad="P2", confianza="alta", verificacion="reproducido",
+  componente="noticias.js (postura, veredicto) · inteligencia.js", ubicacion=["panel_web/assets/js/vistas/noticias.js:312-359"],
+  descripcion="Cada titular analizado muestra un bloque destacado «▲ COMPRA BTC · próximos 1-3 días · confianza alta», con el "
+              "aviso genérico en letra pequeña al final. El marcador (otra pestaña) dice que a 24 h acierta el 40,9 % frente al "
+              "59,1 % de «siempre compra» (44 casos, movimiento medio a favor −1,92 %) y a 72 h el 16,7 % frente al 91,7 % (12 "
+              "casos); con confianza alta, 50 % frente a 80 %. La tarjeta no enseña nada de eso donde se lee la postura.",
+  evidencia="/api/noticias en vivo (10/12 06:21 UTC): marcador_ia.horizontes.24h {evaluadas 44, acierto_pct 40.9, "
+            "siempre_compra_pct 59.1, mov_medio_pct −1.92}; 72h {12, 16.7, 91.7}.",
+  reproduccion="Noticias → Titulares y Noticias → Evaluación.", esperado="Si el marcador dice «no mejora», la postura se "
+  "muestra atenuada o se oculta, con su acierto al lado («esta IA acierta el 41 % a 24 h; decir siempre compra, 59 %»).",
+  observado="Postura destacada sin su historial.", causa_raiz="El marcador se añadió después (05/12) en otra pestaña y no "
+  "retroalimenta la presentación.", impacto_tecnico="—",
+  impacto_financiero="Ninguno hoy (nada operativo lee la postura); riesgo de que una persona opere a mano siguiendo una "
+  "señal medida como peor que la referencia trivial.", impacto_operativo="Presenta como señal algo que la evidencia desmiente.",
+  solucion="Mostrar el acierto del marcador junto a cada postura; atenuar u ocultar posturas mientras «no mejora a siempre "
+           "compra»; renombrar «COMPRA/VENTA» a «opinión alcista/bajista de la IA».", complejidad="baja",
+  urgencia="proxima_fase", dependencias="A3-I (auditoría de la IA de noticias).",
+  pruebas_necesarias="Prueba de la vista con marcador favorable y desfavorable.",
+  criterios_aceptacion="Ninguna postura se muestra sin su acierto medido al lado.")
+
+h(id="A3-U-014", titulo="Horas mezcladas: cabecera y cinta en UTC, «Hoy (UTC)» en Inicio, pero historial, noticias y fichas agrupados y fechados en hora local sin decirlo",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="analisis_estatico",
+  componente="formato.js (fecha, horaCorta) · operaciones.js (porDias) · noticias.js (dia, hora) · marco.js (reloj)",
+  ubicacion=["panel_web/assets/js/formato.js", "panel_web/assets/js/vistas/operaciones.js:247-264", "panel_web/assets/js/vistas/noticias.js:271-283"],
+  descripcion="La cabecera enseña la hora UTC; la cinta, horas UTC; Inicio, «Hoy (UTC)»; Objetivo, semanas en UTC. En cambio el "
+              "historial agrupa por día LOCAL de apertura, las noticias por día local y las fichas usan hora local sin sufijo. "
+              "Una operación abierta a las 23:30 UTC sale en el día siguiente del historial y no cuenta en «Hoy (UTC)» del mismo "
+              "modo.",
+  evidencia="Código citado; capturas con zona Europe/Madrid (cabecera 06:27 UTC frente a fichas 17:02 local de una entrada a "
+            "las 16:02 UTC).", reproduccion="Comparar la hora de una ficha con el ledger.",
+  esperado="Una sola zona en todo el panel (o la zona escrita junto a cada hora).", observado="Dos zonas sin rotular.",
+  causa_raiz="formato.fecha usa la zona del navegador; los resúmenes del servidor usan UTC.", impacto_tecnico="—",
+  impacto_operativo="Cuadrar «hoy» entre vistas es imposible cerca de medianoche.", solucion="Elegir UTC (como el bot y los "
+  "límites diarios) o mostrar «hora local» con la zona; agrupar el historial por día de cierre UTC.", complejidad="baja",
+  urgencia="cuando_se_pueda", pruebas_necesarias="Prueba de formato con TZ distinta de UTC.",
+  criterios_aceptacion="Todas las horas llevan zona o comparten la misma.")
+
+h(id="A3-U-015", titulo="Con datos viejos, las tarjetas siguen diciendo «Entradas: Permitidas», «Hoy +0,65 $» y el informe se fecha hoy",
+  categoria="observabilidad", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="inicio.js (resumen, informeDia) · panel.py (informe del objetivo)", ubicacion=["panel_web/assets/js/vistas/inicio.js:200-222"],
+  descripcion="Con la foto del 29/11 servida el 10/12, el aviso rojo «El bot no da señales (10,7 d)» es claro, pero debajo las "
+              "tarjetas siguen con «Entradas: Permitidas», «Operaciones hoy 0 de 12», «Hoy (UTC) +0,65 $» y «Stop desconocido» "
+              "en cada posición, y el «Informe del día» enlaza «Ver el informe completo (10/12, 07:23)» aunque se calculó sobre "
+              "datos de hace 10 días.", evidencia="Capturas movil_inicio.png y movil_inicio__1_Cuenta_4_.png (copia local).",
+  reproduccion=S + "3B_lanzar_panel_local.py con la copia del 29/11.", esperado="Cifras atenuadas y rotuladas «último dato del "
+  "29/11 13:40» cuando el bot no da señales.", observado="Cifras normales.", causa_raiz="Solo la franja y el bloque de atención "
+  "miran la frescura.", impacto_tecnico="—", impacto_operativo="Estado aparentemente sano bajo un aviso de parada.",
+  solucion="Clase «obsoleto» global (atenúa y añade la hora del dato) cuando bot_vivo es false; el informe con la fecha de los "
+  "datos, no la del cálculo.", complejidad="baja", urgencia="cuando_se_pueda", pruebas_necesarias="Prueba con datos viejos.",
+  criterios_aceptacion="Con el bot parado ninguna tarjeta dice «Permitidas» sin rotular.")
+
+h(id="A3-U-016", titulo="Desbordamiento horizontal en el móvil en Sistema → Componentes y Agresiva → Cerradas",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="sistema.js · agresiva.js · app.css", ubicacion=["panel_web/assets/js/vistas/sistema.js", "panel_web/assets/js/vistas/agresiva.js"],
+  descripcion="Con el perfil iPhone 13 (390 px), el documento mide 398 px en Sistema → Componentes y 413 px en Agresiva → "
+              "Cerradas: aparece desplazamiento horizontal de página (WCAG 1.4.10 Reflow).",
+  evidencia=R + "3B_recorrido_local_movil.json (ancho_doc 398 y 413 con ancho_vista 390).", reproduccion="Recorrido móvil.",
+  esperado="ancho_doc = 390.", observado="398 / 413.", causa_raiz="Tablas o textos monoespaciados sin min-width:0 / overflow.",
+  impacto_tecnico="—", impacto_operativo="Lectura incómoda en el móvil.", solucion="overflow-x:auto en el contenedor de la tabla "
+  "y word-break en identificadores.", complejidad="baja", urgencia="cuando_se_pueda", pruebas_necesarias="Comprobación de "
+  "ancho en el recorrido móvil.", criterios_aceptacion="Ninguna vista supera el ancho de la ventana.")
+
+h(id="A3-U-017", titulo="(Seguridad, para A2) El freno de contraseñas cuenta por IP y detrás del túnel todas las peticiones son 127.0.0.1: 10 fallos de cualquiera bloquean a todos",
+  categoria="seguridad", severidad="P3", confianza="alta", verificacion="analisis_estatico", componente="panel.py (_autorizado)",
+  ubicacion=["panel.py:1301", "panel.py:1336-1351"],
+  descripcion="fallos_auth se indexa por self.client_address[0]. Con Cloudflare Tunnel el cliente siempre es 127.0.0.1, así que "
+              "cuando Roberto ponga PANEL_PASSWORD (pendiente), 10 contraseñas incorrectas de cualquiera en 5 min devolverán 429 "
+              "a todo el mundo, Roberto incluido. Hoy no aplica porque no hay contraseña (tunel_sin_clave: el panel en vivo se lee "
+              "sin autenticación, ya documentado como pendiente).",
+  evidencia="Código citado.", reproduccion="Con PANEL_PASSWORD puesto, 10 peticiones con contraseña mala por el túnel.",
+  esperado="Freno por IP real del cliente (Cf-Connecting-Ip, solo si la petición viene del túnel) o por cuenta.",
+  observado="Freno global.", causa_raiz="Se diseñó pensando en acceso directo por red.", impacto_tecnico="Denegación de servicio "
+  "trivial del panel remoto.", impacto_operativo="Roberto podría quedarse sin panel remoto 5 min de cada 5.",
+  impacto_financiero="Ninguno directo.", solucion="Usar Cf-Connecting-Ip cuando la petición llega por el túnel (y solo entonces); "
+  "mantener 127.0.0.1 para lo local.", complejidad="baja", urgencia="antes_de_real",
+  efectos_secundarios="Cf-Connecting-Ip se puede falsificar si el puerto no está solo detrás del túnel; el panel escucha en "
+  "127.0.0.1, así que es aceptable.", pruebas_necesarias="Prueba del freno con dos IP de túnel distintas.",
+  criterios_aceptacion="Los fallos de una IP no bloquean a otra.")
+
+h(id="A3-U-018", titulo="Las vistas que se repintan solas (agresiva 15/30 s, liga 60 s, carry 30 s) cierran lo que el usuario había desplegado",
+  categoria="producto", severidad="P3", confianza="media", verificacion="analisis_estatico",
+  componente="agresiva.js · liga.js · carry.js", ubicacion=["panel_web/assets/js/vistas/agresiva.js", "panel_web/assets/js/vistas/liga.js:219-232",
+                                                            "panel_web/assets/js/vistas/carry.js:133-146"],
+  descripcion="Estas vistas sustituyen todo su DOM en cada sondeo. Los <details> desplegados («Clasificación completa», «Por qué "
+              "no entra cada moneda», fichas de cerradas de la agresiva) vuelven a plegarse y se pierde la posición de lectura. "
+              "Noticias sí lo evita (no recarga si hay un análisis abierto o un filtro); Sistema conserva la zona del Taller.",
+  evidencia="Lectura del código (reemplazar(raiz, …cuerpo(...)) en cada intervalo).", reproduccion="Desplegar «Clasificación "
+  "completa» en la Liga y esperar 60 s.", esperado="Repintar solo las cifras o conservar el estado de los desplegables.",
+  observado="Se pliega.", causa_raiz="Patrón «repintar todo» sin estado de interfaz.", impacto_tecnico="—",
+  impacto_operativo="Leer una tabla larga se interrumpe.", solucion="Guardar los ids abiertos y restaurarlos (como noticias.js) "
+  "o no recargar mientras haya un desplegable abierto.", complejidad="baja", urgencia="cuando_se_pueda",
+  pruebas_necesarias="Prueba de Playwright: abrir, esperar un ciclo, comprobar open.", criterios_aceptacion="Un desplegable "
+  "abierto sigue abierto tras el repintado.")
 
 if __name__ == "__main__":
     with open(sys.argv[1], "w", encoding="utf-8") as fh:

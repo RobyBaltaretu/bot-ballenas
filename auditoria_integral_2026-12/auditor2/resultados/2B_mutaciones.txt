@@ -1,0 +1,22 @@
+[detectada] panel: es_local ignora las cabeceras de túnel (1 sustitución/es; 23 módulos de prueba; 83 s) :: FAILED (failures=43)
+[detectada] panel: Origin siempre válido (1 sustitución/es; 23 módulos de prueba; 83 s) :: FAILED (failures=11)
+[detectada] panel: sin Origin y Sec-Fetch-Site cross-site aceptado (1 sustitución/es; 23 módulos de prueba; 84 s) :: FAILED (failures=4)
+[detectada] panel: POST sin comprobar el token (1 sustitución/es; 23 módulos de prueba; 84 s) :: FAILED (failures=12)
+[detectada] panel: cualquier contraseña Basic vale (1 sustitución/es; 23 módulos de prueba; 85 s) :: FAILED (failures=8)
+[detectada] panel: sin freno de fuerza bruta (1 sustitución/es; 23 módulos de prueba; 84 s) :: FAILED (failures=1)
+[detectada] panel: túnel sin clave también con contraseña (1 sustitución/es; 23 módulos de prueba; 84 s) :: FAILED (failures=1)
+[detectada] estados: autorizada_real basta con ser verdadero (1 sustitución/es; 8 módulos de prueba; 8 s) :: FAILED (failures=1)
+[detectada] estados: transición manual a real sin aprobación (1 sustitución/es; 8 módulos de prueba; 8 s) :: FAILED (failures=8)
+[SOBREVIVE] promoción: registro corrupto autoriza (1 sustitución/es; 15 módulos de prueba; 5 s) :: OK
+[detectada] promoción: real_habilitado sin apta_revision (1 sustitución/es; 15 módulos de prueba; 5 s) :: FAILED (failures=1)
+[detectada] promoción: el carry puede autorizarse para real (1 sustitución/es; 15 módulos de prueba; 5 s) :: FAILED (failures=1)
+[SOBREVIVE] config_panel: rutas prohibidas aceptadas (primer filtro) (1 sustitución/es; 4 módulos de prueba; 11 s) :: OK
+[SOBREVIVE] config_panel: sin defensa extra de prohibidos (1 sustitución/es; 4 módulos de prueba; 11 s) :: OK
+[detectada] config_panel: restaurar no comprueba prohibidos (1 sustitución/es; 4 módulos de prueba; 11 s) :: FAILED (failures=1)
+[SOBREVIVE] telegram: comandos de cualquier chat (1 sustitución/es; 4 módulos de prueba; 2 s) :: OK
+[detectada] carry: corre fuera de simulado (1 sustitución/es; 14 módulos de prueba; 5 s) :: FAILED (failures=2)
+[detectada] agresiva: corre fuera de simulado (1 sustitución/es; 6 módulos de prueba; 30 s) :: FAILED (failures=1)
+[detectada] cerrojo: el investigador recibe credenciales (1 sustitución/es; 5 módulos de prueba; 4 s) :: FAILED (failures=2)
+[detectada] observabilidad: tokens de Telegram sin ocultar (1 sustitución/es; 6 módulos de prueba; 11 s) :: FAILED (failures=2)
+[SOBREVIVE] configuración: real sin BOT_REAL_CONFIRMADO (2 sustitución/es; 14 módulos de prueba; 13 s) :: OK
+RESUMEN {'detectada': 16, 'SOBREVIVE': 5, 'no_aplica': 0}

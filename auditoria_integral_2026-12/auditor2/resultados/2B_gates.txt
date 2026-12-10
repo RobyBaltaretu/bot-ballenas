@@ -1,0 +1,40 @@
+[OK] transicion_automatica nunca acepta testnet/real (todas las parejas de estados) :: 169
+[OK] doble barrera: tabla manipulada con SOMBRA->PILOTO_REAL/CANDIDATO_TESTNET :: rechazadas 2/2
+[OK] transicion manual exige aprobacion_humana is True (cadena 'True')
+[OK] estado_efectivo(real): solo autorizada_real is True da PILOTO_REAL; la liga no cuenta :: {"True": ["PILOTO_REAL", "PILOTO_REAL"], "'True'": ["SOMBRA", "SOMBRA"], "1": ["SOMBRA", "SOMBRA"], "None": ["SOMBRA", "SOMBRA"], "False": ["SOMBRA", "SOMBRA"], "{'ok': True}": ["SOMBRA", "SOMBRA"]}
+[OK] config.json con estado 'PILOTO_REAL' cae a SOMBRA :: SOMBRA
+[OK] config.json con estado 'CANDIDATO_TESTNET' cae a SOMBRA :: SOMBRA
+[OK] config.json con estado 'SIMULADO_APROBADO' cae a SOMBRA :: SOMBRA
+[OK] config.json con estado 'basura' cae a SOMBRA :: SOMBRA
+[OK] archivada no se reactiva desde config
+[OK] puede_operar(SIMULADO_APROBADO, real) es False
+[OK] aprobar real_habilitado sin pasar por apta_revision :: para 'real_habilitado' la estrategia debe estar antes en 'apta_revision' con la MISMA huel
+[OK] aprobar carry (cualquier etapa) se rechaza
+[OK] aprobar sin --por se rechaza
+[OK] autorizada_real('carry') siempre False
+[OK] autorizada_real con huella mal formada None
+[OK] autorizada_real con huella mal formada ''
+[OK] autorizada_real con huella mal formada 'x'
+[OK] autorizada_real con huella mal formada 'ZZZZZZZZZZZZZZZZZZZZ'
+[OK] autorizada_real con huella mal formada 'aaaaaaaaaaaaaaaaaaaa0'
+[OK] promociones.json ilegible: nada autorizado (falla cerrado) :: promociones.json ilegible (JSONDecodeError): nada está autorizado
+[INFO] promociones.json editado a mano con real_habilitado + huella actual :: autorizada_real = True (el registro no lleva firma: la barrera real es cerrojo_real + confirmación local)
+[OK] cerrojo_real bloquea el arranque en real :: INVESTIGACION=True
+[OK] confirmación local del piloto ausente => no válida :: no hay confirmación local del piloto (confirmacion_piloto.json)
+[OK] entorno_investigador quita HL_* y *PRIVATE* :: quedan ['GROQ_API_KEY', 'PATH'] (GROQ_API_KEY no es de Hyperliquid y se conserva)
+[OK] panel no puede cambiar modo :: modo: no se puede cambiar desde el panel
+[OK] panel no puede cambiar real.habilitado :: real.habilitado: no se puede cambiar desde el panel
+[OK] panel no puede cambiar piloto_real.riesgo_por_operacion_pct :: piloto_real.riesgo_por_operacion_pct: no se puede cambiar desde el pan
+[OK] panel no puede cambiar estados_estrategia.estrategias.ruptura_4h :: estados_estrategia.estrategias.ruptura_4h: no se puede cambiar desde e
+[OK] panel no puede cambiar panel.tunel_sin_clave :: panel.tunel_sin_clave: no se puede cambiar desde el panel
+[OK] panel no puede cambiar red :: red: no se puede cambiar desde el panel
+[OK] panel no puede cambiar comisiones.taker_pct :: comisiones.taker_pct: no se puede cambiar desde el panel
+[INFO] campos de la lista blanca marcados como de riesgo :: 19: ['universo.volumen_min_24h_usd', 'riesgo.riesgo_por_operacion_pct', 'riesgo.riesgo_abierto_max_pct', 'riesgo.max_posiciones_abiertas', 'riesgo.max_mismo_lado', 'riesgo.max_operaciones_dia', 'riesgo.apalancamiento_max', 'riesgo.sl_min_pct', 'riesgo.sl_max_pct', 'riesgo.perdida_diaria_max_pct', 'riesgo.perdida_semanal_max_pct', 'riesgo.drawdown_max_pct']…
+[HALLAZGO] restaurar aplica claves fuera de la lista blanca sin enseñarlas :: cambiadas en la copia=['ordenes.tolerancia_stop_pct', 'piramide.activa', 'simulado.solo_mercados_piloto', 'filtros_entrada.regimen_btc.activo']; aplicadas=['ordenes.tolerancia_stop_pct', 'piramide.activa', 'simulado.solo_mercados_piloto', 'filtros_entrada.regimen_btc.activo']; listadas al usuario=[]
+[HALLAZGO] restaurar copia inválida: mensaje de error legible :: la copia no es válida con esta versión: C; o; n; f; i; g; u; r; a; c; i; ó; n;  ; n; o;  ; v; á; l; i; d; a; :;  ;  ;  ; -;  ; o; r; d; e; n; e; s; .; t; o; l; 
+[OK] claves que entran en la huella pero sin_secretos sustituye por *** (su valor no cuenta) :: []
+[OK] config_decisiva cambia con riesgo y no con feed
+[OK] hash_codigo: igual en copia exacta y distinto al tocar liga.py :: h0==h1 True, h1!=h2 True
+[OK] hash_codigo con un archivo de la huella AUSENTE :: falla cerrado: ErrorHuella
+[INFO] la huella incluye versiones de dependencias (hyperliquid-python-sdk, eth-account…) :: requirements*.txt en ARCHIVOS_CODIGO: False
+RESUMEN {"OK": 34, "FALLO": 0, "HALLAZGO": 2, "INFO": 3, "ERROR": 0}

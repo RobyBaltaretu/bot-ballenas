@@ -1,0 +1,27 @@
+{
+ "maxWait=5": {
+  "bot": 319,
+  "aud": 319,
+  "coinciden_exactas": 319
+ },
+ "zoneMove=1.4": {
+  "bot": 319,
+  "aud": 321,
+  "coinciden_exactas": 315
+ },
+ "sesiones en UTC fijo (sin horario de verano)": {
+  "bot": 319,
+  "aud": 323,
+  "coinciden_exactas": 195
+ },
+ "proxAtr=0.30": {
+  "bot": 319,
+  "aud": 312,
+  "coinciden_exactas": 301
+ },
+ "mergeAtr=0.10": {
+  "bot": 319,
+  "aud": 314,
+  "coinciden_exactas": 312
+ }
+}

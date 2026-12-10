@@ -1,0 +1,214 @@
+{
+ "empate_pivote": "estricto",
+ "monedas": {
+  "BTC": {
+   "bot": 62,
+   "aud": 62,
+   "coinciden": 62,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -7.1735,
+   "r_aud": -7.1735
+  },
+  "ETH": {
+   "bot": 70,
+   "aud": 70,
+   "coinciden": 70,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -13.6092,
+   "r_aud": -13.6092
+  },
+  "SOL": {
+   "bot": 76,
+   "aud": 76,
+   "coinciden": 76,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -15.139,
+   "r_aud": -15.139
+  },
+  "XMR": {
+   "bot": 111,
+   "aud": 111,
+   "coinciden": 111,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -7.8785,
+   "r_aud": -7.8785
+  },
+  "BNB": {
+   "bot": 110,
+   "aud": 110,
+   "coinciden": 110,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -0.4078,
+   "r_aud": -0.4078
+  },
+  "LINK": {
+   "bot": 97,
+   "aud": 97,
+   "coinciden": 97,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -16.3217,
+   "r_aud": -16.3217
+  },
+  "PENDLE": {
+   "bot": 97,
+   "aud": 97,
+   "coinciden": 97,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -8.3417,
+   "r_aud": -8.3417
+  },
+  "DASH": {
+   "bot": 96,
+   "aud": 96,
+   "coinciden": 96,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -29.6373,
+   "r_aud": -29.6373
+  },
+  "TRX": {
+   "bot": 94,
+   "aud": 94,
+   "coinciden": 94,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -10.2843,
+   "r_aud": -10.2843
+  },
+  "UNI": {
+   "bot": 92,
+   "aud": 92,
+   "coinciden": 92,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -29.694,
+   "r_aud": -29.694
+  },
+  "COMP": {
+   "bot": 91,
+   "aud": 91,
+   "coinciden": 91,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -13.9827,
+   "r_aud": -13.9827
+  },
+  "INJ": {
+   "bot": 91,
+   "aud": 91,
+   "coinciden": 91,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -27.9933,
+   "r_aud": -27.9933
+  },
+  "ENS": {
+   "bot": 90,
+   "aud": 90,
+   "coinciden": 90,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -9.8043,
+   "r_aud": -9.8043
+  },
+  "LTC": {
+   "bot": 89,
+   "aud": 89,
+   "coinciden": 89,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -1.3073,
+   "r_aud": -1.3073
+  },
+  "XLM": {
+   "bot": 89,
+   "aud": 89,
+   "coinciden": 89,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -14.0401,
+   "r_aud": -14.0401
+  },
+  "ZEC": {
+   "bot": 88,
+   "aud": 88,
+   "coinciden": 88,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -15.2326,
+   "r_aud": -15.2326
+  },
+  "DOGE": {
+   "bot": 68,
+   "aud": 68,
+   "coinciden": 68,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -17.8491,
+   "r_aud": -17.8491
+  },
+  "AAVE": {
+   "bot": 82,
+   "aud": 82,
+   "coinciden": 82,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -10.0934,
+   "r_aud": -10.0934
+  },
+  "ADA": {
+   "bot": 76,
+   "aud": 76,
+   "coinciden": 76,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": -29.4551,
+   "r_aud": -29.4551
+  },
+  "AVAX": {
+   "bot": 77,
+   "aud": 77,
+   "coinciden": 77,
+   "solo_bot": 0,
+   "solo_aud": 0,
+   "campos_distintos": 0,
+   "r_bot": 3.0185,
+   "r_aud": 3.0185
+  }
+ },
+ "total": {
+  "bot": 1746,
+  "aud": 1746,
+  "coinciden": 1746,
+  "solo_bot": 0,
+  "solo_aud": 0,
+  "campos_distintos": 0
+ },
+ "ejemplos": []
+}

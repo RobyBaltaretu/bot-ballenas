@@ -1,0 +1,178 @@
+{
+ "consultado_utc": "2026-12-10T06:32:01Z",
+ "universo_perps": 235,
+ "campos_ctx": [
+  "dayBaseVlm",
+  "dayNtlVlm",
+  "funding",
+  "impactPxs",
+  "markPx",
+  "midPx",
+  "openInterest",
+  "oraclePx",
+  "premium",
+  "prevDayPx"
+ ],
+ "piloto": [
+  {
+   "moneda": "BTC",
+   "szDecimals": 5,
+   "maxLeverage": 40,
+   "marginTableId": 56,
+   "funding_predicho_h": 1.25e-05,
+   "mark_vs_mid_pb": -0.1,
+   "oraculo_vs_mark_pb": 3.77
+  },
+  {
+   "moneda": "ETH",
+   "szDecimals": 4,
+   "maxLeverage": 25,
+   "marginTableId": 55,
+   "funding_predicho_h": 7.198e-07,
+   "mark_vs_mid_pb": -1.01,
+   "oraculo_vs_mark_pb": 4.79
+  },
+  {
+   "moneda": "SOL",
+   "szDecimals": 2,
+   "maxLeverage": 20,
+   "marginTableId": 54,
+   "funding_predicho_h": 1.15421e-05,
+   "mark_vs_mid_pb": -2.86,
+   "oraculo_vs_mark_pb": 4.35
+  },
+  {
+   "moneda": "XRP",
+   "szDecimals": 0,
+   "maxLeverage": 20,
+   "marginTableId": 53,
+   "funding_predicho_h": -6.391e-06,
+   "mark_vs_mid_pb": 0.14,
+   "oraculo_vs_mark_pb": 6.26
+  },
+  {
+   "moneda": "NEAR",
+   "szDecimals": 1,
+   "maxLeverage": 10,
+   "marginTableId": 52,
+   "funding_predicho_h": 1.25e-05,
+   "mark_vs_mid_pb": -1.62,
+   "oraculo_vs_mark_pb": 6.46
+  },
+  {
+   "moneda": "HYPE",
+   "szDecimals": 2,
+   "maxLeverage": 10,
+   "marginTableId": 52,
+   "funding_predicho_h": 1.25e-05,
+   "mark_vs_mid_pb": -3.15,
+   "oraculo_vs_mark_pb": 4.02
+  },
+  {
+   "moneda": "TRUMP",
+   "szDecimals": 1,
+   "maxLeverage": 10,
+   "marginTableId": 52,
+   "funding_predicho_h": -6.62791e-05,
+   "mark_vs_mid_pb": 0.0,
+   "oraculo_vs_mark_pb": 13.14
+  },
+  {
+   "moneda": "WLFI",
+   "szDecimals": 0,
+   "maxLeverage": 5,
+   "marginTableId": 5,
+   "funding_predicho_h": -1.86306e-05,
+   "mark_vs_mid_pb": 4.04,
+   "oraculo_vs_mark_pb": 14.81
+  },
+  {
+   "moneda": "ZEC",
+   "szDecimals": 2,
+   "maxLeverage": 10,
+   "marginTableId": 52,
+   "funding_predicho_h": 1.25e-05,
+   "mark_vs_mid_pb": 0.06,
+   "oraculo_vs_mark_pb": 0.21
+  },
+  {
+   "moneda": "XMR",
+   "szDecimals": 3,
+   "maxLeverage": 5,
+   "marginTableId": 5,
+   "funding_predicho_h": 1.25e-05,
+   "mark_vs_mid_pb": 0.98,
+   "oraculo_vs_mark_pb": 0.14
+  }
+ ],
+ "fundingHistory_BTC_60d": {
+  "n_devueltos": 500,
+  "primero": 1791702000000,
+  "ultimo": 1793498400085,
+  "horas_cubiertas": 499.0
+ },
+ "funding_predicho_vs_pagado": [
+  {
+   "moneda": "BTC",
+   "pagados_ult_6h": [
+    3.2512e-06,
+    -3.6827e-06,
+    3.4835e-06,
+    8.3246e-06,
+    1.25e-05,
+    8.6497e-06
+   ],
+   "predicho_ahora": 1.25e-05
+  },
+  {
+   "moneda": "HYPE",
+   "pagados_ult_6h": [
+    1.25e-05,
+    1.25e-05,
+    1.25e-05,
+    1.25e-05,
+    1.25e-05,
+    1.25e-05
+   ],
+   "predicho_ahora": 1.25e-05
+  },
+  {
+   "moneda": "TRUMP",
+   "pagados_ult_6h": [
+    -3.96838e-05,
+    -1.57655e-05,
+    -4.00378e-05,
+    -2.64559e-05,
+    -6.33776e-05,
+    -6.59948e-05
+   ],
+   "predicho_ahora": -6.62791e-05
+  }
+ ],
+ "candleSnapshot_1m_5dias": {
+  "pedidas_aprox": 7200,
+  "devueltas": 5000,
+  "desde": 1796584380000,
+  "hasta": 1796884320000,
+  "devuelve_las_mas_recientes": true
+ },
+ "l2Book_BTC_completo": {
+  "niveles_bid": 20,
+  "niveles_ask": 20,
+  "mejor_bid": "48610.0",
+  "mejor_ask": "48611.0"
+ },
+ "l2Book_ZEC_completo": {
+  "niveles_bid": 20,
+  "niveles_ask": 20,
+  "mejor_bid": "790.74",
+  "mejor_ask": "790.75"
+ },
+ "l2Book_ZEC_3": {
+  "niveles_bid": 20,
+  "niveles_ask": 20,
+  "mejor_bid": "790.0",
+  "mejor_ask": "791.0"
+ },
+ "redondear_precio_fuera_de_regla": []
+}

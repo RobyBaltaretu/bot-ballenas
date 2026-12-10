@@ -1,0 +1,11 @@
+{
+ "umbral": 5,
+ "degradado_tras_fallos": "5 errores seguidos con el exchange: lectura de la cuenta: 502 Bad Gateway (simulado)",
+ "degradado_tras_3_lecturas_buenas": null,
+ "parada_activa_tras_recuperarse": true,
+ "motivos": {
+  "error": "error operativo: 5 errores seguidos con el exchange: lectura de la cuenta: 502 Bad Gateway (simulado)"
+ },
+ "modo": "simulado",
+ "nota": "En bot.procesar_candidatas (bot.py:1003) parada['activa'] añade un fallo a TODA candidata, también en simulado; solo /revisarparada CONFIRMAR-REVISION la levanta."
+}

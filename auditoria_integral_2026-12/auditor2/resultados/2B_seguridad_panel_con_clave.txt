@@ -1,0 +1,71 @@
+[INFO] GET / local :: HTTP 200; token en la página: sí (longitud 32)
+[INFO] cabeceras de seguridad en / :: {"content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img", "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "strict-transport-security": null, "cache-control": "no-store", "permissions-policy": null, "cross-origin-opener-policy": null, "cross-origin-resource-policy": null}
+[INFO] cabeceras en /api/datos :: {"cache-control": "no-store", "x-content-type-options": "nosniff", "access-control-allow-origin": null, "content-type": "application/json; charset=utf-8"}
+[HALLAZGO] Host ajeno: GET / (página con token) :: HTTP 200; token obtenido con Host ajeno: sí
+[HALLAZGO] Host ajeno: GET /api/datos (lectura de datos) :: HTTP 200, 209595 bytes
+[HALLAZGO] Host ajeno: POST /api/config (solo previsualizar) con token y Origin del atacante :: HTTP 200: {"ok": true, "previsualizacion": true, "cambios": [{"ruta": "riesgo.riesgo_por_operacion_pct", "etiqueta": "Riesgo por operación", "seccion
+[HALLAZGO] Host ajeno: POST /api/comando /pausa con token y Origin del atacante :: HTTP 202: {"ok": true, "id": "8b08e7c6cef6c580", "mensaje": "enviado al bot; espera su confirmación"}
+[OK] POST sin token :: HTTP 403
+[OK] POST con token falso :: HTTP 403
+[OK] POST con token y Origin ajeno :: HTTP 403
+[OK] POST con token, sin Origin y Sec-Fetch-Site cross-site :: HTTP 403
+[OK] POST con token y Content-Type text/plain :: HTTP 415
+[OK] POST con cuerpo > 4096 :: HTTP 413
+[OK] POST comando fuera de la lista (/cerrartodo) :: HTTP 400: {"ok": false, "error": "comando no permitido"}
+[OK] túnel sin credenciales: GET /api/datos :: HTTP 401 (pide clave)
+[INFO] túnel sin credenciales: la página entrega el token :: HTTP 401; token: no
+[INFO] Cf-Connecting-Ip vacía cuenta como local :: HTTP 401
+[OK] ruta /assets/../config.json :: HTTP 404, 13 bytes
+[OK] ruta /assets/%2e%2e/config.json :: HTTP 404, 13 bytes
+[OK] ruta /assets/..%2f..%2fconfig.json :: HTTP 404, 13 bytes
+[OK] ruta /assets/js/../../../config.json :: HTTP 404, 13 bytes
+[OK] ruta /assets/v-1/../../.env.example :: HTTP 404, 13 bytes
+[OK] ruta /assets//etc/passwd :: HTTP 404, 13 bytes
+[OK] ruta /assets/v-x/%2e%2e%2f%2e%2e%2fpanel.py :: HTTP 404, 13 bytes
+[OK] ruta /api/velas?moneda=../../etc/passwd :: HTTP 400, 43 bytes
+[OK] ruta /api/velas?moneda=BTC%00 :: HTTP 400, 43 bytes
+[OK] ruta /api/operacion?id=../../config :: HTTP 404, 37 bytes
+[OK] ruta /api/estrategia?clave=../../config :: HTTP 404, 35 bytes
+[OK] ruta /api/caso?id=%2e%2e%2fconfig :: HTTP 404, 31 bytes
+[OK] OPTIONS /api/comando :: HTTP 501; ACAO=None
+[OK] PUT /api/comando :: HTTP 501; ACAO=None
+[OK] DELETE /api/comando :: HTTP 501; ACAO=None
+[OK] TRACE /api/comando :: HTTP 501; ACAO=None
+[OK] GET /api/datos con Origin ajeno: sin Access-Control-Allow-Origin :: ACAO=None
+[OK] secretos en /api/datos :: HTTP 200, 209593 bytes, coincidencias {}
+[OK] secretos en /api/diagnostico :: HTTP 200, 56418 bytes, coincidencias {}
+[OK] secretos en /api/observabilidad :: HTTP 200, 150585 bytes, coincidencias {}
+[OK] secretos en /api/taller :: HTTP 200, 9136 bytes, coincidencias {}
+[OK] secretos en /api/config :: HTTP 200, 21473 bytes, coincidencias {}
+[OK] secretos en /api/config/historial :: HTTP 200, 15 bytes, coincidencias {}
+[OK] secretos en /api/feed :: HTTP 200, 117909 bytes, coincidencias {}
+[OK] secretos en /api/feed/tipos :: HTTP 200, 1749 bytes, coincidencias {}
+[OK] secretos en /api/laboratorio :: HTTP 200, 7564 bytes, coincidencias {}
+[OK] secretos en /api/liga :: HTTP 200, 892 bytes, coincidencias {}
+[OK] secretos en /api/carry :: HTTP 200, 1363 bytes, coincidencias {}
+[OK] secretos en /api/agresiva :: HTTP 200, 100473 bytes, coincidencias {}
+[OK] secretos en /api/objetivo :: HTTP 200, 15584 bytes, coincidencias {}
+[OK] secretos en /api/operaciones :: HTTP 200, 41331 bytes, coincidencias {}
+[OK] secretos en /api/vias :: HTTP 200, 2482 bytes, coincidencias {}
+[OK] secretos en /api/piloto :: HTTP 200, 11825 bytes, coincidencias {}
+[OK] secretos en /api/proceso :: HTTP 200, 3440 bytes, coincidencias {}
+[OK] secretos en /api/ampliaciones :: HTTP 200, 1792 bytes, coincidencias {}
+[OK] secretos en /api/glosario :: HTTP 200, 8220 bytes, coincidencias {}
+[OK] secretos en /api/noticias :: HTTP 200, 3186 bytes, coincidencias {}
+[OK] secretos en /api/inteligencia :: HTTP 200, 6905 bytes, coincidencias {}
+[OK] secretos en /api/resultado?id=x :: HTTP 200, 19 bytes, coincidencias {}
+[OK] secretos en /api/velas?moneda=BTC :: HTTP 200, 57 bytes, coincidencias {}
+[OK] secretos en /api/datos?formato=csv :: HTTP 200, 209593 bytes, coincidencias {}
+[HALLAZGO] petición a medias: ¿el servidor la corta en 8 s? :: sigue abierta (cada conexión colgada retiene un hilo; sin timeout)
+[INFO] 11 intentos fallidos por el túnel :: último HTTP 429
+[HALLAZGO] tras los fallos: clave BUENA por el túnel desde OTRA IP de cliente :: HTTP 429
+[HALLAZGO] tras los fallos: clave BUENA desde este equipo (local) :: HTTP 429
+RESUMEN {"OK": 49, "FALLO": 0, "HALLAZGO": 7, "REVISAR": 0, "INFO": 6, "ERROR": 0}
+
+# Comprobación complementaria (panel reiniciado para borrar el bloqueo en memoria), con curl:
+# Host 127.0.0.1:18080 sin credenciales: 401
+# Host atacante.example:18080 sin credenciales: 401
+# Host atacante.example:18080 con credenciales: 200
+# Lectura: con PANEL_PASSWORD el navegador no enviaría credenciales Basic al origen del atacante, así que el
+# rebinding queda mitigado salvo que el atacante conozca la contraseña. Sin PANEL_PASSWORD (configuración de hoy,
+# panel.tunel_sin_clave = true) el rebinding desde el navegador del propio equipo llega como «local».

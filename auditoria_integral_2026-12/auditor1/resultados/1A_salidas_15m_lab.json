@@ -1,0 +1,50 @@
+{
+ "n": 2901,
+ "r_4h_peor": {
+  "n": 2901,
+  "dias": 816,
+  "r_medio": -0.0115,
+  "t_dias": -0.27,
+  "ic95_boot_dias": [
+   -0.115,
+   0.0817
+  ]
+ },
+ "r_15m_actual": {
+  "n": 2901,
+  "dias": 816,
+  "r_medio": 0.0634,
+  "t_dias": 1.38,
+  "ic95_boot_dias": [
+   -0.0529,
+   0.1706
+  ]
+ },
+ "r_15m_tiempo": {
+  "n": 2901,
+  "dias": 816,
+  "r_medio": 0.1276,
+  "t_dias": 1.95,
+  "ic95_boot_dias": [
+   -0.0407,
+   0.2941
+  ]
+ },
+ "diferencia_15m_tiempo_menos_actual": {
+  "n": 2901,
+  "dias": 816,
+  "r_medio": 0.0643,
+  "t_dias": 1.93,
+  "ic95_boot_dias": [
+   -0.0122,
+   0.1492
+  ]
+ },
+ "ambiguas_15m_pct": 1.34,
+ "motivos_15m_actual": {
+  "stop": 1911,
+  "tiempo": 805,
+  "objetivo_final": 147,
+  "stop_be_misma_vela": 38
+ }
+}

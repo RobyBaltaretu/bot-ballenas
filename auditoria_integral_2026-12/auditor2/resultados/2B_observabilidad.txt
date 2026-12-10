@@ -1,0 +1,12 @@
+[HALLAZGO] Telegram responde 401 ok:false: ¿queda algún rastro (log, contador, estado)? :: llamadas=['sendMessage']; log=''; activo=True
+[INFO] getUpdates con ok:false devuelve [] sin aviso :: comandos=[]; log=''
+[HALLAZGO] Alertador con Telegram sin configurar: ¿la alerta llega a algún sitio? :: tg.activo=False; log=''; cola=0
+[INFO] tipos del catálogo de alertas :: ['datos_caducados', 'descuadre', 'divergencia', 'error_persistente', 'hash', 'huerfana', 'limite', 'parada_experimental', 'stop_ausente']
+[OK] ocultar_secretos: token telegram en URL de excepción :: HTTPSConnectionPool(host='api.telegram.org', port=443): Max retries exceeded with url: /bot<token-oculto>/send
+[OK] ocultar_secretos: clave privada 0x64 :: clave 0x<clave-oculta>
+[OK] ocultar_secretos: Authorization Bearer :: Authorization: <oculto>
+[HALLAZGO] ocultar_secretos: GROQ gsk_ :: error con gsk_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+[OK] ocultar_secretos: PANEL_PASSWORD= :: PANEL_PASSWORD=<oculto>
+[HALLAZGO] ocultar_secretos: basic auth en URL :: https://usuario:contrasena123@example.com/x
+[OK] ocultar_secretos: hc-ping :: https://hc-ping.com/<oculto>
+RESUMEN {"OK": 5, "HALLAZGO": 4, "INFO": 2}

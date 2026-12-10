@@ -1,0 +1,1 @@
+{"dependencies": [{"name": "hyperliquid-python-sdk", "version": "0.24.0", "vulns": []}, {"name": "python-dotenv", "version": "1.2.4", "vulns": []}, {"name": "requests", "version": "2.34.2", "vulns": []}], "fixes": []}

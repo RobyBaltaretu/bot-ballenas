@@ -1,0 +1,41 @@
+2026-12-10T06:29Z
+== GET /
+HTTP/1.1 200 Connection Established
+HTTP/2 200 
+content-type: text/html; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+referrer-policy: no-referrer
+server: cloudflare
+x-content-type-options: nosniff
+x-frame-options: DENY
+== GET /api/datos
+HTTP/1.1 200 Connection Established
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+referrer-policy: no-referrer
+server: cloudflare
+x-content-type-options: nosniff
+x-frame-options: DENY
+== GET /api/config
+HTTP/1.1 200 Connection Established
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+referrer-policy: no-referrer
+server: cloudflare
+x-content-type-options: nosniff
+x-frame-options: DENY
+== GET /api/diagnostico
+HTTP/1.1 200 Connection Established
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+cache-control: no-store
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+referrer-policy: no-referrer
+server: cloudflare
+x-content-type-options: nosniff
+x-frame-options: DENY

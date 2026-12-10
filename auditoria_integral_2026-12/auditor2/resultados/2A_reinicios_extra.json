@@ -1,0 +1,115 @@
+[
+ {
+  "escenario": "R5c_ampliacion_con_ampliar",
+  "al_cortar": {
+   "op_tam_disco": 0.05,
+   "cuenta": {
+    "szi": 0.07500000000000001,
+    "entrada": 4000.3999999999996
+   },
+   "stops": [
+    0.05
+   ]
+  },
+  "tras_reinicio_5_ciclos": {
+   "posicion": {
+    "szi": 0.07500000000000001,
+    "entrada": 4000.3999999999996
+   },
+   "stops": [
+    0.05
+   ],
+   "ordenes_abiertas": [
+    [
+     "stop",
+     null,
+     0.05,
+     true
+    ],
+    [
+     "limite",
+     null,
+     0.025,
+     true
+    ],
+    [
+     "limite",
+     null,
+     0.025,
+     true
+    ]
+   ],
+   "op": {
+    "estado": "abierta",
+    "tam": 0.05,
+    "sl": 3920.4,
+    "stop_cloid": true
+   },
+   "congelados": {
+    "ETH": {
+     "motivo": "la cuenta no coincide con el registro del bot ({'moneda': 'ETH', 'local': 0.05, 'cuenta': 0.07500000000000001})",
+     "ts": 1796884002.076084,
+     "tipo": "divergencia"
+    }
+   },
+   "sin_stop": {},
+   "cierres_ledger": 0,
+   "causas_cierre": [],
+   "lineas_ilegibles_ledger": 0,
+   "avisos": [],
+   "ampliacion_intentada_tras_reinicio": null,
+   "stop_cubre": 0.05
+  }
+ },
+ {
+  "escenario": "R4b_congelacion_persistente",
+  "tras_reinicio_y_10_ciclos": {
+   "posicion": {
+    "szi": 0.05,
+    "entrada": 4000.4
+   },
+   "stops": [
+    0.05,
+    0.05
+   ],
+   "ordenes_abiertas": [
+    [
+     "stop",
+     null,
+     0.05,
+     true
+    ],
+    [
+     "stop",
+     null,
+     0.05,
+     true
+    ]
+   ],
+   "op": {
+    "estado": "abierta",
+    "tam": 0.05,
+    "sl": 3920.4,
+    "stop_cloid": true
+   },
+   "congelados": {
+    "ETH": {
+     "motivo": "hay órdenes desconocidas en un mercado con posición del bot",
+     "ts": 1796884002.0824015,
+     "tipo": "divergencia"
+    }
+   },
+   "sin_stop": {},
+   "cierres_ledger": 0,
+   "causas_cierre": [],
+   "lineas_ilegibles_ledger": 0,
+   "avisos": [
+    "Orden con CLOID desconocido en ETH: ¿hay otra instancia del bot usando esta cuenta? No la toco.",
+    "⚠️ ETH: stop no verificado (no hay stop activo). Bloqueo entradas nuevas y aplico la política 'reponer_y_alertar'."
+   ],
+   "avance_r": 2.49,
+   "en_breakeven": false
+  }
+ }
+]
+

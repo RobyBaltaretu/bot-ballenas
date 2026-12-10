@@ -37,3 +37,4 @@ Leídos enteros: bot.py, mercado.py, datos.py, archivo.py, conciliacion_pnl.py, 
 - versiones_datos: os.replace directo (no compat) — proceso de laboratorio, menor.
 - ledger repo: 0 líneas ilegibles; 44 cierres; 1 entrada rechazada; kPEPE 23/10 entrada incierta (ejecutado 7666 > plan 4714).
 Siguiente: scripts 2A_* (cerrando sin reintento; persistencia; marca vieja; tp trigger; rotación ledger), doc HL, fuentes.
+- Hallazgos escritos 001-009 (cerrando, reinicios R4/R5c, estado.json una vez, ledger línea cortada, rotación, causa cierre, papel.json, parada degradado, Exchange timeout). Siguiente: docs HL, PAPER-LIVE, puerta real, informe.

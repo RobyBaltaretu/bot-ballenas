@@ -475,9 +475,19 @@ GET `/api/carry`, 10/12 [P]:
   - coste de ida y vuelta: 0,31 %.
 - **Requisito de promoción:** 30 cierres y 20 días (`promocion.REQUISITOS_CARRY`). Con el funding de este régimen no
   se acercará.
-- **El listón del 20 % no casa con lo que se espera del carry.** El laboratorio estima +12,7 %/año fuera de muestra y
-  +6,9 % en el holdout (CP-A06). Solo opera cuando el funding está en el extremo, así que mide otra cosa que lo
-  estimado. Véase A1-Q-010.
+- **Lo que exige de verdad para entrar [R]:** no basta con el 20 % de `funding_min_anual_pct`.
+  - `CRITERIO_NETO` (P06-T03) pide además beneficio neto positivo a 72 h en el escenario adverso: costes ×2, base en
+    contra del 0,3 % y margen del 0,1 %. Eso equivale a un funding esperado de **≥ 124,1 %/año**
+    (`logica.funding_minimo_neto_anual_pct`, calculado con la copia).
+  - Además cierra a las 336 h.
+- **Lo que valida el laboratorio y el preregistro es otra regla** (`carry_realista`, `laboratorio.py:569-640`): entra
+  con ≥ 20 %/año, sale al bajar de la mitad y no tiene tiempo máximo.
+- **El +12,7 %/año del laboratorio** se calcula sobre los días con posición abierta (`rentab_anual_capital_pct`), no
+  sobre el calendario.
+- **Consecuencias:**
+  - el carry en vivo no mide la estrategia validada;
+  - con este umbral es esperable [H] que no entre en 3 meses y se archive por `CRITERIO_NETO.abandono`;
+  - véase **A1-Q-010** (P2).
 
 ---
 
@@ -571,3 +581,17 @@ dimensionado no reserva nada para ese caso.
   (apartado 4.4). En dos de ellas, SOL y ETH el 03/12 a las 12:04, también saltó la correlación: 0,81 y 0,80 frente al
   corto de HYPE abierto. En las otras 11 la correlación con las abiertas quedaba por debajo de 0,8, o las abiertas
   eran del otro lado.
+
+### 5.3 Conclusión de riesgo
+
+- **Tamaño por operación y riesgo abierto:** prudentes y bien implementados. Con stops de 2,5 ATR de 4 h, el peor
+  salto conjunto realista cuesta entre el 5 y el 10 % de la cuenta.
+- **Los puntos débiles son de diseño, no de código:**
+  1. el simulado «confirmatorio» no aplica dos frenos del real;
+  2. el desplome conjunto solo está acotado mientras los stops sean anchos;
+  3. el 3 % de riesgo abierto es en la práctica una sola apuesta direccional ligada a BTC (régimen + correlación por
+     debajo de 0,8).
+
+  Véase **A1-Q-009**.
+- **Gestión de capital:** solo reduce. En la única operación de ruptura del periodo vigente, el riesgo efectivo fue la
+  mitad del nominal por el modo defensa, que arrastra el historial anterior a la puesta a cero de la configuración.

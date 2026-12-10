@@ -1,0 +1,23 @@
+archivo	responsabilidad	nivel_revision	pruebas_hechas	ids_hallazgos	cobertura
+agresiva/__init__.py	1B	linea_a_linea	lectura (13 líneas, solo docstring)	—	100 %
+agresiva/logica.py	1B	linea_a_linea	backtest independiente propio (1B_backtest_agresiva.py, sin importar el módulo); fórmula de liquidación comprobada algebraicamente frente a la documentación de Hyperliquid; reglas medidas en vivo (1B_vivo_agresiva.py)	A1-G-105, A1-G-110, A1-G-111, A1-G-112, A1-G-113	100 % (544/544)
+agresiva/cuenta.py	1B	linea_a_linea	frenos y piernas reproducidos en la simulación de cuenta propia (1B_analisis_backtest_agresiva.py: cuenta, monte_carlo); operaciones en vivo reconstruidas	A1-G-109, A1-G-113	100 % (386/386)
+agresiva/historia.py	1B	linea_a_linea	auditoría de supuestos (apartado 5.2); resultado comparado con mi backtest	A1-G-106	100 % (310/310)
+agresiva/motor.py	1B+2B	linea_a_linea en la parte cuantitativa (universo, señales, latencia, llenado, gestión con velas de 1 min y de disparo, funding, referencias, TMI); la parte de procesos, red, bloqueos y escritura de archivos se dejó a 2B	latencia y deslizamiento medidos en 125 señales; universo real (9 monedas) comprobado con la evidencia del panel	A1-G-106, A1-G-112	≈ 70 % (parte cuantitativa entera; resto para 2B)
+agresiva/tmi/__init__.py	1B	linea_a_linea	lectura	—	100 %
+agresiva/tmi/preset.py	1B	linea_a_linea	preset comparado valor a valor con las líneas 87-164 del .pine	—	100 % (93/93)
+agresiva/tmi/pine.py	1B	linea_a_linea	ATR/RMA, pivotes (dos criterios de empate), giro de cuerpos, sesiones y ZonaFija frente a zoneinfo (1B_zonafija_vs_zoneinfo.py: 0 diferencias en 1 462 días)	A1-G-114	100 % (265/265)
+agresiva/tmi/indicador.py	1B	linea_a_linea	implementación independiente desde el Pine (1B_tmi_independiente.py) y comparación de 10 267 operaciones en 190 monedas: 100 % idénticas; mutaciones de control	A1-G-101, A1-G-114	100 % (667/667)
+agresiva/tmi/ejecucion.py	1B	linea_a_linea	riesgo de liquidación medido en las 2 769 operaciones de la capa B	A1-G-101, A1-G-102	100 % (511/511)
+agresiva/tmi/vivo.py	1B	linea_a_linea	lectura; estado en vivo de la evidencia del 09/12 (0 operaciones)	A1-G-115	100 % (403/403)
+agresiva/tmi/analista.py	1B+3A	linea_a_linea en la lógica de divergencias (determinista, sin LLM); la parte de IA/datos para 3A	lectura	A1-G-104	100 % de la lógica (236/236 leídas)
+agresiva/tmi/historia.py	1B	linea_a_linea	auditoría de supuestos; datos de tmi_historia.json analizados (capas A y B)	A1-G-101, A1-G-103	100 % (383/383)
+agresiva/tmi/paridad.py	1B	linea_a_linea	lectura; no ejecutable sin un export de TradingView	A1-G-114	100 % (145/145)
+roan-maverick/tradingview-mathematical-indicator/mathematical-indicator.pine (commit 8a53719)	1B (referencia)	linea_a_linea	matriz de paridad propia (informe, apartado 2.3) y reimplementación independiente de las líneas 87-1139	A1-G-101, A1-G-114	100 % (1 444/1 444; líneas 1194-1444 de paquete y panel leídas, sin comprobación byte a byte del JSON)
+carry/logica.py	1A+1B	no_revisado_en_1B	—	—	0 % en 1B (el encargo lo excluye de la parte 1B; lo cubre 1A)
+carry/politica.py	1A+1B	no_revisado_en_1B	—	—	0 % en 1B (ídem)
+registro/agresiva.jsonl	datos	completo	934 líneas leídas; 71 senal_cerradas y 195 descartadas usadas	—	100 %
+evidencias/vivo_20261209T1050Z/api_agresiva.json.gz	datos	completo	100 cerradas, referencias, sombra, curva, TMI	—	100 %
+agresiva_historia.json, tmi_historia.json (raíz) y scratchpad/tmi/tmi_historia.json	datos	completo	cifras de las capas A/B/C y ops_a usadas en la paridad	A1-G-103	100 %
+audit/agresiva/ESTUDIO_2021_2026.md, audit/agresiva/tmi/INFORME.md, PARIDAD.md	documentación previa	lectura	cifras contrastadas con mi backtest	A1-G-109	100 % de los .md; scripts de audit/agresiva/estudio NO re-ejecutados
+tests/test_tmi.py y pruebas de la agresiva	pruebas	no_revisado	—	—	0 % (fuera de las filas 1B del inventario; mis pruebas propias sustituyen a las del bot)

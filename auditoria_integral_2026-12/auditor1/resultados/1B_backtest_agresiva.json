@@ -26,6 +26,115 @@
   ],
   "lectura": "negativa"
  },
+ "v5_universo_hl": {
+  "n": 5300,
+  "media": -0.055,
+  "t_ingenua": -4.66,
+  "acierto_pct": 65.5,
+  "pf": 0.849,
+  "dias": 707,
+  "ic95_dias": [
+   -0.0859,
+   -0.0246
+  ],
+  "lectura": "negativa"
+ },
+ "v5_universo_hl_por_anio": {
+  "2023": {
+   "n": 93,
+   "media": 0.0225,
+   "t_ingenua": 0.26,
+   "acierto_pct": 71.0,
+   "pf": 1.074,
+   "dias": 28,
+   "ic95_dias": [
+    -0.1461,
+    0.1543
+   ],
+   "lectura": "inconcluyente"
+  },
+  "2024": {
+   "n": 1492,
+   "media": -0.0013,
+   "t_ingenua": -0.06,
+   "acierto_pct": 67.7,
+   "pf": 0.996,
+   "dias": 182,
+   "ic95_dias": [
+    -0.0621,
+    0.0584
+   ],
+   "lectura": "inconcluyente"
+  },
+  "2025": {
+   "n": 2578,
+   "media": -0.0854,
+   "t_ingenua": -5.13,
+   "acierto_pct": 64.5,
+   "pf": 0.772,
+   "dias": 305,
+   "ic95_dias": [
+    -0.1296,
+    -0.0442
+   ],
+   "lectura": "negativa"
+  },
+  "2026": {
+   "n": 1137,
+   "media": -0.0627,
+   "t_ingenua": -2.43,
+   "acierto_pct": 64.6,
+   "pf": 0.832,
+   "dias": 192,
+   "ic95_dias": [
+    -0.1321,
+    -0.0022
+   ],
+   "lectura": "negativa"
+  }
+ },
+ "v5_universo_hl_costes": {
+  "r_bruto": {
+   "n": 5300,
+   "media": 0.0105,
+   "t_ingenua": 0.9,
+   "acierto_pct": 66.9,
+   "pf": 1.032,
+   "dias": 707,
+   "ic95_dias": [
+    -0.0196,
+    0.0399
+   ],
+   "lectura": "inconcluyente"
+  },
+  "r": {
+   "n": 5300,
+   "media": -0.055,
+   "t_ingenua": -4.66,
+   "acierto_pct": 65.5,
+   "pf": 0.849,
+   "dias": 707,
+   "ic95_dias": [
+    -0.0859,
+    -0.0246
+   ],
+   "lectura": "negativa"
+  },
+  "r_c2": {
+   "n": 5300,
+   "media": -0.121,
+   "t_ingenua": -10.1,
+   "acierto_pct": 50.9,
+   "pf": 0.697,
+   "dias": 707,
+   "ic95_dias": [
+    -0.1519,
+    -0.0902
+   ],
+   "lectura": "negativa"
+  }
+ },
+ "universo_hl_monedas_media_dia": 8.9,
  "v5_por_anio": {
   "2023": {
    "n": 2765,
@@ -251,41 +360,54 @@
   },
   "r_azar_lado": {
    "n": 14710,
-   "media": -0.02,
-   "t_ingenua": -2.78,
+   "media": -0.0229,
+   "t_ingenua": -3.19,
    "acierto_pct": 66.7,
-   "pf": 0.943,
+   "pf": 0.935,
    "dias": 1257,
    "ic95_dias": [
-    -0.0345,
-    -0.0058
+    -0.0382,
+    -0.0082
    ],
    "lectura": "negativa"
   },
-  "r_aleatoria": {
+  "r_aleatoria_previa": {
    "n": 14710,
-   "media": 0.1161,
-   "t_ingenua": 15.1,
-   "acierto_pct": 70.4,
-   "pf": 1.372,
+   "media": 0.0391,
+   "t_ingenua": 4.54,
+   "acierto_pct": 67.3,
+   "pf": 1.111,
    "dias": 1257,
    "ic95_dias": [
-    0.0968,
-    0.1355
+    0.0176,
+    0.0599
+   ],
+   "lectura": "positiva"
+  },
+  "r_aleatoria_mismo_dia": {
+   "n": 14710,
+   "media": 0.1022,
+   "t_ingenua": 13.38,
+   "acierto_pct": 70.1,
+   "pf": 1.324,
+   "dias": 1257,
+   "ic95_dias": [
+    0.0824,
+    0.1213
    ],
    "lectura": "positiva"
   }
  },
- "v5_diferencia_vs_aleatoria": {
+ "v5_diferencia_vs_aleatoria_previa": {
   "n": 14710,
-  "media": -0.1494,
-  "t_ingenua": -14.6,
-  "acierto_pct": 44.6,
-  "pf": 0.731,
+  "media": -0.0724,
+  "t_ingenua": -6.51,
+  "acierto_pct": 48.4,
+  "pf": 0.863,
   "dias": 1257,
   "ic95_dias": [
-   -0.1758,
-   -0.124
+   -0.1013,
+   -0.0427
   ],
   "lectura": "negativa"
  },
@@ -579,20 +701,20 @@
   },
   "2025": {
    "lados_elegidos": [
-    -1
+    1
    ],
-   "stop_min_elegido": 1.2,
-   "media_entreno": -0.1196,
+   "stop_min_elegido": 2.4,
+   "media_entreno": 0.0109,
    "prueba": {
-    "n": 12698,
-    "media": -0.0582,
-    "t_ingenua": -7.54,
-    "acierto_pct": 64.7,
-    "pf": 0.841,
-    "dias": 364,
+    "n": 2886,
+    "media": -0.0427,
+    "t_ingenua": -2.69,
+    "acierto_pct": 66.2,
+    "pf": 0.88,
+    "dias": 323,
     "ic95_dias": [
-     -0.1012,
-     -0.0177
+     -0.0832,
+     -0.0033
     ],
     "lectura": "negativa"
    },
@@ -612,22 +734,22 @@
   },
   "2026": {
    "lados_elegidos": [
-    -1
+    1
    ],
-   "stop_min_elegido": 1.2,
-   "media_entreno": -0.0969,
+   "stop_min_elegido": 2.4,
+   "media_entreno": -0.0097,
    "prueba": {
-    "n": 7205,
-    "media": -0.1206,
-    "t_ingenua": -12.01,
-    "acierto_pct": 61.7,
-    "pf": 0.692,
-    "dias": 337,
+    "n": 1401,
+    "media": -0.0226,
+    "t_ingenua": -0.97,
+    "acierto_pct": 66.1,
+    "pf": 0.937,
+    "dias": 226,
     "ic95_dias": [
-     -0.1619,
-     -0.0799
+     -0.0772,
+     0.0286
     ],
-    "lectura": "negativa"
+    "lectura": "inconcluyente"
    },
    "v5_fija_misma_prueba": {
     "n": 2312,

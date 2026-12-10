@@ -331,3 +331,33 @@ La pérdida típica es una ruptura que no sigue. No es un problema de ejecución
 - Los registros por moneda del panel (BTC 1 operación −1 R, ETH 4 operaciones −0,99 R, …) son del **repaso**, que no
   opera.
 - **Inconcluyente.**
+
+---
+
+## 5. Auditoría de los backtests
+
+### 5.1 Qué se ha auditado
+
+| Backtest | Código | Resultado | Periodo | Reglas |
+|---|---|---|---|---|
+| Agresiva «historia» | `agresiva/historia.py` (leído entero) | `agresiva_historia.json` (29/11/2026) | 120 días (01/08–29/11/2026), 20 monedas al día | v4 (ruptura y retroceso) |
+| Estudio 2021–2026 | `audit/agresiva/estudio/*.py` (no re-ejecutado) | `audit/agresiva/ESTUDIO_2021_2026.md` | 01/01/2021 → 29/11/2026 | base de la v4 |
+| TMI capas A, B y C | `agresiva/tmi/historia.py` (leído entero) | `tmi_historia.json` (raíz) y completo en el scratchpad | 2023-03-01 → 2026-12-05, 190 monedas | preset ORIGINAL |
+
+### 5.2 Revisión estática de supuestos [E]
+
+| Riesgo | Agresiva (`historia.py`) | TMI (`tmi/historia.py`) |
+|---|---|---|
+| Mirar el futuro | No he encontrado ninguno. La señal sale al cierre de la vela t (`detectar_en` con indicadores causales) y la entrada es a la apertura de t+15 min (`simular`, `pendientes`). El universo usa los 7 días ANTERIORES (`universo_por_dia`) | Capa A: mira dentro de la vela por definición del Pine (apartado 2.5). Capa B: ninguno (la orden se pone al cierre de la vela de armado y se ejecuta con las velas siguientes) |
+| Supervivencia | Candidatas = universo de Hyperliquid (incluye retiradas) ∩ `exchangeInfo` ACTUAL de Binance: faltan las retiradas de Binance (lo reconoce el estudio) | 190 monedas con retiradas (FTM, MATIC, RNDR, MKR…): menos sesgo |
+| Recorrido dentro de la vela | Alcista o→l→h→c, bajista o→h→l→c; objetivos solo si se cruzan; hueco → apertura. Para largos en velas alcistas es pesimista (el mínimo va antes) | Capa B con la vela de 15 min como vela de ejecución (en vivo, 1 min) |
+| Llenados imposibles | Entrada a la apertura + 0,05 %. En vivo, el deslizamiento medido es +0,013 R frente a esa apertura (apartado 4.4): supuesto realista | Llenado a `max(open, trig)` + deslizamiento; parcial en 1R límite |
+| Costes | 0,045 % tomadora y 0,015 % creadora (nivel 0 de Hyperliquid) y 0,05 % de deslizamiento en stops y cierres a mercado | Los mismos |
+| Funding | Binance cada 8 h (en vivo, Hyperliquid cada hora), redondeado a la vela | Binance, a la apertura |
+| Liquidación | Misma lógica que en vivo, con el `maxLeverage` de HOY para toda la historia | No hay (ver A1-G-102; sin efecto hoy) |
+| Universo frente al vivo | **Las 20 de más volumen de Binance**; en vivo, las de `dayNtlVlm` de Hyperliquid ≥ 20 M$ (**9**) | 20 de más volumen de Binance; en vivo ≤ 20 del universo de la agresiva |
+| Monte Carlo | Días independientes con reposición: subestima rachas si hay autocorrelación. Mi versión con bloques de 5 días da lo mismo (apartado 6) | — |
+| Muestra | 120 días: mucha incertidumbre (el estudio de 2021–2026 es la base real) | 3,8 años |
+| Métricas | `prob_quiebra` con reinicio automático: correcta | `caida_max_pct` > 100 % (A1-G-103) |
+
+(Los apartados 5.3 a 5.6 están más abajo.)

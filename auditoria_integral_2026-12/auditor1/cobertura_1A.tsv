@@ -2,10 +2,34 @@ archivo	responsabilidad	nivel_revision	pruebas_hechas	ids_hallazgos	cobertura
 senales.py	Señales de todos los módulos, indicadores, funding	línea a línea (427/427)	importado en el backtest propio (m_ruptura, m_fuerza, puntos_fuerza, btc_alcista_en)	A1-Q-003;A1-Q-004;A1-Q-006	100%
 motor.py	Motor en vivo: universo, velas, ranking de fuerza, rasgos	línea a línea (615/615)	contraste con el backtest (universo, ranking, vela_ts)	A1-Q-002;A1-Q-003	100%
 estrategia.py	SimSalida y gestión de capital	línea a línea (269/269)	importado en el backtest; réplica a 15 min de su lógica	A1-Q-005	100%
-riesgo.py	Tamaño, límites, costes, desplome conjunto	línea a línea (557/557)	costes_excesivos importado en el backtest; escenarios de riesgo (apartado 5)	A1-Q-002	100%
+riesgo.py	Tamaño, límites, costes, desplome conjunto	línea a línea (557/557)	costes_excesivos importado en el backtest; escenarios de riesgo (apartado 5)	A1-Q-002;A1-Q-009	100%
 ballenas.py	Flujo de ballenas en vivo	línea a línea (162/162)	análisis estático		100%
-seleccion.py	Selección de ballenas por tabla de líderes	línea a línea (173/173)	análisis estático		100%
+seleccion.py	Selección de ballenas por tabla de líderes	línea a línea (173/173)	análisis estático	A1-Q-015	100%
 aprendizaje.py	Memoria/probador y sombras	línea a línea (342/342)	reproducción de A1-Q-001	A1-Q-001	100%
 historia_externa.py	Historia de Binance/Bybit para el laboratorio	línea a línea (389/389)	análisis estático		100%
 laboratorio_semanal.py	Lanzador del laboratorio de los domingos	línea a línea (131/131)	análisis estático	A1-Q-001	100%
-laboratorio.py	Walk-forward, holdout, estudios	línea a línea (1929/1929)	reproducción de A1-Q-001; réplica de simular_entrada en el backtest	A1-Q-001;A1-Q-002;A1-Q-005	100%
+laboratorio.py	Walk-forward, holdout, estudios	línea a línea (1929/1929)	reproducción de A1-Q-001; réplica de simular_entrada en el backtest	A1-Q-001;A1-Q-002;A1-Q-005;A1-Q-010;A1-Q-011;A1-Q-015	100%
+validacion.py	Walk-forward, bootstrap, veredicto, DSR/PBO, holdout	línea a línea (1133/1133)	bootstrap_bloques y deflated_sharpe ejecutados en la copia; contraste con estrategia_elegida.json	A1-Q-002;A1-Q-011;A1-Q-014	100%
+preregistro.py	Hipótesis prerregistradas	línea a línea (266/266)	n_para_potencia y ventaja_minima_detectable ejecutados en la copia	A1-Q-013	100%
+veredicto.py	Veredicto por periodos y resúmenes deterministas	línea a línea (394/394)	análisis estático	A1-Q-010	100%
+liga_metricas.py	Métricas y condiciones de las puertas de la liga	línea a línea (322/322)	análisis estático	A1-Q-011;A1-Q-014	100%
+liga_politica.py	Política de puertas de la liga	línea a línea (231/231)	análisis estático	A1-Q-003;A1-Q-014	100%
+replica_piloto.py	Réplica del piloto real	línea a línea (323/323)	análisis estático	A1-Q-007;A1-Q-012	100%
+modelo_costes.py	Modelo de costes único	línea a línea (98/98)	análisis estático		100%
+referencias.py	Referencias, cerebro aceptadas/rechazadas, concentración	línea a línea (252/252)	ic_bootstrap ejecutado frente a bootstrap_bloques con mis backtests	A1-Q-014	100%
+cartera_funding.py	Cartera del factor de funding (archivada)	línea a línea (121/121)	análisis estático; operaciones del ledger por GET	A1-Q-008	100%
+carry/logica.py	Lógica pura del carry	línea a línea (302/302)	funding_minimo_neto_anual_pct y neto_esperado_pct ejecutados en la copia	A1-Q-010	100%
+carry/politica.py	Puerta por oportunidad del carry	línea a línea (76/76)	análisis estático	A1-Q-010	100%
+coinglass.py	Fuente opcional de solo lectura	línea a línea (134/134)	comprobado que ningún módulo de decisión lo importa (grep)		100%
+investigacion.py	Investigación nocturna de ideas	parcial: solo 278-414 (simular_idea, examinar, cargar/guardar_registro, aspirantes, juzgar_aspirantes) y el mapa de funciones del resto	análisis estático	A1-Q-014	~17% (137/813); no revisados línea a línea: 1-277 (generador de ideas y detectores) y 415-813 (ronda, estudios e informe)
+estudios.py	Estudios de aportación	solo mapa de funciones (grep de definiciones)	ninguna		0% línea a línea (no revisado por tiempo)
+experimentos.py	Fichas y cementerio de experimentos	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+manifiesto_datos.py	Manifiesto de datos del laboratorio	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+estudios_ext/__init__.py	Paquete de estudios externos	no revisado	ninguna		0%
+estudios_ext/carry2026.py	Estudio externo del carry	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+estudios_ext/datos.py	Carga de datos externos	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+estudios_ext/factor_funding.py	Estudio del factor de funding	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+estudios_ext/metricas.py	Métricas de los estudios (incluye otro DSR y PBO)	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+estudios_ext/paridad.py	Paridad ledger/estudios	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
+estudios_ext/rasgos.py	Rasgos de los estudios	no revisado	ninguna		0%
+estudios_ext/tendencia.py	Estudio de tendencia	no revisado	ninguna		0%

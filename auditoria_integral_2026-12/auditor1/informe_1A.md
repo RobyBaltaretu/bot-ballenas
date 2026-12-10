@@ -3,7 +3,7 @@
 Auditoría integral independiente del bot «bot-ballenas», parte 1A: estrategias, operaciones simuladas, backtest y
 validación, y riesgo. El código auditado es el commit `8c7a665`. HEAD `6f45f48` solo añade los archivos de la fase 0.
 
-> **Estado del documento:** se escribe por fases (lo pidió el coordinador). Cada apartado dice si está terminado.
+> **Estado del documento:** cerrado el 10/12/2026.
 > Lo que no llegué a revisar está en el apartado 9 («No verificado») y en `cobertura_1A.tsv`.
 
 **Cómo se clasifica cada afirmación:**
@@ -25,7 +25,7 @@ He ejecutado código del bot solo en una copia privada. No he leído secretos. N
 
 ---
 
-## 1. Resumen (provisional; se cierra al final)
+## 1. Resumen
 
 1. **Ninguna de las dos estrategias que operan hoy en simulado tiene ventaja demostrada** [R].
    - **ruptura_4h** con la configuración actual, en 3,9 años (2023-01 a 2026-12) de velas de 15 min de Binance
@@ -51,6 +51,25 @@ He ejecutado código del bot solo en una copia privada. No he leído secretos. N
    - El filtro de régimen la convierte en una apuesta direccional: 0 % de rebalanceos con largos y cortos a la vez.
    - Su resultado depende de la fase arbitraria del rebalanceo: con las 12 fases probadas, R medio entre −0,12 y +0,26.
 5. **El laboratorio semanal falla desde el 30/11 sin avisar** [R] (A1-Q-001, P1). Los veredictos vigentes son del 29/11.
+6. **El carry en vivo no prueba el carry validado** [R][E] (A1-Q-010, P2).
+   - Para entrar exige un funding esperado de ≥ 124 %/año, no del 20 %, y cierra a los 14 días.
+   - El +12,7 %/año del laboratorio está anualizado sobre los días con posición abierta.
+   - 0 operaciones desde el 19/11.
+7. **Riesgo** [R][E] (A1-Q-009, P3): el tamaño y el riesgo abierto están bien implementados. Pero:
+   - el simulado «confirmatorio» no aplica la pérdida diaria del 3 % ni el tope de 46 $ del real;
+   - el control de desplome conjunto solo cubre llenados dentro del 10 % del stop, la tolerancia documentada por
+     Hyperliquid. Con stops estrechos, un salto del 20 % costaría ~35 % de la cuenta.
+8. **Estadística incoherente entre componentes** [R][E] (A1-Q-011, A1-Q-014):
+   - la liga promociona con un IC i.i.d. por operación, la mitad de ancho que el IC por bloques en ruptura;
+   - el DSR usa N distintos en el laboratorio (1 098) y en la liga (27).
+9. **Observabilidad y operativa** (P3):
+   - la vía «cerebro_exploracion» se asigna a operaciones que decide el estado (A1-Q-012);
+   - la ampliación contamina el deslizamiento (A1-Q-007);
+   - posiciones de una vía archivada bloquearon 13 señales del experimento (A1-Q-008);
+   - el preregistro describe mal la salida y tiene potencia solo para ventajas de 0,72 R o más (A1-Q-013);
+   - el laboratorio elige las ballenas con la tabla de líderes de hoy: sesgo de supervivencia (A1-Q-015).
+
+**Hallazgos:** 15 en `hallazgos_1A.jsonl`: 2 P1, 5 P2 y 8 P3. Ninguno es P0, porque todo es simulado.
 
 ---
 
@@ -153,9 +172,9 @@ Están en sombra o archivadas, así que no abren posiciones.
 - **Liquidaciones:** apagada (CP-E09).
 - **Cartera de funding:** archivada (P01-T04).
 - **Cerebro, memoria y exploración amplia:** solo miden (P01-T02 / ADR-001).
-- **El carry** tiene su propio hilo y cuenta ficticia: apartado 6.
+- **El carry** tiene su propio hilo y cuenta ficticia: apartados 4.6 y 6.3.
 
-Las reglas de los módulos están en `senales.py:153-232`; su detalle va en el apartado 6, cuando lo complete.
+Las reglas de los módulos están en `senales.py:153-232`; el resto va en el apartado 6.
 
 ---
 
@@ -310,7 +329,7 @@ Las diferencias no son significativas: los IC se solapan del todo.
 
 ---
 
-## 4. Operaciones simuladas de la cuenta principal (terminado salvo el carry; [P] datos en vivo por GET)
+## 4. Operaciones simuladas de la cuenta principal (terminado; [P] datos en vivo por GET)
 
 **Fuentes:**
 
@@ -559,8 +578,7 @@ dimensionado no reserva nada para ese caso.
 **Funding extremo:**
 
 - con la regla de salida, cuesta 0,10 / 0,05 / 0,025 R con stops del 1,5 / 3 / 6 %;
-- una tasa de 1 %/h durante esas 3 h costaría 1 R con stop del 3 %;
-- [H] no he comprobado el tope de funding actual de Hyperliquid (apartado 7).
+- el tope de Hyperliquid es 0,5 %/h (documentación oficial, apartado 7): en el peor caso, 3 h de funding en el tope cuestan 1,5 % del notional, ≈ 0,5 R con stop del 3 % y ≈ 1 R con stop del 1,5 %.
 
 **Correlación 1 con 3 posiciones.**
 
@@ -595,3 +613,202 @@ dimensionado no reserva nada para ese caso.
   Véase **A1-Q-009**.
 - **Gestión de capital:** solo reduce. En la única operación de ruptura del periodo vigente, el riesgo efectivo fue la
   mitad del nominal por el modo defensa, que arrastra el historial anterior a la puesta a cero de la configuración.
+
+---
+
+## 6. Otras estrategias, ballenas y piezas de validación (terminado con la cobertura indicada; [E] salvo indicación)
+
+### 6.1 Ballenas (B)
+
+**Cómo funciona** (`ballenas.py`, `seleccion.py`, leídos enteros; `laboratorio.py:893-1040`):
+
+- **Selección en vivo:** a partir de la tabla de líderes pública se analizan 60 candidatas y se siguen 15.
+  - Cada una necesita una cuenta de ≥ 500 k$, un PnL histórico de ≥ 500 k$, el PnL del mes > 0 y un ROI mensual ≤ 100 %.
+  - Se descartan la rotación alta (creadores de mercado) y más de 300 órdenes al día.
+- **La señal** es un aumento fuerte y mayoritario del flujo neto en una ventana.
+- **CP-A15:** existe una variante que solo cuenta lo que ABRE posición; va siempre en sombra.
+
+**Problemas metodológicos:**
+
+1. **Sesgo de supervivencia y de selección por resultado.**
+   - El laboratorio elige el grupo AMPLIO de candidatas con la tabla de líderes de HOY: PnL del mes > 0 y PnL
+     histórico ≥ 500 k$ (`descargar_ballenas`, `laboratorio.py:898-915`).
+   - Después mide sus cargas PASADAS.
+   - Las cuentas que perdieron y desaparecieron, o que hoy no están en positivo, no entran nunca: el grupo está
+     elegido por cómo le fue.
+   - `probar_ballenas` sí separa la mitad de entrenamiento para puntuar, pero el universo de partida ya está sesgado.
+   - `predictivas_finales` se puntúa con todo el periodo.
+   - El rasgo `flujo_ballenas` del cerebro (`laboratorio.py:204`) hereda el mismo sesgo.
+   - Véase **A1-Q-015** (P3: hoy las ballenas solo observan).
+2. **Vivo y laboratorio miden cosas distintas.**
+   - En vivo hay 15 cuentas, vistas con fotos periódicas de posición (`FlujoBallenas.foto`).
+   - En el laboratorio, un grupo mayor (`ballenas_candidatas`), reconstruido con los fills.
+   - La resolución temporal y el universo no coinciden. Esto es [E]; no lo he medido.
+3. **Coberturas:** hasta CP-A15, cubrir un corto contaba como «compra». La señal operada `ballenas_1h` sigue con el
+   flujo neto.
+4. **Evidencia [P]:** en vivo hay 22 descartes «correlada» de `ballenas_1h` (apartado 5.2) y ninguna operación desde
+   que es solo observación. En el apartado 4 no hay muestra suficiente para juzgarla.
+
+### 6.2 Estrategias en sombra o archivadas
+
+- Las reglas (`senales.py`, revisado línea a línea) son coherentes con su descripción.
+- **El laboratorio del 29/11** las da todas por `no_supera`.
+- **Los veredictos negativos** de retroceso_4h, reversion_4h y funding_4h (CLAUDE.md, 23/11) son consistentes con
+  `estrategia_elegida.json`.
+- **momentum_4h** comparte con fuerza la regla de rebalanceo por módulo del tiempo, así que también depende de la fase
+  (A1-Q-004).
+- **No he hecho backtests propios** de estas estrategias: no estaba en el núcleo pedido.
+- **Cartera de funding** (`cartera_funding.py`, leída entera): archivada. El propio docstring declara 5 diferencias
+  con el estudio que la justificaba.
+  - El estudio V02 de la auditoría anterior la da por perdedora (−0,036 R por pata).
+  - Sus posiciones vivas ocuparon los huecos del experimento actual hasta el 07/12 (A1-Q-008).
+
+### 6.3 Validación: resto de piezas revisadas
+
+**`validacion.py` (entero):**
+
+- **Correcto:**
+  - walk-forward con purga y embargo;
+  - bootstrap por bloques;
+  - t por días;
+  - líneas base emparejadas por día;
+  - exceso frente al mercado;
+  - holdout acumulativo sellado con cadena de accesos con hash. Este diseño de holdout es bueno: no se «gasta» al
+    mirarlo semana a semana.
+- **Debilidades:**
+  - **Meseta permisiva:** la regla de meseta da por buena la «pendiente» (`veredicto`, comprobación
+    `!= "pico"`). Con un 5 % de tolerancia, ruptura pasó con la mitad de los vecinos peores.
+  - **DSR y PBO:** A1-Q-011.
+  - **Holdout:** se consulta en cada laboratorio. `holdout_independiente` lo dice, y el veredicto queda en
+    «exploratorio» si no hay operaciones frescas.
+
+**`modelo_costes.py`:** los costes nunca son negativos y hay tres escenarios.
+
+- El escenario central supone entrada como creador (maker) si la orden es límite.
+- El laboratorio usa tomador (taker) + 0,02 % + 5 % del ATR: es más prudente.
+- En vivo, la entrada es una orden límite con reserva IOC (eventos de XMR). La proporción real de entradas como
+  creador no está calibrada (pendiente 5 del proyecto).
+
+**`referencias.py` y `liga_metricas.py`:** las referencias se emparejan por señal, lo que es correcto. Pero el IC es
+i.i.d. por operación: **A1-Q-014**, reproducido. Con ruptura, el IC i.i.d. tiene la mitad de ancho que el IC por
+bloques.
+
+**`liga_politica.py`:** las puertas direccionales piden:
+
+- 60 operaciones, 45 días y n efectivo de 30;
+- R ≥ +0,10, IC90 inferior > 0 y uplift;
+- 2 de 3 subperiodos positivos y concentración de las 5 mejores ≤ 50 %;
+- DSR ≥ 0,95 y calidad de datos.
+
+Son exigentes y bien versionadas: se congelan al nacer cada versión. Al ritmo de fuerza_4h (9,5 operaciones al año),
+60 operaciones son unos 6 años.
+
+**`veredicto.py`:**
+
+- Mide el «claramente peor» con σ = 1 R fijo; el σ observado es 1,34 R, así que el contraste es algo más estricto de
+  lo que parece.
+- El carry «aguanta» con la rentabilidad del holdout por día invertido (A1-Q-010).
+
+**`replica_piloto.py`:** reproduce bien el dimensionado y los frenos del real sobre lo realizado, pero:
+
+- el nivel 3 depende de la etiqueta de vía (A1-Q-012);
+- la distancia del stop se contamina con la ampliación (A1-Q-007);
+- el docstring sigue diciendo «hoy BTC, ETH y SOL».
+
+**`preregistro.py` (entero):** A1-Q-013. El carry prerregistrado se juzga con operaciones que genera el laboratorio:
+como el laboratorio falla desde el 30/11 (A1-Q-001), ninguna de las tres hipótesis avanza.
+
+**`investigacion.py` (parcial, líneas 278-414):**
+
+- **Lo leído:** el examen de ideas (`simular_idea`, `examinar`, `juzgar_aspirantes`).
+- **Etapa 1:** usa la t por operación con el listón de familias finas, sin la t por días.
+- **Las aspirantes en vivo** se juzgan con la t i.i.d. de 30 sombras. Es el mismo problema de racimos que A1-Q-014,
+  con menos peso: la búsqueda está congelada.
+
+**`carry/logica.py` y `carry/politica.py` (enteros):**
+
+- El cálculo de base, costes, amortización y tamaño es correcto.
+- La puerta por oportunidad (sincronía, frescura, profundidad 3×, neto adverso) es prudente.
+- El problema es de coherencia con lo validado: A1-Q-010.
+
+**`coinglass.py` (entero):** solo lectura, apagado por defecto, la clave se enmascara y ningún módulo de decisión lo
+importa (lo comprueba una prueba). Sin hallazgos.
+
+---
+
+## 7. Fuentes externas consultadas (H)
+
+Consultadas el 10/12/2026 con WebSearch/WebFetch. Solo cito lo que leí en la página o en el resumen del buscador.
+
+| Fuente | Qué dice | Relación con el bot |
+|---|---|---|
+| Documentación de Hyperliquid, Funding (hyperliquid.gitbook.io/hyperliquid-docs/trading/funding) | Funding cada hora (1/8 de la tasa de 8 h), **tope del 0,5 %/h**, interés 0,00125 %/h, prima muestreada cada 5 s, pago con el precio del oráculo | El umbral de salida del bot (0,05 %/h durante 3 h) está 10 veces por debajo del tope. El escenario de 1 %/h de 5.2 está por encima del tope: el peor caso real es 0,5 %/h, ≈ 0,5 R en 3 h con stop del 3 %. |
+| Hyperliquid, Fees (…/trading/fees) | Nivel 0: perpetuos 0,045 % tomador y 0,015 % creador; contado 0,070 % / 0,040 % | Coinciden con `config.json → comisiones` y `carry.logica.CFG_DEFECTO`. |
+| Hyperliquid, TP/SL (…/trading/take-profit-and-stop-loss-orders-tp-sl) | «The mark price is used to trigger TP/SL orders»; «TP/SL market orders have a slippage tolerance of 10%» | Confirma el supuesto de `riesgo.riesgo_salto` (stop llenado dentro del 10 %) y que un salto mayor puede dejar el stop sin llenar (A1-Q-009). |
+| Bailey y López de Prado (2014), «The Deflated Sharpe Ratio», JPM 40(5):94-107, SSRN 2460551 | El DSR corrige el sesgo de selección por pruebas múltiples y la no normalidad | La fórmula de `validacion.deflated_sharpe` es la del artículo. La incoherencia está en el N y la varianza que se le pasan (A1-Q-011). |
+| Bailey, Borwein, López de Prado y Zhu, «The Probability of Backtest Overfitting», J. Computational Finance, SSRN 2326253 | El PBO se estima con CSCV, no paramétrico | `validacion.pbo` implementa CSCV. Un PBO bajo con una rejilla heterogénea no implica ventaja (A1-Q-011). |
+| Harvey, Liu y Zhu (2016), «…and the Cross-Section of Expected Returns», RFS 29(1):5-68 | Con minería de datos, el listón razonable para un factor nuevo es t ≈ 3,0, no 2,0 | El listón del laboratorio por 27 familias (t ≥ 2,9-3,0) está en ese orden. El de la liga (IC90 i.i.d.) es más bajo. |
+| White (2000), «A Reality Check for Data Snooping», Econometrica 68(5); Hansen (2005), «A Test for Superior Predictive Ability», JBES | Contraste del mejor de una búsqueda frente a una referencia; SPA es más potente | El laboratorio no aplica ni RC ni SPA. Bonferroni por familias + DSR es una alternativa más conservadora y simple. No lo cuento como defecto. |
+| Moskowitz, Ooi y Pedersen (2012), «Time Series Momentum», JFE 104(2):228-250 | Persistencia de 1 a 12 meses en futuros de varias clases de activo | La base económica de «ruptura»/momentum está en horizontes de meses. ruptura_4h mantiene ~5 días (30 velas), un horizonte distinto, sin la misma evidencia. |
+| Liu, Tsyvinski y Wu (2022), «Common Risk Factors in Cryptocurrency», JF 77(2):1133-1177 | Momentum transversal de 1 a 4 semanas en cripto (≈ 3 %/semana), poco robusto fuera de las grandes (no significativo en las pequeñas) | Apoya la idea de fuerza_4h (ranking de 7 días, rebalanceo de 14) como larga-corta. El bot la opera como direccional en 10 grandes (A1-Q-003). |
+| He, Manela, Ross y von Wachter, «Fundamentals of Perpetual Futures», arXiv 2212.06888 | Precio sin arbitraje del perpetuo y cotas con costes; diferencial futuro-contado medio del 60-100 %/año | El carry existe pero no es libre de riesgo (sin vencimiento). Coherente con que el bot exija neto positivo en el escenario adverso. |
+| Freqtrade, Backtesting, «Assumptions» (www.freqtrade.io/en/stable/backtesting/) | Stop antes que ROI dentro de la vela; «low happens before high for stoploss»; stops llenados al precio exacto sin deslizamiento | El «peor» del laboratorio es la misma convención y además añade deslizamiento: más prudente que Freqtrade. El sesgo de A1-Q-005 es propio de cualquier simulador con velas gruesas; Freqtrade también avisa de que la simulación dentro de la vela «will always be biased». |
+
+**No consultado:** Hummingbot y NautilusTrader (tiempo); el artículo de CMU sobre el carry, que solo aparece en el
+buscador; y la afirmación de un resumen de que el carry «se ha comprimido desde 2024»: no la encontré en la página
+que lo citaba, así que no la uso.
+
+---
+
+## 8. Causas raíz (I)
+
+1. **Validar la regla y operar otra cosa.**
+   - Los filtros, los límites y las restricciones se añaden al bot (régimen, mercados del piloto, CRITERIO_NETO del
+     carry, 3 huecos) sin llevarlos al laboratorio ni al preregistro.
+   - Es el origen de A1-Q-002, 003, 010 y, en parte, 008.
+   - Cada capa es prudente por separado; juntas hacen que lo medido en vivo no se pueda comparar con lo validado.
+2. **Simulación con velas gruesas y supuestos asimétricos.**
+   - Con 4 h y la convención «peor», el laboratorio castiga las salidas con gestión dentro de la vela (A1-Q-005).
+   - Los veredictos de salida del laboratorio no son fiables.
+3. **Unidades estadísticas distintas según el componente:**
+   - el laboratorio usa días y bloques;
+   - la liga y la investigación en vivo, operaciones i.i.d.;
+   - el DSR usa N distintos.
+
+   Es el origen de A1-Q-011 y A1-Q-014.
+4. **Cambios de gobierno sin actualizar los consumidores.**
+   - ADR-001 («el cerebro solo mide») no actualizó `via_decision` ni `VIAS_REAL` (A1-Q-012).
+   - La piramidación no separó el deslizamiento (A1-Q-007).
+   - El cambio de configuración del 03/12 no tuvo plan de transición (A1-Q-008).
+   - El laboratorio dejó de funcionar al retirar `Memoria.valorar` (A1-Q-001).
+5. **Muestras inalcanzables.**
+   - Las puertas y preregistros exigen 30-60 operaciones y 20-30 días, pero las estrategias activas producen pocas:
+     fuerza ~9,5 al año y el carry 0.
+   - El sistema está bien diseñado para no engañarse, pero tal como está configurado no puede llegar a ninguna
+     conclusión en un plazo útil (A1-Q-003, 010, 013).
+6. **Ausencia de ventaja de fondo** [R].
+   - Con datos independientes, ni ruptura_4h ni fuerza_4h tienen R > 0 significativo (A1-Q-006).
+   - Lo anterior no oculta una estrategia ganadora: hace que el sistema mida mal estrategias que, en el mejor caso,
+     están cerca de 0.
+
+---
+
+## 9. No verificado y límites de este informe
+
+- **Paridad con el simulador en vivo** (`papel.py`, `gestor.py`): no son mis archivos (parte 2). Uso sus
+  resultados del ledger tal cual.
+- **No hay sombras de ruptura_4h desde el 03/12 con R modelado** accesibles por GET, así que S1 no se ha calculado.
+  `aprendizaje.json` local es del 29/11.
+- **Liga en vivo:** `liga_estado.json` no está en el repositorio con datos actuales y no hay GET equivalente
+  probado, así que las métricas de la liga no se han verificado.
+- **Los 13 descartes de ruptura del 03 al 05/12:** no sé qué habrían dado; no traen R modelado.
+- **Backtest:**
+  - usa velas de Binance (no de Hyperliquid) y funding de Binance;
+  - toma el universo PIT de las 40 de más volumen de Binance, no el de Hyperliquid;
+  - no modela el libro ni la profundidad;
+  - las cifras absolutas son aproximadas. La comparación entre variantes (misma base) es más fiable que el nivel.
+- **Archivos no revisados línea a línea** (detalle en `cobertura_1A.tsv`):
+  - `investigacion.py`: parcial, solo las líneas 278-414 (núcleo de validación);
+  - `estudios.py`, `experimentos.py`, `manifiesto_datos.py` y `estudios_ext/*`: solo el mapa de funciones;
+  - `veredicto.py` está revisado entero.
+- **Fuentes:** Hummingbot y NautilusTrader sin consultar.

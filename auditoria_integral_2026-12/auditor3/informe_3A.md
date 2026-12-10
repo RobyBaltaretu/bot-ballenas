@@ -391,3 +391,19 @@ Todos en `/home/user/bot-ballenas/auditoria_integral_2026-12/auditor3/`:
   - `resultados/3A_huecos_datos.json`
 
 Los archivos `scripts/3B_*` de esta carpeta son de la parte 3B, no de esta.
+
+---
+
+## Anexo (10/12/2026): fuentes descargadas de verdad
+
+- **Qué cambió:** la red de la sesión permitió `genai.owasp.org`, `console.groq.com`, `www.w3.org` y `arxiv.org`, y las
+  fuentes de §8 se descargaron con curl a través del proxy. Las URL, los códigos HTTP y el SHA-256 están en
+  `resultados/A3_fuentes_consultadas.json`.
+- **Hallazgos actualizados** (campo `fuentes`): A3-I-002, I-003, I-004, I-005, I-006, I-016 e I-017. Ninguno cambia de tipo de
+  verificación.
+- **Datos confirmados en la fuente original:**
+  - Límites de Groq para gpt-oss-120b y 20b: 30 RPM, 1K RPD, 8K TPM y 200K TPD («base limits for the Developer plan»).
+  - Tabla 9 de la tarjeta de gpt-oss: tasa de alucinación del 20b de reserva de 0,914 en SimpleQA y 0,532 en PersonQA.
+  - Mitigaciones de OWASP LLM01 y LLM09.
+- **Inaccesible:** SSRN (403). Se sustituyó por arXiv 2207.07048 (Kapoor y Narayanan) sobre fugas.
+- **El informe unido del auditor 3** es `../03_AUDITORIA_IA_DATOS_PRODUCTO.md`.

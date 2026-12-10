@@ -1,0 +1,119 @@
+{
+ "descargadas": [
+  {
+   "clave": "OWASP01",
+   "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "120d73d292b4c76e389d990aef01c1fdd68c0fd8dd984b81a4673a4b6c4895f7",
+   "resumen_usado": "OWASP GenAI Security Project, LLM01:2025 Prompt Injection (descargada 10/12/2026). «it is unclear if there are fool-proof methods of prevention»; mitigaciones: 2) «use deterministic code to validate adherence to these formats», 4) mínimo privilegio, 6) «Separate and clearly denote untrusted content», 7) pruebas adversarias; escenario 9: ataques multilingües u ofuscados que evitan filtros"
+  },
+  {
+   "clave": "OWASP09",
+   "url": "https://genai.owasp.org/llmrisk/llm092025-misinformation/",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "29f0f437599566e753044175442d052ccab312664055117a49bf8d58822d7b9e",
+   "resumen_usado": "OWASP LLM09:2025 Misinformation (descargada 10/12/2026). Mitigaciones: validación automática de las salidas clave, comunicación del riesgo, y diseño de interfaz que rotule claramente el contenido generado por IA e informe de sus límites de fiabilidad; riesgo de exceso de confianza"
+  },
+  {
+   "clave": "OWASPTOP",
+   "url": "https://genai.owasp.org/llm-top-10/",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "aabb5f6b82090965d96635245f3d4d6691db4b5009eea4f374a55d811847ea5d",
+   "resumen_usado": "OWASP Top 10 for LLM Applications 2025 (lista; el menú ya anuncia una edición 2026 que no se consultó)"
+  },
+  {
+   "clave": "GROQRL",
+   "url": "https://console.groq.com/docs/rate-limits.md",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "5cf41e644b0aa1a43a82656e2ae53ecf9b48eacb42ca3247d60ebf1ff881c03e",
+   "resumen_usado": "Groq, Rate Limits (descargada 10/12/2026): openai/gpt-oss-120b y gpt-oss-20b 30 RPM, 1K RPD, 8K TPM, 200K TPD, presentados como «base limits for the Developer plan»; límites por organización; el límite exacto solo en la página de límites de la cuenta; retry-after solo con 429; la tabla incluye meta-llama/llama-prompt-guard-2 (clasificador de inyección)"
+  },
+  {
+   "clave": "GROQ120",
+   "url": "https://console.groq.com/docs/model/openai/gpt-oss-120b.md",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "8510c9d59cf408b2413bea882391c7c144db11238b347ff0dcea66c288884b09",
+   "resumen_usado": "Groq, ficha de gpt-oss-120b (descargada 10/12/2026): contexto 131 072, salida máx. 65 536, JSON Object y JSON Schema Mode, niveles de razonamiento low/medium/high"
+  },
+  {
+   "clave": "GROQSO",
+   "url": "https://console.groq.com/docs/structured-outputs.md",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "0d146279e25d1181df67e69a19b06ccf3de9f9cd7a37e90cf20a9a3b03aa887e",
+   "resumen_usado": "Groq, Structured Outputs (descargada 10/12/2026): json_schema con strict:true usa decodificación restringida («100% schema adherence») y está disponible para gpt-oss-20b y 120b; JSON Object Mode da JSON válido «though it may not match your schema»; recomiendan strict en producción"
+  },
+  {
+   "clave": "GPTOSS",
+   "url": "https://arxiv.org/pdf/2508.10925",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "8839e1efdf835be08ad1d60bfa99c8c4fdde15c7ef49eda6a8b910575fb699a0",
+   "resumen_usado": "OpenAI, gpt-oss-120b & gpt-oss-20b Model Card, arXiv 2508.10925 (08/08/2025), tabla 9: tasa de alucinación SimpleQA 0,782 (120b) y 0,914 (20b); PersonQA 0,491 y 0,532; peor que o4-mini; navegar reduce la alucinación"
+  },
+  {
+   "clave": "LOPEZLIRA",
+   "url": "https://arxiv.org/abs/2304.07619",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "a8030068d866ee1098b8aa746ab04077b7fb732115a543319ab23eebfc622f6d",
+   "resumen_usado": "A. Lopez-Lira y Y. Tang, arXiv 2304.07619 v6 (28/10/2025): GPT-4 capta la reacción inicial «non-tradable» (~90 % de aciertos cartera-día) y predice la deriva posterior, sobre todo en acciones pequeñas y malas noticias; «Strategy returns decline as LLM adoption rises». Acciones, no cripto"
+  },
+  {
+   "clave": "IDER",
+   "url": "https://arxiv.org/abs/2204.05781",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "0ae61197f7a2f494dd51ef8dff3172f7203457c09aa3b0d5c929020e78718d35",
+   "resumen_usado": "D. Ider y S. Lessmann, arXiv 2204.05781 v3 (19/03/2023): el ajuste con etiquetas débiles mejora el valor predictivo de los rasgos de texto para rendimientos de criptomonedas (solo leído el resumen)"
+  },
+  {
+   "clave": "KAPOOR",
+   "url": "https://arxiv.org/pdf/2207.07048",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "c433bceda841ca09fe2fd7ddf857fc0818fdf98553e62e54a37cc394c6f70c42",
+   "resumen_usado": "S. Kapoor y A. Narayanan, arXiv 2207.07048 (14/07/2022): taxonomía de fugas; [L1] falta de separación limpia entre entrenamiento y prueba; [L3.1] fuga temporal; [L3.2] falta de independencia entre muestras de entrenamiento y prueba, con validación por bloques como remedio"
+  },
+  {
+   "clave": "WCAG22",
+   "url": "https://www.w3.org/TR/WCAG22/",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "6e3c5fe397257cae509a2fb4752b73062cf8cbeb92c2cec618989b17e4cf7057",
+   "resumen_usado": "W3C, WCAG 2.2, W3C Recommendation 12 December 2024 (descargada 10/12/2026), texto normativo"
+  },
+  {
+   "clave": "APGTABS",
+   "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+   "http": 200,
+   "fecha": "2026-12-10",
+   "sha256": "770765f7dd2bcbc50743961d0d203868b5bda143f84727c60dcbc5b19d503b4b",
+   "resumen_usado": "W3C WAI-ARIA APG, Tabs Pattern (descargada 10/12/2026): flechas entre pestañas; cada tab con aria-controls"
+  }
+ ],
+ "inaccesibles": [
+  {
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3104816",
+   "resultado": "HTTP 403 (antibots de SSRN) el 10/12/2026, también tras reintentar a los 30 s; no se usa. En su lugar, arXiv 2207.07048"
+  }
+ ],
+ "solo_resumen_buscador": [
+  "grafana.com",
+  "playwright.dev",
+  "gitcode.com (FreqUI)",
+  "docs.python.org",
+  "pypi.org/defusedxml",
+  "apps.dtic.mil (Gneiting y Raftery 2007)",
+  "hackerone.com",
+  "cloudsecurityalliance.org",
+  "link.springer.com",
+  "en.wikipedia.org",
+  "interactivebrokers.com"
+ ]
+}

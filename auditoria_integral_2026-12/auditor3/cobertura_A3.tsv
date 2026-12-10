@@ -1,0 +1,59 @@
+archivo	responsabilidad	nivel_revision	lineas_totales	lineas_revisadas	pruebas_hechas	hallazgos	cobertura
+cerebro.py	asignado (3A)	leido entero	184	1-184	pesos de cerebro_modelo.json; walk_forward/embargo revisado; script 3A_cerebro_vivo.py	A3-I-003	100%
+cerebro_vivo.py	asignado (3A)	leido entero	213	1-213	rutas de abstención/caducidad; script 3A_cerebro_vivo.py sobre aprendizaje.json	A3-I-001;A3-I-002	100%
+mercado_unificado.py	asignado (3A)	leido entero	87	1-87	revisión de fugas temporales en rasgos	A3-I-014	100%
+contexto_externo.py	asignado (3A)	leido entero	356	1-356	grep no_coincide; filtrado de velas cerradas	A3-I-012	100%
+noticias.py	asignado (3A)	leido entero	468	1-468	script 3A_defensas_noticias.py (DOCTYPE, inyección, id, monedas); estado de las fuentes en vivo (GET)	A3-I-006;A3-I-007;A3-I-008;A3-I-009;A3-I-010	100%
+noticias_ia.py	asignado (3A)	leido entero	815	1-815	grep de aislamiento (Groq, lectores de ia_estado); marcador en vivo (GET); sin llamadas a Groq	A3-I-004;A3-I-006;A3-I-016;A3-I-017	100%
+inteligencia.py	asignado (3A) + consultado (no asignado; parte 3A)	leido entero	1686	1-1686	evaluación y riesgo en vivo (GET /api/inteligencia); unidades de anomalías contra datos_mercado | 3B: lectura para A3-U-020	A3-I-004;A3-I-005;A3-I-015	100%
+analista_ia.py	asignado (3A)	leido entero	750	1-750	grep: nadie lo importa; script 3A_esceptico.py sobre esceptico.jsonl	A3-I-013	100%
+calendario_macro.py	asignado (3A)	leido entero	103	1-103	cobertura de calendario_macro.json (último FOMC 2026-12-09, último CPI 2027-01-13); grep de importadores	A3-I-015	100%
+agresiva/tmi/analista.py	asignado (3A)	leido entero	236	1-236	uso en agresiva/tmi/vivo.py:330-360 (solo anota); grep de noticias/IA en agresiva/	-	100%
+ballenas.py	contexto (3A)	parcial	162	1-23 + grep de llamadas	-	A3-U-002	~20% (lógica: otro auditor)
+mercado.py	contexto (3A)	parcial	290	1-18, 40-150 (llamadas)	3A_huecos_datos.py sobre datos_mercado	A3-U-002	~40% (lógica: otro auditor)
+archivo.py	contexto (3A)	parcial	206	1-25 + grep	3A_huecos_datos.py sobre datos_archivo/libro	-	~15% (lógica: otro auditor)
+coinglass.py	contexto (3A)	parcial	134	1-25	-	-	~20% (desactivado)
+bot.py	contexto (3A)	parcial	2717	300-312, 890-1150, 1700-1800	jerarquía de procesar_candidatas; agenda del laboratorio	A3-I-001;A3-U-002	~15%
+laboratorio.py	contexto (3A)	parcial	1929	757-900, 1540-1590	script 3A_lab_con_aprendizaje.py (AttributeError reproducido)	A3-I-001;A3-I-003	~10%
+aprendizaje.py	contexto (3A)	parcial	342	docstring y estructura; git log	hasattr(Memoria,'valorar') = False	A3-I-001	~20%
+liga.py	contexto (3A)	parcial	1179	307-355 (PreciosArchivo)	sin lookahead	-	~5%
+panel.py	contexto (3A) + asignado (3B)	leído entero	1759	1-1759	orden de la pasada | 3B: comparación /api en vivo frente a ledger, saldo y Hyperliquid (3B_vivo_comparar.py); panel local con la copia del 29/11 (3B_lanzar_panel_local.py); motivos de rechazo (3B_motivos_rechazo.py)	A3-U-001;A3-U-003;A3-U-004;A3-U-007;A3-U-008;A3-U-015;A3-U-017;A3-U-022	100%
+taller.py	contexto (3A) + asignado (3B)	leído entero	348	1-348	texto del cerebro | 3B: /api/taller en vivo (20 ok/2 aviso/1 pendiente) frente a capturas del Taller; lectura de cada comprobación	A3-U-002;A3-U-005;A3-U-006;A3-U-021	100%
+agresiva/tmi/vivo.py	contexto (3A)	parcial	403	1-30, 140-165, 330-360	el analista solo anota	-	~15%
+tests/test_sin_analista_ia.py	contexto (3A)	parcial	82	1-40	alcance de la prueba	A3-I-013	~50%
+tests/test_sin_macro_coinglass_liquidaciones.py	contexto (3A)	leido entero	49	1-49	alcance de la prueba de macro	A3-I-015	100%
+inteligencia_mercado/INFORME.md	contexto (escepticismo) (3A)	parcial	-	citas sobre calibración y alcance	contrastado con el código y los datos en vivo	A3-I-005	parcial
+cerebro_modelo.json	datos (3A)	leido entero	-	todo	pesos, caducidad y estado	A3-I-002;A3-I-003	100%
+datos_mercado/ y datos_archivo/	datos (3A)	script	-	ctx, flujo, externo y libro (22/10-29/11)	3A_huecos_datos.py	-	100% de los archivos ctx/flujo/externo/libro
+panel_web/index.html	asignado (3B)	leído entero	86	1-86	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); foco con Tab; cinta	A3-U-012	100%
+panel_web/assets/app.css	asignado (3B)	leído entero	1533	1-1533	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); contraste calculado en ejecución; reducedMotion; ancho a 390 px	A3-U-011;A3-U-012;A3-U-016	100%
+panel_web/assets/js/anim.js	asignado (3B)	leído entero	91	1-91	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/api.js	asignado (3B)	leído entero	58	1-58	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/app.js	asignado (3B)	leído entero	130	1-130	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-004	100%
+panel_web/assets/js/componentes.js	asignado (3B)	leído entero	141	1-141	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/dom.js	asignado (3B)	leído entero	131	1-131	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-012	100%
+panel_web/assets/js/estado.js	asignado (3B)	leído entero	63	1-63	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/formato.js	asignado (3B)	leído entero	88	1-88	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-004;A3-U-014	100%
+panel_web/assets/js/grafico.js	asignado (3B)	leído entero	174	1-174	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); autoescala con serie constante (U-019); velas frente a candleSnapshot	A3-U-019	100%
+panel_web/assets/js/info.js	asignado (3B)	leído entero	70	1-70	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-011	100%
+panel_web/assets/js/marco.js	asignado (3B)	leído entero	146	1-146	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); reposo 60 s (16 peticiones/min); cinta	A3-U-004;A3-U-009;A3-U-012;A3-U-014	100%
+panel_web/assets/js/vistas/actividad.js	asignado (3B)	leído entero	232	1-232	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/vistas/agresiva.js	asignado (3B)	leído entero	541	1-541	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); desplegables (3B_desplegables.js); universo frente a volumen de HL	A3-U-010;A3-U-016;A3-U-018	100%
+panel_web/assets/js/vistas/agresiva_tmi.js	asignado (3B)	leído entero	192	1-192	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/vistas/aprendizaje.js	asignado (3B)	leído entero	61	1-61	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/vistas/ballenas.js	asignado (3B)	leído entero	58	1-58	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/vistas/carry.js	asignado (3B)	leído entero	146	1-146	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); radar frente al funding actual de HL	A3-U-010;A3-U-018	100%
+panel_web/assets/js/vistas/configuracion.js	asignado (3B)	leído entero	149	1-149	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+panel_web/assets/js/vistas/estrategias.js	asignado (3B)	leído entero	364	1-364	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); desplegables (3B_desplegables.js)	A3-U-002;A3-U-010;A3-U-011;A3-U-018	100%
+panel_web/assets/js/vistas/explicaciones.js	asignado (3B)	leído entero	65	1-65	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-010	100%
+panel_web/assets/js/vistas/inicio.js	asignado (3B)	leído entero	428	1-428	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); gráfico del saldo frente a historial_saldo (U-019)	A3-U-001;A3-U-002;A3-U-003;A3-U-009;A3-U-015;A3-U-019	100%
+panel_web/assets/js/vistas/inteligencia.js	asignado (3B)	leído entero	440	1-440	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); BTC 24 h frente a prevDayPx de HL	A3-U-013;A3-I-005	100%
+panel_web/assets/js/vistas/liga.js	asignado (3B)	leído entero	236	1-236	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); desplegables (3B_desplegables.js)	A3-U-018	100%
+panel_web/assets/js/vistas/mas.js	asignado (3B)	leído entero	80	1-80	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-010	100%
+panel_web/assets/js/vistas/noticias.js	asignado (3B)	leído entero	277	1-277	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); marcador de la IA en /api/noticias	A3-U-013;A3-U-014	100%
+panel_web/assets/js/vistas/objetivo.js	asignado (3B)	leído entero	159	1-159	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-010	100%
+panel_web/assets/js/vistas/operaciones.js	asignado (3B)	leído entero	1045	1-1045	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js); precios de cerradas frente a velas de HL; cuatro cifras de resultado	A3-U-001;A3-U-002;A3-U-003;A3-U-007;A3-U-008;A3-U-014;A3-U-022	100%
+panel_web/assets/js/vistas/sistema.js	asignado (3B)	leído entero	105	1-105	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	A3-U-016	100%
+panel_web/assets/js/vistas/taller.js	asignado (3B)	leído entero	239	1-239	recorrido Playwright local y vivo (escritorio y móvil, 3B_recorrido.js)	—	100%
+ledger.py	consultado (no asignado)	función via_decision	483	ledger.py:286-305	lectura para A3-U-002	A3-U-002	parcial
+veredicto.py	consultado (no asignado)	texto del informe del día	394	veredicto.py:325	lectura para A3-U-021	A3-U-021	parcial

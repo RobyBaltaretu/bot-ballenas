@@ -12,14 +12,62 @@ ejecutó desde copias privadas o con scripts propios que leen archivos.
 Etiquetas de evidencia: **[R]** reproducido por mí con un script, **[E]** análisis estático (lectura de código),
 **[P]** evidencia parcial, **[H]** hipótesis.
 
-> Este informe se ha escrito por apartados. El resumen ejecutivo y las causas raíz están al final, en los apartados 1
-> y 8.
 
 ---
 
 ## 1. Resumen ejecutivo
 
-(Se completa al final: ver el apartado 1 al cierre del documento.)
+**Veredicto: ni la agresiva v5 ni el TMI tienen ventaja después de costes. El riesgo del 5 % de la agresiva lleva a la
+quiebra casi segura en meses. Todo es simulado: el impacto es de información, no de dinero. Ninguno de los dos debe
+acercarse a real.**
+
+1. **Paridad del TMI Pine ↔ Python** [R].
+   - Mi implementación independiente, escrita desde el Pine sin importar `agresiva/tmi`, coincide con la capa A del bot
+     en **10 267 de 10 267 operaciones** (190 monedas, 2023–2026): horas, precios, R y motivo.
+   - Las mutaciones (cambiar `zoneMove`, `proxAtr`, `mergeAtr` o el horario de verano) sí producen diferencias: la
+     comprobación tiene poder.
+   - **La paridad con TradingView no está demostrada** (A1-G-114): falta un export. `paridad.py` nunca se ha ejecutado.
+2. **El TMI decide con la vela cerrada si la mecha fue antes que la rotura** (A1-G-101, P2).
+   - La R «del indicador», −0,13 (t −5,1), no es ejecutable.
+   - La capa B ejecutable da −0,49 R, con la mitad de las operaciones divergentes y 2 quiebras.
+   - La réplica es fiel: el problema es del indicador.
+3. **Agresiva v5: sin ventaja neta** (A1-G-105, P2) [R]. Mi backtest independiente (14 710 señales v5, 2023–2026):
+   - neto −0,033 R (IC por días −0,054 … −0,013);
+   - bruto +0,032 R, que no cubre ≈ 0,065 R de costes;
+   - negativa en 2025 y 2026;
+   - en el universo que se opera de verdad (9 monedas de Hyperliquid), −0,055 R y ni siquiera ventaja bruta
+     (A1-G-106).
+   - El lado contrario da lo mismo que la señal: la ruptura aporta momento de movimiento, no dirección.
+   - La salida actual es la mejor de las probadas.
+   - Los filtros v4/v5 reducen la pérdida unas 4 veces, pero el walk-forward no da resultado positivo en ningún año
+     (A1-G-109).
+4. **En vivo** (125 señales, 25/11–08/12) [R]:
+   - agresiva +13,66 $ y gemela +30,83 $, todo inconcluyente (IC del R medio entre −0,13 y +0,22);
+   - las comisiones son el 80 % del bruto de la agresiva;
+   - la latencia (≈ 6 s) y el deslizamiento (+0,013 R) no explican nada;
+   - 35 de 45 pérdidas son rupturas que no siguieron;
+   - la v5 tiene 42 operaciones, +0,026 R (inconcluyente). El TMI en vivo, 0 operaciones.
+5. **Riesgo** (A1-G-113, P3, urgencia antes de real):
+   - con un 5 % por operación, el Monte Carlo da 43 % de quiebra a 90 días y 98,7 % a 365;
+   - incluso con R = 0, 69 % a un año;
+   - mi cuenta histórica quiebra en 2024, 2025 y 2026 en 110–189 días;
+   - con `maxLeverage` 20 (SOL, XRP), la liquidación (≈ 2,56 %) puede llegar antes que un stop del 2,56–3 %
+     (A1-G-111, P3; 0 casos en vivo).
+6. **Controles**: la gemela solo controla el tamaño y las piernas de referencia los filtros. Falta un control de
+   dirección y de entrada al azar sin condicionar, que he hecho yo (A1-G-107).
+7. **Lo que está bien**:
+   - fórmula de liquidación y rescate como la documentación de Hyperliquid;
+   - funding real;
+   - entrada con libro real;
+   - universo del backtest sin mirar el futuro;
+   - el repositorio no exagera («pierde menos, NO gana»).
+
+**Avisos de método sobre mi propio trabajo**:
+
+- Dos de mis controles de entrada aleatoria estaban sesgados («mismo día» y «7 días previos»). Los dejo documentados y
+  uso uno limpio.
+- Mi primer walk-forward elegía los filtros por separado. Lo rehice eligiéndolos juntos.
+- Atribuí por error a arXiv 1904.00890 una conclusión sobre costes. Corregido en el apartado 7.
 
 ---
 
@@ -70,7 +118,7 @@ las operaciones o no se puede medir con velas); **DIF** = diferencia.
 | Bloque del Pine (líneas) | Semántica | Bot (`agresiva/tmi/…`) | Mi implementación | Estado |
 |---|---|---|---|---|
 | Entradas y preset (87–164) | Valores ORIGINAL literales; `bufTicks` 0, `exitPlan` EX_LEVEL, `tieMode` TIE_STORY | `preset.py` | dict `P` copiado del .pine | OK-E (sin diferencias) |
-| `f_inSess` (429–430), sesiones (730–736) | `time(tf, "HHMM-HHMM", tz)`; sin días = los 7 días en v5/v6 (fuente G2); Asia > Lon > NY > NYSE > Pow; NY y Pow apagadas | `pine.Sesiones`, `ZonaFija` | `en_sesion` con `zoneinfo` | OK-R |
+| `f_inSess` (429–430), sesiones (730–736) | `time(tf, "HHMM-HHMM", tz)`; sin días = los 7 días en v5/v6 (fuente G1); Asia > Lon > NY > NYSE > Pow; NY y Pow apagadas | `pine.Sesiones`, `ZonaFija` | `en_sesion` con `zoneinfo` | OK-R |
 | `f_isNew` (434–435) y `f_htf` con `request.security(…[1], lookahead_on)` (373–379, 454–458) | Vela HTF CERRADA anterior; «nuevo» en la primera vela del periodo | `indicador.serie_nueva`, `alimentar`, `_cerrar` | `HTF.prev`, `HTF.nuevo` | OK-R |
 | `wStair` (458), `f_stairPrev` | Escalera de la semana cerrada anterior (lunes 00:00 UTC) | `pine.inicio_tf` | `grupo("W")` | OK-R |
 | `ta.atr` (441) y `f_htf.a` | `rma(tr)` con semilla SMA de 14 | `pine.atr_paso` | `atr_series` | OK-R |
@@ -111,7 +159,7 @@ las operaciones o no se puede medir con velas); **DIF** = diferencia.
    contra TradingView.
 3. **Velas de marcos superiores agregadas** [H]: con velas de 15 min completas, D/4H/1H agregadas deberían coincidir con
    las nativas (cortes en 00:00 UTC). Si faltan velas de 15 min, no coinciden. No lo he medido.
-4. **Empates de pivote** [R parcial]: no he encontrado la regla documentada (búsqueda G3). En 20 monedas los dos
+4. **Empates de pivote** [R parcial]: no he encontrado la regla documentada (fuente G9). En 20 monedas los dos
    criterios dan las mismas operaciones; el riesgo es bajo.
 
 ### 2.5 Semántica temporal e intrabar: el Pine «mira dentro de la vela» [R][E]
@@ -360,4 +408,353 @@ La pérdida típica es una ruptura que no sigue. No es un problema de ejecución
 | Muestra | 120 días: mucha incertidumbre (el estudio de 2021–2026 es la base real) | 3,8 años |
 | Métricas | `prob_quiebra` con reinicio automático: correcta | `caida_max_pct` > 100 % (A1-G-103) |
 
-(Los apartados 5.3 a 5.6 están más abajo.)
+### 5.3 Reproducción independiente del backtest de la agresiva [R]
+
+**Método.** `scripts/1B_backtest_agresiva.py` reescribe a mano las reglas de `agresiva/logica.py`, sin importar
+`agresiva/`. Su docstring recoge las simplificaciones: sin funding, sin liquidación y ATR de Wilder.
+
+- Velas de 15 min de Binance de 214 monedas, del 01/01/2023 al 05/12/2026. Incluyen monedas ya retiradas.
+- Universo diario: las 25 de más volumen medio de los 7 días ANTERIORES, con al menos 20 M$ al día.
+- Hay 186 058 señales de ruptura en total.
+- El análisis está en `scripts/1B_analisis_backtest_agresiva.py` y el resultado en
+  `resultados/1B_backtest_agresiva.json`.
+- Todos los intervalos de confianza son **IC95 por bootstrap de días**: se remuestrean días enteros, porque las
+  operaciones de un mismo día están correlacionadas.
+- La «lectura» es positiva o negativa solo si el IC no cruza 0 y n ≥ 30.
+
+**Resultado global y por año (v5: largos con stop ≥ 2 %)**
+
+| Muestra | n | Días | R medio | IC95 por días | Acierto | PF | Lectura |
+|---|---|---|---|---|---|---|---|
+| Rupturas sin filtros | 186 058 | 1 428 | −0,134 | −0,147 … −0,122 | 46,2 % | 0,68 | negativa |
+| **v5** | **14 710** | **1 257** | **−0,033** | **−0,054 … −0,013** | 65,8 % | 0,91 | **negativa** |
+| v5 2023 | 2 765 | 282 | +0,008 | −0,042 … +0,056 | 67,5 % | 1,02 | inconcluyente |
+| v5 2024 | 5 135 | 345 | −0,023 | −0,060 … +0,014 | 65,9 % | 0,94 | inconcluyente |
+| v5 2025 | 4 498 | 351 | −0,057 | −0,093 … −0,022 | 65,5 % | 0,84 | negativa |
+| v5 2026 | 2 312 | 279 | −0,059 | −0,104 … −0,016 | 64,4 % | 0,84 | negativa |
+
+El acierto del 66 % es engañoso: el stop a la entrada tras el objetivo 1 convierte muchas operaciones en «ganadoras» de
++0,1 R brutos, que luego se comen las comisiones.
+
+**Costes (mismas entradas)**
+
+| Costes | R medio | IC95 por días | Lectura |
+|---|---|---|---|
+| Sin comisiones ni deslizamiento (bruto) | +0,032 | +0,012 … +0,052 | positiva |
+| Costes actuales (0,045 % tomadora, 0,015 % creadora y 0,05 % de deslizamiento) | −0,033 | −0,054 … −0,013 | negativa |
+| Costes ×2 | −0,100 | −0,121 … −0,079 | negativa |
+| Costes ×3 | −0,168 | −0,189 … −0,147 | negativa |
+
+- Hay una ventaja bruta pequeña, de ≈ +0,03 R, y los costes cuestan ≈ 0,065 R por operación: **la ventaja bruta es
+  la mitad de los costes**.
+- Sería positiva sin costes, cosa que ningún exchange ofrece.
+
+**Variantes de salida (mismas entradas)**
+
+| Salida | R medio | IC95 |
+|---|---|---|
+| Actual (5 objetivos y stop a la entrada tras el objetivo 1) | **−0,033** | −0,054 … −0,013 |
+| Sin stop a la entrada | −0,068 | −0,097 … −0,039 |
+| Stop a la entrada tras el objetivo 2 | −0,066 | −0,091 … −0,040 |
+| Solo stop y 48 h | −0,139 | −0,248 … −0,014 |
+
+**Controles**
+
+| Control | R medio | IC95 | Comentario |
+|---|---|---|---|
+| Mismas señales con el lado contrario | −0,018 | −0,037 … +0,001 | Indistinguible de la señal: **la dirección no aporta** |
+| Lado al azar | −0,023 | −0,038 … −0,008 | Igual que la señal |
+| Entrada al azar el mismo día (**sesgado**: el día se eligió porque hubo ruptura) | +0,102 | +0,082 … +0,121 | Se conserva solo como aviso de diseño |
+| Entrada al azar en los 7 días previos (**también sesgado**, ver debajo) | +0,039 | +0,018 … +0,060 | Diferencia frente a v5: −0,072 (IC −0,101 … −0,043) |
+| **Entrada al azar sin condicionar** (cualquier vela de la misma moneda mientras estaba en el universo, mismo stop %) | **−0,096** | **−0,115 … −0,077** (n = 14 710, 1 427 días) | Control limpio (`scripts/1B_control_incondicional.py`, `resultados/1B_control_incondicional.json`) |
+
+- El control de los 7 días previos tampoco es limpio:
+  - la vela elegida está, por construcción, por debajo del máximo que la señal rompe después;
+  - la operación simulada puede atravesar esa subida.
+
+  Lo dejo documentado como un error de diseño mío. No saco conclusiones de él.
+- El control limpio es el de la última fila. **Lectura**:
+
+- Elegir el MOMENTO de la ruptura mejora ≈ +0,06 R frente a comprar en cualquier momento con la misma salida
+  (−0,033 frente a −0,096). En un universo que cayó un 80 %, comprar al azar pierde por la deriva.
+- Pero en ese mismo momento el lado CONTRARIO da lo mismo que la señal (−0,018 frente a −0,033).
+- Lo que aporta la ruptura es, sobre todo, entrar en un momento de movimiento (volatilidad), que esta salida aprovecha
+  en cualquiera de los dos lados. No es una predicción de la dirección. Interpretación **[H]**; las cifras son **[R]**.
+- Ni el momento ni la dirección cubren los costes.
+
+**Regímenes (v5)**
+
+| Régimen | n | R medio | IC95 | Lectura |
+|---|---|---|---|---|
+| BTC > EMA200 diaria | 11 317 | −0,037 | −0,062 … −0,013 | negativa |
+| BTC < EMA200 diaria | 3 393 | −0,020 | −0,057 … +0,015 | inconcluyente |
+| Volatilidad de BTC a 30 días, tercil bajo | 3 605 | −0,043 | −0,083 … −0,003 | negativa |
+| Tercil medio | 5 329 | −0,051 | −0,082 … −0,019 | negativa |
+| Tercil alto | 5 776 | −0,011 | −0,046 … +0,023 | inconcluyente |
+
+**Ningún régimen es positivo.** Es coherente con el estudio del repositorio, para el que los días buenos son días de
+noticias con dirección.
+
+**Cortos con stop ≥ 2 % (excluidos desde la v4)**
+
+- En conjunto: −0,097 R (n = 13 501, IC −0,129 … −0,065).
+- Por año: 2023 −0,174, 2024 −0,115 y 2025 −0,058, todos negativos; 2026 −0,066, inconcluyente.
+- La exclusión está respaldada.
+
+**Bandas de stop (todos los años y por año, en `resultados/1B_backtest_agresiva.json`)**
+
+| Lado | < 1,2 % | 1,2–2 % | 2–2,5 % | 2,5–3 % |
+|---|---|---|---|---|
+| Largo | −0,190 | −0,123 | −0,056 | −0,014 |
+| Corto | −0,139 | −0,103 | −0,091 | −0,104 |
+
+En los largos, el R mejora monótonamente con el stop (los costes pesan menos), pero ninguna banda es positiva.
+
+**Universo de Hyperliquid (el que usa el vivo)**
+
+Rehecho con las velas diarias públicas de Hyperliquid (`scripts/1B_bajar_hl1d.py`): top 25 por volumen nocional del
+día anterior, con al menos 20 M$.
+
+- Sale una media de **8,9 monedas al día**, como en vivo (9).
+- Con ese universo, la v5 da **−0,055 R** (n = 5 300, 707 días, IC −0,086 … −0,025; negativa).
+- Por año: 2023 +0,023 (93 operaciones), 2024 −0,001, 2025 −0,085 (negativa) y 2026 −0,063 (negativa).
+- Bruto: +0,011 (IC −0,020 … +0,040; inconcluyente). Con costes ×2: −0,121.
+
+**En el universo que de verdad se opera, la señal no tiene ni siquiera ventaja bruta.**
+
+**Comprar y mantener (referencia)**
+
+- Universo diario a partes iguales, rebalanceo diario, del 01/01/2023 al 05/12/2026: ×0,192.
+- BTC en el mismo periodo: ×2,592.
+
+Ninguna de las dos es comparable en riesgo. Sirven de contexto: el universo de altcoins líquidas perdió ≈ 80 % en el
+periodo, y aun así las rupturas largas no ganan.
+
+### 5.4 Walk-forward [R]
+
+Dos diseños, los dos documentados en el docstring de `1B_analisis_backtest_agresiva.py`:
+
+1. **Primera versión (descartada).** Elegía el lado con todas las bandas de stop mezcladas y después el stop mínimo.
+   Resultado: 2024 +0,006, 2025 −0,058, 2026 −0,121.
+2. **Versión corregida.** El lado y el stop mínimo se eligen JUNTOS, con todos los años anteriores al de prueba como
+   entrenamiento. El lado se elige entre largo, corto o ambos y el stop mínimo en {0,8; 1,2; 1,6; 2,0; 2,4; 2,8}.
+
+| Año de prueba | Elección en entrenamiento | R en entrenamiento | R fuera de muestra (IC95) | v5 fija en el mismo año |
+|---|---|---|---|---|
+| 2024 | largos, stop ≥ 2,4 % | +0,020 | +0,006 (−0,042 … +0,054), inconcluyente | −0,023 |
+| 2025 | largos, stop ≥ 2,4 % | +0,011 | −0,043 (−0,083 … −0,003), negativa | −0,057 |
+| 2026 | largos, stop ≥ 2,4 % | −0,010 | −0,023 (−0,077 … +0,029), inconcluyente | −0,059 |
+
+- El procedimiento de elegir filtros mirando el pasado **no produce un resultado positivo fuera de muestra** en
+  ningún año.
+- Coincide en dirección con la v5 (largos, stop alto). La v5, elegida mirando todo el periodo, no aporta ventaja que el
+  walk-forward no vea.
+- **Sesgo de selección**: las reglas v3, v4 y v5 se eligieron con datos de 2021–2026 y de vivo que incluyen los años
+  de «prueba» del propio estudio (RA-04 ya lo advertía). Ver A1-G-109.
+
+### 5.5 Comparación con los backtests del repositorio [R][E]
+
+| Medida | Repositorio | Mi reproducción | ¿Coincide? |
+|---|---|---|---|
+| Rupturas sin filtros (estudio 2021–2026) | ≈ −0,12 R por señal | −0,134 R (2023–2026) | Sí |
+| Antes de costes | +0,01 … +0,05 R | +0,032 R (v5) | Sí |
+| Comisiones pesan más con stop corto | Sí | Monótono por bandas | Sí |
+| v4 por mitades | −0,013 (2021–23) / −0,028 (2024–26) | v5: +0,008 (2023), −0,023 (2024), −0,057 (2025), −0,059 (2026) | Signo y orden de magnitud sí; la v5 empeora en los últimos años |
+| `agresiva_historia.json` (v4, 120 días) | −192 $; Monte Carlo 29,9 % de quiebra en 121 días | Mi Monte Carlo v5: 43 % a 90 días y 84 % a 180 (riesgo 5 %) | Coherente: los dos dicen que la cuenta tiende a la quiebra |
+
+- No he re-ejecutado los scripts de `audit/agresiva/estudio/`: sus velas en caché no están en este clon. La
+  coincidencia es con las cifras que publican.
+- Las conclusiones del repositorio («pierde menos, NO gana») son **correctas y prudentes**.
+- El panel y el CLAUDE.md no exageran el resultado.
+
+### 5.6 Diferencias entre el backtest y el vivo [E][R]
+
+| Aspecto | Backtest (repositorio y mío) | Vivo | Efecto |
+|---|---|---|---|
+| Universo | 20–25 monedas por volumen de **Binance** | `dayNtlVlm` de Hyperliquid ≥ 20 M$: **9** monedas | Con el universo de HL, −0,055 R en vez de −0,033 (A1-G-106) |
+| Velas de ejecución | 15 min (recorrido supuesto dentro de la vela) | 1 min de HL y `vela_disparo` (el menos extremo entre HL y Binance) | No medible sin Binance; ver A1-G-112 |
+| Funding | Binance cada 8 h (repositorio); ninguno (mío) | HL cada hora | −0,43 $ en 113 piernas: inmaterial |
+| `maxLeverage` | El de HOY para toda la historia | El vigente | Solo afecta al margen y la liquidación |
+| Entrada | Apertura de la vela siguiente + 0,05 % | Barrido del libro a los ≈ 6 s | +0,013 R frente a la apertura: el supuesto es razonable |
+| Cupo de 3 | Repositorio: sí, por orden; mío: solo en la simulación de cuenta | Por orden del universo | En mi cuenta histórica se operó el 71 % de las señales v5 (3 045 de 4 291 hasta la quiebra) |
+| Frenos | Sí (repositorio y mi cuenta) | Sí | Retrasan la quiebra, no la evitan |
+
+---
+
+## 6. Riesgo [R][E]
+
+### 6.1 Tamaño, margen y liquidación de la agresiva
+
+- Tamaño: nocional = 5 % del saldo ÷ (stop % + 2 × 0,045 %).
+- Con stop entre 2 % y 3 %, el nocional es **1,6–2,4 veces el saldo** por operación. Con 3 abiertas, hasta ≈ 7 veces
+  el saldo.
+- El margen aislado por operación es nocional ÷ apalancamiento.
+
+Fórmula de liquidación de Hyperliquid, verificada contra la documentación (fuente G4) y algebraicamente con
+`logica.precio_liquidacion`:
+
+- largo: L = (e − m/sz)/(1 − l);
+- corto: (e + m/sz)/(1 + l);
+- con l = 1/(2·maxLeverage).
+
+| `maxLeverage` de la moneda | Apalancamiento usado | Mantenimiento | Liquidación (largo) | Margen (% del saldo) con stop del 2 % / 3 % |
+|---|---|---|---|---|
+| 40 (BTC) | 20 | 1,25 % | −3,80 % | 12,0 / 8,1 |
+| 25 (ETH) | 20 | 2,00 % | −3,06 % | 12,0 / 8,1 |
+| **20 (SOL, XRP)** | **20** | **2,50 %** | **−2,56 %** | 12,0 / 8,1 |
+| 10 (resto) | 10 | 5,00 % | −5,26 % | 23,9 / 16,2 |
+| 5 | 5 | 10,0 % | −11,1 % | 47,8 / 32,4 (choca con el tope del 30 %: se recorta) |
+| 3 | 3 | 16,7 % | −20,0 % | 79,7 / 53,9 (se recorta) |
+
+- **Con `maxLeverage` 20, un stop entre 2,56 % y 3 % queda por detrás de la liquidación.**
+  - El motor no comprueba la liquidación frente al stop (A1-G-111).
+  - En ese caso la pérdida es todo el margen aislado: 8–12 % del saldo, ≈ 1,6–2,4 R, en lugar de 1 R.
+  - En vivo, 0 casos: los stops v5 de SOL fueron ≈ 2,0 %.
+  - En el backtest: con el stop recortado al 3 % en la mayoría de las operaciones v5 (30 de 42 en vivo), SOL y XRP
+    estarían expuestas siempre que entren.
+- Gemela (2 %, ≤ 5×): la liquidación está a ≥ 11 % y nunca llega antes que el stop.
+- TMI (capa B, 0,5 %, ≤ 10×): 0 de 2 769 operaciones con la liquidación antes del stop en el peor caso
+  (A1-G-102, P3).
+
+### 6.2 Frenos
+
+| Freno | Regla | Evidencia |
+|---|---|---|
+| Diario | Sin entradas el resto del día UTC al perder el 15 % | 2 activaciones en vivo; 12 señales sin pierna agresiva |
+| Pausa | 24 h al perder el 50 % (una vez por etapa) | No se ha activado en vivo |
+| Quiebra | Cierra y para con < 10 % del inicial | En mi cuenta histórica, se alcanza en 2024, 2025 y 2026 |
+
+- Los frenos **solo impiden entradas**: no cierran lo abierto.
+- Con 3 abiertas a 5 % cada una, el peor salto simultáneo (los tres stops disparan a la vez) es ≈ 15 % más el
+  deslizamiento.
+- Con liquidación antes del stop (`maxLeverage` 20), el peor salto es de hasta ≈ 36 %, si las tres fueran SOL o XRP.
+  Es improbable, porque el universo es de 9 monedas.
+
+### 6.3 Cuenta histórica con cupo y frenos (v5, 232 $, mi backtest)
+
+| Periodo | Riesgo 5 %: operaciones / final / caída máx. / quiebra | Riesgo 2 % |
+|---|---|---|
+| 2023–2026 seguido | 3 045 / 22,54 $ / −95,2 % / **quiebra a los 459 días** | 7 666 / 22,98 $ / −94,9 % / quiebra a los 917 días |
+| 2023 | 2 003 / 121,59 $ / −84,7 % / no | 2 196 / 277,13 $ / −49,1 % / no |
+| 2024 | 1 112 / 23,00 $ / −94,1 % / quiebra a los 110 días | 3 616 / 47,51 $ / −88,9 % / no |
+| 2025 | 1 124 / 22,84 $ / −93,1 % / quiebra a los 120 días | 2 237 / 22,93 $ / −91,9 % / quiebra a los 242 días |
+| 2026 | 1 039 / 23,12 $ / −91,9 % / quiebra a los 189 días | 1 843 / 22,92 $ / −90,9 % / quiebra a los 301 días |
+
+La «quiebra» es la regla del motor: menos del 10 % del inicial.
+
+### 6.4 Monte Carlo de ruina (bootstrap de días de la v5, 2 000 réplicas, bloques de 1 y 5 días)
+
+| Riesgo | 30 días | 90 días | 180 días | 365 días |
+|---|---|---|---|---|
+| 5 % (quiebra) | 0,7 % | **43,0 %** | **84,0 %** | **98,7 %** |
+| 5 %, mediana del final | ×0,54 | ×0,16 | ×0,10 | ×0,10 |
+| 2 % (quiebra) | 0,0 % | 0,2 % | 12,7 % | 64,8 % |
+| 5 % con R centrado en 0 (quiebra) | — | 14,8 % | — | 69,4 % |
+
+- Los bloques de 5 días dan lo mismo (±2 puntos): la autocorrelación diaria no cambia el resultado.
+- **Incluso con una señal de R = 0 exacto, un riesgo del 5 % con la varianza observada lleva a la quiebra el 69 % de
+  las veces en un año.** Es el efecto de la volatilidad sobre el interés compuesto: con ≈ 6 operaciones al día al 5 %,
+  la desviación diaria del saldo es de ≈ 15 %.
+
+### 6.5 Escenarios adversos (análisis)
+
+- **Hueco o latigazo**: si una vela abre más allá del stop, se llena a la apertura (`logica.avanzar`, adverso con
+  hueco). Si abre más allá de la liquidación, se liquida y, por debajo de 2/3 del mantenimiento, hay rescate y se
+  pierde todo el margen (8–24 % del saldo).
+- **Proceso parado o API caída**: al volver, `motor._graficos` pide las velas de 1 min desde `ultimo_min_ms` de cada
+  señal (motor.py:246) y las pasa en orden por `cuenta.avanzar`. Los stops del hueco se recuperan **[E]**. El límite
+  es `candleSnapshot`, de ≈ 5 000 velas (≈ 3,5 días); no lo he probado con un parón real.
+- **Diferencia de base entre Hyperliquid y Binance**: `vela_disparo` toma el extremo menos adverso (A1-G-112,
+  hipótesis).
+
+---
+
+## 7. Fuentes externas
+
+Consultadas el 10/12/2026. Las marcadas «directa» se leyeron en la página original. En la sesión anterior estos
+dominios no resolvían y se usaron resultados de búsqueda. Hoy los he vuelto a abrir: TradingView, Hyperliquid y arXiv.
+
+| Id | Fuente | Autor / fecha | Qué dice (lo pertinente) | Aplicabilidad | Límites |
+|---|---|---|---|---|---|
+| G1 | https://www.tradingview.com/pine-script-docs/concepts/sessions/ (directa) | TradingView, documentación de Pine v6 | «If unspecified, the session applies every day»; `"0000-0000"` equivale a `"0000-0000:1234567"` | Confirma que las sesiones sin días del TMI cuentan los 7 días, como hace `pine.py` | La página es de v6; el Pine es `//@version=6` |
+| G2 | https://www.tradingview.com/pine-script-docs/concepts/repainting/ (directa) | TradingView | `request.security(sym, tf, expr[1], lookahead = barmerge.lookahead_on)` devuelve solo valores confirmados y «behaves the same on realtime and historical bars»; avisa de que las señales salen más tarde | Respalda la semántica de marcos superiores replicada en `indicador.py` (zona de la vela j disponible en j+1) | No trata el orden dentro de la vela (A1-G-101) |
+| G3 | https://www.tradingview.com/pine-script-docs/language/execution-model/ (directa) | TradingView | En barras históricas el script se ejecuta una vez por barra (al cierre); en tiempo real, repetidamente; `barstate.isconfirmed` identifica la barra cerrada | Explica por qué el Pine «mira dentro de la vela» en historia: decide con el OHLC completo | — |
+| G4 | https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations (directa) | Hyperliquid, documentación | Mantenimiento = mitad del margen inicial al apalancamiento máximo (1,25 %–16,7 %); `liq_price = price − side·margin_available/position_size/(1 − l·side)`, con l = 1/MAINTENANCE_LEVERAGE; rescate (backstop) si el capital cae por debajo de 2/3 del mantenimiento; se usa el precio de MARCA | `logica.precio_liquidacion` y `_rescate` coinciden con la fórmula | La marca mezcla precios de CEX: `vela_disparo` es una aproximación (A1-G-112) |
+| G5 | https://arxiv.org/abs/1904.00890 (directa) | Begušić y Kostanjčar, 01/04/2019 | «A strong momentum effect in the most liquid cryptocurrencies», atribuido a comportamiento gregario; carteras largas de ganadoras líquidas | Momento de sección cruzada a días o semanas: **no es** la ruptura de 15 min de la agresiva | El resumen no trata costes de transacción. En la sesión anterior se lo atribuí por error; corregido aquí |
+| G6 | Jia, Moallemi, Wang y Zeng, «Who Loses and Why? Market Microstructure of Perpetual Futures», AFT 2026 (LIPIcs.AFT.2026.36; SSRN 7270041). **Solo vía resultado de búsqueda** | 2026 | En Hyperliquid, la riqueza pasa de los operadores lentos a los rápidos, por salidas forzadas y por comisiones | Coherente con lo medido: las comisiones son el 80 % del bruto de la agresiva en vivo y el 45 % de la pérdida en la historia | No leído entero; no lo uso como prueba |
+| G7 | Shen, Urquhart y Wang (2022), *Financial Review*, momento intradía de bitcoin. **Solo vía resultado de búsqueda** | 2022 | Momento intradía en BTC (la primera media hora predice la última) | Indica que el momento intradía existe en BTC, pero es otro patrón (por horas) | No aplicable directamente |
+| G8 | Literatura de pump-and-dump en Telegram (Xu y Livshits, arXiv 1811.10109; Hu et al., arXiv 2309.06608). **Solo vía resultado de búsqueda** | 2018–2023 | Los canales de señales coordinan subidas en monedas ilíquidas; ganan los organizadores | Contexto del «estilo de los canales»: el experimento de Roberto copia la forma (stop corto, 5 objetivos, apalancamiento), no la manipulación | Universo distinto (monedas ilíquidas de spot) |
+| G9 | Regla de empate de `ta.pivothigh` | — | **No documentada** en las páginas consultadas | Probé los dos criterios: sin diferencias en 20 monedas | Sigue sin confirmar contra TradingView |
+
+---
+
+## 8. Causas raíz
+
+1. **No hay ventaja que cubra los costes (causa principal de las pérdidas)** [R].
+   - Las rupturas de 15 min tienen, como mucho, +0,03 R brutos en el universo de Binance y +0,01 en el de Hyperliquid.
+   - Los costes de ida y vuelta con stops del 2–3 % son ≈ 0,065 R.
+   - La dirección no aporta: el lado contrario y el lado al azar dan lo mismo que la señal.
+   - En vivo, 35 de 45 pérdidas son «la ruptura no siguió».
+2. **El tamaño convierte una pérdida pequeña por operación en ruina** [R].
+   - 5 % por operación y ≈ 6 operaciones al día dan una volatilidad diaria del saldo de ≈ 15 %.
+   - Con R = 0 la quiebra a un año ya es del 69 %; con R = −0,033, del 98,7 %.
+   - Es el objeto del experimento (medir si el estilo es viable): la respuesta de los datos es que no.
+3. **Selección de reglas mirando todo el periodo y con muestras pequeñas** [R][E].
+   - v3, v4 y v5 reducen la pérdida histórica, pero el walk-forward muestra que el procedimiento no genera resultado
+     positivo fuera de muestra.
+   - En vivo, cada decisión se tomó con n < 30.
+4. **El backtest no mide el universo que se opera** [R]: 20–25 monedas de Binance frente a 9 de Hyperliquid. En el de
+   Hyperliquid la v5 es peor (−0,055 R).
+5. **TMI: la cifra «del indicador» no es ejecutable** [R][E]. El Pine decide con la vela cerrada si la mecha fue antes
+   que la rotura. Una orden real no puede saberlo: −0,13 R teórico frente a −0,49 R ejecutable. La réplica en Python es
+   fiel al Pine, así que el problema es del indicador, no de la réplica.
+6. **Controles incompletos** [E].
+   - La gemela solo controla el tamaño.
+   - Las piernas de referencia controlan los filtros.
+   - No hay control de dirección ni de entrada al azar sin condicionar (A1-G-107).
+
+---
+
+## 9. Lo que NO he verificado (alcance exacto)
+
+- **Paridad con TradingView**: no hay export de TradingView. `paridad.py` nunca se ha ejecutado contra datos reales
+  del indicador. Lo demostrado es Pine (leído) ↔ Python del bot ↔ mi Python independiente.
+- **Scripts del estudio 2021–2026** (`audit/agresiva/estudio/*.py`): leídos por encima, no re-ejecutados (no hay caché
+  de velas en el clon). Comparo con sus cifras publicadas.
+- **`vela_disparo` y la base entre Hyperliquid y Binance**: no medidos (Binance devuelve «restricted location» desde
+  aquí).
+- **`tests/test_tmi.py` y las pruebas de la agresiva**: no revisados línea a línea (fuera de mis archivos asignados;
+  ver la cobertura).
+- **`agresiva/motor.py`**: revisado entero en la lógica de trading (señales, barrido, velas, universo, funding, TMI). La
+  parte de procesos (bloqueos, reintentos, escritura de estado) solo por encima: corresponde a 2B.
+- **Recuperación de huecos de la agresiva**: existe por lectura (motor.py:246), pero no la he probado con un parón
+  real de más de 3,5 días.
+- **Las 182 señales descartadas «sin hueco»**: no simuladas (el panel no guarda su detalle).
+- **TMI en vivo**: 0 operaciones; nada que auditar todavía.
+- **Carry**: fuera de mi alcance (1B).
+- **Fuentes G6–G8**: vistas solo por resultado de búsqueda, no leídas enteras.
+
+---
+
+## 10. Índice de hallazgos (`hallazgos_1B.jsonl`)
+
+| Id | Sev. | Verificación | Urgencia | Título |
+|---|---|---|---|---|
+| A1-G-101 | P2 | evidencia_parcial | cuando_se_pueda | El TMI (Pine y capa A) decide al cierre de la vela si la mecha llegó antes que la rotura: la mitad de las ejecuciones reales serían operaciones que el indicador no registra |
+| A1-G-102 | P3 | reproducido | cuando_se_pueda | Capa B del TMI: la comprobación de liquidación (0,8/apal) ignora el margen de mantenimiento y no se simula la liquidación; hoy sin efecto |
+| A1-G-103 | P3 | analisis_estatico | cuando_se_pueda | tmi_historia: caida_max_pct de la capa B (182,8 %) se calcula sobre la curva acumulada con reinicios tras quiebra |
+| A1-G-104 | P3 | analisis_estatico | cuando_se_pueda | Analista del TMI: rr_objetivo se mide desde el cierre y con el techo siguiente, no desde la entrada/1R como el Pine; parte de las 'divergencias' son un artefacto |
+| A1-G-105 | P2 | reproducido | antes_de_real | Agresiva v5: la señal ruptura_15m (largos, stop ≥ 2 %) no tiene ventaja neta de costes; negativa en 2025 y 2026 |
+| A1-G-106 | P3 | reproducido | cuando_se_pueda | Agresiva: los backtests miden un universo distinto del que se opera (20-25 monedas por volumen de Binance frente a 9 de Hyperliquid); en el universo real la v5 es peor (−0,055 R) y no tiene ni ventaja bruta |
+| A1-G-107 | P3 | reproducido | cuando_se_pueda | Agresiva: los controles no miden la señal: la gemela solo separa el tamaño y las piernas de referencia solo los filtros; falta control de dirección y de entrada al azar (mis controles: el lado contrario rinde igual que la señal) |
+| A1-G-109 | P3 | reproducido | cuando_se_pueda | Reglas v3/v4/v5 elegidas mirando todo el periodo y con muestras en vivo pequeñas (retroceso n = 24): sesgo de selección; el método de filtrar no mejora fuera de muestra |
+| A1-G-110 | P3 | evidencia_parcial | cuando_se_pueda | Stop: el filtro 'stop ≥ 2 %' y el techo del 3 % se contradicen; en vivo 30 de 42 operaciones v5 llevan el stop recortado a 3 % (dentro de 1,5 ATR) |
+| A1-G-111 | P3 | reproducido | cuando_se_pueda | Agresiva: el apalancamiento no se comprueba contra el stop; con maxLeverage 20 (SOL, XRP) la liquidación (≈ 2,56 %) llega antes que un stop de 2,56-3 % |
+| A1-G-112 | P3 | hipotesis | cuando_se_pueda | vela_disparo toma el extremo MENOS adverso entre Hyperliquid y Binance: con diferencia de base persistente, los stops de un lado se disparan de menos (hipótesis) |
+| A1-G-113 | P3 | reproducido | antes_de_real | Riesgo del 5 % por operación con R ≤ 0: quiebra casi segura en meses (Monte Carlo 43 % a 90 días y 98,7 % a 365 días); incluso con R = 0 exacto, 69 % a 365 días |
+| A1-G-114 | P3 | reproducido | cuando_se_pueda | TMI: la paridad con TradingView no está demostrada; la réplica en Python sí coincide con una implementación independiente (10 267 de 10 267 operaciones) |
+| A1-G-115 | P3 | analisis_estatico | cuando_se_pueda | TMI en vivo con historia corta: niveles de 15 min/1 h solo desde ~50 días y escalera semanal hecha con diarias de Hyperliquid; el vivo no reproduce el backtest |
+
+No hay P0 ni P1: todo es simulado y nada de lo encontrado puede mover dinero real ni saltarse un gate. El id A1-G-108 no se usa.
+
+Scripts: `scripts/1B_*`. Resultados: `resultados/1B_*`. Cobertura: `cobertura_1B.tsv`.

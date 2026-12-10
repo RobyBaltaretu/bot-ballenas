@@ -4,9 +4,10 @@ import json
 OUT = "/home/user/bot-ballenas/auditoria_integral_2026-12/auditor1/hallazgos_1B.jsonl"
 S = "auditoria_integral_2026-12/auditor1/"
 PINE = "roan-maverick/tradingview-mathematical-indicator@8a53719:mathematical-indicator.pine"
-G_SES = "https://www.tradingview.com/pine-script-docs/concepts/sessions/ (vía resultado de búsqueda; el dominio no era accesible desde la sesión)"
-G_REP = "https://www.tradingview.com/pine-script-docs/concepts/repainting/ (vía resultado de búsqueda)"
-G_HL = "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations (vía resultado de búsqueda; el dominio no era accesible desde la sesión)"
+G_SES = "https://www.tradingview.com/pine-script-docs/concepts/sessions/ (leída directamente el 10/12/2026)"
+G_REP = "https://www.tradingview.com/pine-script-docs/concepts/repainting/ (leída directamente el 10/12/2026)"
+G_EXE = "https://www.tradingview.com/pine-script-docs/language/execution-model/ (leída directamente el 10/12/2026)"
+G_HL = "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations (leída directamente el 10/12/2026)"
 
 H = []
 
@@ -39,7 +40,7 @@ h(id="A1-G-101",
   solucion="Mantener la capa B como la única medida de rentabilidad; etiquetar la capa A como 'teórica, mira dentro de la vela' en panel e informes. Cualquier variante (p. ej. tras_mecha) debe ir como experimento SEPARADO, sin tocar el preset ORIGINAL.",
   pruebas_necesarias="Prueba que compruebe que el panel nunca presenta la R de la capa A como resultado operable.",
   criterios_aceptacion="Panel e informe distinguen capa A (teórica) y B (ejecutable).",
-  fuentes=[PINE, G_REP])
+  fuentes=[PINE, G_REP, G_EXE])
 
 h(id="A1-G-102",
   titulo="Capa B del TMI: la comprobación de liquidación (0,8/apal) ignora el margen de mantenimiento y no se simula la liquidación; hoy sin efecto",
@@ -225,7 +226,44 @@ h(id="A1-G-115",
   solucion="Prueba: correr Indicador con la historia completa de Binance y con la cortada a 50 días y contar operaciones distintas en las semanas siguientes.",
   pruebas_necesarias="La descrita.", criterios_aceptacion="Divergencia medida y documentada.")
 
+h(id="A1-G-106",
+  titulo="Agresiva: los backtests miden un universo distinto del que se opera (20-25 monedas por volumen de Binance frente a 9 de Hyperliquid); en el universo real la v5 es peor (−0,055 R) y no tiene ni ventaja bruta",
+  categoria="validacion", severidad="P3", verificacion="reproducido",
+  componente="agresiva/historia.py (universo_por_dia) frente a agresiva/motor.py (_leer_mercado, volumen_min_usd con dayNtlVlm)",
+  ubicacion=["agresiva/historia.py:88-180", "agresiva/motor.py:213-231", "agresiva/logica.py:56-84"],
+  descripcion="historia.py elige cada día las --monedas (20) de más volumen de BINANCE de los 7 días anteriores; el motor en vivo usa el volumen nocional de HYPERLIQUID (dayNtlVlm) con el mínimo de 20 M$, que hoy deja 9 monedas (BTC, ETH, HYPE, ZEC, SOL, ENA, NEAR, XRP, STRK). Las cifras del backtest (y las de la decisión v4/v5) no corresponden al universo operado.",
+  evidencia="resultados/1B_backtest_agresiva.json: con el universo de HL rehecho con velas diarias públicas de HL (top 25 con notional del día anterior ≥ 20 M$; media 8,9 monedas/día) la v5 da −0,055 R (n 5 300, 707 días, IC95 por días −0,086..−0,025), bruto +0,011 (IC −0,020..+0,040, inconcluyente); por año 2024 −0,001, 2025 −0,085, 2026 −0,063. Con el universo de Binance (25): −0,033 R, bruto +0,032 (IC +0,012..+0,052). En vivo: latencia media 6,0 s por el barrido de 9 monedas (resultados/1B_vivo_agresiva.json).",
+  reproduccion="python scripts/1B_bajar_hl1d.py <dir>; python scripts/1B_analisis_backtest_agresiva.py bt_agresiva.json salida.json <dir_hl1d>",
+  esperado="Que el backtest use la misma regla de universo que el vivo (volumen de Hyperliquid) o que lo declare y lo mida aparte.",
+  observado="Universo de Binance en historia.py y en el estudio 2021-2026.",
+  causa_raiz="Historia larga de velas solo en Binance; el universo de HL no se reconstruyó.",
+  impacto_tecnico="Sobreestimación de la señal en el backtest (≈ 0,02 R por operación según mi reproducción).",
+  impacto_financiero="Ninguno real (simulado).",
+  solucion="Añadir a historia.py la opción de universo por volumen de Hyperliquid (candleSnapshot 1d, público) y mostrar ambas cifras en el panel.",
+  pruebas_necesarias="Prueba de universo_por_dia con volúmenes de HL sintéticos.",
+  criterios_aceptacion="agresiva_historia.json indica el universo usado y da la cifra con el universo de HL.",
+  fuentes=[])
+
+h(id="A1-G-107",
+  titulo="Agresiva: los controles no miden la señal: la gemela solo separa el tamaño y las piernas de referencia solo los filtros; falta control de dirección y de entrada al azar (mis controles: el lado contrario rinde igual que la señal)",
+  categoria="validacion", severidad="P3", verificacion="reproducido",
+  componente="agresiva/cuenta.py (gemela, referencias), agresiva/logica.py (detectar_referencia)",
+  ubicacion=["agresiva/cuenta.py:152-263", "agresiva/logica.py:186-209"],
+  descripcion="La gemela usa las mismas entradas, stops y objetivos: su R por señal es idéntica a la de la agresiva (v5 en vivo: +0,026 en las dos), así que no dice nada de la calidad de la señal. Las piernas de referencia (ruptura sin filtros) miden lo que aportan los filtros, no la ruptura. No hay control de dirección (lado contrario o al azar) ni de momento (entrada al azar).",
+  evidencia="resultados/1B_backtest_agresiva.json (v5, 14 710 señales): señal −0,033 R; lado contrario −0,018 (IC −0,037..+0,001); lado al azar −0,023; resultados/1B_control_incondicional.json: entrada al azar sin condicionar (cualquier vela de la misma moneda en el universo, mismo stop) −0,096 (IC −0,115..−0,077). Lectura: el momento de la ruptura aporta ≈ +0,06 R frente al azar, pero la dirección no aporta nada; nada cubre los costes. Aviso: mis controles 'mismo día' (+0,102) y '7 días previos' (+0,039) están sesgados al alza (condicionados a la ruptura) y no se usan.",
+  reproduccion="python scripts/1B_backtest_agresiva.py <velas> bt.json; python scripts/1B_control_incondicional.py <velas> bt.json salida.json",
+  esperado="Una pierna de referencia con el lado contrario (o al azar) y otra con entrada en una vela al azar, con la misma salida, para medir en vivo si la señal predice la dirección.",
+  observado="Solo gemela (tamaño) y referencia sin filtros.",
+  causa_raiz="Diseño del experimento centrado en el apalancamiento.",
+  impacto_tecnico="El experimento no puede distinguir 'señal' de 'volatilidad + salida'.",
+  impacto_financiero="Ninguno (simulado).",
+  solucion="Añadir piernas de referencia 'lado contrario' y 'entrada al azar' (solo miden, 1×), como experimento aparte que no cambie las reglas v5.",
+  pruebas_necesarias="Prueba de que las referencias nuevas no abren piernas operadas ni cambian la huella.",
+  criterios_aceptacion="El panel muestra señal frente a lado contrario y frente a azar con IC.",
+  fuentes=[])
+
 if __name__ == "__main__":
+    H.sort(key=lambda x: x["id"])
     with open(OUT, "w") as fh:
         for x in H:
             fh.write(json.dumps(x, ensure_ascii=False) + "\n")

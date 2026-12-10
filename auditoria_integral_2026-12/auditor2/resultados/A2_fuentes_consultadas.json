@@ -1,0 +1,247 @@
+[
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/take-profit-and-stop-loss-orders-tp-sl.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "TP/SL se disparan por la marca; TP/SL de mercado con 10 % de tolerancia; un SL límite puede quedar en reposo sin llenar si el precio salta"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/order-types.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "tipos y opciones (reduce-only, GTC, ALO, IOC); existe un trailing stop nativo (el bot no lo usa)"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "1200 de peso/min por IP; l2Book, allMids, clearinghouseState, orderStatus pesan 2; userRole 60; resto 20; recargo por cada 20 elementos (fundingHistory, userFunding, userFills…) y por cada 60 en candleSnapshot; límite por dirección: 10000 de colchón + 1 acción por USDC negociado; 1000 órdenes abiertas"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "pago horario = tamaño × precio del ORÁCULO × tasa; prima muestreada cada 5 s y promediada en la hora; tope 0,5 %/h"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/liquidations.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "mantenimiento = ½ del margen inicial al apalancamiento máximo; liquidación por la marca; respaldo por debajo de 2/3; fórmula del precio de liquidación"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/margining.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "margen inicial = tamaño × marca / apalancamiento; el apalancamiento solo se comprueba al abrir"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/nonces-and-api-wallets.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "se guardan los 100 nonces más altos por firmante; ventana (T−2 d, T+1 d); una API wallet por proceso; no reutilizar direcciones de API wallets dadas de baja (riesgo de repetición)"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "respuestas por rango: 500 elementos (paginar con startTime); userFills 2000; candleSnapshot 5000 más recientes; tabla completa de estados de orderStatus"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "userFunding con startTime/endTime (respuesta por rango)"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/exchange-endpoint.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "expiresAfter: rechazo pasada la hora; cancelación por expiresAfter caducado consume 5× el límite por dirección; cloid de 128 bits; scheduleCancel (dead man's switch)"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/tick-and-lot-size.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "precio: 5 cifras significativas y 6 − szDecimals decimales en perps; tamaño a szDecimals"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/error-responses.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "MinTradeNtl 10 $, PerpMargin, ReduceOnly, BadAloPx, IocCancel…; algunos errores llegan como un solo error para todo el lote; no dice si reduce-only está exento del mínimo"
+ },
+ {
+  "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees.md",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "tabla de comisiones (contexto)"
+ },
+ {
+  "url": "https://www.freqtrade.io/en/stable/configuration/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "unfilledtimeout.exit_timeout_count → salida de emergencia; cancel_open_orders_on_exit; skip_open_order_update al arrancar"
+ },
+ {
+  "url": "https://www.freqtrade.io/en/stable/stoploss/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "si falla el stop en el exchange → emergency_exit a mercado; si alguien cancela el stop, el bot lo vuelve a crear"
+ },
+ {
+  "url": "https://www.freqtrade.io/en/stable/exchanges/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "Hyperliquid: stop en el exchange (stop-limit); el bot asume que posee la cuenta; usar API wallet; 5000 velas históricas"
+ },
+ {
+  "url": "https://www.freqtrade.io/en/stable/faq/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "reinicio y base de datos (contexto)"
+ },
+ {
+  "url": "https://www.freqtrade.io/en/stable/rest-api/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "API REST (contexto para 2B)"
+ },
+ {
+  "url": "https://nautilustrader.io/docs/latest/concepts/live/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "conciliación al arrancar antes de iniciar los componentes; comprobaciones continuas"
+ },
+ {
+  "url": "https://nautilustrader.io/docs/latest/concepts/execution/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "resultados de comando: fallo local, resultado del venue o desconocido; deduplicación de fills por trade_id"
+ },
+ {
+  "url": "https://nautilustrader.io/docs/latest/concepts/execution/reconciliation/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "órdenes del venue ausentes en caché → orden externa con su client_order_id; un informe de posición explícito manda o el arranque falla cerrado; IDs deterministas en fills sintéticos"
+ },
+ {
+  "url": "https://nautilustrader.io/docs/latest/concepts/execution/policies/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "resultado desconocido queda en vuelo; reintentos agotados → evento terminal explícito (INFLIGHT_TIMEOUT); persistencia antes del envío sin esperar al disco"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "verificar origen, Fetch Metadata, cabeceras personalizadas; cuidado con Host/X-Forwarded-Host"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "bloqueo de cuenta sin que sirva para denegar servicio a otros"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "cabeceras de seguridad"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "HSTS max-age=63072000; includeSubDomains"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "gestión de secretos"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "datos a excluir de los registros: tokens, contraseñas"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "lista de permitidos explícita, no de bloqueados (CWE-915)"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "ataques HTTP lentos; timeouts de conexión absolutos"
+ },
+ {
+  "url": "https://cheatsheetseries.owasp.org/cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.html",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "análisis automatizado de dependencias, también transitivas"
+ },
+ {
+  "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+  "http": 200,
+  "fecha": "2026-12-10",
+  "estado": "leída entera (descargada a la carpeta privada como dato no fiable)",
+  "lo_que_dice": "mínimo privilegio para el modelo; separar el contenido externo; humano en las operaciones privilegiadas (solo contexto: noticias_ia no está en el alcance de A2)"
+ },
+ {
+  "url": "https://docs.hummingbot.org/developers/connectors/",
+  "http": null,
+  "fecha": "2026-12-10",
+  "estado": "NO abierta: 301 a hummingbot.org, que el proxy bloquea (403); reintentado",
+  "lo_que_dice": null
+ },
+ {
+  "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+  "http": null,
+  "fecha": "2026-12-10",
+  "estado": "NO abierta: 308 a top10.owasp.org, bloqueado; reintentado",
+  "lo_que_dice": null
+ },
+ {
+  "url": "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/17-Testing_for_Host_Header_Injection",
+  "http": null,
+  "fecha": "2026-12-10",
+  "estado": "NO abierta: 308 a wstg.owasp.org, bloqueado; reintentado",
+  "lo_que_dice": null
+ }
+]

@@ -176,6 +176,7 @@ async function esperar(page, ms) { await page.waitForTimeout(ms); }
     vistaActual = ruta;
     const v = {ruta, capturas: [], pestanas: []};
     const ti = Date.now();
+    try {
     await page.goto(`${base}/#/${ruta}`, {waitUntil: "domcontentloaded"});
     await esperar(page, 2800);
     v.ms_hasta_captura = Date.now() - ti;
@@ -184,20 +185,29 @@ async function esperar(page, ms) { await page.waitForTimeout(ms); }
     await page.screenshot({path: f0, fullPage: true});
     v.capturas.push(path.basename(f0));
     v.dom = await page.evaluate(auditarDom);
-    const tabs = await page.$$("main [role=tablist] >> nth=0 >> [role=tab]");
-    for (let k = 0; k < tabs.length; k++) {
-      const lista = await page.$$("main [role=tablist] >> nth=0 >> [role=tab]");
-      const b = lista[k];
-      if (!b) break;
-      const titulo = (await b.innerText()).trim();
-      vistaActual = `${ruta} › ${titulo}`;
-      await b.click();
-      await esperar(page, 1800);
-      const f = path.join(dirCap, `${perfil}_${nombre}__${k}_${titulo.replace(/[^a-z0-9áéíóúñ]+/gi, "_").slice(0, 30)}.png`);
-      await page.screenshot({path: f, fullPage: true});
-      const dom = await page.evaluate(auditarDom);
-      v.pestanas.push({titulo, captura: path.basename(f), dom});
+    const barra = page.locator("main [role=tablist]").first();
+    const nTabs = (await barra.count()) ? await barra.locator("[role=tab]").count() : 0;
+    for (let k = 0; k < nTabs; k++) {
+      let titulo = `#${k}`;
+      try {
+        let ok = false;
+        for (let intento = 0; intento < 3 && !ok; intento++) {
+          try {
+            const b = page.locator("main [role=tablist]").first().locator("[role=tab]").nth(k);
+            titulo = (await b.innerText({timeout: 3000})).trim();
+            await b.click({timeout: 4000});
+            ok = true;
+          } catch (e) { await esperar(page, 500); }
+        }
+        vistaActual = `${ruta} › ${titulo}`;
+        await esperar(page, 1800);
+        const f = path.join(dirCap, `${perfil}_${nombre}__${k}_${titulo.replace(/[^a-z0-9áéíóúñ]+/gi, "_").slice(0, 30)}.png`);
+        await page.screenshot({path: f, fullPage: true});
+        const dom = await page.evaluate(auditarDom);
+        v.pestanas.push({titulo, captura: path.basename(f), dom, clic_ok: ok});
+      } catch (e) { v.pestanas.push({titulo, error: String(e).slice(0, 200)}); }
     }
+    } catch (e) { v.error = String(e).slice(0, 300); }
     resultado.vistas.push(v);
   }
 

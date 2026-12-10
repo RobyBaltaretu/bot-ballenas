@@ -1,0 +1,77 @@
+{
+ "filas": 9,
+ "veredictos": {
+  "a_favor": 0,
+  "neutral": 0,
+  "en_contra": 9
+ },
+ "cerradas_con_r": 6,
+ "r_medio": -0.571,
+ "perdedoras": 5,
+ "detalle": [
+  {
+   "trade_id": "op-20261123000106-768af1",
+   "estrategia": "cartera_funding_4h",
+   "veredicto": "en_contra",
+   "r_neto": null,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261123000106-e21fc0",
+   "estrategia": "cartera_funding_4h",
+   "veredicto": "en_contra",
+   "r_neto": -1.004690084342299,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261123130132-ccb50a",
+   "estrategia": "retroceso_1h",
+   "veredicto": "en_contra",
+   "r_neto": -0.3813241196565657,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261123140159-adcbf2",
+   "estrategia": "retroceso_1h",
+   "veredicto": "en_contra",
+   "r_neto": 1.0767740835464603,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261123150145-6c01c9",
+   "estrategia": "retroceso_1h",
+   "veredicto": "en_contra",
+   "r_neto": -1.014491993067134,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261123150152-0ea92e",
+   "estrategia": "retroceso_1h",
+   "veredicto": "en_contra",
+   "r_neto": -1.0707208866453428,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261125160201-d07196",
+   "estrategia": "ruptura_4h",
+   "veredicto": "en_contra",
+   "r_neto": -1.029016538952745,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261126040321-87ca08",
+   "estrategia": "momentum_4h",
+   "veredicto": "en_contra",
+   "r_neto": null,
+   "contabilidad": null
+  },
+  {
+   "trade_id": "op-20261126160220-6f8b7a",
+   "estrategia": "ruptura_4h",
+   "veredicto": "en_contra",
+   "r_neto": null,
+   "contabilidad": null
+  }
+ ],
+ "lectura": "inconcluyente: 9 juzgadas, todas 'en_contra' (sin variación del veredicto no se puede medir discriminación)"
+}

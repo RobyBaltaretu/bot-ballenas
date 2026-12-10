@@ -1,0 +1,1447 @@
+{
+ "ctx": {
+  "archivos": 39,
+  "dias_con_hueco_>1h": [
+   "ctx_2026-10-22.jsonl",
+   "ctx_2026-11-06.jsonl",
+   "ctx_2026-11-07.jsonl"
+  ],
+  "lineas_malas": 0,
+  "desordenadas": 0,
+  "paso_mediano_s": 68,
+  "detalle": [
+   {
+    "archivo": "ctx_2026-10-22.jsonl",
+    "n": 185,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 61,
+    "hueco_max_s": 23063,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "ctx_2026-10-23.jsonl",
+    "n": 1287,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 63,
+    "hueco_max_s": 2245,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "ctx_2026-10-24.jsonl",
+    "n": 1217,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 71,
+    "hueco_max_s": 120,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-25.jsonl",
+    "n": 1201,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 72,
+    "hueco_max_s": 240,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-26.jsonl",
+    "n": 1257,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 119,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-27.jsonl",
+    "n": 1244,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 90,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-28.jsonl",
+    "n": 1272,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 102,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-29.jsonl",
+    "n": 1269,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 106,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-30.jsonl",
+    "n": 1301,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 65,
+    "hueco_max_s": 179,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-10-31.jsonl",
+    "n": 1244,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 228,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-01.jsonl",
+    "n": 1315,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 65,
+    "hueco_max_s": 100,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-02.jsonl",
+    "n": 1341,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 64,
+    "hueco_max_s": 89,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-03.jsonl",
+    "n": 1280,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 67,
+    "hueco_max_s": 482,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-04.jsonl",
+    "n": 1270,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 67,
+    "hueco_max_s": 549,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-05.jsonl",
+    "n": 1224,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 266,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-06.jsonl",
+    "n": 902,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 71,
+    "hueco_max_s": 5490,
+    "huecos_>10min": 2
+   },
+   {
+    "archivo": "ctx_2026-11-07.jsonl",
+    "n": 723,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 70,
+    "hueco_max_s": 20028,
+    "huecos_>10min": 3
+   },
+   {
+    "archivo": "ctx_2026-11-08.jsonl",
+    "n": 1240,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 145,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-09.jsonl",
+    "n": 1229,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 208,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-10.jsonl",
+    "n": 1219,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 247,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-11.jsonl",
+    "n": 1235,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 195,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-12.jsonl",
+    "n": 1229,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 295,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-13.jsonl",
+    "n": 1221,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 209,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-14.jsonl",
+    "n": 1223,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 258,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-15.jsonl",
+    "n": 1242,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 267,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-16.jsonl",
+    "n": 1312,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 64,
+    "hueco_max_s": 192,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-17.jsonl",
+    "n": 1327,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 64,
+    "hueco_max_s": 192,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-18.jsonl",
+    "n": 1329,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 63,
+    "hueco_max_s": 235,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-19.jsonl",
+    "n": 1269,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 65,
+    "hueco_max_s": 373,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-20.jsonl",
+    "n": 1229,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 286,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-21.jsonl",
+    "n": 1215,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 69,
+    "hueco_max_s": 489,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-22.jsonl",
+    "n": 1254,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 68,
+    "hueco_max_s": 157,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-23.jsonl",
+    "n": 1270,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 66,
+    "hueco_max_s": 208,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-24.jsonl",
+    "n": 1294,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 65,
+    "hueco_max_s": 209,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-25.jsonl",
+    "n": 1316,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 65,
+    "hueco_max_s": 173,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-26.jsonl",
+    "n": 1333,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 64,
+    "hueco_max_s": 242,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-27.jsonl",
+    "n": 1323,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 64,
+    "hueco_max_s": 187,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-28.jsonl",
+    "n": 1302,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 65,
+    "hueco_max_s": 224,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "ctx_2026-11-29.jsonl",
+    "n": 734,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 67,
+    "hueco_max_s": 112,
+    "huecos_>10min": 0
+   }
+  ]
+ },
+ "flujo": {
+  "archivos": 39,
+  "dias_con_hueco_>1h": [
+   "flujo_2026-10-22.jsonl",
+   "flujo_2026-11-06.jsonl"
+  ],
+  "lineas_malas": 0,
+  "desordenadas": 0,
+  "paso_mediano_s": 60,
+  "detalle": [
+   {
+    "archivo": "flujo_2026-10-22.jsonl",
+    "n": 183,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 23100,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "flujo_2026-10-23.jsonl",
+    "n": 1246,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 2280,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "flujo_2026-10-24.jsonl",
+    "n": 1180,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 540,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-25.jsonl",
+    "n": 1166,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-26.jsonl",
+    "n": 1206,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-27.jsonl",
+    "n": 1208,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-28.jsonl",
+    "n": 1235,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-29.jsonl",
+    "n": 1229,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-30.jsonl",
+    "n": 1246,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-10-31.jsonl",
+    "n": 1202,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-01.jsonl",
+    "n": 1273,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-02.jsonl",
+    "n": 1290,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-03.jsonl",
+    "n": 1238,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 600,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-04.jsonl",
+    "n": 1229,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 540,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-05.jsonl",
+    "n": 1187,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-06.jsonl",
+    "n": 824,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 4680,
+    "huecos_>10min": 2
+   },
+   {
+    "archivo": "flujo_2026-11-07.jsonl",
+    "n": 700,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 360,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-08.jsonl",
+    "n": 1201,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-09.jsonl",
+    "n": 1194,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-10.jsonl",
+    "n": 1179,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-11.jsonl",
+    "n": 1200,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-12.jsonl",
+    "n": 1188,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 480,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-13.jsonl",
+    "n": 1190,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-14.jsonl",
+    "n": 1182,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-15.jsonl",
+    "n": 1200,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-16.jsonl",
+    "n": 1269,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-17.jsonl",
+    "n": 1283,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-18.jsonl",
+    "n": 1278,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-19.jsonl",
+    "n": 1230,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-20.jsonl",
+    "n": 1194,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-21.jsonl",
+    "n": 1178,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 540,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-22.jsonl",
+    "n": 1213,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-23.jsonl",
+    "n": 1224,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 480,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-24.jsonl",
+    "n": 1257,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-25.jsonl",
+    "n": 1281,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-26.jsonl",
+    "n": 1303,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-27.jsonl",
+    "n": 1284,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-28.jsonl",
+    "n": 1268,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "flujo_2026-11-29.jsonl",
+    "n": 719,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 60,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   }
+  ]
+ },
+ "externo": {
+  "archivos": 38,
+  "dias_con_hueco_>1h": [
+   "externo_2026-11-06.jsonl",
+   "externo_2026-11-07.jsonl"
+  ],
+  "lineas_malas": 0,
+  "desordenadas": 0,
+  "paso_mediano_s": null,
+  "detalle": [
+   {
+    "archivo": "externo_2026-10-23.jsonl",
+    "n": 2211,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 2388,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "externo_2026-10-24.jsonl",
+    "n": 3646,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 331,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-25.jsonl",
+    "n": 3629,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 363,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-26.jsonl",
+    "n": 3129,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 328,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-27.jsonl",
+    "n": 3284,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 341,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-28.jsonl",
+    "n": 3412,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 336,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-29.jsonl",
+    "n": 3744,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 336,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-30.jsonl",
+    "n": 6816,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 436,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-10-31.jsonl",
+    "n": 4063,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 357,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-01.jsonl",
+    "n": 3070,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 326,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-02.jsonl",
+    "n": 3510,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 322,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-03.jsonl",
+    "n": 4269,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 573,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-04.jsonl",
+    "n": 6706,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 619,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "externo_2026-11-05.jsonl",
+    "n": 11471,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 416,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-06.jsonl",
+    "n": 8146,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 7827,
+    "huecos_>10min": 3
+   },
+   {
+    "archivo": "externo_2026-11-07.jsonl",
+    "n": 5192,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 20758,
+    "huecos_>10min": 4
+   },
+   {
+    "archivo": "externo_2026-11-08.jsonl",
+    "n": 7716,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 344,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-09.jsonl",
+    "n": 11224,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 417,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-10.jsonl",
+    "n": 10914,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 439,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-11.jsonl",
+    "n": 11062,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 461,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-12.jsonl",
+    "n": 11092,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 407,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-13.jsonl",
+    "n": 11236,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 452,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-14.jsonl",
+    "n": 11339,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 485,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-15.jsonl",
+    "n": 11347,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 538,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-16.jsonl",
+    "n": 9993,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 447,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-17.jsonl",
+    "n": 9909,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 463,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-18.jsonl",
+    "n": 9168,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 440,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-19.jsonl",
+    "n": 10055,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 587,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-20.jsonl",
+    "n": 11168,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 435,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-21.jsonl",
+    "n": 11124,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 642,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "externo_2026-11-22.jsonl",
+    "n": 8128,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 347,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-23.jsonl",
+    "n": 9496,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 438,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-24.jsonl",
+    "n": 10935,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 420,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-25.jsonl",
+    "n": 8868,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 392,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-26.jsonl",
+    "n": 9137,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 375,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-27.jsonl",
+    "n": 8749,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 336,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-28.jsonl",
+    "n": 8270,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 344,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "externo_2026-11-29.jsonl",
+    "n": 4680,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0,
+    "hueco_max_s": 351,
+    "huecos_>10min": 0
+   }
+  ]
+ },
+ "libro": {
+  "archivos": 39,
+  "dias_con_hueco_>1h": [
+   "libro_2026-10-22.jsonl",
+   "libro_2026-11-06.jsonl",
+   "libro_2026-11-07.jsonl"
+  ],
+  "lineas_malas": 0,
+  "desordenadas": 219,
+  "paso_mediano_s": 0.5369999408721924,
+  "detalle": [
+   {
+    "archivo": "libro_2026-10-22.jsonl",
+    "n": 511,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0.5390000343322754,
+    "hueco_max_s": 23330.852999925613,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "libro_2026-10-23.jsonl",
+    "n": 3764,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5370001792907715,
+    "hueco_max_s": 2382.3170001506805,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "libro_2026-10-24.jsonl",
+    "n": 3646,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5380001068115234,
+    "hueco_max_s": 325.37800002098083,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-25.jsonl",
+    "n": 3629,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5380001068115234,
+    "hueco_max_s": 357.00099992752075,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-26.jsonl",
+    "n": 3129,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 323.5309998989105,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-27.jsonl",
+    "n": 3284,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 335.49399995803833,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-28.jsonl",
+    "n": 3412,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 329.2999999523163,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-29.jsonl",
+    "n": 3744,
+    "malas": 0,
+    "desordenadas": 10,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 326.24399995803833,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-30.jsonl",
+    "n": 6816,
+    "malas": 0,
+    "desordenadas": 7,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 424.57599997520447,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-10-31.jsonl",
+    "n": 4063,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0.5370001792907715,
+    "hueco_max_s": 351.45300006866455,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-01.jsonl",
+    "n": 3070,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5370001792907715,
+    "hueco_max_s": 320.8239998817444,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-02.jsonl",
+    "n": 3510,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 316.16999983787537,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-03.jsonl",
+    "n": 4269,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 567.0420000553131,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-04.jsonl",
+    "n": 6706,
+    "malas": 0,
+    "desordenadas": 25,
+    "paso_mediano_s": 0.5359997749328613,
+    "hueco_max_s": 602.045000076294,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "libro_2026-11-05.jsonl",
+    "n": 11471,
+    "malas": 0,
+    "desordenadas": 82,
+    "paso_mediano_s": 0.5350000858306885,
+    "hueco_max_s": 396.7539999485016,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-06.jsonl",
+    "n": 8982,
+    "malas": 0,
+    "desordenadas": 4,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 5624.175000190735,
+    "huecos_>10min": 2
+   },
+   {
+    "archivo": "libro_2026-11-07.jsonl",
+    "n": 5130,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5379998683929443,
+    "hueco_max_s": 20005.082999944687,
+    "huecos_>10min": 4
+   },
+   {
+    "archivo": "libro_2026-11-08.jsonl",
+    "n": 7716,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0.5380001068115234,
+    "hueco_max_s": 333.61300015449524,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-09.jsonl",
+    "n": 11304,
+    "malas": 0,
+    "desordenadas": 8,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 397.5199999809265,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-10.jsonl",
+    "n": 11466,
+    "malas": 0,
+    "desordenadas": 5,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 419.82599997520447,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-11.jsonl",
+    "n": 11176,
+    "malas": 0,
+    "desordenadas": 3,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 441.03799986839294,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-12.jsonl",
+    "n": 11092,
+    "malas": 0,
+    "desordenadas": 2,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 389.60599994659424,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-13.jsonl",
+    "n": 11287,
+    "malas": 0,
+    "desordenadas": 5,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 416.5169999599457,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-14.jsonl",
+    "n": 11407,
+    "malas": 0,
+    "desordenadas": 17,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 450.65000009536743,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-15.jsonl",
+    "n": 11399,
+    "malas": 0,
+    "desordenadas": 3,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 496.16299986839294,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-16.jsonl",
+    "n": 10011,
+    "malas": 0,
+    "desordenadas": 4,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 432.0620000362396,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-17.jsonl",
+    "n": 9909,
+    "malas": 0,
+    "desordenadas": 2,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 447.2480001449585,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-18.jsonl",
+    "n": 9202,
+    "malas": 0,
+    "desordenadas": 4,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 424.94799995422363,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-19.jsonl",
+    "n": 10055,
+    "malas": 0,
+    "desordenadas": 4,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 559.6180000305176,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-20.jsonl",
+    "n": 11168,
+    "malas": 0,
+    "desordenadas": 5,
+    "paso_mediano_s": 0.5350000858306885,
+    "hueco_max_s": 416.66100001335144,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-21.jsonl",
+    "n": 11124,
+    "malas": 0,
+    "desordenadas": 3,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 623.1480000019073,
+    "huecos_>10min": 1
+   },
+   {
+    "archivo": "libro_2026-11-22.jsonl",
+    "n": 8132,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 335.1300001144409,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-23.jsonl",
+    "n": 9548,
+    "malas": 0,
+    "desordenadas": 6,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 420.46399998664856,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-24.jsonl",
+    "n": 11006,
+    "malas": 0,
+    "desordenadas": 3,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 401.9079999923706,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-25.jsonl",
+    "n": 8905,
+    "malas": 0,
+    "desordenadas": 4,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 377.2829999923706,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-26.jsonl",
+    "n": 9182,
+    "malas": 0,
+    "desordenadas": 1,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 359.80099987983704,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-27.jsonl",
+    "n": 8773,
+    "malas": 0,
+    "desordenadas": 2,
+    "paso_mediano_s": 0.5360000133514404,
+    "hueco_max_s": 321.50600004196167,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-28.jsonl",
+    "n": 8294,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 332.32599997520447,
+    "huecos_>10min": 0
+   },
+   {
+    "archivo": "libro_2026-11-29.jsonl",
+    "n": 4680,
+    "malas": 0,
+    "desordenadas": 0,
+    "paso_mediano_s": 0.5369999408721924,
+    "hueco_max_s": 338.05999994277954,
+    "huecos_>10min": 0
+   }
+  ]
+ }
+}

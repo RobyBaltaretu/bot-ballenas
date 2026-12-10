@@ -1,0 +1,264 @@
+{
+ "hora_utc": "2026-12-10T06:26:21Z",
+ "comprobaciones": [
+  {
+   "nombre": "ganancia_inicio_vs_historial_vs_vias",
+   "ok": false,
+   "detalle": {
+    "inicio_todo": {
+     "n": 43,
+     "pnl": 36.9832,
+     "desconocidas": 1
+    },
+    "historial": {
+     "cerradas": 52,
+     "pnl_neto": 26.884,
+     "r_neto_medio": -0.027,
+     "ganadoras_pct": 38.8
+    },
+    "por_via_total": {
+     "n": 42,
+     "desconocidas": 1,
+     "pnl": 36.9832,
+     "r_medio": 0.145,
+     "t": 0.8,
+     "ganan_pct": 42.9
+    },
+    "saldo_menos_inicial": 36.9832,
+    "historial_desde": "2026-10-23",
+    "por_via_desde": "2026-10-28"
+   }
+  },
+  {
+   "nombre": "posiciones_vs_allMids",
+   "ok": true,
+   "detalle": {
+    "n_posiciones": 0,
+    "filas": []
+   }
+  },
+  {
+   "nombre": "velas_BTC_panel_vs_hl",
+   "ok": true,
+   "detalle": {
+    "velas_panel": 48,
+    "comunes": 48,
+    "dif_max_pct": 0.0,
+    "ultima_panel": "12-10 05:00"
+   }
+  },
+  {
+   "nombre": "velas_HYPE_panel_vs_hl",
+   "ok": true,
+   "detalle": {
+    "velas_panel": 48,
+    "comunes": 48,
+    "dif_max_pct": 0.0,
+    "ultima_panel": "12-10 05:00"
+   }
+  },
+  {
+   "nombre": "cerradas_precios_dentro_de_vela_hl",
+   "ok": false,
+   "detalle": [
+    {
+     "moneda": "PONS",
+     "estrategia": "cartera_funding_4h",
+     "via": "cartera_funding",
+     "entrada": {
+      "px": 0.11911000000000001,
+      "vela_l": 0.11845,
+      "vela_h": 0.1229,
+      "dentro": true
+     },
+     "salida": {
+      "px": 0.093993,
+      "vela_l": 0.093152,
+      "vela_h": 0.09517,
+      "dentro": true
+     }
+    },
+    {
+     "moneda": "TRUMP",
+     "estrategia": "cartera_funding_4h",
+     "via": "cartera_funding",
+     "entrada": {
+      "px": 0.70293,
+      "vela_l": 0.68686,
+      "vela_h": 0.70902,
+      "dentro": true
+     },
+     "salida": {
+      "px": 0.72648,
+      "vela_l": 0.71877,
+      "vela_h": 0.7281,
+      "dentro": true
+     }
+    },
+    {
+     "moneda": "HYPE",
+     "estrategia": "ruptura_4h",
+     "via": "cerebro_exploracion",
+     "entrada": {
+      "px": 61.313,
+      "vela_l": 61.077,
+      "vela_h": 61.821,
+      "dentro": true
+     },
+     "salida": {
+      "px": 61.2776235,
+      "vela_l": 60.15,
+      "vela_h": 61.671,
+      "dentro": true
+     }
+    },
+    {
+     "moneda": "BNB",
+     "estrategia": "fuerza_4h",
+     "via": "exploracion_amplia",
+     "entrada": {
+      "px": 586.17,
+      "vela_l": 583.92,
+      "vela_h": 588.26,
+      "dentro": true
+     },
+     "salida": {
+      "px": 559.7,
+      "vela_l": 558.54,
+      "vela_h": 561.16,
+      "dentro": true
+     }
+    },
+    {
+     "moneda": "PAXG",
+     "estrategia": "momentum_4h",
+     "via": "cerebro_exploracion",
+     "entrada": {
+      "px": 3572.1,
+      "vela_l": 3570.1,
+      "vela_h": 3595.0,
+      "dentro": true
+     },
+     "salida": {
+      "px": 3635.6,
+      "vela_l": 3628.7,
+      "vela_h": 3642.0,
+      "dentro": true
+     }
+    },
+    {
+     "moneda": "XMR",
+     "estrategia": "ruptura_4h",
+     "via": "cerebro_exploracion",
+     "entrada": {
+      "px": 437.7327272727273,
+      "vela_l": 442.9,
+      "vela_h": 454.7,
+      "dentro": false
+     },
+     "salida": {
+      "px": 383.08256198347107,
+      "vela_l": 380.86,
+      "vela_h": 386.63,
+      "dentro": true
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "universo_agresiva_vs_volumen_hl",
+   "ok": null,
+   "detalle": {
+    "universo_panel": [
+     "BTC",
+     "ETH",
+     "HYPE",
+     "ZEC",
+     "SOL",
+     "NEAR",
+     "XRP",
+     "ENA",
+     "LIT"
+    ],
+    "top25_hl_ahora": [
+     "BTC",
+     "ETH",
+     "HYPE",
+     "ZEC",
+     "SOL",
+     "NEAR",
+     "XRP",
+     "ENA",
+     "LIT",
+     "PUMP",
+     "XMR",
+     "STRK",
+     "VVV",
+     "kPEPE",
+     "DOGE",
+     "BNB",
+     "AAVE",
+     "ONDO",
+     "SUI",
+     "WLD",
+     "FET",
+     "TRUMP",
+     "ZETA",
+     "UNI",
+     "PAXG"
+    ],
+    "coinciden": 9
+   }
+  },
+  {
+   "nombre": "radar_carry_vs_funding_actual_hl",
+   "ok": null,
+   "detalle": [
+    {
+     "moneda": "BTC",
+     "radar_pct_anual": 5.63,
+     "funding_ahora_pct_anual_hl": 10.95
+    },
+    {
+     "moneda": "ETH",
+     "radar_pct_anual": 1.31,
+     "funding_ahora_pct_anual_hl": -0.45
+    },
+    {
+     "moneda": "HYPE",
+     "radar_pct_anual": 8.1,
+     "funding_ahora_pct_anual_hl": 10.95
+    },
+    {
+     "moneda": "SOL",
+     "radar_pct_anual": -0.66,
+     "funding_ahora_pct_anual_hl": 9.74
+    },
+    {
+     "moneda": "ZEC",
+     "radar_pct_anual": 6.74,
+     "funding_ahora_pct_anual_hl": 10.95
+    }
+   ]
+  },
+  {
+   "nombre": "btc_24h_inteligencia_vs_hl",
+   "ok": null,
+   "detalle": {
+    "panel_cambio_24h_pct": 2.51,
+    "hl_cambio_vs_prevDayPx_pct": 2.31,
+    "nota": "el panel usa velas de 1 h archivadas (último cierre); HL usa el precio de marca de ahora"
+   }
+  }
+ ],
+ "frescura_seg": {
+  "bot(panel_datos)": 8,
+  "agresiva": 34,
+  "tmi": 33,
+  "carry": 215,
+  "laboratorio(generado)": "2026-11-29T08:53:33+00:00",
+  "noticias": 83,
+  "inteligencia(evaluacion)": 1632,
+  "taller": -3
+ }
+}

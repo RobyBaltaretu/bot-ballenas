@@ -1,0 +1,27 @@
+archivo	responsabilidad	nivel_revision	lineas_totales	lineas_revisadas	pruebas_hechas	hallazgos	cobertura
+cerebro.py	asignado	leido entero	184	1-184	pesos de cerebro_modelo.json; walk_forward/embargo revisado; script 3A_cerebro_vivo.py	A3-I-003	100%
+cerebro_vivo.py	asignado	leido entero	213	1-213	rutas de abstención/caducidad; script 3A_cerebro_vivo.py sobre aprendizaje.json	A3-I-001;A3-I-002	100%
+mercado_unificado.py	asignado	leido entero	87	1-87	revisión de fugas temporales en rasgos	A3-I-014	100%
+contexto_externo.py	asignado	leido entero	356	1-356	grep no_coincide; filtrado de velas cerradas	A3-I-012	100%
+noticias.py	asignado	leido entero	468	1-468	script 3A_defensas_noticias.py (DOCTYPE, inyección, id, monedas); estado de las fuentes en vivo (GET)	A3-I-006;A3-I-007;A3-I-008;A3-I-009;A3-I-010	100%
+noticias_ia.py	asignado	leido entero	815	1-815	grep de aislamiento (Groq, lectores de ia_estado); marcador en vivo (GET); sin llamadas a Groq	A3-I-004;A3-I-006;A3-I-016;A3-I-017	100%
+inteligencia.py	asignado	leido entero	1686	1-1686	evaluación y riesgo en vivo (GET /api/inteligencia); unidades de anomalías contra datos_mercado	A3-I-004;A3-I-005;A3-I-015	100%
+analista_ia.py	asignado	leido entero	750	1-750	grep: nadie lo importa; script 3A_esceptico.py sobre esceptico.jsonl	A3-I-013	100%
+calendario_macro.py	asignado	leido entero	103	1-103	cobertura de calendario_macro.json (último FOMC 2026-12-09, último CPI 2027-01-13); grep de importadores	A3-I-015	100%
+agresiva/tmi/analista.py	asignado	leido entero	236	1-236	uso en agresiva/tmi/vivo.py:330-360 (solo anota); grep de noticias/IA en agresiva/	-	100%
+ballenas.py	contexto	parcial	162	1-23 + grep de llamadas	-	A3-I-011	~20% (lógica: otro auditor)
+mercado.py	contexto	parcial	290	1-18, 40-150 (llamadas)	3A_huecos_datos.py sobre datos_mercado	A3-I-011	~40% (lógica: otro auditor)
+archivo.py	contexto	parcial	206	1-25 + grep	3A_huecos_datos.py sobre datos_archivo/libro	-	~15% (lógica: otro auditor)
+coinglass.py	contexto	parcial	134	1-25	-	-	~20% (desactivado)
+bot.py	contexto	parcial	2717	300-312, 890-1150, 1700-1800	jerarquía de procesar_candidatas; agenda del laboratorio	A3-I-001;A3-I-011	~15%
+laboratorio.py	contexto	parcial	1929	757-900, 1540-1590	script 3A_lab_con_aprendizaje.py (AttributeError reproducido)	A3-I-001;A3-I-003	~10%
+aprendizaje.py	contexto	parcial	342	docstring y estructura; git log	hasattr(Memoria,'valorar') = False	A3-I-001	~20%
+liga.py	contexto	parcial	1179	307-355 (PreciosArchivo)	sin lookahead	-	~5%
+panel.py	contexto	parcial	1759	1014-1110 (pasada_noticias)	orden de la pasada	-	~5%
+taller.py	contexto	parcial	348	271 (grep)	texto del cerebro	A3-I-011	<5%
+agresiva/tmi/vivo.py	contexto	parcial	403	1-30, 140-165, 330-360	el analista solo anota	-	~15%
+tests/test_sin_analista_ia.py	contexto	parcial	82	1-40	alcance de la prueba	A3-I-013	~50%
+tests/test_sin_macro_coinglass_liquidaciones.py	contexto	leido entero	49	1-49	alcance de la prueba de macro	A3-I-015	100%
+inteligencia_mercado/INFORME.md	contexto (escepticismo)	parcial	-	citas sobre calibración y alcance	contrastado con el código y los datos en vivo	A3-I-005	parcial
+cerebro_modelo.json	datos	leido entero	-	todo	pesos, caducidad y estado	A3-I-002;A3-I-003	100%
+datos_mercado/ y datos_archivo/	datos	script	-	ctx, flujo, externo y libro (22/10-29/11)	3A_huecos_datos.py	-	100% de los archivos ctx/flujo/externo/libro

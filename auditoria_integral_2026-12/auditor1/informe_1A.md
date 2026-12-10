@@ -3,7 +3,7 @@
 Auditoría integral independiente del bot «bot-ballenas», parte 1A: estrategias, operaciones simuladas, backtest y
 validación, y riesgo. El código auditado es el commit `8c7a665`. HEAD `6f45f48` solo añade los archivos de la fase 0.
 
-> **Estado del documento:** cerrado el 10/12/2026.
+> **Estado del documento:** cerrado el 10/12/2026; ampliado ese mismo día con el apartado 10 (revisión complementaria).
 > Lo que no llegué a revisar está en el apartado 9 («No verificado») y en `cobertura_1A.tsv`.
 
 **Cómo se clasifica cada afirmación:**
@@ -68,8 +68,17 @@ He ejecutado código del bot solo en una copia privada. No he leído secretos. N
    - posiciones de una vía archivada bloquearon 13 señales del experimento (A1-Q-008);
    - el preregistro describe mal la salida y tiene potencia solo para ventajas de 0,72 R o más (A1-Q-013);
    - el laboratorio elige las ballenas con la tabla de líderes de hoy: sesgo de supervivencia (A1-Q-015).
+10. **Revisión complementaria (apartado 10): investigación, estudios y `estudios_ext/`** (P3):
+    - el filtro de régimen de BTC se activó el 13/11 con una prueba de signos sobre 20 pares dependientes
+      (p = 0,000 sobrestimado) y sin el examen que el propio estudio pedía (A1-Q-016);
+    - `manifiesto_datos` dará avisos falsos de «historia cambiada» en cada laboratorio [R] (A1-Q-017);
+    - el único estudio aparte que superó sus criterios (factor de funding, B) no se llevó a la práctica: la cartera
+      operada era otra regla y perdió (A1-Q-018);
+    - la paridad simulado ↔ laboratorio, repetida, es aceptable en media (+0,008 R, IC95 −0,053..+0,069), pero los
+      stops en vivo pierden 0,075 R más que en la reproducción [R] (A1-Q-019);
+    - desajustes menores entre documentación y código en la investigación (A1-Q-020).
 
-**Hallazgos:** 15 en `hallazgos_1A.jsonl`: 2 P1, 5 P2 y 8 P3. Ninguno es P0, porque todo es simulado.
+**Hallazgos:** 20 en `hallazgos_1A.jsonl`: 2 P1, 5 P2 y 13 P3. Ninguno es P0, porque todo es simulado.
 
 ---
 
@@ -754,7 +763,11 @@ Consultadas el 10/12/2026 con WebSearch/WebFetch. Solo cito lo que leí en la p�
 | He, Manela, Ross y von Wachter, «Fundamentals of Perpetual Futures», arXiv 2212.06888 | Precio sin arbitraje del perpetuo y cotas con costes; diferencial futuro-contado medio del 60-100 %/año | El carry existe pero no es libre de riesgo (sin vencimiento). Coherente con que el bot exija neto positivo en el escenario adverso. |
 | Freqtrade, Backtesting, «Assumptions» (www.freqtrade.io/en/stable/backtesting/) | Stop antes que ROI dentro de la vela; «low happens before high for stoploss»; stops llenados al precio exacto sin deslizamiento | El «peor» del laboratorio es la misma convención y además añade deslizamiento: más prudente que Freqtrade. El sesgo de A1-Q-005 es propio de cualquier simulador con velas gruesas; Freqtrade también avisa de que la simulación dentro de la vela «will always be biased». |
 
-**No consultado:** Hummingbot y NautilusTrader (tiempo); el artículo de CMU sobre el carry, que solo aparece en el
+| NautilusTrader, Bar execution (nautilustrader.io/docs/latest/concepts/backtesting/bar-execution/) | Cada barra se convierte en 4 puntos; por defecto «Open -> High -> Low -> Close»; el orden adaptativo «is a deterministic heuristic, not a reconstruction of the actual trade sequence»; las barras no registran «whether the high preceded the low» | Mismo problema que A1-Q-005: con stop y objetivo en la misma vela, el orden supuesto decide. El laboratorio elige «peor» (prudente); NautilusTrader por defecto no. |
+| NautilusTrader, Fill models (…/backtesting/fill-models/) | `prob_fill_on_limit` (por defecto 1,0) decide si una límite se llena cuando el precio solo la toca; «a touch is not a cross»; el valor por defecto «can be optimistic»; los modelos de llenado son supuestos, no resultados observados | El simulado (MODELO 3: llena solo con contrapartida real o cruce) y `SimSalida` (objetivos solo por cruce, CP-M22) son más prudentes que el valor por defecto de NautilusTrader. |
+
+**No consultado:** Hummingbot: `docs.hummingbot.org` redirige a `hummingbot.org`, que la red de la sesión no permite
+(habría que añadir ese host); el artículo de CMU sobre el carry, que solo aparece en el
 buscador; y la afirmación de un resumen de que el carry «se ha comprimido desde 2024»: no la encontré en la página
 que lo citaba, así que no la uso.
 
@@ -807,8 +820,86 @@ que lo citaba, así que no la uso.
   - toma el universo PIT de las 40 de más volumen de Binance, no el de Hyperliquid;
   - no modela el libro ni la profundidad;
   - las cifras absolutas son aproximadas. La comparación entre variantes (misma base) es más fiable que el nivel.
-- **Archivos no revisados línea a línea** (detalle en `cobertura_1A.tsv`):
-  - `investigacion.py`: parcial, solo las líneas 278-414 (núcleo de validación);
-  - `estudios.py`, `experimentos.py`, `manifiesto_datos.py` y `estudios_ext/*`: solo el mapa de funciones;
-  - `veredicto.py` está revisado entero.
-- **Fuentes:** Hummingbot y NautilusTrader sin consultar.
+- **Archivos:** desde la revisión complementaria (apartado 10), los 34 archivos de `cobertura_1A.tsv` están
+  revisados línea a línea al 100 %, incluidos `investigacion.py` (813/813), `estudios.py`, `experimentos.py`,
+  `manifiesto_datos.py` y `estudios_ext/*` (1 120 líneas).
+- **Estudios externos A, B y C:** leo sus resultados guardados del 13/11 (`registro/estudio_*.json`); no los he
+  vuelto a ejecutar (necesitan la caché `datos_backtest/externo/`, que no he comprobado si está completa).
+- **Paridad repetida** sobre el ledger del repositorio, que llega al 26/11: no incluye las operaciones posteriores.
+- **Fuentes:** Hummingbot sin consultar (host no permitido); NautilusTrader consultado (apartado 7).
+
+---
+
+## 10. Revisión complementaria: investigación, estudios y `estudios_ext/` (10/12/2026)
+
+Leídos línea a línea: `investigacion.py` (813), `estudios.py`, `experimentos.py`, `manifiesto_datos.py` (134) y
+`estudios_ext/*` (1 120). Ninguno de estos archivos decide operaciones: `estudios_ext` no lo importa ningún módulo
+del bot [E] (solo se ejecuta a mano) y `manifiesto_datos`, `estudios` y `experimentos` solo informan.
+
+### 10.1 investigacion.py
+
+- **Estudio de régimen de BTC** (A1-Q-016) [E][P]: 19 de 20 pares mejoran (+0,044 R, p de signos 0,000), pero los 20
+  pares (10 disparadores × 2 intervalos) comparten monedas, periodo y el mismo efecto de mercado, así que no son
+  independientes. La salida usada («sin_objetivo») se eligió con el estudio de salidas sobre los mismos datos. El
+  filtro se activó en producción el mismo 13/11, aunque el docstring dice que una hipótesis «pasará después el examen
+  normal». Mi ablación (3.4) y el V05 del proyecto le dan algo de razón en ruptura; la evidencia existe, pero es
+  mucho más débil que «p = 0,000».
+- **Estudio macro**: hipótesis fijada de antemano, pares por disparador y sin filtrar nada en vivo. Correcto [E].
+- **Ronda nocturna** (A1-Q-020) [E]:
+  - con la búsqueda congelada no examina nada, pero marca el holdout de investigación como visto cada noche;
+  - las ideas del analista se borran antes de descartarse;
+  - el docstring dice «costes ×1,5» y el código usa ×2.
+- El núcleo de examen (líneas 278-414) ya estaba revisado (A1-Q-014).
+
+### 10.2 estudios.py y experimentos.py
+
+- `estudios.py`: descriptivo (aportación, solapamiento y correlación entre estrategias); lo usa
+  `laboratorio.py:1653-1666`. Sin hallazgos [E].
+- `experimentos.py`:
+  - las fichas son coherentes con ADR-002 (investigación congelada; abandono «DESCONOCIDO»);
+  - la ficha del laboratorio describe el holdout como «de un solo uso», pero se mira cada semana (A1-Q-020);
+  - la del laboratorio semanal está completa, pero el laboratorio se cae (A1-Q-001).
+
+### 10.3 manifiesto_datos.py (A1-Q-017) [R]
+
+El cálculo de huecos y cobertura de funding es correcto [E]. La comparación de hashes por mes da avisos falsos: la
+misma serie sintética con la ventana desplazada una semana marca «HISTORIA CAMBIADA» en `2022-12` (primer mes
+parcial) y `2026-11` (último mes del manifiesto anterior)
+(`scripts/1A_manifiesto_falso_positivo.py`, `resultados/1A_manifiesto_falso_positivo.txt`). El manifiesto real del
+29/11 aún no tenía anterior, así que el primer aviso falso saldrá en el próximo laboratorio que funcione.
+
+### 10.4 estudios_ext/ (estudios A, B, C, paridad y rasgos)
+
+| Estudio | Diseño (fijado de antemano) | Resultado guardado (13/11) | Lectura de la auditoría |
+|---|---|---|---|
+| A. Tendencia lenta (Donchian 5-360 días, solo largos, 15 monedas) | Sin mirada al futuro [E]: decisión al cierre del día y rinde desde el día siguiente; máximos móviles sin el día actual; universo mensual con datos previos | Sharpe neto 0,51, t 1,15, holdout −0,46, PBO 0,54, años negativos 2022, 2025 y 2026. **No supera** | De acuerdo. El PBO entre ventanas no aplica a un conjunto sin selección (inofensivo). |
+| B. Factor de funding (terciles, neutral en $, semanal) | Correcto [E]: señal hasta el cierre del domingo y pesos que rinden desde el día siguiente; controles invertida, aleatoria y retrasada | Sharpe 1,21, t 2,91, holdout 1,92 (t 1,79), invertida −1,62, aleatoria máx. 0,28, DSR 0,98. **Supera** | Es la única evidencia positiva del proyecto fuera del carry, y procede del precio (apiñamiento), no del cobro de funding. Sesgo de supervivencia declarado. Lo operado no es esto (A1-Q-018). |
+| C. Carry por periodos (HL funding, base de Binance) | Mismo bucle que `carry_realista`; rentabilidad sobre el capital de las dos patas, también sin posición | 2026: 10 % → −0,42 %, 20 % → +0,15 %, 40 % → −0,05 % anual, frente a 4 % del tipo sin riesgo. **No supera** | Corrobora A1-Q-010: el +12,7 %/año del laboratorio es por día invertido. Sobre el capital reservado, el carry de 2026 no bate al efectivo ni siquiera con el umbral del 20 %. Limitación: mezcla el funding de HL con la base de Binance. |
+| Paridad simulado ↔ laboratorio | Criterio: ≥ 30 operaciones y diferencia media A < 0,10 R | 13/11: 27 operaciones, sin muestra | Repetida [R] (37 comparables): +0,008 R, IC95 −0,053..+0,069, «aceptable». Los stops en vivo, −1,099 R frente a −1,024 (18 casos). La métrica de causa compara textos (59,5 %; 35/37 real). Ver A1-Q-019. |
+| Rasgos del cerebro | Criterio: \|Δmedia\| > 0,5 desviaciones o dispersión fuera de 0,5×-2× | 4 h, 105 decisiones: desplazados `funding8h`, `dif_funding8h` y `base_pct`; aprobadas 7,6 % | El cerebro de 4 h veía en vivo un funding distinto del de entrenamiento. Hoy el cerebro solo mide (ADR-001), así que no afecta a las entradas; vuelve a importar si algún día decide. |
+
+`estudios_ext/metricas.py` [E]:
+
+- La varianza del Sharpe sigue la fórmula de Bailey y López de Prado, con la curtosis sin restar 3.
+- El SR0 se calcula con la desviación de estimación del propio Sharpe. El artículo usa la dispersión de los Sharpe
+  entre pruebas.
+- Es una tercera implementación del DSR, distinta de las de `validacion` y la liga; se añade a A1-Q-011.
+- El PBO por CSCV es correcto: rango (i+1)/(N+1) y logit.
+
+`estudios_ext/datos.py` [E]:
+
+- Solo usa días completos (6 velas).
+- Asigna el funding al día del periodo que cubre.
+- Los máximos y mínimos móviles excluyen el día actual.
+
+Sin hallazgos en ninguno de los dos.
+
+### 10.5 Hallazgos nuevos
+
+| id | sev. | título corto |
+|---|---|---|
+| A1-Q-016 | P3 | Filtro de régimen activado con una prueba de signos sobre pares dependientes |
+| A1-Q-017 | P3 | Manifiesto de datos: avisos falsos de historia cambiada [R] |
+| A1-Q-018 | P3 | El estudio B superó sus criterios, pero lo operado fue otra regla |
+| A1-Q-019 | P3 | Paridad manual; los stops en vivo, 0,075 R peor; métrica de causa rota [R] |
+| A1-Q-020 | P3 | Desajustes de documentación y del flujo en la investigación |

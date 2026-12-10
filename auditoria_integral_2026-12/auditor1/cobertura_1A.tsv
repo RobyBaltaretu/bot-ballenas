@@ -21,15 +21,15 @@ cartera_funding.py	Cartera del factor de funding (archivada)	línea a línea (12
 carry/logica.py	Lógica pura del carry	línea a línea (302/302)	funding_minimo_neto_anual_pct y neto_esperado_pct ejecutados en la copia	A1-Q-010	100%
 carry/politica.py	Puerta por oportunidad del carry	línea a línea (76/76)	análisis estático	A1-Q-010	100%
 coinglass.py	Fuente opcional de solo lectura	línea a línea (134/134)	comprobado que ningún módulo de decisión lo importa (grep)		100%
-investigacion.py	Investigación nocturna de ideas	parcial: solo 278-414 (simular_idea, examinar, cargar/guardar_registro, aspirantes, juzgar_aspirantes) y el mapa de funciones del resto	análisis estático	A1-Q-014	~17% (137/813); no revisados línea a línea: 1-277 (generador de ideas y detectores) y 415-813 (ronda, estudios e informe)
-estudios.py	Estudios de aportación	solo mapa de funciones (grep de definiciones)	ninguna		0% línea a línea (no revisado por tiempo)
-experimentos.py	Fichas y cementerio de experimentos	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-manifiesto_datos.py	Manifiesto de datos del laboratorio	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-estudios_ext/__init__.py	Paquete de estudios externos	no revisado	ninguna		0%
-estudios_ext/carry2026.py	Estudio externo del carry	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-estudios_ext/datos.py	Carga de datos externos	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-estudios_ext/factor_funding.py	Estudio del factor de funding	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-estudios_ext/metricas.py	Métricas de los estudios (incluye otro DSR y PBO)	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-estudios_ext/paridad.py	Paridad ledger/estudios	solo mapa de funciones	ninguna		0% línea a línea (no revisado por tiempo)
-estudios_ext/rasgos.py	Rasgos de los estudios	no revisado	ninguna		0%
-estudios_ext/tendencia.py	Estudio de tendencia	no revisado	ninguna		0%
+investigacion.py	Investigación nocturna de ideas y estudios de régimen y macro	línea a línea (813/813)	lectura de registro/estudio_regimen_btc.json; contraste con la ablación del apartado 3.4	A1-Q-014;A1-Q-016;A1-Q-020	100%
+estudios.py	Estudios de aportación (descriptivos, los usa laboratorio.py:1653-1666)	línea a línea	análisis estático		100%
+experimentos.py	Fichas, cementerio y presupuesto de experimentos	línea a línea	análisis estático	A1-Q-020	100%
+manifiesto_datos.py	Manifiesto de datos del laboratorio	línea a línea (134/134)	reproducción del falso aviso (scripts/1A_manifiesto_falso_positivo.py); lectura de registro/manifiesto_datos.json	A1-Q-017	100%
+estudios_ext/__init__.py	Paquete de estudios externos	línea a línea (7/7)	ninguna		100%
+estudios_ext/carry2026.py	Estudio C: carry por periodos	línea a línea (157/157)	lectura de registro/estudio_carry_2026.json	A1-Q-010 (lo corrobora)	100%
+estudios_ext/datos.py	Carga de cachés de Binance y paso a velas diarias	línea a línea (103/103)	análisis estático (sin mirada al futuro en máximos/mínimos móviles)		100%
+estudios_ext/factor_funding.py	Estudio B: factor de funding entre monedas	línea a línea (166/166)	lectura de registro/estudio_factor_funding.json	A1-Q-018	100%
+estudios_ext/metricas.py	Métricas, DSR y PBO de los estudios externos	línea a línea (139/139)	comparación con la fórmula de Bailey y López de Prado	A1-Q-011 (tercera implementación del DSR)	100%
+estudios_ext/paridad.py	Paridad simulado ↔ laboratorio	línea a línea (191/191)	repetida en la copia (resultados/1A_paridad_rerun.json)	A1-Q-019	100%
+estudios_ext/rasgos.py	Rasgos del cerebro en vivo frente al entrenamiento	línea a línea (89/89)	lectura de registro/estudio_rasgos_cerebro.json		100%
+estudios_ext/tendencia.py	Estudio A: tendencia lenta (Donchian)	línea a línea (268/268)	lectura de registro/estudio_tendencia.json		100%

@@ -1,0 +1,64 @@
+archivo	parte	responsabilidad	nivel_revision	pruebas_hechas	hallazgos	cobertura_revision	cobertura_lineas_pruebas
+bot.py	2A	bucle principal, crear_cliente (puerta a real), carga/guardado de estado, procesar_candidatas, comandos, parada experimental	leído entero línea a línea	2A_reinicios.py R7 (cargar_estado_seguro, guardar_estado_json); 2A_parada_por_degradado.py (lógica de _parada_experimental); grep de Exchange/transferencias	A2-E-003, A2-E-008, A2-E-009, A2-E-013	100 %	no medida en 2A
+gestor.py	2A	conciliación, apertura, stops, gestión, ampliación, cierre y contabilidad del cierre	leído entero línea a línea	2A_cerrando_sin_reintento.py (A, B); 2A_reinicios.py R1-R6b, R4b, R5c	A2-E-001, A2-E-002, A2-E-006, A2-E-013	100 %	no medida en 2A
+ejecucion.py	2A	envío idempotente por cloid, resolución de ambiguas, cancelación confirmada, fills, funding, degradado	leído entero línea a línea	ejercitado en todos los escenarios de 2A_reinicios.py y 2A_cerrando_sin_reintento.py	A2-E-005 (contexto), A2-E-008, A2-E-011	100 %	no medida en 2A
+papel.py	2A	cuenta simulada MODELO 6 (órdenes, libro, stops, mecha, huecos, funding, liquidación, margen)	leído entero línea a línea	2A_reinicios.py R8; 2A_hl_info_lectura.py (topes de velas y funding, marca/mid); tabla PAPER-LIVE	A2-E-007, A2-E-010, A2-E-012	100 %	no medida en 2A
+ledger.py	2A	ledger JSONL (verdad contable), rotación, lectura, reconstrucción e idempotencia	leído entero línea a línea	2A_reinicios.py R9, R10, R6b; 2A_rendimiento_ledger.py	A2-E-004, A2-E-005, A2-E-006	100 %	no medida en 2A
+instancia.py	2A	bloqueo de instancia por carpeta y por cuenta	leído entero línea a línea	2A_reinicios.py R11 (Linux, fcntl)	—	100 % (Windows/msvcrt sin ejecutar)	no medida en 2A
+compat.py	2A	reemplazo con reintentos, lectura JSON sin retener el archivo, consola y suspensión en Windows	leído entero línea a línea	análisis estático; contraste con ledger._rotar_si_hace_falta	A2-E-005 (contexto)	100 %	no medida en 2A
+limitador.py	2A	presupuesto de peso de la API /info y reintento de 429	leído entero línea a línea	análisis estático; 429 real observado desde IP compartida en 2A_hl_info_lectura.py	—	100 %	no medida en 2A
+mercado.py	2A	grabación de contexto de mercado, flujo y websocket de trades	leído entero línea a línea	análisis estático	—	100 %	no medida en 2A
+datos.py	2A	Api pública con caché, reintentos y descarga paginada de funding	leído entero línea a línea	contraste de la paginación (< 400) con el tope verificado de 500 de fundingHistory	—	100 %	no medida en 2A
+archivo.py	2A	archivo de velas y fotos del libro en hilo; borrado de libros > 365 días	leído entero línea a línea	análisis estático	—	100 %	no medida en 2A
+contabilidad.py	2A	atribución de funding y resultado (bruto, neto, R)	leído entero línea a línea	ejercitado en R6/R6b (procesar_cierre)	—	100 %	no medida en 2A
+conciliacion_pnl.py	2A	PnL atribuido frente al valor de la cuenta a 24 h (solo informa)	leído entero línea a línea	análisis estático; enlace con parada experimental verificado en bot.py:672-675	—	100 %	no medida en 2A
+curva_valor.py	2A	curva diaria de valor (solo informa)	leído entero línea a línea	análisis estático	A2-E-006	100 %	no medida en 2A
+trazabilidad.py	2A	fichas por señal reconstruidas del ledger (solo lee)	leído entero línea a línea	análisis estático	—	100 %	no medida en 2A
+vigilancia.py	2A	degradación por bootstrap de bloques y desviación frente al laboratorio	leído entero línea a línea	análisis estático	—	100 %	no medida en 2A
+parada_experimental.py	2A	parada persistente en el ledger	leído entero línea a línea	2A_parada_por_degradado.py	A2-E-008	100 %	no medida en 2A
+cerrojo_real.py	2A	cerrojo del modo real y confirmación local	leído entero línea a línea	análisis estático; flujo de crear_cliente	—	100 %	no medida en 2A
+ejecucion_publica.py	2A	error de ejecución frente al libro público	leído entero línea a línea	análisis estático	—	100 %	no medida en 2A
+versiones_datos.py	2A	datos versionados del laboratorio	leído entero línea a línea	análisis estático	—	100 %	no medida en 2A
+configuracion.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_gates (panel->config, huella, sin_secretos); mutación BOT_REAL_CONFIRMADO	A2-S-009	según nivel_revision	89 %
+promocion.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_gates (aprobar, autorizada_real, registro corrupto/manipulado, hash_codigo, config_decisiva); 3 mutaciones	A2-S-009	según nivel_revision	77 %
+estados_estrategia.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_gates (169 parejas de transiciones, doble barrera, estado_efectivo en real); 2 mutaciones	—	según nivel_revision	98 %
+liga.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura; gates vía transicion_automatica; mutaciones propias de tests/mutaciones.py (no relanzadas)	A2-S-015	según nivel_revision	89 %
+feed.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura (rotación, máscara)	—	según nivel_revision	88 %
+observabilidad.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_observabilidad (7 casos de ocultar_secretos); 1 mutación	A2-S-010	según nivel_revision	89 %
+supervisor.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura y contraste con el código	A2-S-014	según nivel_revision	100 %
+alertas.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_observabilidad (Alertador con Telegram inactivo)	A2-S-007	según nivel_revision	100 %
+notificaciones.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_observabilidad (401 ok:false); 1 mutación (sobrevive)	A2-S-006, A2-S-024	según nivel_revision	53 %
+config_panel.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	2B_gates (7 rutas prohibidas, restaurar fuera de lista, mensaje de error); 3 mutaciones	A2-S-003, A2-S-008	según nivel_revision	86 %
+comprobar.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-016	según nivel_revision	16 %
+diagnostico.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura; /api/diagnostico sin secretos en la copia local	—	según nivel_revision	75 %
+manual.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	90 %
+informe.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura (sin pruebas: 0 %)	A2-S-016	según nivel_revision	0 %
+revisiones.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	88 %
+carry/motor.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura; 1 mutación (modo_permitido)	A2-S-012, A2-S-014	según nivel_revision	83 %
+carry/ejecucion.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-013	según nivel_revision	94 %
+carry/papel_perp.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-013	según nivel_revision	86 %
+carry/papel_spot.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-012	según nivel_revision	99 %
+carry/terreno.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura (lista blanca de /info)	—	según nivel_revision	90 %
+carry/__init__.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	100 %
+agresiva/motor.py	2B	plataforma, seguridad y despliegue (2B)	leído entero (parte de ingeniería: red, excepciones, persistencia, aislamiento)	lectura; 1 mutación (modo_permitido)	A2-S-011	según nivel_revision	77 %
+panel.py	2B	plataforma, seguridad y despliegue (2B)	parcial (líneas 1-120, 660-1000, 1180-1759 de 1759; 120-660 son funciones de datos para la API: solo grep de open/subprocess/eval/peticiones, sin entradas del usuario)	2B_seguridad_panel en copia local (sin y con clave, 63 comprobaciones); GET pasivos en vivo; 7 mutaciones	A2-S-001, A2-S-002, A2-S-004, A2-S-005	según nivel_revision	77 %
+panel_web/ (index.html, assets/js)	2B	plataforma, seguridad y despliegue (2B)	parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js)	grep de sumideros DOM; CSP comprobada en local y en vivo	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/instalar_vps.sh	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-019, A2-S-020	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/actualizar_vps.sh	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-021	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/copia_seguridad.sh	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-022	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/configurar_copias.sh	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-022	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/restaurar.sh	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-021	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/cloudflare_linux.sh	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-018	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/cloudflare_windows.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-018	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/desconectar_cloudflare_windows.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/iniciar_windows.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-020	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/parar_windows.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/preparar_actualizacion.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/preparar_migracion.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/energia_windows.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/vigilar_agresiva.ps1	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	—	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+despliegue/avisos.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-006	según nivel_revision	no importado por las pruebas
+despliegue/campana_testnet.py	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura (NO ejecutada: --testnet enviaría órdenes de testnet)	—	según nivel_revision	61 %
+despliegue/*.service, *.timer, *.path (14 unidades)	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-017, A2-S-019	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+INICIAR.bat	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura	A2-S-020	según nivel_revision	no medible (no es Python o no se importa en las pruebas)
+herramientas/*.bat (19 archivos)	2B	plataforma, seguridad y despliegue (2B)	leído entero	lectura; od -c de probar-avisos.bat	A2-S-017, A2-S-023	según nivel_revision	no medible (no es Python o no se importa en las pruebas)

@@ -1,0 +1,21 @@
+archivo	responsabilidad	nivel_revision	pruebas_hechas	hallazgos	cobertura
+bot.py	bucle principal, crear_cliente (puerta a real), carga/guardado de estado, procesar_candidatas, comandos, parada experimental	leído entero línea a línea	2A_reinicios.py R7 (cargar_estado_seguro, guardar_estado_json); 2A_parada_por_degradado.py (lógica de _parada_experimental); grep de Exchange/transferencias	A2-E-003, A2-E-008, A2-E-009, A2-E-013	100 %
+gestor.py	conciliación, apertura, stops, gestión, ampliación, cierre y contabilidad del cierre	leído entero línea a línea	2A_cerrando_sin_reintento.py (A, B); 2A_reinicios.py R1-R6b, R4b, R5c	A2-E-001, A2-E-002, A2-E-006, A2-E-013	100 %
+ejecucion.py	envío idempotente por cloid, resolución de ambiguas, cancelación confirmada, fills, funding, degradado	leído entero línea a línea	ejercitado en todos los escenarios de 2A_reinicios.py y 2A_cerrando_sin_reintento.py	A2-E-005 (contexto), A2-E-008, A2-E-011	100 %
+papel.py	cuenta simulada MODELO 6 (órdenes, libro, stops, mecha, huecos, funding, liquidación, margen)	leído entero línea a línea	2A_reinicios.py R8; 2A_hl_info_lectura.py (topes de velas y funding, marca/mid); tabla PAPER-LIVE	A2-E-007, A2-E-010, A2-E-012	100 %
+ledger.py	ledger JSONL (verdad contable), rotación, lectura, reconstrucción e idempotencia	leído entero línea a línea	2A_reinicios.py R9, R10, R6b; 2A_rendimiento_ledger.py	A2-E-004, A2-E-005, A2-E-006	100 %
+instancia.py	bloqueo de instancia por carpeta y por cuenta	leído entero línea a línea	2A_reinicios.py R11 (Linux, fcntl)	—	100 % (Windows/msvcrt sin ejecutar)
+compat.py	reemplazo con reintentos, lectura JSON sin retener el archivo, consola y suspensión en Windows	leído entero línea a línea	análisis estático; contraste con ledger._rotar_si_hace_falta	A2-E-005 (contexto)	100 %
+limitador.py	presupuesto de peso de la API /info y reintento de 429	leído entero línea a línea	análisis estático; 429 real observado desde IP compartida en 2A_hl_info_lectura.py	—	100 %
+mercado.py	grabación de contexto de mercado, flujo y websocket de trades	leído entero línea a línea	análisis estático	—	100 %
+datos.py	Api pública con caché, reintentos y descarga paginada de funding	leído entero línea a línea	contraste de la paginación (< 400) con el tope verificado de 500 de fundingHistory	—	100 %
+archivo.py	archivo de velas y fotos del libro en hilo; borrado de libros > 365 días	leído entero línea a línea	análisis estático	—	100 %
+contabilidad.py	atribución de funding y resultado (bruto, neto, R)	leído entero línea a línea	ejercitado en R6/R6b (procesar_cierre)	—	100 %
+conciliacion_pnl.py	PnL atribuido frente al valor de la cuenta a 24 h (solo informa)	leído entero línea a línea	análisis estático; enlace con parada experimental verificado en bot.py:672-675	—	100 %
+curva_valor.py	curva diaria de valor (solo informa)	leído entero línea a línea	análisis estático	A2-E-006	100 %
+trazabilidad.py	fichas por señal reconstruidas del ledger (solo lee)	leído entero línea a línea	análisis estático	—	100 %
+vigilancia.py	degradación por bootstrap de bloques y desviación frente al laboratorio	leído entero línea a línea	análisis estático	—	100 %
+parada_experimental.py	parada persistente en el ledger	leído entero línea a línea	2A_parada_por_degradado.py	A2-E-008	100 %
+cerrojo_real.py	cerrojo del modo real y confirmación local	leído entero línea a línea	análisis estático; flujo de crear_cliente	—	100 %
+ejecucion_publica.py	error de ejecución frente al libro público	leído entero línea a línea	análisis estático	—	100 %
+versiones_datos.py	datos versionados del laboratorio	leído entero línea a línea	análisis estático	—	100 %

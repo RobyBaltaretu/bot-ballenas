@@ -25,7 +25,7 @@ def h(**k):
 h(id="A3-U-001", titulo="Cuatro cifras distintas para «cuántas operaciones y cuánto ha ganado» la cuenta principal",
   categoria="producto", severidad="P2", confianza="alta", verificacion="reproducido",
   componente="panel.py (resumen_cerradas, resumen_vias, filtrar_operaciones, informe del objetivo) · inicio.js · operaciones.js",
-  ubicacion=["panel.py:334-347", "panel.py:350-371", "panel.py:916-938", "panel_web/assets/js/vistas/operaciones.js:283-291",
+  ubicacion=["panel.py:334-347", "panel.py:350-371", "panel.py:916-938", "panel_web/assets/js/vistas/operaciones.js:280-293",
              "panel_web/assets/js/vistas/inicio.js:200-208"],
   descripcion="La pregunta 8 («¿cuánto dinero gana o pierde realmente?») tiene cuatro respuestas en el panel en vivo, todas "
               "a la vez y sin explicar la diferencia: Inicio → Cuenta (cerradas «Todo»): 43 operaciones (1 sin resultado), "
@@ -93,7 +93,7 @@ h(id="A3-U-002", titulo="El panel sigue diciendo que el cerebro (o la exploraci�
                        "03/12 aparece como «configuración».")
 
 h(id="A3-U-003", titulo="Nadie responde «¿por qué no está operando?»: 7 días sin entradas y el panel solo dice «Todo en orden»",
-  categoria="producto", severidad="P2", confianza="media", verificacion="evidencia_parcial",
+  categoria="producto", severidad="P2", confianza="alta", verificacion="reproducido",
   componente="inicio.js (bloqueAtencion) · operaciones.js (Descartes) · panel.py",
   ubicacion=["panel_web/assets/js/vistas/inicio.js:211-222", "panel_web/assets/js/vistas/operaciones.js:265-300"],
   descripcion="La última entrada de la cuenta principal es del 03/12 08:14 UTC; a 10/12 lleva 7 días sin abrir nada, con "
@@ -103,8 +103,14 @@ h(id="A3-U-003", titulo="Nadie responde «¿por qué no está operando?»: 7 dí
               "una (o deducirlo de Estrategias → «Qué se opera»: solo 2 estrategias, solo 10 monedas, solo a favor de BTC).",
   evidencia="/api/datos (vivo 10/12 06:22): operando=true, bloqueos=[], ops_hoy=0, posiciones=[]; /api/operaciones: última "
             "abierta 2026-12-03 08:14. Capturas del recorrido en vivo (escritorio_inicio*.png). Código: bloqueAtencion solo "
-            "mira datos del bot y bloqueos.",
-  reproduccion="Abrir Inicio en vivo y buscar por qué no hay posiciones.",
+            "mira datos del bot y bloqueos. La respuesta existe en el ledger pero el panel no la agrega: GET "
+            "/api/operaciones?estado=rechazada&estrategia=ruptura_4h (vivo, 10/12 12:43 UTC) da 96 propuestas rechazadas "
+            "desde el 03/12, 23 en los 10 mercados del piloto: 13 por «máximo de posiciones abiertas (3)» (03/12–05/12, con "
+            "3 abiertas), 8 por «stop 12,8–20,9 % fuera de límites (0,25–12 %)» (05/12–07/12) y 2 «contra el régimen de BTC»; "
+            "fuera del piloto, 54 por stop y 14 por régimen en total. fuerza_4h: solo 4 propuestas desde el 03/12 (03/12 "
+            "04:01, rechazadas como «solo sombra»). Es decir: desde el 05/12 el bot no entra porque las rupturas de esos "
+            "mercados piden stops de más del 12 % con la volatilidad actual. Nada de eso aparece en Inicio.",
+  reproduccion="Abrir Inicio en vivo y buscar por qué no hay posiciones; comparar con el agregado de motivos del ledger.",
   esperado="Una tarjeta «Sin entradas desde hace 7 d» con los motivos agregados de las propuestas descartadas (24 h / 7 d), "
            "como hacía la Mesa, y el embudo propuesta → filtro → descartada.",
   observado="«Todo en orden» y ninguna explicación agregada.",
@@ -296,13 +302,17 @@ h(id="A3-U-012", titulo="Accesibilidad: la cinta de eventos se mueve sin control
 
 h(id="A3-U-013", titulo="Las posturas «▲ COMPRA / ▼ VENTA» de la IA se muestran en grande en cada noticia aunque su acierto medido es peor que «decir siempre compra»",
   categoria="producto", severidad="P2", confianza="alta", verificacion="reproducido",
-  componente="noticias.js (postura, veredicto) · inteligencia.js", ubicacion=["panel_web/assets/js/vistas/noticias.js:312-359"],
+  componente="noticias.js (postura, veredicto) · inteligencia.js", ubicacion=["panel_web/assets/js/vistas/noticias.js:76-92", "panel_web/assets/js/vistas/noticias.js:116", "panel_web/assets/js/vistas/inteligencia.js (resumen, «Lo más importante ahora»)"],
   descripcion="Cada titular analizado muestra un bloque destacado «▲ COMPRA BTC · próximos 1-3 días · confianza alta», con el "
               "aviso genérico en letra pequeña al final. El marcador (otra pestaña) dice que a 24 h acierta el 40,9 % frente al "
               "59,1 % de «siempre compra» (44 casos, movimiento medio a favor −1,92 %) y a 72 h el 16,7 % frente al 91,7 % (12 "
-              "casos); con confianza alta, 50 % frente a 80 %. La tarjeta no enseña nada de eso donde se lee la postura.",
+              "casos); con confianza alta, 50 % frente a 80 %. La tarjeta no enseña nada de eso donde se lee la postura. "
+              "Además, en Inteligencia → Resumen («Lo más importante ahora») cada acontecimiento lleva en negrita una "
+              "recomendación imperativa de la IA: «Mantener posición larga moderada en XMR y BTC…», «considera una posición "
+              "alcista de corto plazo…», en un módulo que se declara «MODO OBSERVACIÓN» y con ese marcador.",
   evidencia="/api/noticias en vivo (10/12 06:21 UTC): marcador_ia.horizontes.24h {evaluadas 44, acierto_pct 40.9, "
-            "siempre_compra_pct 59.1, mov_medio_pct −1.92}; 72h {12, 16.7, 91.7}.",
+            "siempre_compra_pct 59.1, mov_medio_pct −1.92}; 72h {12, 16.7, 91.7}. Captura privada escritorio_noticias__0_Resumen.png "
+            "(vivo, 10/12 06:32 UTC) y resultados/capturas/3B_vivo_inteligencia_resumen.png.",
   reproduccion="Noticias → Titulares y Noticias → Evaluación.", esperado="Si el marcador dice «no mejora», la postura se "
   "muestra atenuada o se oculta, con su acierto al lado («esta IA acierta el 41 % a 24 h; decir siempre compra, 59 %»).",
   observado="Postura destacada sin su historial.", causa_raiz="El marcador se añadió después (05/12) en otra pestaña y no "
@@ -318,7 +328,7 @@ h(id="A3-U-013", titulo="Las posturas «▲ COMPRA / ▼ VENTA» de la IA se mue
 h(id="A3-U-014", titulo="Horas mezcladas: cabecera y cinta en UTC, «Hoy (UTC)» en Inicio, pero historial, noticias y fichas agrupados y fechados en hora local sin decirlo",
   categoria="producto", severidad="P3", confianza="alta", verificacion="analisis_estatico",
   componente="formato.js (fecha, horaCorta) · operaciones.js (porDias) · noticias.js (dia, hora) · marco.js (reloj)",
-  ubicacion=["panel_web/assets/js/formato.js", "panel_web/assets/js/vistas/operaciones.js:247-264", "panel_web/assets/js/vistas/noticias.js:271-283"],
+  ubicacion=["panel_web/assets/js/formato.js", "panel_web/assets/js/vistas/operaciones.js:247-264", "panel_web/assets/js/vistas/noticias.js:35-40", "panel_web/assets/js/vistas/operaciones.js:198-205"],
   descripcion="La cabecera enseña la hora UTC; la cinta, horas UTC; Inicio, «Hoy (UTC)»; Objetivo, semanas en UTC. En cambio el "
               "historial agrupa por día LOCAL de apertura, las noticias por día local y las fichas usan hora local sin sufijo. "
               "Una operación abierta a las 23:30 UTC sale en el día siguiente del historial y no cuenta en «Hoy (UTC)» del mismo "
@@ -375,19 +385,119 @@ h(id="A3-U-017", titulo="(Seguridad, para A2) El freno de contraseñas cuenta po
   criterios_aceptacion="Los fallos de una IP no bloquean a otra.")
 
 h(id="A3-U-018", titulo="Las vistas que se repintan solas (agresiva 15/30 s, liga 60 s, carry 30 s) cierran lo que el usuario había desplegado",
-  categoria="producto", severidad="P3", confianza="media", verificacion="analisis_estatico",
-  componente="agresiva.js · liga.js · carry.js", ubicacion=["panel_web/assets/js/vistas/agresiva.js", "panel_web/assets/js/vistas/liga.js:219-232",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="agresiva.js · liga.js · carry.js · estrategias.js", ubicacion=["panel_web/assets/js/vistas/agresiva.js", "panel_web/assets/js/vistas/liga.js:219-232",
                                                             "panel_web/assets/js/vistas/carry.js:133-146"],
   descripcion="Estas vistas sustituyen todo su DOM en cada sondeo. Los <details> desplegados («Clasificación completa», «Por qué "
               "no entra cada moneda», fichas de cerradas de la agresiva) vuelven a plegarse y se pierde la posición de lectura. "
               "Noticias sí lo evita (no recarga si hay un análisis abierto o un filtro); Sistema conserva la zona del Taller.",
-  evidencia="Lectura del código (reemplazar(raiz, …cuerpo(...)) en cada intervalo).", reproduccion="Desplegar «Clasificación "
+  evidencia="Lectura del código (reemplazar(raiz, …cuerpo(...)) en cada intervalo) y prueba en el panel en vivo (10/12 "
+  "12:37–12:43 UTC, solo GET) con " + S + "3B_desplegables.js → " + R + "3B_desplegables_vivo.json: tras abrir todos los "
+  "<details> visibles y esperar, Agresiva 1 → 0 abiertos (40 s), Liga 3 → 1 (70 s; los 3 nodos fueron sustituidos), "
+  "Estrategias 1 → 0 (40 s; se repinta al llegar /api/datos).", reproduccion="Desplegar «Clasificación "
   "completa» en la Liga y esperar 60 s.", esperado="Repintar solo las cifras o conservar el estado de los desplegables.",
   observado="Se pliega.", causa_raiz="Patrón «repintar todo» sin estado de interfaz.", impacto_tecnico="—",
   impacto_operativo="Leer una tabla larga se interrumpe.", solucion="Guardar los ids abiertos y restaurarlos (como noticias.js) "
   "o no recargar mientras haya un desplegable abierto.", complejidad="baja", urgencia="cuando_se_pueda",
   pruebas_necesarias="Prueba de Playwright: abrir, esperar un ciclo, comprobar open.", criterios_aceptacion="Un desplegable "
   "abierto sigue abierto tras el repintado.")
+
+h(id="A3-U-019", titulo="El gráfico del saldo dibuja una caída vertical y «▼ −0,00 $» en rojo cuando el saldo no ha cambiado",
+  categoria="producto", severidad="P2", confianza="alta", verificacion="reproducido",
+  componente="inicio.js (serie del saldo) · grafico.js (graficoLinea, autoescala)",
+  ubicacion=["panel_web/assets/js/vistas/inicio.js:48-54", "panel_web/assets/js/grafico.js:20-32"],
+  descripcion="En Inicio → Cuenta, con el periodo 1D, la línea del saldo es plana y al final cae en vertical hasta el borde "
+              "inferior del gráfico, con «▼ −0,00 $ ▼ −0,00 % en 24 h» en rojo. El saldo no se ha movido: no hay posiciones "
+              "abiertas ni cierres en 24 h. Es el gráfico más visible de la cuenta y sugiere una pérdida brusca que no existe.",
+  evidencia="Panel en vivo 10/12/2026 06:30 UTC y otra vez a las 12:41 UTC (captura resultados/capturas/3B_vivo_inicio_cuenta.png). /api/datos: "
+            "historial_saldo de 24 h = 277 puntos, todos 268.9832 (redondeados a 4 decimales en el servidor); saldo actual "
+            "268.98317… sin redondear. inicio.js:48-54 añade el saldo sin redondear al final de la serie; graficoLinea "
+            "autoescala el eje a [mín, máx] en cuanto la diferencia supera 1e-9, así que 0,00003 $ ocupa toda la altura.",
+  reproduccion="Abrir Inicio → Cuenta → 1D con la cuenta sin posiciones abiertas (o pasar a graficoLinea una serie constante "
+               "con el último punto 3e-5 más bajo).",
+  esperado="Línea plana, variación «0,00 $» en gris.", observado="Caída vertical y cifra negativa en rojo.",
+  causa_raiz="Dos fuentes con distinta precisión en la misma serie (historial redondeado + saldo vivo sin redondear) y una "
+             "autoescala sin rango mínimo; el color se decide por el signo, no por la magnitud.",
+  impacto_tecnico="—", impacto_operativo="Señal visual falsa de pérdida en la portada de la cuenta.",
+  solucion="1) Redondear el saldo vivo igual que el historial antes de añadirlo. 2) Rango mínimo del eje (p. ej. ±0,5 % del "
+           "valor o ±1 $). 3) Tratar |Δ| < 0,005 $ como cero (gris, sin flecha).", complejidad="baja", urgencia="proxima_fase",
+  pruebas_necesarias="Prueba de graficoLinea con serie constante y con ruido de 1e-5; prueba de la tarjeta con Δ = −0,00003.",
+  criterios_aceptacion="Con el saldo sin cambios, la línea es plana y la variación sale «0,00 $» sin color.")
+
+h(id="A3-U-020", titulo="«Riesgo informativo 81 (crítico)» en rojo con 0 acontecimientos críticos: el índice crece con el número de noticias, no con su gravedad",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="inteligencia.js (resumen, KPI) · inteligencia.py (riesgo_informativo)",
+  ubicacion=["panel_web/assets/js/vistas/inteligencia.js:290-306", "inteligencia.py:1298"],
+  descripcion="La primera cifra de Noticias e inteligencia es «81 riesgo informativo (crítico)» en rojo; al lado, «0 críticos». "
+              "La fórmula (100 × (1 − Π(1 − peso)) sobre los acontecimientos activos) se acerca a 100 cuantos más acontecimientos "
+              "haya, aunque ninguno sea grave: con 200 activos, satura. El propio texto dice que no está calibrada, pero se pinta "
+              "como alarma.",
+  evidencia="Panel en vivo 10/12/2026 06:32 UTC: KPI 81 (crítico), 0 críticos, 9 altos, 78 en verificación, «Ver los 200 "
+            "acontecimientos activos». Captura resultados/capturas/3B_vivo_inteligencia_resumen.png.",
+  reproduccion="Abrir Noticias e inteligencia → Resumen.", esperado="Un índice que no suba solo por volumen, o sin color de "
+  "alarma mientras no esté calibrado.", observado="Rojo «crítico» permanente con un día normal de noticias.",
+  causa_raiz="Combinación «o probabilística» de pesos no calibrados sobre un conjunto que crece; el umbral de color se aplica "
+             "sin calibrar.", impacto_tecnico="—", impacto_operativo="Fatiga de alarma: el rojo deja de significar algo.",
+  solucion="Mostrar el índice en gris con «sin calibrar» hasta que Evaluación lo valide; o usar el máximo/los 3 mayores en vez "
+           "del producto sobre todos; o normalizar por número de acontecimientos.", complejidad="baja", urgencia="cuando_se_pueda",
+  dependencias="A3 parte IA (inteligencia).", pruebas_necesarias="Prueba con 200 acontecimientos de peso bajo: el índice no "
+  "llega a «crítico».", criterios_aceptacion="Sin acontecimientos críticos, el resumen no enseña nivel «crítico».")
+
+h(id="A3-U-021", titulo="Formato numérico mezclado: decimales con punto y «USD» en unos textos, con coma y «$» en otros",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="veredicto.py (informe del día) · taller.py (textos de comprobaciones) · feed", 
+  ubicacion=["veredicto.py:325", "taller.py:138", "taller.py:255"],
+  descripcion="En la misma pantalla de Inicio aparecen «268,98 $» y «Media +0.145 R; resultado neto +36.98 USD» (informe del "
+              "día); el Taller dice «hace 10.9 días» y «Ciclo típico 7.5 s» junto a «320 GB libres»; la cinta, «(-0.0406%/h)». "
+              "Los textos hechos en el servidor con f-strings no pasan por el formateador del panel (formato.js).",
+  evidencia="Capturas en vivo de Inicio → Resumen y Salud → Taller (10/12 06:30–06:32 UTC); código citado.",
+  reproduccion="Abrir Inicio y Salud.", esperado="Coma decimal y «$» en todo el panel (es-ES).", observado="Mezcla.",
+  causa_raiz="Textos de presentación generados en Python sin un formateador común.", impacto_tecnico="—",
+  impacto_operativo="Lectura más lenta; «36.98» y «36,98» parecen cifras distintas.",
+  solucion="Que el servidor envíe números y el panel los formatee, o un formateador es-ES único en Python para los textos.",
+  complejidad="baja", urgencia="cuando_se_pueda", pruebas_necesarias="Búsqueda de patrones «\\d\\.\\d» en los textos de /api.",
+  criterios_aceptacion="Ningún texto visible usa punto decimal.")
+
+h(id="A3-U-022", titulo="Descartes: 3 329 «operaciones» rechazadas sin el motivo en la lista; las de estrategias apagadas se mezclan con los rechazos de verdad",
+  categoria="producto", severidad="P3", confianza="alta", verificacion="reproducido",
+  componente="operaciones.js (modo descartes) · panel.py (filtrar_operaciones)",
+  ubicacion=["panel_web/assets/js/vistas/operaciones.js:269", "panel_web/assets/js/vistas/operaciones.js:300-306"],
+  descripcion="La pestaña Descartes lista 15 por página de 3 329 «en total», con la etiqueta «15 operaciones», todas «rechazada»; "
+              "el motivo solo está dentro de cada ficha. La gran mayoría son propuestas de estrategias apagadas o archivadas "
+              "(momentum_4h, funding_1h, ruptura_1h) que se rechazan por diseño, mezcladas con los pocos rechazos de las dos "
+              "estrategias que operan. Para saber por qué no se abrió nada en una semana hay que abrir fichas una a una.",
+  evidencia="Captura en vivo escritorio_operaciones__2_Descartes.png (10/12 06:31 UTC): «Página 1 de 222 · 3329 en total», "
+            "11 de 15 de momentum_4h y 4 de *_1h; la cinta muestra el motivo («estrategia apagada: se sigue en sombra») que la "
+            "lista no enseña.", reproduccion="Operaciones → Descartes.",
+  esperado="Motivo resumido en cada fila y filtro por defecto «solo estrategias que pueden operar», con contador de motivos.",
+  observado="Lista indiferenciada.", causa_raiz="Reutiliza la lista de operaciones con estado=rechazada; no hay agregación por "
+  "motivo.", impacto_tecnico="—", impacto_operativo="La pregunta 3 («¿por qué no opera?») no se puede responder aquí en < 30 s.",
+  solucion="Fila con el motivo corto; filtro «operables / sombra»; arriba, «motivos de las últimas 24 h / 7 días» agrupados "
+           "(lo hacía la Mesa retirada). Ver A3-U-003.", complejidad="baja", urgencia="proxima_fase",
+  dependencias="A3-U-003.", pruebas_necesarias="Prueba de la vista con rechazos de estrategias operables y apagadas.",
+  criterios_aceptacion="En la primera pantalla se ve cuántas propuestas de estrategias operables se rechazaron y por qué.")
+
+# Fuentes consultadas de verdad (ver informe_3B.md §9; las de w3.org y FreqUI se leyeron por resumen de búsqueda porque
+# la red de la auditoría no resolvía esos dominios).
+WCAG_CT = "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+WCAG_TS = "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum"
+WCAG_PSH = "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide"
+APG_TABS = "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+GRAFANA = "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/"
+FREQUI = "https://gitcode.com/GitHub_Trending/fr/freqtrade/blob/develop/docs/freq-ui.md (espejo de docs/freq-ui.md de Freqtrade)"
+PW_EMU = "https://playwright.dev/docs/emulation"
+PW_ROUTE = "https://playwright.dev/docs/api/class-route"
+EST = "ESTADO_ACTUAL.md (manual vigente del proyecto)"
+FUENTES = {
+    "A3-U-001": [GRAFANA, PW_ROUTE], "A3-U-002": [EST, "CLAUDE.md"], "A3-U-003": [FREQUI, GRAFANA, EST],
+    "A3-U-004": [GRAFANA], "A3-U-005": [GRAFANA], "A3-U-006": ["CLAUDE.md («[WinError 5] Acceso denegado…», 05/12/2026)"], "A3-U-017": ["CLAUDE.md (Pendientes 0: túnel sin contraseña)"], "A3-U-007": [PW_ROUTE], "A3-U-008": [PW_ROUTE],
+    "A3-U-009": [FREQUI, GRAFANA, PW_EMU], "A3-U-010": [EST, "CLAUDE.md"], "A3-U-011": [WCAG_CT, WCAG_TS],
+    "A3-U-012": [WCAG_PSH, APG_TABS], "A3-U-013": [PW_ROUTE], "A3-U-014": [GRAFANA], "A3-U-015": [GRAFANA],
+    "A3-U-016": [PW_EMU], "A3-U-018": [GRAFANA], "A3-U-019": [GRAFANA, PW_ROUTE], "A3-U-020": [GRAFANA],
+    "A3-U-021": [PW_ROUTE], "A3-U-022": [FREQUI, PW_ROUTE],
+}
+for _d in H:
+    _d["fuentes"] = list(FUENTES.get(_d["id"], []))
 
 if __name__ == "__main__":
     with open(sys.argv[1], "w", encoding="utf-8") as fh:

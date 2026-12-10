@@ -1,0 +1,17 @@
+apertura_utc,moneda,lado,estrategia,via,salida,r_neto,mfe_r,mae_r,r_solo_stop_tiempo_aprox,fin_stop_tiempo,sl_pct
+2026-10-24 16:01,kPEPE,S,ruptura_4h,memoria,stop-loss,-1.024,0.22,-1.58,-1.0,stop,9.54
+2026-10-29 16:01,HYPE,L,ruptura_4h,cerebro_exploracion,stop-loss,-1.041,0.43,-1.03,-1.0,stop,6.68
+2026-10-30 00:02,TRX,L,ruptura_4h,cerebro_exploracion,stop-loss,-0.992,0.68,-1.03,-1.0,stop,2.61
+2026-10-30 04:02,CRV,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),0.68,0.78,-0.49,0.55,tiempo,11.54
+2026-10-31 08:01,TRX,S,ruptura_4h,cerebro_exploracion,stop sin pérdidas,-0.027,1.41,-0.04,0.26,tiempo,4.72
+2026-11-05 16:04,FARTCOIN,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),-0.193,0.37,-0.86,-0.17,tiempo,10.22
+2026-11-05 16:04,AERO,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),0.805,1.03,-0.74,1.02,tiempo,9.51
+2026-11-06 08:02,XRP,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),1.732,2.36,-0.24,1.97,tiempo,5.59
+2026-11-12 00:03,kPEPE,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),1.351,1.61,-0.27,1.21,tiempo,11.75
+2026-11-12 00:03,ARB,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),1.464,1.98,-0.03,1.42,tiempo,9.78
+2026-11-18 16:02,PAXG,S,ruptura_4h,exploracion_amplia,objetivo o stop dinámico,1.535,4.24,-0.58,1.07,tiempo,1.44
+2026-11-19 04:04,BNB,S,fuerza_4h,exploracion_amplia,tiempo máximo (332 h),1.097,3.5,-0.32,1.06,tiempo,4.06
+2026-11-21 04:03,STRK,S,ruptura_4h,cerebro_exploracion,stop-loss,-1.009,0.18,-1.0,-1.0,stop,11.74
+2026-11-25 16:02,PAXG,S,ruptura_4h,exploracion_amplia,stop-loss,-1.029,0.02,-1.07,-1.0,stop,3.03
+2026-11-26 16:02,XMR,S,ruptura_4h,cerebro_exploracion,tiempo máximo (120 h),1.676,2.21,-1.28,-1.0,stop,6.98
+2026-12-03 08:14,HYPE,S,ruptura_4h,cerebro_exploracion,stop sin pérdidas,0.017,1.18,-1.0,0.4,tiempo,9.31

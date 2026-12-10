@@ -1,7 +1,6 @@
 # Auditoría integral 2026-12, parte 2A: núcleo de ejecución y persistencia
 
-Auditor 2 (ingeniería de software, ejecución y seguridad). Commit auditado: `8c7a665`. Informe escrito de forma incremental:
-las secciones marcadas «(en curso)» no están cerradas.
+Auditor 2 (ingeniería de software, ejecución y seguridad). Commit auditado: `8c7a665`. Informe escrito de forma incremental; esta es la versión final de la parte 2A.
 
 Archivos asignados (~8 000 líneas): `bot.py`, `gestor.py`, `ejecucion.py`, `papel.py`, `ledger.py`, `instancia.py`,
 `compat.py`, `limitador.py`, `mercado.py`, `datos.py`, `archivo.py`, `contabilidad.py`, `conciliacion_pnl.py`,
@@ -11,7 +10,7 @@ Archivos asignados (~8 000 líneas): `bot.py`, `gestor.py`, `ejecucion.py`, `pap
 Todo lo dinámico se ejecutó en una copia privada del repositorio, con la cuenta simulada (`papel.py`) y el `MercadoFalso`
 de las pruebas. Importar el paquete `tests` corta la red: ningún script puede salir a internet ni enviar órdenes.
 
-## 1. Resumen (en curso)
+## 1. Resumen
 
 | id | sev. | verificación | qué pasa |
 |---|---|---|---|
@@ -27,6 +26,26 @@ de las pruebas. Importar el paquete `tests` corta la red: ningún script puede s
 | A2-E-010 | P2 | reproducido | Tras un parón de más de ~83 h, el simulado solo repasa las últimas 5 000 velas de 1 min del hueco |
 | A2-E-011 | P3 · antes_de_real | evidencia parcial | En real, `userFunding` se lee sin paginar; el simulado no tiene tope y no lo detecta |
 | A2-E-012 | P3 | reproducido | El simulado cobra el funding con la tasa predicha, no con la pagada |
+| A2-E-013 | P3 | análisis estático | Cada entrada límite bloquea el hilo principal hasta ~20-25 s |
+
+**Lo más grave es A2-E-001.** Cualquier salida pedida por el bot (tiempo máximo, funding extremo, «liquidación más
+cerca que el stop», «no se pudo poner el stop») se pierde para siempre si un solo intento de cierre falla. La
+operación sigue con su stop inicial y sin ninguna gestión.
+
+**La puerta a real está cerrada:**
+
+- en simulado no se crea ningún cliente firmante;
+- el modo real lo bloquea `cerrojo_real.INVESTIGACION = True` antes de leer las claves;
+- ni el panel ni Telegram pueden cambiar el modo;
+- el código no usa ningún método de retirada ni de transferencia, y la API wallet tampoco podría retirar.
+
+**La persistencia resiste bien los cortes antes de enviar o con la respuesta perdida** (R1, R2, R2b y R3). Falla en
+estos casos:
+
+- un corte entre la respuesta y el guardado (A2-E-002);
+- un ledger o un `estado.json` dañados (A2-E-003, A2-E-004 y A2-E-005).
+
+**Severidades:** ninguno es P0; uno es P1; seis son P2 y seis son P3 (13 hallazgos en total).
 
 ## 2. Hallazgos confirmados del núcleo
 
@@ -66,7 +85,54 @@ stop».
 5 %. En real es mayor, por los errores 5xx y 429 de la API. El ledger del repositorio no muestra ningún caso: 13
 salidas pedidas y 13 cierres.
 
-## 3. Mapa del flujo (en curso)
+## 3. Mapa del flujo (un ciclo de `bot.ciclo`, unos 15 s, un solo hilo)
+
+```
+datos (Info + limitador 900/min; velas en hilo motor._leer_velas; websocket mercado)
+  → gestor.conciliar(mids): leer cuenta → entradas a medias (_resolver_entradas) → conciliar() puro
+       → cerradas → procesar_cierre      → tam_menor → _reduccion / stop disparado parcial
+       → tam_mayor → adoptar o congelar  → órdenes externas → _cancelar_huerfanas (ledger) o congelar
+       → sin_stop / stop_incorrecto → _recuperar_stop   → stops_extra → sobrantes   → _reconciliar_tps
+       → vigilar_liquidacion → descongelar → guardar
+  → equity, suelo, emergencia
+  → gestionar(op) por operación [solo «abierta»/«parcial»]: tiempo máximo → cerrar; funding extremo → cerrar;
+       sin pérdidas (inmediato); trailing (al cerrar vela, _velas_trailing)
+  → _ampliar_ganadoras → gestor.ampliable / ampliar (IOC + fills + stop nuevo)
+  → señales (motor) → procesar_candidatas: estado de la estrategia, parada experimental, régimen BTC, cerebro,
+       límites de riesgo, salto conjunto → gestor.abrir(plan) secuencial:
+       guardar op «enviada» → apalancamiento → ALO al mejor precio (espera ≤ 20 s) → cancelar confirmada
+       → _ejecutado_confirmado (cuenta = fills) → IOC de reserva → _despues_de_entrada: stop verificado
+       (si falla: cerrar) → objetivos GTC reduce-only → guardar
+  → cierre: cerrar() IOC reduce-only ×3 → procesar_cierre: cancelar resto, fills, funding (atribuir_funding),
+       contabilidad.resultado, evento «cierre» (cierre_id), memoria, al_cerrar (evidencia), rachas
+  → ledger.jsonl (fsync) → panel_datos.json / feed → panel (otro proceso)
+```
+
+Cada orden pasa por `Ejecutor.enviar`:
+
+1. `orden_enviada` se escribe en el ledger con `fsync`.
+2. Se envía con `ex.order(cloid)`. Ante una excepción o una respuesta dudosa, se resuelve por cloid y, si no se
+   puede, se congela el mercado.
+3. Se escribe `orden_estado`.
+4. El gestor lo anota en `op["ordenes"]` y guarda.
+
+El paso 4 es el que se pierde si el proceso cae entre medias (A2-E-002).
+
+**Tick, lote y nocional mínimo:**
+
+- Los precios pasan por `estrategia.redondear_precio` (5 cifras significativas y 6 − szDecimals decimales).
+- Los tamaños, por `riesgo.redondear_tamano_abajo` (trunca a szDecimals).
+- El mínimo de 10 $ se comprueba para las entradas y los objetivos (`NOTIONAL_MINIMO_HL`), pero no para el stop,
+  que siempre cubre la posición entera.
+
+**Dos operaciones en la misma moneda:** imposible por diseño. `abrir()` rechaza si ya hay una operación del bot o una
+posición en la cuenta en esa moneda (`gestor.py:990-1003`), y el exchange netea por mercado.
+
+**Aislamiento:**
+
+- Las estrategias comparten una cuenta y se separan por `trade_id` y cloid.
+- La agresiva, el carry y el TMI tienen cuentas simuladas propias y no usan `papel.py` (lo dice el CLAUDE.md; no se
+  ha auditado aquí).
 
 ## 4. Persistencia: escenarios de reinicio
 
@@ -257,12 +323,127 @@ No hay ninguna llamada fuera de `papel.market_open`, que es el simulador.
 **Veredicto:** con el código de `8c7a665`, el modo simulado no puede enviar órdenes reales y el modo real no puede
 arrancar (`INVESTIGACION = True`). No se ha encontrado ningún camino que convierta el simulado en real.
 
-## 8. Observabilidad (en curso)
+## 8. Observabilidad: estados que parecen sanos y no lo son
 
-## 9. Arquitectura y rendimiento (en curso)
+- **Operación en «cerrando»** (A2-E-001). El panel la muestra abierta y con stop, pero nadie va a cerrarla. Si el
+  fallo fue de lectura, no hubo ni siquiera aviso.
+- **Mercado congelado por divergencia tras un reinicio** (A2-E-002). El bot avisa de «otra instancia» una vez por
+  hora, aunque no hay ninguna. La congelación dura toda la operación y apaga el trailing sin decirlo.
+- **Parada experimental tras un corte breve** (A2-E-008). La ejecución ya está sana (`degradado` None), pero no entra
+  nada. El taller y el panel muestran la parada; sin Telegram configurado, nadie recibe aviso.
+- **Segundo arranque con `estado.json` perdido** (A2-E-003). Arranca «sano», pero con cero operaciones propias.
+- **Ledger.** `leer()` devuelve las líneas ilegibles en `problemas`, pero un evento pegado a una línea rota no deja
+  rastro propio (A2-E-004).
+- **`conciliacion_pnl`.** El funding de las operaciones abiertas no llega al ledger hasta el cierre, y eso queda como
+  diferencia. Está documentado y por eso la tolerancia tiene un mínimo de 1 $. Un desfase real menor que 1 $ por día
+  no se detecta. Además, una diferencia fuera de tolerancia activa la parada experimental (`divergencia`), igual que
+  en A2-E-008.
+- **`curva_valor`.** Puede contar dos veces un cierre duplicado (A2-E-006).
+- **Ejecutor.** `_alerta` sella la hora con `time.time()` y no con `self.reloj`, así que en las pruebas con reloj
+  falso las horas no cuadran. Es menor y no tiene hallazgo propio.
 
-## 10. Fuentes externas (en curso)
+## 9. Arquitectura y rendimiento
 
-## 11. Causas raíz (en curso)
+**Hilos:**
 
-## 12. Lo NO verificado (en curso)
+- el bucle principal (órdenes, conciliación, gestión), de un solo hilo, que es lo que importa;
+- la descarga de velas (`motor._leer_velas`, en fila desde la revisión del 29/11);
+- el archivo de velas y del libro (`archivo.py`);
+- el websocket de mercado y de ballenas;
+- el carry (cuenta propia, `carry.lock`);
+- el vigilante de cuelgue (`os._exit(1)` a los 1 200 s).
+
+`papel.py` tiene un `RLock` que solo usan `order`, `procesar` y `query_order`. `user_state` y
+`frontend_open_orders` leen sin él, pero en la práctica solo los llama el hilo principal: no se ha visto ninguna
+carrera. El panel es otro proceso y solo lee archivos (con `compat.leer_json`).
+
+**Bloqueos del hilo principal:**
+
+- `abrir()`, hasta unos 20-25 s por entrada (A2-E-013);
+- `Ejecutor.resolver`, hasta unos 7 s, más la espera de la caducidad (≤ 30 s, solo en real);
+- en real, `Exchange` sin timeout (A2-E-009).
+
+**Lecturas completas del ledger** (`resultados/2A_rendimiento_ledger.json`):
+
+| tamaño del ledger | `leer()` | `operaciones()` |
+|---|---|---|
+| 4,75 MB (7 483 eventos, el del repositorio) | 0,10 s | 0,14 s |
+| 19 MB (tamaño de rotación) | 0,44 s | 0,78 s |
+
+El bot lo lee entero:
+
+- dos veces por hora (liga);
+- cada 6 h (huérfanas);
+- una vez por proceso (cloids propios y parada).
+
+No es un problema.
+
+**Tamaño de los archivos de estado:**
+
+| archivo | tamaño | límite |
+|---|---|---|
+| `estado.json` | 212 KB | historial de saldo a 3 000 puntos |
+| `papel.json` | 610 KB | fills a 3 000, funding a 5 000, historial a 5 000 |
+
+Ni `guardar_json` ni `papel._guardar` hacen `fsync`. El crecimiento en disco a largo plazo (`datos_mercado/` unos
+200 MB al mes, `datos_lab_versiones/` unos 4 GB al año) es de otras partes.
+
+**Peso de la API:** `metaAndAssetCtxs` se cachea 10 s en papel (pesa 20) y el limitador reserva 900 por minuto.
+Desde una IP compartida se pueden recibir 429 sin haber gastado peso propio (ver §6).
+
+## 10. Fuentes externas
+
+| fuente | qué se usó | aplicabilidad | límites |
+|---|---|---|---|
+| API pública `POST https://api.hyperliquid.xyz/info`, consultada el 10/12/2026 06:32 UTC (`resultados/2A_hl_info_lectura.json`) | topes de `candleSnapshot` (5 000, las más recientes) y de `fundingHistory` (500 desde `startTime`); 20 niveles de `l2Book`; campos de `metaAndAssetCtxs`; szDecimals y maxLeverage del piloto; marca frente a mid; funding predicho frente a pagado | directa | una sola muestra; sin `userFills` ni `userFunding` (exigen una dirección de usuario) |
+| hyperliquid-python-sdk 0.24.0 (paquete de PyPI, repositorio hyperliquid-dex/hyperliquid-python-sdk), código instalado: `api.py` y `exchange.py` | `timeout=None` por defecto; `Exchange.__init__(…, timeout=None)`; métodos de transferencia y retirada que existen pero el bot no usa | directa | — |
+| Hyperliquid Docs (hyperliquid.gitbook.io): «TP/SL orders», «Liquidations», «Funding», «Rate limits and user limits», «Tick and lot size», «Nonces and API wallets», «Error responses»; leídas **solo a través de fragmentos del buscador** | disparo por la marca y 10 % de tolerancia en TP/SL de mercado; fórmula de liquidación y mantenimiento = ½ del margen inicial al apalancamiento máximo; respaldo por debajo de 2/3; funding = tamaño × oráculo × tasa, horario; 1 200 de peso por minuto con sus pesos; 5 cifras significativas y 6 − szDecimals; las API wallets no retiran; el `MinTradeNtl` de 10 $ | alta | **el dominio está bloqueado en la red de esta sesión**: no se pudo leer la página entera ni su fecha; hay que comprobarlo con acceso |
+| Chainstack docs (docs.chainstack.com): userFills, userFunding, order precision, cancel by cloid, approve agent | `userFills`, 2 000 recientes; el cloid debe ser único por usuario; reduce-only exento del mínimo solo al cerrar exacto | media (terceros) | no es la fuente oficial |
+| GoldRush docs (goldrush.dev) y QuickNode docs (quicknode.com): userFills y userFunding | tope de 2 000 por respuesta en `userFills`; ventana `[startTime, endTime)` de `userFunding` | media (terceros) | sin el tope de `userFunding` |
+| Freqtrade, Hummingbot y NautilusTrader (conciliación, huérfanas, idempotencia) | **no consultadas**: freqtrade.io, docs.hummingbot.org y nautilustrader.io están bloqueados por la red de la sesión (proxy 403) | — | pendiente; hay que permitir esos dominios para hacer la comparación pedida |
+
+## 11. Causas raíz
+
+1. **Estados intermedios sin dueño.**
+   - `cerrando` no tiene transición de reintento (A2-E-001).
+   - Lo que se apunta tras enviar (órdenes, causa, ampliación) solo vive en memoria hasta el siguiente `guardar()`
+     (A2-E-002 y A2-E-006).
+   - El diseño es «primero la operación al disco, luego la orden», pero no «primero la orden al disco, luego la
+     respuesta».
+2. **Dos fuentes de verdad sin reconciliar en vivo.** La propiedad de las órdenes está en `estado.json`
+   (`op["ordenes"]`) y en el ledger (`orden_enviada`). Solo se cruzan para las operaciones cerradas.
+3. **Protecciones a medias de la persistencia:**
+   - `compat.reemplazar` se aplicó a los JSON, pero no a la rotación del ledger (A2-E-005);
+   - el `.bak` se aplicó a `estado.json`, pero no a `papel.json` (A2-E-007);
+   - la protección de `estado.json` dañado borra su propia señal (A2-E-003);
+   - el append del ledger no comprueba la frontera de línea (A2-E-004);
+   - en ningún sitio se hace `fsync` antes de `os.replace`.
+4. **El simulado no imita los límites de respuesta de la API.** Faltan los topes de velas y de funding (A2-E-010 y
+   A2-E-011), y las pruebas no pueden detectarlos.
+5. **Disparadores de seguridad pensados para real que se aplican igual en simulado.** La parada experimental salta
+   por una degradación transitoria (A2-E-008).
+
+## 12. Lo NO verificado
+
+- **Documentación de Hyperliquid.** No se pudo leer directamente porque el dominio está bloqueado. Todo lo «docs» de
+  este informe procede de fragmentos del buscador. Sin comprobar:
+  - el tope de `userFunding`;
+  - si un stop reduce-only de menos de 10 $ se acepta;
+  - qué hace HL con una IOC sin margen suficiente (¿rechazo total?);
+  - el coste de `expiresAfter` en el límite de peso;
+  - el formato del 429 en el SDK (el limitador lo detecta con `"429" in str(e)[:20]`).
+- **Marcos de referencia.** No se pudo comparar con Freqtrade, Hummingbot ni NautilusTrader (dominios bloqueados).
+- **Windows.** El bot corre en Windows y nada de esto se ha ejecutado allí. Sin comprobar:
+  - el bloqueo con `msvcrt`;
+  - el WinError 5 real de la rotación (se simuló el `PermissionError`);
+  - las escrituras con CRLF.
+- **`estado.json` vivo.** No se sabe si el del PC está dañado como el del repositorio.
+- **Escenarios no reproducidos:**
+  - un corte durante `reemplazar_stop` (stop nuevo puesto, viejo sin cancelar, sin guardar): por análogo a R4, cabe
+    esperar un stop extra y la congelación;
+  - un corte durante la cancelación de objetivos dentro de `cerrar()`;
+  - `float_to_wire` con un tamaño que no se puede representar.
+- **Real y testnet.** No se ha ejecutado nada contra ellos (prohibido). `despliegue/campana_testnet.py` no se ha
+  auditado.
+- **Fuera de la parte 2A** (solo se han mirado como contexto): `motor.py`, `riesgo.py`, `estrategia.py`, `panel.py`,
+  la carpeta `carry/` y la agresiva.

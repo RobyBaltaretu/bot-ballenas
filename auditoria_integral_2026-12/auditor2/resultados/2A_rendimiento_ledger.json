@@ -1,0 +1,19 @@
+{
+ "tam_mb_repo": 4.75,
+ "x1": {
+  "mb": 4.75,
+  "eventos": 7483,
+  "problemas": 0,
+  "leer_s": 0.097,
+  "operaciones_s": 0.144,
+  "operaciones": 2058
+ },
+ "x4": {
+  "mb": 18.98,
+  "eventos": 29932,
+  "problemas": 0,
+  "leer_s": 0.441,
+  "operaciones_s": 0.775,
+  "operaciones": 2058
+ }
+}

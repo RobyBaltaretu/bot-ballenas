@@ -1,0 +1,44 @@
+archivo	responsabilidad	nivel_revision	pruebas_hechas	hallazgos	cobertura_lineas_pruebas
+configuracion.py	2B	leído entero	2B_gates (panel->config, huella, sin_secretos); mutación BOT_REAL_CONFIRMADO	A2-S-009	89 %
+promocion.py	2B	leído entero	2B_gates (aprobar, autorizada_real, registro corrupto/manipulado, hash_codigo, config_decisiva); 3 mutaciones	A2-S-009	77 %
+estados_estrategia.py	2B	leído entero	2B_gates (169 parejas de transiciones, doble barrera, estado_efectivo en real); 2 mutaciones	—	98 %
+liga.py	2B	leído entero	lectura; gates vía transicion_automatica; mutaciones propias de tests/mutaciones.py (no relanzadas)	A2-S-015	89 %
+feed.py	2B	leído entero	lectura (rotación, máscara)	—	88 %
+observabilidad.py	2B	leído entero	2B_observabilidad (7 casos de ocultar_secretos); 1 mutación	A2-S-010	89 %
+supervisor.py	2B	leído entero	lectura y contraste con el código	A2-S-014	100 %
+alertas.py	2B	leído entero	2B_observabilidad (Alertador con Telegram inactivo)	A2-S-007	100 %
+notificaciones.py	2B	leído entero	2B_observabilidad (401 ok:false); 1 mutación (sobrevive)	A2-S-006, A2-S-024	53 %
+config_panel.py	2B	leído entero	2B_gates (7 rutas prohibidas, restaurar fuera de lista, mensaje de error); 3 mutaciones	A2-S-003, A2-S-008	86 %
+comprobar.py	2B	leído entero	lectura	A2-S-016	16 %
+diagnostico.py	2B	leído entero	lectura; /api/diagnostico sin secretos en la copia local	—	75 %
+manual.py	2B	leído entero	lectura	—	90 %
+informe.py	2B	leído entero	lectura (sin pruebas: 0 %)	A2-S-016	0 %
+revisiones.py	2B	leído entero	lectura	—	88 %
+carry/motor.py	2B	leído entero	lectura; 1 mutación (modo_permitido)	A2-S-012, A2-S-014	83 %
+carry/ejecucion.py	2B	leído entero	lectura	A2-S-013	94 %
+carry/papel_perp.py	2B	leído entero	lectura	A2-S-013	86 %
+carry/papel_spot.py	2B	leído entero	lectura	A2-S-012	99 %
+carry/terreno.py	2B	leído entero	lectura (lista blanca de /info)	—	90 %
+carry/__init__.py	2B	leído entero	lectura	—	100 %
+agresiva/motor.py	1B+2B	leído entero (parte de ingeniería: red, excepciones, persistencia, aislamiento)	lectura; 1 mutación (modo_permitido)	A2-S-011	77 %
+panel.py	2B (seguridad)	parcial (líneas 1-120, 660-1000, 1180-1759 de 1759; 120-660 son funciones de datos para la API: solo grep de open/subprocess/eval/peticiones, sin entradas del usuario)	2B_seguridad_panel en copia local (sin y con clave, 63 comprobaciones); GET pasivos en vivo; 7 mutaciones	A2-S-001, A2-S-002, A2-S-004, A2-S-005	77 %
+panel_web/ (index.html, assets/js)	2B (seguridad)	parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js)	grep de sumideros DOM; CSP comprobada en local y en vivo	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/instalar_vps.sh	2B	leído entero	lectura	A2-S-019, A2-S-020	no medible (no es Python o no se importa en las pruebas)
+despliegue/actualizar_vps.sh	2B	leído entero	lectura	A2-S-021	no medible (no es Python o no se importa en las pruebas)
+despliegue/copia_seguridad.sh	2B	leído entero	lectura	A2-S-022	no medible (no es Python o no se importa en las pruebas)
+despliegue/configurar_copias.sh	2B	leído entero	lectura	A2-S-022	no medible (no es Python o no se importa en las pruebas)
+despliegue/restaurar.sh	2B	leído entero	lectura	A2-S-021	no medible (no es Python o no se importa en las pruebas)
+despliegue/cloudflare_linux.sh	2B	leído entero	lectura	A2-S-018	no medible (no es Python o no se importa en las pruebas)
+despliegue/cloudflare_windows.ps1	2B	leído entero	lectura	A2-S-018	no medible (no es Python o no se importa en las pruebas)
+despliegue/desconectar_cloudflare_windows.ps1	2B	leído entero	lectura	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/iniciar_windows.ps1	2B	leído entero	lectura	A2-S-020	no medible (no es Python o no se importa en las pruebas)
+despliegue/parar_windows.ps1	2B	leído entero	lectura	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/preparar_actualizacion.ps1	2B	leído entero	lectura	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/preparar_migracion.ps1	2B	leído entero	lectura	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/energia_windows.ps1	2B	leído entero	lectura	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/vigilar_agresiva.ps1	2B	leído entero	lectura	—	no medible (no es Python o no se importa en las pruebas)
+despliegue/avisos.py	2B	leído entero	lectura	A2-S-006	no importado por las pruebas
+despliegue/campana_testnet.py	2B	leído entero	lectura (NO ejecutada: --testnet enviaría órdenes de testnet)	—	61 %
+despliegue/*.service, *.timer, *.path (14 unidades)	2B	leído entero	lectura	A2-S-017, A2-S-019	no medible (no es Python o no se importa en las pruebas)
+INICIAR.bat	2B	leído entero	lectura	A2-S-020	no medible (no es Python o no se importa en las pruebas)
+herramientas/*.bat (19 archivos)	2B	leído entero	lectura; od -c de probar-avisos.bat	A2-S-017, A2-S-023	no medible (no es Python o no se importa en las pruebas)

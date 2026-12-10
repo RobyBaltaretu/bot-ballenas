@@ -1,0 +1,383 @@
+{
+ "equity_usd": 232.0,
+ "modo": "simulado",
+ "limites_simulado": {
+  "riesgo_por_operacion_pct": 1.0,
+  "riesgo_abierto_max_pct": 3.0,
+  "max_posiciones_abiertas": 3,
+  "apalancamiento_max": 2,
+  "perdida_diaria_max_pct": 6,
+  "perdida_semanal_max_pct": 12,
+  "drawdown_max_pct": 25,
+  "max_mismo_lado": 4,
+  "riesgo_salto_max_pct": 20,
+  "perdida_max_total_pct": 50,
+  "margen_max_por_operacion_pct": 35
+ },
+ "limites_real": {
+  "riesgo_por_operacion_pct": 1.0,
+  "riesgo_abierto_max_pct": 3.0,
+  "max_posiciones_abiertas": 3,
+  "apalancamiento_max": 2,
+  "perdida_diaria_max_pct": 3.0,
+  "perdida_semanal_max_pct": 12,
+  "drawdown_max_pct": 25,
+  "max_mismo_lado": 4,
+  "riesgo_salto_max_pct": 20,
+  "perdida_max_total_pct": 50,
+  "margen_max_por_operacion_pct": 35
+ },
+ "perdida_max_usd_piloto": 46,
+ "dimensionado_simulado": {
+  "0.5": {
+   "notional_usd": 162.4,
+   "notional_pct_equity": 70.0,
+   "apalancamiento": 2,
+   "riesgo_base_usd": 1.2,
+   "limitado_por": "severo"
+  },
+  "1.0": {
+   "notional_usd": 162.4,
+   "notional_pct_equity": 70.0,
+   "apalancamiento": 2,
+   "riesgo_base_usd": 2.01,
+   "limitado_por": "base"
+  },
+  "1.5": {
+   "notional_usd": 133.33,
+   "notional_pct_equity": 57.5,
+   "apalancamiento": 2,
+   "riesgo_base_usd": 2.32,
+   "limitado_por": "base"
+  },
+  "3.0": {
+   "notional_usd": 71.6,
+   "notional_pct_equity": 30.9,
+   "apalancamiento": 1,
+   "riesgo_base_usd": 2.32,
+   "limitado_por": "base"
+  },
+  "6.0": {
+   "notional_usd": 37.17,
+   "notional_pct_equity": 16.0,
+   "apalancamiento": 1,
+   "riesgo_base_usd": 2.32,
+   "limitado_por": "base"
+  },
+  "9.0": {
+   "notional_usd": 25.1,
+   "notional_pct_equity": 10.8,
+   "apalancamiento": 1,
+   "riesgo_base_usd": 2.32,
+   "limitado_por": "base"
+  },
+  "12.0": {
+   "notional_usd": 18.95,
+   "notional_pct_equity": 8.2,
+   "apalancamiento": 1,
+   "riesgo_base_usd": 2.32,
+   "limitado_por": "base"
+  }
+ },
+ "salto_20pct_correlacion_1": [
+  {
+   "sl_pct": 0.5,
+   "posiciones": 3,
+   "notional_total_pct": 210.0,
+   "perdida_stops_en_trigger_pct": 1.55,
+   "perdida_stops_en_limite_10pct_pct": 22.03,
+   "perdida_salto_20pct_pct": 42.09,
+   "comprobar_salto_bloquea_la_ultima": [
+    "desplome conjunto: si saltaran todos los stops largos a su precio límite se perdería 22.0% (máximo 20%)"
+   ]
+  },
+  {
+   "sl_pct": 1.5,
+   "posiciones": 3,
+   "notional_total_pct": 172.4,
+   "perdida_stops_en_trigger_pct": 3.0,
+   "perdida_stops_en_limite_10pct_pct": 19.64,
+   "perdida_salto_20pct_pct": 34.56,
+   "comprobar_salto_bloquea_la_ultima": []
+  },
+  {
+   "sl_pct": 3.0,
+   "posiciones": 3,
+   "notional_total_pct": 92.6,
+   "perdida_stops_en_trigger_pct": 3.0,
+   "perdida_stops_en_limite_10pct_pct": 11.79,
+   "perdida_salto_20pct_pct": 18.56,
+   "comprobar_salto_bloquea_la_ultima": []
+  },
+  {
+   "sl_pct": 6.0,
+   "posiciones": 3,
+   "notional_total_pct": 48.1,
+   "perdida_stops_en_trigger_pct": 3.0,
+   "perdida_stops_en_limite_10pct_pct": 7.42,
+   "perdida_salto_20pct_pct": 9.63,
+   "comprobar_salto_bloquea_la_ultima": []
+  },
+  {
+   "sl_pct": 9.0,
+   "posiciones": 3,
+   "notional_total_pct": 32.5,
+   "perdida_stops_en_trigger_pct": 3.0,
+   "perdida_stops_en_limite_10pct_pct": 5.89,
+   "perdida_salto_20pct_pct": 6.51,
+   "comprobar_salto_bloquea_la_ultima": []
+  },
+  {
+   "sl_pct": 12.0,
+   "posiciones": 3,
+   "notional_total_pct": 24.5,
+   "perdida_stops_en_trigger_pct": 3.0,
+   "perdida_stops_en_limite_10pct_pct": 5.11,
+   "perdida_salto_20pct_pct": 4.91,
+   "comprobar_salto_bloquea_la_ultima": []
+  }
+ ],
+ "racha_10_perdidas": [
+  {
+   "riesgo_pct": 1.0,
+   "con_gestion_capital": true,
+   "caida_pct": 6.08,
+   "pasos": [
+    {
+     "op": 1,
+     "factor": 1.0,
+     "saldo": 229.48
+    },
+    {
+     "op": 2,
+     "factor": 1.0,
+     "saldo": 226.98
+    },
+    {
+     "op": 3,
+     "factor": 0.5,
+     "saldo": 225.75
+    },
+    {
+     "op": 4,
+     "factor": 0.5,
+     "saldo": 224.52
+    },
+    {
+     "op": 5,
+     "factor": 0.5,
+     "saldo": 223.3
+    },
+    {
+     "op": 6,
+     "factor": 0.5,
+     "saldo": 222.09
+    },
+    {
+     "op": 7,
+     "factor": 0.5,
+     "saldo": 220.88
+    },
+    {
+     "op": 8,
+     "factor": 0.5,
+     "saldo": 219.68
+    },
+    {
+     "op": 9,
+     "factor": 0.375,
+     "saldo": 218.79
+    },
+    {
+     "op": 10,
+     "factor": 0.375,
+     "saldo": 217.89
+    }
+   ]
+  },
+  {
+   "riesgo_pct": 1.0,
+   "con_gestion_capital": false,
+   "caida_pct": 10.35,
+   "pasos": [
+    {
+     "op": 1,
+     "factor": 1.0,
+     "saldo": 229.48
+    },
+    {
+     "op": 2,
+     "factor": 1.0,
+     "saldo": 226.98
+    },
+    {
+     "op": 3,
+     "factor": 1.0,
+     "saldo": 224.52
+    },
+    {
+     "op": 4,
+     "factor": 1.0,
+     "saldo": 222.08
+    },
+    {
+     "op": 5,
+     "factor": 1.0,
+     "saldo": 219.66
+    },
+    {
+     "op": 6,
+     "factor": 1.0,
+     "saldo": 217.27
+    },
+    {
+     "op": 7,
+     "factor": 1.0,
+     "saldo": 214.91
+    },
+    {
+     "op": 8,
+     "factor": 1.0,
+     "saldo": 212.58
+    },
+    {
+     "op": 9,
+     "factor": 1.0,
+     "saldo": 210.27
+    },
+    {
+     "op": 10,
+     "factor": 1.0,
+     "saldo": 207.98
+    }
+   ]
+  },
+  {
+   "riesgo_pct": 3.0,
+   "con_gestion_capital": true,
+   "caida_pct": 13.78,
+   "pasos": [
+    {
+     "op": 1,
+     "factor": 1.0,
+     "saldo": 224.43
+    },
+    {
+     "op": 2,
+     "factor": 1.0,
+     "saldo": 217.12
+    },
+    {
+     "op": 3,
+     "factor": 0.375,
+     "saldo": 214.46
+    },
+    {
+     "op": 4,
+     "factor": 0.375,
+     "saldo": 211.84
+    },
+    {
+     "op": 5,
+     "factor": 0.375,
+     "saldo": 209.25
+    },
+    {
+     "op": 6,
+     "factor": 0.375,
+     "saldo": 206.69
+    },
+    {
+     "op": 7,
+     "factor": 0.25,
+     "saldo": 205.0
+    },
+    {
+     "op": 8,
+     "factor": 0.25,
+     "saldo": 203.33
+    },
+    {
+     "op": 9,
+     "factor": 0.25,
+     "saldo": 201.67
+    },
+    {
+     "op": 10,
+     "factor": 0.25,
+     "saldo": 200.03
+    }
+   ]
+  },
+  {
+   "riesgo_pct": 3.0,
+   "con_gestion_capital": false,
+   "caida_pct": 28.22,
+   "pasos": [
+    {
+     "op": 1,
+     "factor": 1.0,
+     "saldo": 224.43
+    },
+    {
+     "op": 2,
+     "factor": 1.0,
+     "saldo": 217.12
+    },
+    {
+     "op": 3,
+     "factor": 1.0,
+     "saldo": 210.04
+    },
+    {
+     "op": 4,
+     "factor": 1.0,
+     "saldo": 203.19
+    },
+    {
+     "op": 5,
+     "factor": 1.0,
+     "saldo": 196.56
+    },
+    {
+     "op": 6,
+     "factor": 1.0,
+     "saldo": 190.15
+    },
+    {
+     "op": 7,
+     "factor": 1.0,
+     "saldo": 183.95
+    },
+    {
+     "op": 8,
+     "factor": 1.0,
+     "saldo": 177.95
+    },
+    {
+     "op": 9,
+     "factor": 1.0,
+     "saldo": 172.15
+    },
+    {
+     "op": 10,
+     "factor": 1.0,
+     "saldo": 166.53
+    }
+   ]
+  }
+ ],
+ "funding_extremo": {
+  "regla_salida": {
+   "pct_h": 0.05,
+   "horas": 3
+  },
+  "coste_en_R_hasta_salir": {
+   "1.5": 0.1,
+   "3.0": 0.05,
+   "6.0": 0.025,
+   "9.0": 0.017
+  },
+  "nota": "coste en R = tasa %/h × horas / sl_pct, si el funding se queda JUSTO por encima del umbral; una tasa mayor escala proporcionalmente (con 1 %/h durante 3 h y stop del 3 %: 1 R)."
+ }
+}

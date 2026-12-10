@@ -20,3 +20,14 @@
 [detectada] observabilidad: tokens de Telegram sin ocultar (1 sustitución/es; 6 módulos de prueba; 11 s) :: FAILED (failures=2)
 [SOBREVIVE] configuración: real sin BOT_REAL_CONFIRMADO (2 sustitución/es; 14 módulos de prueba; 13 s) :: OK
 RESUMEN {'detectada': 16, 'SOBREVIVE': 5, 'no_aplica': 0}
+
+# Lectura del auditor (10/12/2026):
+# - «configuración: real sin BOT_REAL_CONFIRMADO» sobrevivió por un fallo de MI selección de pruebas
+#   (tests/test_configuracion.py importa conf vía tests.comunes y mi grep no lo vio). Repetida con
+#   tests.test_configuracion: FAILED (failures=1, errors=1) -> DETECTADA. Recuento corregido: 17 detectadas, 4 sobreviven.
+# - «promoción: registro corrupto autoriza»: mutante equivalente en la práctica (un registro corrupto se carga vacío,
+#   así que vigente() nunca da real_habilitado). Defensa redundante sin prueba propia.
+# - «config_panel: rutas prohibidas (primer filtro)» y «sin defensa extra»: cada capa sobrevive sola porque la otra la
+#   cubre (la lista blanca no contiene rutas prohibidas). Ninguna prueba ejercita cada capa por separado.
+# - «telegram: comandos de cualquier chat»: HUECO REAL. Ninguna prueba llama a Telegram.comandos(); el filtro de chat
+#   (único control de acceso a /pausa, /cerrartodo, /cerrarbot por Telegram) puede borrarse sin que falle nada.

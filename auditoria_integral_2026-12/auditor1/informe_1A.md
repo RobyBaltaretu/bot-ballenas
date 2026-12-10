@@ -307,3 +307,267 @@ Las diferencias no son significativas: los IC se solapan del todo.
 
   No es el código del bot. Lo validé frente a `SimSalida` en los casos sin ambigüedad (las cifras de «solo stop +
   tiempo» coinciden: lab +0,121 con 4 h y +0,128 con 15 min).
+
+---
+
+## 4. Operaciones simuladas de la cuenta principal (terminado salvo el carry; [P] datos en vivo por GET)
+
+**Fuentes:**
+
+- GET `https://bot.kreatyalabs.com/api/operaciones`, con todos los estados (09/12 a las 19:10 UTC):
+  - 52 cerradas, 3 266 rechazadas y 0 abiertas;
+  - privado: `aud/1A/vivo/`.
+- GET `/api/operacion?id=…` para el detalle de HYPE del 03/12 y XMR del 26/11.
+- Velas públicas de 1 h de Hyperliquid (`POST /info candleSnapshot`) de las 12 monedas en que operaron ruptura_4h y
+  fuerza_4h.
+- El `registro/ledger.jsonl` del repositorio llega solo hasta el 29/11. El panel lee el mismo ledger del PC y más
+  reciente, así que uso el panel como fuente principal.
+
+### 4.1 Lo que hay y lo que significa
+
+- **52 operaciones cerradas** del 23/10 al 07/12. De ellas, 49 tienen R:
+  - 1 está cerrada como huérfana (kPEPE, `contabilidad: incompleta`, resultado desconocido);
+  - 2 son entradas que no se llegaron a ejecutar.
+- **Resultado:** neto +26,88 $; R medio **−0,027** (t −0,17); 38,8 % ganadoras.
+- **Casi toda la muestra es de reglas que ya no operan.** Desde la configuración vigente (03/12, 07:42 UTC) solo hay
+  **1 operación**: HYPE corta de ruptura_4h, +0,017 R. La muestra de lo que se opera hoy es **n = 1: inconcluyente**.
+- **El beneficio viene de pocas operaciones y del lado corto en un mercado bajista:**
+  - 2 cortos de momentum_4h del 12/11 (ENA +12,80 $ y UNI +9,88 $) aportan 22,7 $ de los 26,9 $. Arriesgaban
+    6,49 $ cada uno, un 2,8 % de la cuenta, cuando el riesgo era del 3 %.
+  - Cortos: +0,43 R (28, t 1,9); largos: −0,64 R (21, t −4,2).
+  - Es lo que da «¿Bot o mercado?» con un mercado que bajó en noviembre: [P] la dirección del mercado explica más que
+    las reglas.
+
+**Por estrategia** (R medio · n · neto):
+
+| Estrategia | R medio | n | Neto | Notas |
+|---|---|---|---|---|
+| ruptura_4h | **+0,26** | 15 | +14,98 $ | t 0,9 |
+| momentum_4h (archivada) | +0,99 | 5 | +25,30 $ | |
+| ruptura_1h | −0,79 | 8 | | |
+| fuerza_1h | −1,07 | 4 | | |
+| retroceso_4h | −1,02 | 3 | | |
+| retroceso_1h | −0,35 | 4 | | |
+| cartera_funding | +0,02 | 5 | | |
+| ballenas_1h | +1,93 | 2 | | |
+| funding_1h | −0,10 | 2 | | |
+| fuerza_4h | +1,10 | 1 | | |
+
+**Por vía de decisión** (todas ya retiradas o solo miden):
+
+| Vía | R medio | n | Notas |
+|---|---|---|---|
+| memoria | **−0,81** | 16 | t −5,9; confirma su retirada en P01-T08 |
+| cerebro_exploracion | +0,39 | 19 | |
+| exploracion_amplia | +0,45 | 9 | |
+| cartera_funding | +0,02 | 5 | |
+
+### 4.2 Por operación (ruptura_4h y fuerza_4h)
+
+MAE/MFE en R con velas de 1 h de HL: `resultados/1A_mae_mfe_vivo.csv`, generado con `scripts/1A_mae_mfe_vivo.py`.
+
+- **Stop-loss completo:** 5 de 15. En todas, la MFE fue < 0,7 R. Son rupturas que no siguieron, no errores de gestión.
+- **Salida a sin pérdidas tras > 1 R a favor:** TRX 31/10 (MFE 1,41 R, salió a −0,03) y HYPE 03/12 (MFE 1,18, salió a
+  +0,02). Con «solo stop + tiempo» habrían dado ≈ +0,26 y +0,40 R. Es lo que muestra A1-Q-005, aunque con n = 2 no
+  prueba nada.
+- **Cierre por tiempo (120 h):** 7 de 15, con +1,07 R de media. Explica casi todo el resultado positivo de ruptura_4h
+  en vivo.
+- **«Solo stop + tiempo», aproximado con las mismas entradas** (sin costes de salida ni funding): +0,12 R de media
+  frente a +0,26 real. La XMR ampliada sale −1 en la aproximación por cómo cuento la entrada media (ver la anomalía 1
+  de 4.4). n 15: inconcluyente.
+
+**Ejemplo completo: HYPE corta del 03/12** [P]:
+
+- **Señal:** vela de 4 h que abrió a las 04:00 UTC y cerró a las 08:00. Señal registrada a las **08:13:59**: 14 min de
+  retraso, el primer ciclo tras el reinicio de las 07:42.
+- **Entrada:** orden ALO a 61,313 frente a 61,349 de la señal (5,9 pb peor), ejecutada a las 08:14:12.
+- **Stop:** 67,022 (9,31 %), verificado 1 s después. Objetivo final a 38,476 (4 R).
+- **Tamaño:** riesgo planificado 1,33 $ con **factor 0,5** (modo defensa de `gestion_capital`), es decir, un 0,5 % y no
+  el 1 %. Notional 13,49 $, apalancamiento 1.
+- **Gestión:** el 05/12 a las 10:33 el stop pasó a sin pérdidas (61,247) tras avanzar 1 R. Salió el 06/12 a las 03:09
+  por ese stop, 0,05 % peor que el disparo.
+- **Resultado:** +0,0078 $ bruto, +0,022 $ de funding cobrado (corto con funding positivo), −0,008 $ de comisiones;
+  **+0,017 R**. MFE 1,18 R y MAE −0,99 R: el máximo de una vela de 1 h llegó a 0,01 R del stop inicial.
+
+**Retraso desde el cierre de la vela de 4 h** [P]: mediana de 4,0 min desde el 03/12 y 2,9 min antes. El máximo es de
+16,5 min. El laboratorio supone 0 min (apertura de la vela siguiente). Es poco para 4 h, y el filtro de persecución
+(0,3 R) lo cubre.
+
+### 4.3 Causas de las pérdidas (las 49 con R)
+
+| Causa | Operaciones | Neto | Comentario |
+|---|---|---|---|
+| Señal fallida: stop-loss completo | 21 | −32,50 $ | R medio −1,087. 8 de 21 por debajo de −1,05 R: el stop sale peor que el disparo (deslizamiento del modelo y comisiones). Se concentran en 1 h y en largos. |
+| Salida a sin pérdidas que se come las comisiones | 6 | −0,55 $ | R medio −0,08. |
+| Vía «memoria» (ya retirada) | 16 | −14,87 $ | 15 de 16 perdedoras. |
+| Contabilidad incompleta (huérfana) y entradas sin ejecutar | 3 | — | Sin resultado. |
+| Funding | — | +0,13 $ | Irrelevante a este tamaño. |
+| Comisiones | — | 1,02 $ | Total de las 49. |
+
+### 4.4 Anomalías
+
+1. **El «deslizamiento de entrada» y la nota de proceso mezclan el llenado de la piramidación con el de la entrada**
+   (XMR 26/11) [R sobre datos del panel]. Véase A1-Q-007.
+   - `deslizamiento_entrada_pct` = 3,68 % y la nota de proceso dice «Entrada 367,9 pb peor que la señal»: fallo, nota B.
+   - El llenado de entrada real fue 453,354 frente a 454,45 de la señal: 0,24 % peor (un corto que vende más barato).
+   - La cifra sale de la media de la entrada (453,35 × 0,081) y la ampliación (406,10 × 0,04).
+2. **Posiciones de una estrategia archivada ocupan los huecos de las que validan.**
+   - Del 03/12 a las 12:04 al 05/12 a las 00:03 se descartaron **13 señales de ruptura_4h en mercados del piloto**
+     (BTC, ETH, SOL y XRP, cortas) solo por «máximo de posiciones abiertas (3)».
+   - Las otras dos plazas las ocupaban las patas TRUMP y PONS de la cartera de funding, **archivada el 30/11**, que
+     siguieron abiertas hasta el 07/12 a la 01:00. PONS ni siquiera está entre los mercados del piloto.
+   - Véase A1-Q-008.
+3. **Huérfana kPEPE** (ruptura_4h, del 23/10 al 19/11): cerrada con resultado desconocido. Es un caso de
+   ejecución (parte 2).
+
+**Descartes de las dos estrategias activas desde el 03/12 a las 07:42 (98 señales):**
+
+| Motivo | Señales | Comentario |
+|---|---|---|
+| Stop fuera de 0,25-12 % | 55 | BTC 13,05 % y ETH 12,93 % el 04/12, con una vela de 4 h de BTC del 16 %. |
+| Fuera del piloto | 22 | |
+| Régimen de BTC | 14 | |
+| Máximo de posiciones | 13 | |
+| Funding en contra | 7 | |
+| Horquilla | 6 | |
+| Moneda ocupada | 1 | |
+
+Una señal puede tener varios motivos. fuerza_4h tuvo 4 señales, todas descartadas.
+
+### 4.5 Sombras y descartes: criterios fijados antes de mirar
+
+Escritos aquí antes de calcular nada sobre las sombras:
+
+- **S1.** Para ruptura_4h desde el 03/12, el R modelado medio de las señales descartadas **solo** por «stop fuera de
+  límites», **solo** por «máximo de posiciones» y **solo** por «fuera del piloto», cada grupo por separado.
+- **S2.** Un filtro «acierta» si sus descartes tienen R medio < 0 con t ≤ −2 y n ≥ 30. «Se equivoca» si R > 0 con
+  t ≥ 2 y n ≥ 30. En cualquier otro caso, inconcluyente.
+- **S3.** No se proponen cambios de reglas con S1/S2 si la n es < 30.
+
+**Resultado de S1-S3:**
+
+- **S1 no se puede calcular con los datos accesibles.**
+  - El panel solo publica agregados por motivo (`/api/datos → aprendizaje.por_filtro`, todas las estrategias, toda la
+    historia) y las 100 últimas sombras, de las que solo 2 son de ruptura_4h.
+  - `/api/operaciones` no trae `r_modelado` en las rechazadas.
+  - El `aprendizaje.json` del repositorio es del 29/11, anterior a la configuración vigente.
+- **S2, sobre los agregados (otra población, todas las estrategias):** como el panel no publica la dispersión, no se
+  puede calcular t.
+  - El que más se acerca es «contra el régimen de BTC (bajista)»: n 103, −0,155 R. Con una desviación de 0,8 R o más,
+    |t| < 2: **inconcluyente**.
+  - «Stop fuera de límites» (110, −0,03), «volatilidad extrema» (64, −0,03) y «funding en contra» (71, +0,01) son
+    neutros.
+  - «Riesgo abierto total» (23, +1,58) y «máximo del mismo lado» (25, +1,51) tienen n < 30. Son de octubre y noviembre,
+    con tendencias muy correlacionadas: inconcluyentes.
+- **ruptura_4h en sombra, toda la historia:** n 99, **+0,104 R**. En vivo: n 15, +0,235.
+  `evaluacion_filtro` (cerebro, aceptadas frente a rechazadas): «no_se_distingue», con IC90 de la diferencia
+  −0,05..+0,57.
+
+### 4.6 Carry (cuenta propia de 200 $)
+
+GET `/api/carry`, 10/12 [P]:
+
+- **0 operaciones** desde que existe: proceso aparte desde el 19/11 y dentro del bot desde el 29/11.
+- **Hilo:** vivo, estado «activo».
+- **Funding anualizado ahora:**
+  - BTC 4,6 %, ETH 2,1 %, HYPE 8,6 %, SOL 1,1 % y ZEC 7,5 %;
+  - listón: 20 %;
+  - coste de ida y vuelta: 0,31 %.
+- **Requisito de promoción:** 30 cierres y 20 días (`promocion.REQUISITOS_CARRY`). Con el funding de este régimen no
+  se acercará.
+- **El listón del 20 % no casa con lo que se espera del carry.** El laboratorio estima +12,7 %/año fuera de muestra y
+  +6,9 % en el holdout (CP-A06). Solo opera cuando el funding está en el extremo, así que mide otra cosa que lo
+  estimado. Véase A1-Q-010.
+
+---
+
+## 5. Riesgo (terminado; [E] código leído entero y [R] escenarios con el dimensionado del bot)
+
+Script: `scripts/1A_escenarios_riesgo.py`. Resultado: `resultados/1A_escenarios_riesgo.json`. Usa `riesgo.dimensionar`,
+`limites_efectivos`, `riesgo_salto`, `comprobar_salto` y `estrategia.factor_capital` de la copia, con la config
+vigente y 232 $.
+
+### 5.1 Mecanismos (riesgo.py y estrategia.py)
+
+| Mecanismo | Dónde | Simulado hoy | Real | Valoración |
+|---|---|---|---|---|
+| Riesgo por operación | `dimensionar` `:121-181` | 1 % (mínimo entre `riesgo` 3 % y `piloto_real` 1 %) | 1 % (techo) | Correcto. Usa tres presupuestos (base, severo ×2 y «límite» 15 % del valor de la cuenta) y toma el menor. |
+| Riesgo abierto, posiciones y apalancamiento | `limites_efectivos` `:537-557`, `comprobar_agregados` `:373-411` | 3 %, 3 posiciones, 2× | igual | Correcto. |
+| Margen por operación | `:149-152` | 35 % × apalancamiento 2 = 70 % del valor de la cuenta en notional | igual | Con stops de 0,5-1,5 %, cada posición puede llegar al 70 % de la cuenta. |
+| Exposición bruta, neta, por mercado y beta | `:396-410` | 250 %, 150 %, 100 % y 200 % | igual | Holgados: no limitan con 3 posiciones. |
+| Desplome conjunto | `riesgo_salto` `:320-338`, `comprobar_salto` `:341-370` | ≤ 20 % del valor de la cuenta si saltan todos los stops de un lado y llenan en su precio límite (disparo ± 10 %) | igual | **Supone el llenado dentro del 10 % de tolerancia.** Un salto mayor deja la pérdida sin tope; el propio código lo dice en `SIN_TOPE`. |
+| Frenos de día, semana y caída | `bloqueos_duros` `:495-513` | 6 %, 12 % y 25 % | **3 %** (techo), 12 % y 25 % | Paridad incompleta: el día en simulado es el doble que en real. |
+| Suelo de emergencia | `suelo_emergencia` `:516-530` | 50 % del inicial | 50 % o **46 $** (piloto) | Paridad incompleta: en simulado no se aplica `perdida_max_usd`. |
+| Gestión de capital | `estrategia.factor_capital` `:72-112` | Reduce por caída (5/10/20 % → ×0,75/0,5/0,3), modo defensa (últimas 8 < −0,25 R → ×0,5) y pérdida de día o semana | igual | Solo reduce. En la HYPE del 03/12 el factor era 0,5: el riesgo real fue del **0,5 %, no del 1 %**. |
+| Pausa tras racha | `bloqueos_duros` | 4 pérdidas seguidas → 120 min | igual | Corta para 4 h: dos horas son media vela. |
+| Funding extremo | `gestor._funding_extremo` (CP-A08) | cierre si > 0,05 %/h en contra durante 3 h | igual | Coste acotado a ~0,05 R con stops del 3 %. |
+| Riesgo desconocido | `riesgo_posicion` `:299-317` | bloquea | igual | Correcto (no cuenta como 0). |
+| Correlación | `bot.correlada` `bot.py:796-810` | rechaza las del mismo lado con ρ(1 h, 60 h) > 0,8 | igual | Funciona en régimen normal; véase 5.2. |
+
+### 5.2 Escenarios adversos
+
+**Dimensionado del bot hoy** (232 $, límites del piloto). Notional por posición según la distancia del stop:
+
+| Stop | Notional | Apalancamiento | Limita |
+|---|---|---|---|
+| 0,5 % | 162 $ (70 %) | 2× | escenario severo |
+| 1,5 % | 133 $ (57 %) | 2× | base |
+| 3 % | 72 $ (31 %) | 1× | base |
+| 6 % | 37 $ (16 %) | — | base |
+| 12 % | 19 $ (8 %) | — | base |
+
+**Salto del 20 % con 3 posiciones del mismo lado (correlación 1).** Pérdida en % del valor de la cuenta:
+
+| Stop de cada posición | Stops llenados en el disparo | Stops llenados en el límite (+10 %) | Salto del 20 % | ¿Lo frena `comprobar_salto`? |
+|---|---|---|---|---|
+| 0,5 % | 1,6 % | 22,0 % | **42,1 %** | sí, la tercera (22 % > 20 %) |
+| 1,5 % | 3,0 % | 19,6 % | **34,6 %** | **no** |
+| 3 % | 3,0 % | 11,8 % | 18,6 % | no |
+| 6 % | 3,0 % | 7,4 % | 9,6 % | no |
+| 9 % | 3,0 % | 5,9 % | 6,5 % | no |
+| 12 % | 3,0 % | 5,1 % | 4,9 % | no |
+
+Con las estrategias vigentes (stops de 2,5 ATR de 4 h, del 5 al 12 % en las monedas del piloto) el peor caso realista
+está entre el 5 y el 10 %. El límite del 20 % solo actúa con stops estrechos, que hoy ninguna estrategia activa
+produce. **Si se activara una estrategia de 1 h con stops del 1-1,5 %, un salto del 20 % costaría ~35 % de la
+cuenta** sin que ningún control lo impida.
+
+**Racha de 10 pérdidas** (R medio por stop observado en el simulado: −1,087):
+
+| Riesgo | Con gestión de capital | Sin ella |
+|---|---|---|
+| 1 % | −6,1 % | −10,4 % |
+| 3 % (nominal de `config.json`) | −13,8 % | −28,2 % |
+
+Con el ritmo observado en el backtest de producción (159 operaciones al año), la probabilidad de una racha de 10 en un
+año es del 37 % (Monte Carlo, apartado 3.5).
+
+**Stops sin llenar.** El modelo (`escenarios_stop`) y el simulador suponen llenado dentro de la tolerancia. Si el stop
+salta pero no llena, la recuperación es de ejecución (`gestor._recuperar_stop`, parte 2). Aquí solo constato que el
+dimensionado no reserva nada para ese caso.
+
+**Funding extremo:**
+
+- con la regla de salida, cuesta 0,10 / 0,05 / 0,025 R con stops del 1,5 / 3 / 6 %;
+- una tasa de 1 %/h durante esas 3 h costaría 1 R con stop del 3 %;
+- [H] no he comprobado el tope de funding actual de Hyperliquid (apartado 7).
+
+**Correlación 1 con 3 posiciones.**
+
+- **Qué limita la correlación:**
+  - `max_mismo_lado` es 4, así que con 3 posiciones nunca actúa;
+  - sí actúa `bot.correlada` (`bot.py:796-810`, aplicado en `:1129`): rechaza una entrada del mismo lado cuyos
+    rendimientos de 1 h de las últimas 60 h tengan una correlación > `correlacion_max` (0,8) con una posición abierta.
+- **Funciona [P]:** en la historia de `/api/operaciones` hay 79 descartes «correlada», 23 de ruptura_4h. Por ejemplo,
+  el 30/10 descartó BTC, ETH y XRP cortos con correlación 0,93-0,94 frente a SOL.
+- **Qué no cubre:**
+  - mide la correlación en un régimen normal, y en un desplome las correlaciones suben hacia 1 [H];
+  - no compara con las posiciones de otro lado;
+  - deja pasar pares por debajo de 0,8 que se mueven juntos en un salto (p. ej. ZEC o XMR con BTC).
+
+  El caso de 3 posiciones del mismo lado con correlación efectiva 1 en el salto es posible, y la tabla de arriba da
+  su pérdida.
+- **Lo que pasó del 03 al 05/12:** las 13 señales cortas de BTC, ETH, SOL y XRP las paró el máximo de posiciones
+  (apartado 4.4). En dos de ellas, SOL y ETH el 03/12 a las 12:04, también saltó la correlación: 0,81 y 0,80 frente al
+  corto de HYPE abierto. En las otras 11 la correlación con las abiertas quedaba por debajo de 0,8, o las abiertas
+  eran del otro lado.

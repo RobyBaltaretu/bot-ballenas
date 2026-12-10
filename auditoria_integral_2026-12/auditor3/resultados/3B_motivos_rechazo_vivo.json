@@ -1,0 +1,163 @@
+{
+ "desde": 1796256000.0,
+ "ruptura_4h": {
+  "propuestas": 96,
+  "en_piloto": 23,
+  "motivos": [
+   [
+    "stop N fuera de límites (N–N)",
+    54
+   ],
+   [
+    "contra el régimen de BTC (bajista frente a su media de N velas)",
+    14
+   ],
+   [
+    "máximo de posiciones abiertas (N)",
+    13
+   ],
+   [
+    "funding N/h en contra",
+    6
+   ],
+   [
+    "horquilla N demasiado ancha",
+    5
+   ],
+   [
+    "BNB no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    3
+   ],
+   [
+    "LTC no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    2
+   ],
+   [
+    "TAO no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    2
+   ],
+   [
+    "UNI no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    2
+   ],
+   [
+    "GRAM no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    2
+   ],
+   [
+    "correlada N con HYPE ya abierta",
+    2
+   ],
+   [
+    "AVAX no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "LINK no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "TRX no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "ONDO no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "DOT no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "FARTCOIN no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "ADA no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "AAVE no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "DOGE no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "ENA no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ],
+   [
+    "ya hay una posición en esa moneda",
+    1
+   ],
+   [
+    "LIT no está en los mercados del piloto: en simulado solo se opera donde operará el real",
+    1
+   ]
+  ],
+  "motivos_piloto": [
+   [
+    "máximo de posiciones abiertas (N)",
+    13
+   ],
+   [
+    "stop N fuera de límites (N–N)",
+    8
+   ],
+   [
+    "contra el régimen de BTC (bajista frente a su media de N velas)",
+    2
+   ],
+   [
+    "correlada N con HYPE ya abierta",
+    2
+   ],
+   [
+    "ya hay una posición en esa moneda",
+    1
+   ]
+  ]
+ },
+ "fuerza_4h": {
+  "propuestas": 4,
+  "en_piloto": 2,
+  "motivos": [
+   [
+    "estado RECHAZADO en modo simulado: solo sombra (no opera ni consume capital)",
+    4
+   ],
+   [
+    "stop N fuera de límites (N–N)",
+    2
+   ],
+   [
+    "contra el régimen de BTC (bajista frente a su media de N velas)",
+    2
+   ],
+   [
+    "funding N/h en contra",
+    1
+   ],
+   [
+    "horquilla N demasiado ancha",
+    1
+   ]
+  ],
+  "motivos_piloto": [
+   [
+    "estado RECHAZADO en modo simulado: solo sombra (no opera ni consume capital)",
+    2
+   ],
+   [
+    "stop N fuera de límites (N–N)",
+    1
+   ],
+   [
+    "funding N/h en contra",
+    1
+   ]
+  ]
+ }
+}

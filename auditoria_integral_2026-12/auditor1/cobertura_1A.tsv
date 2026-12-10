@@ -1,1 +1,11 @@
 archivo	responsabilidad	nivel_revision	pruebas_hechas	ids_hallazgos	cobertura
+senales.py	Señales de todos los módulos, indicadores, funding	línea a línea (427/427)	importado en el backtest propio (m_ruptura, m_fuerza, puntos_fuerza, btc_alcista_en)	A1-Q-003;A1-Q-004;A1-Q-006	100%
+motor.py	Motor en vivo: universo, velas, ranking de fuerza, rasgos	línea a línea (615/615)	contraste con el backtest (universo, ranking, vela_ts)	A1-Q-002;A1-Q-003	100%
+estrategia.py	SimSalida y gestión de capital	línea a línea (269/269)	importado en el backtest; réplica a 15 min de su lógica	A1-Q-005	100%
+riesgo.py	Tamaño, límites, costes, desplome conjunto	línea a línea (557/557)	costes_excesivos importado en el backtest; escenarios de riesgo (apartado 5)	A1-Q-002	100%
+ballenas.py	Flujo de ballenas en vivo	línea a línea (162/162)	análisis estático		100%
+seleccion.py	Selección de ballenas por tabla de líderes	línea a línea (173/173)	análisis estático		100%
+aprendizaje.py	Memoria/probador y sombras	línea a línea (342/342)	reproducción de A1-Q-001	A1-Q-001	100%
+historia_externa.py	Historia de Binance/Bybit para el laboratorio	línea a línea (389/389)	análisis estático		100%
+laboratorio_semanal.py	Lanzador del laboratorio de los domingos	línea a línea (131/131)	análisis estático	A1-Q-001	100%
+laboratorio.py	Walk-forward, holdout, estudios	línea a línea (1929/1929)	reproducción de A1-Q-001; réplica de simular_entrada en el backtest	A1-Q-001;A1-Q-002;A1-Q-005	100%

@@ -1,0 +1,58 @@
+{
+ "base": "https://bot.kreatyalabs.com",
+ "fecha": "2026-12-10T12:43:20.769Z",
+ "res": [
+  {
+   "ruta": "agresiva",
+   "espera_ms": 40000,
+   "abiertos_antes": 1,
+   "resumenes": [
+    "Control del apalancamiento (gemela, ya no es la comparación)"
+   ],
+   "despues": {
+    "total": 1,
+    "abiertos": 0,
+    "marcados_que_siguen": 0
+   }
+  },
+  {
+   "ruta": "liga",
+   "espera_ms": 70000,
+   "abiertos_antes": 3,
+   "resumenes": [
+    "Condiciones de la siguiente puerta (SIMULADO_CONFIRMATORIO)",
+    "Versiones anteriores (su muestra se conserva)",
+    "Clasificación completa (tabla)"
+   ],
+   "despues": {
+    "total": 3,
+    "abiertos": 1,
+    "marcados_que_siguen": 0
+   }
+  },
+  {
+   "ruta": "estrategias",
+   "espera_ms": 40000,
+   "abiertos_antes": 1,
+   "resumenes": [
+    "Archivadas · 10 (no superaron el laboratorio; siguen en somb"
+   ],
+   "despues": {
+    "total": 1,
+    "abiertos": 0,
+    "marcados_que_siguen": 0
+   }
+  },
+  {
+   "ruta": "inicio",
+   "espera_ms": 40000,
+   "abiertos_antes": 0,
+   "resumenes": [],
+   "despues": {
+    "total": 0,
+    "abiertos": 0,
+    "marcados_que_siguen": 0
+   }
+  }
+ ]
+}

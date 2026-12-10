@@ -14,7 +14,8 @@ Simplificaciones declaradas: sin funding, sin liquidación (la agresiva en vivo 
 semilla SMA (el bot usa media simple creciente en el calentamiento; solo afecta a las primeras 14 velas).
 
 Salida: una fila por señal con R neto, R bruto, R con costes ×2 y ×3, variantes de salida (sin BE, BE tras el objetivo 2,
-solo stop+tiempo) y controles (lado contrario, entrada aleatoria el mismo día con el mismo lado y stop).
+solo stop+tiempo) y controles (lado contrario, lado al azar, entrada aleatoria en los 7 días previos con el mismo lado y
+stop; la de «mismo día» se conserva pero mira el futuro).
 Uso: python 1B_backtest_agresiva.py <dir_velas> <salida.json> [semilla]
 """
 import json
@@ -57,7 +58,12 @@ def atr(H, L, C, n=14):
     return out
 
 
-def simular(O, H, L, C, k0, lado, entrada, dist, be_k=0, fee=1.0, desl=1.0, objetivos=True, maxb=MAXB):
+def simular(O, H, L, C, k0, lado, entrada, dist, be_k=0, fee=1.0, desl=1.0, objetivos=True, maxb=MAXB, con_fin=False):
+    r, k = _simular(O, H, L, C, k0, lado, entrada, dist, be_k, fee, desl, objetivos, maxb)
+    return (r, k) if con_fin else r
+
+
+def _simular(O, H, L, C, k0, lado, entrada, dist, be_k, fee, desl, objetivos, maxb):
     """R neto por unidad de una pierna que entra a la apertura de la vela k0. be_k: tras el objetivo k (0 = primero) el
     stop pasa a la entrada; None = nunca. fee/desl: multiplicadores de costes (0 = sin costes)."""
     f = lambda px: lado * (px - entrada)
@@ -74,7 +80,7 @@ def simular(O, H, L, C, k0, lado, entrada, dist, be_k=0, fee=1.0, desl=1.0, obje
         if f(o) <= f(stop):
             px = o * (1 - lado * DESL * desl)
             pnl += resto * (lado * (px - entrada) - px * TAKER * fee)
-            return pnl / dist
+            return pnl / dist, k
         while objetivos and toc < len(objs) and f(o) > f(objs[toc]):
             q = resto if toc == len(objs) - 1 else REP[toc]
             pnl += q * (lado * (objs[toc] - entrada) - objs[toc] * MAKER * fee)
@@ -83,13 +89,13 @@ def simular(O, H, L, C, k0, lado, entrada, dist, be_k=0, fee=1.0, desl=1.0, obje
                 stop = entrada
             toc += 1
             if resto <= 1e-12:
-                return pnl / dist
+                return pnl / dist, k
         for a, b in zip(camino, camino[1:]):
             if f(b) < f(a):
                 if f(b) <= f(stop) < f(a) + 1e-15:
                     px = stop * (1 - lado * DESL * desl)
                     pnl += resto * (lado * (px - entrada) - px * TAKER * fee)
-                    return pnl / dist
+                    return pnl / dist, k
             elif f(b) > f(a):
                 while objetivos and toc < len(objs) and f(a) < f(objs[toc]) < f(b):
                     q = resto if toc == len(objs) - 1 else REP[toc]
@@ -99,11 +105,11 @@ def simular(O, H, L, C, k0, lado, entrada, dist, be_k=0, fee=1.0, desl=1.0, obje
                         stop = entrada
                     toc += 1
                     if resto <= 1e-12:
-                        return pnl / dist
+                        return pnl / dist, k
     k = min(n - 1, k0 + maxb)
     px = O[k] * (1 - lado * DESL * desl) if k < n else C[-1]
     pnl += resto * (lado * (px - entrada) - px * TAKER * fee)
-    return pnl / dist
+    return pnl / dist, k
 
 
 def main():
@@ -171,8 +177,8 @@ def main():
             stop_pct = min(max(1.5 * a[i] / entrada * 100, 0.8), 3.0)
             dist = entrada * stop_pct / 100
             k0 = i + 1
-            fila = {"m": m, "t": T[i], "lado": lado, "stop": round(stop_sig, 4),
-                    "r": simular(O, H, L, C, k0, lado, entrada, dist),
+            r_base, k_fin = simular(O, H, L, C, k0, lado, entrada, dist, con_fin=True)
+            fila = {"m": m, "t": T[i], "lado": lado, "stop": round(stop_sig, 4), "r": r_base, "t_fin": T[k_fin] + Q,
                     "r_bruto": simular(O, H, L, C, k0, lado, O[i + 1], O[i + 1] * stop_pct / 100, fee=0, desl=0),
                     "r_c2": simular(O, H, L, C, k0, lado, O[i + 1] * (1 + lado * 2 * DESL), dist, fee=2, desl=2),
                     "r_c3": simular(O, H, L, C, k0, lado, O[i + 1] * (1 + lado * 3 * DESL), dist, fee=3, desl=3),
@@ -185,8 +191,13 @@ def main():
             cand = [j for j in porDia[d] if 59 <= j < n - 1]
             j = rnd.choice(cand)
             ent_j = O[j + 1] * (1 + lado * DESL)
-            fila["r_aleatoria"] = simular(O, H, L, C, j + 1, lado, ent_j, ent_j * stop_pct / 100)
+            fila["r_aleatoria_mismo_dia"] = simular(O, H, L, C, j + 1, lado, ent_j, ent_j * stop_pct / 100)
             fila["r_azar_lado"] = fila["r"] if rnd.random() < 0.5 else fila["r_contrario"]
+            # entrada aleatoria SIN mirar el futuro: una vela al azar de los 7 días ANTERIORES a la señal (misma moneda,
+            # mismo lado y stop %). La de «mismo día» de arriba mira el futuro: el día se eligió porque hubo ruptura.
+            jj = rnd.randint(max(59, i - 672), i - 1)
+            ent_p = O[jj + 1] * (1 + lado * DESL)
+            fila["r_aleatoria_previa"] = simular(O, H, L, C, jj + 1, lado, ent_p, ent_p * stop_pct / 100)
             filas.append(fila)
         print(m, len(filas), round(time.time() - t0, 1), flush=True)
     # BTC diario para regímenes

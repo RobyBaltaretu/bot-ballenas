@@ -162,4 +162,172 @@ panel del Pine sobrestiman lo que se puede ejecutar. Hallazgo **A1-G-101**.
 
 ## 3. Cuenta agresiva: reglas v5
 
-(En curso.)
+### 3.1 Qué hay hoy (commit `8c7a665`)
+
+- `agresiva/logica.py` (`CFG_DEFECTO`), `cuenta.py` y `motor.py`; `cuenta.VERSION` = 5.
+- Solo se opera `ruptura_15m` en **largo** y con **stop ≥ 2 %**.
+- `retroceso_15m` está archivada: se detecta y se anota como descartada.
+- `giro_15m` está fuera desde la v4.
+- Las cifras del backtest citadas aquí son de MI backtest independiente (apartado 5) **[R]**; las de vivo, del
+  apartado 4 **[R]**.
+
+### 3.2 Tabla de reglas
+
+Clasificaciones: correcta con evidencia / sin evidencia / redundante / contradictoria / excesivamente restrictiva /
+permisiva / incorrecta / perjudicial / pendiente.
+
+| # | Regla (código) | Fórmula | Fundamento declarado | Evidencia propia | Clasificación |
+|---|---|---|---|---|---|
+| 1 | Señal `ruptura_15m` (`logica._ruptura`, logica.py:142–153) | Cierre > máximo de los altos de las 20 velas previas, volumen ≥ 1,5 × su media, EMA50[i] > EMA50[i−4] (corto simétrico) | Ruptura con volumen a favor de la media (estilo de los canales de señales) | Sin filtros, −0,134 R (186 058 señales, IC por días −0,147 … −0,122). v5 **antes de costes +0,032 R** (IC +0,012 … +0,052) y **después de costes −0,033 R** (IC −0,054 … −0,013). La ventaja bruta (≈ 0,03 R) es menor que los costes (≈ 0,065 R) | **Sin evidencia** de ventaja neta; **perjudicial** con costes |
+| 2 | Excluir cortos de ruptura (`excluir_regla_lado`, v4) | `(ruptura_15m, −1)` no se opera | Estudio 2021–2026 del repositorio: cortos −0,10 R | Cortos con stop ≥ 2 %: −0,097 R, negativos 2023–2025 (2026 −0,066, inconcluyente). En vivo +0,10 R (15) y referencias +0,065 R (220): inconcluyente | **Correcta con evidencia** en la historia (reproducida); elegida viendo todo el periodo (sesgo de selección, apartado 5.4) |
+| 3 | Stop mínimo para operar 2 % (`stop_min_operar_pct`, v4) | `stop_pct < 2` → descartada | Las comisiones pesan más cuanto más corto es el stop | Largos por banda de stop: < 1,2 % −0,19; 1,2–2 % −0,12; 2–2,5 % −0,056; 2,5–3 % −0,014. Monótono y estable por años. Coste ≈ 0,13 % del nocional ÷ stop % | **Correcta con evidencia** como reductor de costes; **no crea ventaja** (≥ 2,5 % sigue < 0) |
+| 4 | Stop 1,5 × ATR14 recortado a [0,8 %, 3 %] (`logica.plan`) | `stop_pct = clamp(1,5·ATR/entrada·100, 0,8, 3)` | Stop por volatilidad con límites | Con la regla 3, el stop real queda entre 2 % y 3 %; en vivo, **30 de 42** operaciones v5 tienen stop = 3,0 (recortado): en la mayoría el stop está **dentro** de 1,5 ATR. El filtro escoge monedas volátiles y el techo les estrecha el stop | **Contradictoria** (regla 3 frente a techo del 3 %); efecto en R no medido aparte [P] |
+| 5 | Cinco objetivos 0,5/1/1,5/2/3 R al 20 % y stop a la entrada tras el primero (`logica.avanzar`, `_objetivo`) | Límite a su precio solo si se cruza; stop a la entrada al tocar el objetivo 1 | Estilo de los canales; proteger pronto | Variantes con las mismas entradas (v5): actual −0,033; sin stop a la entrada −0,068; stop a la entrada tras el objetivo 2 −0,066; solo stop y 48 h −0,139. **La salida actual es la mejor de las probadas**. En vivo, el 53 % acaba en `stop_entrada` y 9 de 45 pérdidas son «objetivo 1 cobrado y comisiones mayores que lo cobrado» | **Correcta con evidencia** (frente a las alternativas probadas); no convierte la señal en ganadora |
+| 6 | Cierre a las 48 h (`horas_max`) | Cierre a mercado | Limitar el tiempo | 0 cierres por tiempo en vivo; con 5 objetivos y el stop en la entrada casi nunca se llega | **Redundante** en la práctica |
+| 7 | Riesgo fijo 5 % hasta el stop (`riesgo_pct`, `tamano_agresiva`) | Nocional = 5 % del saldo / (stop % + 2 × 0,045 %); el apalancamiento solo decide el margen | Ver con números si el estilo de los canales es viable | Con R medio −0,033 y ≈ 4–9 operaciones al día, la ruina es casi segura: Monte Carlo por días 43 % de quiebra a 90 días y 98,7 % a 365 (apartado 6); incluso con R = 0 exacto, 69 % a 365 días | **Perjudicial** para la cuenta (es el objeto del experimento: medirlo es legítimo en simulado) |
+| 8 | Apalancamiento 20 recortado al máximo de la moneda y a sus tramos (`apal_tramos`) | `min(20, maxLeverage, tramo)` | Copiar el estilo | Solo importa para el margen y la liquidación. Con `maxLeverage` 20 (SOL, XRP), la liquidación queda a ≈ 2,56 % y un stop entre 2,56 % y 3 % llega después: **liquidación antes que el stop** posible. En vivo, 0 casos (los stops v5 de SOL fueron ≈ 2,0 %) | **Permisiva** (no comprueba liq frente al stop), impacto bajo; P3 |
+| 9 | Margen ≤ 30 % por operación y ≤ 90 % en total; máximo 3 abiertas (`cuenta.abrir`) | Recorta el tamaño si no cabe | Limitar la exposición | 182 señales descartadas por «sin hueco» desde la v5; el cupo elige por orden de llegada (orden del universo por volumen), no por calidad | **Correcta** como límite; sin evidencia de efecto sobre R |
+| 10 | Frenos: 15 % diario, pausa de 24 h al −50 % (una vez), quiebra < 10 % (`cuenta.frenos`) | Solo impiden entradas nuevas | Cortar rachas | El estudio del repositorio y mi análisis no ven que las operaciones tras varios stops rindan peor; con R < 0 los frenos solo retrasan la quiebra. En vivo, 2 frenos diarios y 12 señales sin pierna agresiva | **Sin evidencia** de que mejoren R; correctos como protección operativa |
+| 11 | Universo: 25 monedas con `dayNtlVlm` de Hyperliquid ≥ 20 M$, cada 6 h (`motor._leer_mercado`) | — | Liquidez | En vivo **9 monedas**. El backtest del repositorio usa las 20 de más volumen de **Binance**, y el mío por defecto las 25 de Binance; con el universo de Hyperliquid ver el apartado 5.3 | **Contradictoria con el backtest** (no mide el mismo universo) → hallazgo A1-G-106 |
+| 12 | Entrada (`cuenta.abrir` + `motor.barrer`) | Barrido del libro L2 de Hyperliquid ≈ 3–12 s tras el cierre | — | Deslizamiento medio +0,012 R frente a la señal y +0,013 R frente a la apertura siguiente; backtest: apertura + 0,05 % | **Correcta**: el supuesto del backtest es razonable |
+| 13 | Vela de disparo (`logica.vela_disparo`) | Extremo en contra = el MENOS extremo de la vela de 1 min de Hyperliquid y la de Binance | Aproximar el precio de marca | Si hay diferencia de base persistente entre las dos bolsas, los stops de un lado se disparan de menos. No medible desde aquí (Binance bloqueado) | **Pendiente** [H] |
+| 14 | Liquidación por el libro con margen sobrante y rescate < 2/3 del mantenimiento (`_liquidar`, `_rescate`, `precio_liquidacion`) | Fórmula de Hyperliquid | Documentación de Hyperliquid | Fórmula comprobada algebraicamente (apartado 6) y contra la documentación (fuente G4) | **Correcta con evidencia** |
+| 15 | Funding cada hora dentro del margen aislado (`aplicar_funding`) | Mueve la liquidación | Como Hyperliquid | −0,43 $ en 113 piernas: inmaterial | **Correcta** |
+| 16 | Gemela 2 % y ≤ 5× (control) | Mismas señales | Separar señal de apalancamiento | Mismas entradas, stops y objetivos: la R por señal es idéntica (v5: +0,026 en las dos). Solo separa el efecto del tamaño y de los frenos, no la calidad de la señal | **Redundante** como control de la señal; útil solo para el tamaño |
+| 17 | Piernas de referencia (ruptura sin filtros, 1×, 1 000 $) | Solo miden | Medir lo que aportan los filtros | 350 casos desde la v5: mejora +0,017 R (t 0,38). Es el control adecuado para los filtros. **No hay control de dirección ni de momento** (dirección al azar, entrada al azar) | **Correcta**, pero incompleta como control (A1-G-107) |
+| 18 | `retroceso_15m` archivada (v5) | Detectada y descartada | 24 operaciones en vivo con −40,5 $ | Decisión con n = 24 (inconcluyente); el estudio del repositorio ya la daba por perdedora en largos | Decisión **sin evidencia estadística** en vivo; inocua (solo apaga) |
+
+### 3.3 Lectura de conjunto
+
+- Las reglas v5 son una cadena de filtros sobre una señal que **no tiene ventaja neta de costes**:
+  - +0,03 R antes de costes;
+  - −0,03 R después;
+  - negativa en 2025 y 2026 con IC por días por debajo de 0.
+- Los filtros (stop ≥ 2 %, solo largos) reducen la pérdida unas 4 veces, pero no la convierten en ganancia.
+- La salida actual es la mejor de las que he probado.
+- Con un riesgo del 5 %, el experimento acaba en quiebra con probabilidad muy alta en meses (apartado 6). Coincide con
+  la conclusión del propio estudio del repositorio («pierde menos, NO gana»).
+
+---
+
+## 4. Operaciones en vivo (simulado): agresiva, gemela y TMI
+
+### 4.1 Fuentes y reconstrucción [R]
+
+- `registro/agresiva.jsonl` del repositorio cubre del 25/11 al 29/11/2026 y tiene 71 `senal_cerrada`.
+- `evidencias/vivo_20261209T1050Z/api_agresiva.json.gz` tiene las 100 últimas cerradas (del 26/11 al 08/12).
+- Las dos fuentes se solapan en 46, así que la unión da **125 señales cerradas**: 113 piernas agresivas (12 abrieron
+  solo la gemela) y 125 gemelas.
+- He descargado velas públicas de 15 min de Hyperliquid (`scripts/1B_bajar_hl15.py`) para medir latencia, MAE y MFE.
+- Script: `scripts/1B_vivo_agresiva.py`. Resultado fila a fila: `resultados/1B_vivo_agresiva.json`.
+- Los criterios se escribieron en el docstring del script antes de calcular.
+
+### 4.2 Resultados por cuenta [R]
+
+| | Agresiva | Gemela |
+|---|---|---|
+| Piernas | 113 | 125 |
+| Neto | +13,66 $ (+5,9 %) | +30,83 $ (+13,3 %) |
+| Bruto (sin comisiones ni funding) | +71,44 $ | +61,14 $ |
+| Comisiones | 57,35 $ (80 % del bruto) | 29,64 $ |
+| R medio neto (IC95 t) | +0,042 (−0,13 … +0,22) | +0,058 (−0,11 … +0,23) |
+| IC95 bootstrap por días (15 días) | −0,20 … +0,23 | −0,12 … +0,23 |
+| R medio bruto | +0,094 | +0,112 |
+| Coste medio | 0,052 R por operación | 0,053 R |
+| Acierto / PF | 60,2 % / 1,12 | 61,6 % / 1,17 |
+| Racha perdedora máxima | 7 | 5 |
+| Pico y caída máxima (panel) | 330,19 $ y −30,4 % | 293,95 $ y −14,8 % |
+| Desviación del rendimiento diario | ≈ 15 % al día | ≈ 6 % al día |
+| Sharpe / Sortino / Calmar anualizados (15 días) | 1,8 / 3,4 / 13,6 | 3,1 / 6,4 / 238 |
+| **Lectura** | **inconcluyente** | **inconcluyente** |
+
+- Con 15 días, el error típico del Sharpe anualizado es de ≈ √(365/15) ≈ 4,9. Las tres ratios no significan nada:
+  las doy solo porque el encargo las pide.
+- La agresiva gana menos que la gemela con 2,5 veces más riesgo, por tres motivos:
+  - 12 señales sin pierna agresiva, por los dos frenos diarios del 15 %;
+  - un camino peor por el interés compuesto con caídas;
+  - comisiones el doble de grandes.
+
+### 4.3 Por versión de las reglas y por regla y lado [R]
+
+R medio por pierna. Todas las celdas son **inconcluyentes** (IC95 que cruza 0 o n < 30).
+
+| Grupo | n agresiva | R agresiva | n gemela | R gemela |
+|---|---|---|---|---|
+| v1 (antes del 25/11 17:30) | 3 | +1,16 | 3 | +1,16 |
+| v2 | 57 | −0,011 | 66 | +0,021 |
+| v3 (2,5 h) | 0 | — | 2 | −0,53 |
+| v4 | 11 | +0,073 | 12 | +0,195 |
+| **v5 (vigente: rupturas largas, stop ≥ 2 %)** | **42** | **+0,026 (IC −0,26 … +0,31; 7 días)** | 42 | +0,026 |
+| `ruptura_15m` largo | 61 | +0,118 | 62 | +0,141 |
+| `ruptura_15m` corto (excluido desde v4) | 15 | +0,103 | 19 | +0,083 |
+| `retroceso_15m` largo | 8 | −0,532 (t −2,3) | 9 | −0,472 |
+| `retroceso_15m` corto (archivado en v5) | 16 | −0,011 | 20 | −0,046 |
+| `giro_15m` (fuera desde v4) | 13 | +0,034 | 15 | +0,137 |
+
+- La v5 se decidió (apagar `retroceso_15m`) con **24 operaciones en vivo** de esa regla.
+- En vivo, los cortos de ruptura, que la v4 excluye, iban +0,10 R (15).
+- Ninguna de las dos decisiones tiene apoyo estadístico en vivo.
+- Las piernas de referencia del motor desde la v5 (350 rupturas sin filtros, panel → `sombra`) dicen lo mismo:
+  - base −0,029 R (t −0,62);
+  - las que pasan los filtros v5, −0,109 R (40, t −0,8);
+  - «lado excluido» (cortos), **+0,065 R** (220, t 1,1);
+  - «stop corto», −0,222 R (90, t −2,4);
+  - mejora de la política frente a la base, +0,017 R (t 0,38; IC90 −0,056 … +0,089).
+
+  Es decir, en vivo el filtro de stop corto parece acertar y el de excluir cortos parece ir en contra; nada es
+  concluyente.
+
+### 4.4 Latencia, deslizamiento y salidas [R]
+
+- **Latencia** (de la hora de apertura de la pierna al cierre de la vela de la señal): media 6,0 s, entre 2,7 y 11,8 s.
+  El universo real tiene solo **9 monedas**, porque `volumen_min_usd` 20 M$ se mide con el volumen de Hyperliquid
+  (`dayNtlVlm`). Con 3 s entre monedas, el barrido tarda ≈ 27 s.
+- **Precio de la señal** = cierre de la vela de 15 min de Hyperliquid en 125 de 125 casos.
+- **Deslizamiento de entrada** frente a esa señal:
+  - media +0,012 R (IC −0,02 … +0,05), mediana ≈ 0;
+  - p90 0,17 R y máximo 0,67 R (ZEC +1,6 % y STRK +0,8 %, con el precio moviéndose en los primeros segundos de la
+    vela).
+
+  Frente a la apertura de la vela siguiente (lo que supone el backtest): +0,013 R. **La latencia no explica el
+  resultado.**
+- **Llenados imposibles**: 1 de 125 entradas queda fuera del rango de la vela de Hyperliquid (WLFI, un 0,02 % por
+  debajo del mínimo, dentro del deslizamiento modelado). No es material.
+- **Salidas de la agresiva**: 60 `stop_entrada` (53 %), 36 `stop`, 17 con los cinco objetivos. 0 liquidaciones,
+  0 cierres por tiempo.
+
+### 4.5 Causas de las pérdidas (45 piernas agresivas con R < 0) [R]
+
+| Clase (fijada antes de mirar) | Piernas |
+|---|---|
+| Stop sin llegar al objetivo 1 y con MFE < 0,5 R: **la señal no avanzó** | 35 |
+| Stop en la entrada tras el objetivo 1: las comisiones superan el 20 % cobrado a 0,5 R | 9 |
+| Stop sin objetivo 1 con MFE ≥ 0,5 R en la vela de 15 min de Hyperliquid (la vela de disparo o el orden de los minutos lo explican) | 1 |
+| Entrada tardía decisiva (deslizamiento > 0,25 R y sin él la pierna habría acabado ≥ 0) | 0 |
+
+La pérdida típica es una ruptura que no sigue. No es un problema de ejecución.
+
+- La estructura de salida (stop a la entrada tras 0,5 R) convierte en ≈ 0 R la mitad de las operaciones.
+- El 20 % cobrado en el objetivo 1 vale +0,1 R bruto. Las comisiones de ida y vuelta, ≈ 0,05 R por operación, se
+  llevan la mitad.
+
+### 4.6 Señales descartadas
+
+| Fuente | Motivo | Señales |
+|---|---|---|
+| Registro del repositorio (25–29/11) | sin hueco (3 abiertas) | 178 |
+| Registro del repositorio (25–29/11) | patrón perdedor | 17 |
+| Panel (09/12, desde la v5) | regla archivada | 422 |
+| Panel (09/12, desde la v5) | stop corto | 210 |
+| Panel (09/12, desde la v5) | sin hueco | 182 |
+
+- El cupo de 3 descarta por orden de llegada (orden del universo por volumen), no por calidad.
+- El resultado de las descartadas por filtro lo miden las piernas de referencia (apartado 4.3).
+- No he podido simular aparte las 182 «sin hueco»: el panel solo guarda las 20 últimas descartadas con detalle.
+
+### 4.7 TMI en vivo
+
+- **0 operaciones**: el motor TMI arrancó el 09/12 ≈ 10:44 UTC, minutos antes de la foto.
+- Los registros por moneda del panel (BTC 1 operación −1 R, ETH 4 operaciones −0,99 R, …) son del **repaso**, que no
+  opera.
+- **Inconcluyente.**

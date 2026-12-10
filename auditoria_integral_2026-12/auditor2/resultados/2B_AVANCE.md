@@ -15,3 +15,10 @@
   bot.apagar no espera al hilo del carry y os._exit puede cortar entre papel_spot.json y papel_carry.json),
   liga (eventos_aplicados sin límite; hash «FALTA»), supervisor (carry_hilo.lock frente a carry.lock).
 - Siguiente: agresiva/motor.py, despliegue/*, herramientas/*, panel local (seguridad), dependencias, mutaciones.
+
+## Avance 4 (10/12/2026): cierre
+
+- informe_2B.md escrito, con las secciones 1 a 11.
+- hallazgos_2B.jsonl tiene 24 hallazgos (A2-S-001 … A2-S-024) y los 27 campos están validados.
+- cobertura_2B.tsv tiene 43 filas.
+- La parte 2B está terminada. Lo pendiente está en el informe, apartado 11.

@@ -1,0 +1,96 @@
+.............................................................................................................................⚠️ x_4h: sus últimas 30 operaciones van -0.50 R de media, por debajo del límite inferior del IC del laboratorio (+0.20 R). Sigue operando igual (solo aviso).
+.Cambio de modo simulado -> shadow: archivo el estado anterior y empiezo de cero (la memoria de aprendizaje se conserva).
+..............El panel no daba señales: lo arranco de nuevo.
+El panel no daba señales: lo arranco de nuevo.
+.....Posición externa en SOL (LARGO SOL). El bot no la cierra ni la protege.
+.Posición externa en SOL (LARGO SOL). El bot no la cierra ni la protege.
+.El ciclo lleva 20 min sin terminar: salgo para que el lanzador me reinicie.
+.🛑 ruptura_1h: rendimiento claramente negativo. Le he RETIRADO la autorización para dinero real (claramente negativa: -0.61 R de media en 35 operaciones (cota superior -0.49 R al 95.0 %)). Volver a darla es decisión tuya.
+📉 ruptura_1h rinde claramente mal (claramente negativa: -0.61 R de media en 35 operaciones (cota superior -0.49 R al 95.0 %)): opera a la mitad de tamaño.
+................⚠️ x_4h: sus últimas 30 operaciones van -0.50 R de media, por debajo del límite inferior del IC del laboratorio (+0.20 R). Sigue operando igual (solo aviso).
+.Archivo: no pude guardar el libro: [Errno 2] No such file or directory: '/tmp/bot-prueba-dexa0c49/datos_archivo/libro_2026-12-09.jsonl'
+Cambio de modo simulado -> shadow: archivo el estado anterior y empiezo de cero (la memoria de aprendizaje se conserva).
+...............El panel no daba señales: lo arranco de nuevo.
+El panel no daba señales: lo arranco de nuevo.
+.....Posición externa en SOL (LARGO SOL). El bot no la cierra ni la protege.
+.Posición externa en SOL (LARGO SOL). El bot no la cierra ni la protege.
+..El ciclo lleva 20 min sin terminar: salgo para que el lanzador me reinicie.
+..🛑 ruptura_1h: rendimiento claramente negativo. Le he RETIRADO la autorización para dinero real (claramente negativa: -0.61 R de media en 35 operaciones (cota superior -0.49 R al 95.0 %)). Volver a darla es decisión tuya.
+📉 ruptura_1h rinde claramente mal (claramente negativa: -0.61 R de media en 35 operaciones (cota superior -0.49 R al 95.0 %)): opera a la mitad de tamaño.
+................................................................................................................................Archivo: no pude guardar el libro: [Errno 2] No such file or directory: '/tmp/bot-prueba-cncuc6aj/datos_archivo/libro_2026-12-09.jsonl'
+..........
+================ CEREBRO (4h): 556 candidatas de todas las estrategias ================
+  todas las candidatas     244 ops |   55% ganan | media +0.150 R | FB  1.50 | t  2.44 | caída   5.1 R |  72.6 ops/mes
+  cerebro con todo         132 ops |   56% ganan | media +0.185 R | FB  1.63 | t  2.17 | caída   3.8 R |  39.6 ops/mes  · no_supera
+      cartera con límites del bot: 132 ops · +25.27 % · caída 4.11 % · descartadas {}
+  todas solo historia hl   227 ops |   55% ganan | media +0.134 R | FB  1.44 | t  2.11 | caída   7.3 R |  67.5 ops/mes
+  cerebro solo hyperliqu   119 ops |   57% ganan | media +0.169 R | FB  1.55 | t  1.85 | caída   5.1 R |  37.9 ops/mes  · no_supera
+      cartera con límites del bot: 119 ops · +20.23 % · caída 5.32 % · descartadas {}
+  modelo para el bot: cerebro con todo (no_supera)
+  pesos (R por desviación típica): tendencia -0.022, impulso6 +0.106, volatilidad +0.067, funding8h +0.000, dif_funding8h +0.000, flujo1 +0.000, flujo6 +0.000, base_pct +0.000
+  0 de 556 candidatas tienen datos de Binance/Bybit. Solo evidencia: no activa nada.
+.................................No pude calcular las monedas líquidas (not enough values to unpack (expected 2, got 0)); uso las de siempre.
+............⚠️ Conciliación de 24 h: en 24 h la cuenta cambió -20.00 $ y lo atribuido suma +0.00 $ (diferencia -20.00 $, tolerancia 5.00 $). Sigue operando igual (solo aviso).
+..No pude calcular las monedas líquidas (not enough values to unpack (expected 2, got 0)); uso las de siempre.
+..................................................................................................................................................................  estudio de salidas     actual +0.081 R · solo tiempo+stop +0.175 R · diferencia -0.094 R en 100 entradas
+.........................................................................................................................................................................Laboratorio semanal terminado: sin cambios (no se envía aviso).
+................/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_ledger_cuentas.py:64: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp8enjdxbl/ledger.jsonl' mode='r' encoding='utf-8'>
+  antes = open(self.l.ruta, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_ledger_cuentas.py:69: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp8enjdxbl/ledger.jsonl' mode='r' encoding='utf-8'>
+  self.assertEqual(open(self.l.ruta, encoding="utf-8").read(), antes)        # el archivo no se reescribe
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..............................................................................................................................................................................................................................................................................................................................................................................PARADA EXPERIMENTAL: caída desde el máximo 50.0 % (límite 25 %). Todo vuelve a sombra hasta que se revise.
+.PARADA EXPERIMENTAL: caída desde el máximo 50.0 % (límite 25 %). Todo vuelve a sombra hasta que se revise.
+PARADA EXPERIMENTAL: error operativo: errores seguidos. Todo vuelve a sombra hasta que se revise.
+.PARADA EXPERIMENTAL: caída desde el máximo 50.0 % (límite 25 %). Todo vuelve a sombra hasta que se revise.
+..............
+================ HIPÓTESIS PRERREGISTRADAS (17/11 y 29/11/2026; solo datos posteriores) ================
+  fuerza_4h        no_evaluable: el laboratorio no generó operaciones para esta definición
+  carry_realista   no_evaluable: el laboratorio no generó operaciones para esta definición
+  ruptura_4h_regimen acumulando: 20/30 operaciones y 7/20 días (el resultado no se mira hasta llegar)
+  Solo informe: confirmar una hipótesis no activa ni autoriza nada (promocion.py y Roberto deciden).
+......................estado.json dañado: uso la última copia buena (.bak); el gestor reconcilia con la cuenta al arrancar.
+................Puesta a cero NO aplicada: la cuenta simulada tiene posiciones u órdenes abiertas. Ciérralas antes; la petición se mantiene.
+.Puesta a cero ignorada: solo existe para el modo simulado (modo actual: real).
+Puesta a cero ignorada: solo existe para el modo simulado (modo actual: shadow).
+.Cuenta SIMULADA puesta a cero: saldo inicial 232 USD, sin posiciones ni pérdidas acumuladas. Copia de lo anterior en /tmp/bot-prueba-ss1fol8w/archivo_reinicios/20261209T191002Z. El ledger conserva toda la historia.
+........................................................../tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/config.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/promociones.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/preregistro_estado.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/laboratorio_holdout.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/estrategia_elegida.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/cerebro_modelo.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2B/repo/tests/test_revisiones.py:20: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpa692he5y/aprendizaje.json'>
+  out[n] = hashlib.sha256(open(ruta, "rb").read()).hexdigest() if os.path.exists(ruta) else None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...................................................................................................................................................................................................................................................................................................................  Monedas veteranas (historia completa): BTC, ETH, SOL
+  Universo 1h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 579e1e850ee3677e
+  Universo 4h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 15c3a42d1921efcd
+  Monedas veteranas (historia completa): BTC, ETH, SOL
+  Universo 1h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 579e1e850ee3677e
+  Universo 4h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 15c3a42d1921efcd
+.  Monedas veteranas (historia completa): BTC, ETH, SOL
+  Universo 1h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 579e1e850ee3677e
+  Universo 4h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 15c3a42d1921efcd
+  Monedas veteranas (historia completa): BTC, ETH, SOL
+  Universo 1h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 579e1e850ee3677e
+  Universo 4h en el tiempo: 0–3 monedas por día, 0 nunca entraron, huella 15c3a42d1921efcd
+.
+----------------------------------------------------------------------
+Ran 1511 tests in 100.721s
+
+OK
+EXIT=0 SEGUNDOS=104

@@ -1,0 +1,62 @@
+{
+  "repo": "/tmp/claude-0/-home-user-bot-ballenas/7e7b382c-1d1b-5d18-bf98-3739c53dcfb6/scratchpad/aud/2A/repo",
+  "segundos": 0.0,
+  "resultados": [
+    {
+      "escenario": "A_lectura_fallida_una_vez",
+      "abierta": "abierta",
+      "stop_inicial": 3920.4,
+      "tps_abiertos_antes": 2,
+      "tras_fallo": {
+        "estado_op": "cerrando",
+        "causa_pendiente": "tiempo máximo (1 h)",
+        "posicion_en_cuenta": true,
+        "tps_abiertos": 0,
+        "salida_solicitada": 1,
+        "ordenes_cierre": 0,
+        "alertas": []
+      },
+      "tras_10_ciclos": {
+        "estado_op": "cerrando",
+        "posicion_en_cuenta": true,
+        "op_en_estado": true,
+        "salida_solicitada": 1,
+        "ordenes_cierre": 0,
+        "stop_actual": 3920.4,
+        "en_breakeven": false,
+        "precio_final": 4240.0,
+        "avance_r": 2.99,
+        "horas_desde_vencimiento": 2.5
+      }
+    },
+    {
+      "escenario": "B_ioc_rechazada_en_el_cierre",
+      "abierta": "abierta",
+      "stop_inicial": 3920.4,
+      "tps_abiertos_antes": 2,
+      "tras_fallo": {
+        "estado_op": "cerrando",
+        "causa_pendiente": "tiempo máximo (1 h)",
+        "posicion_en_cuenta": true,
+        "tps_abiertos": 0,
+        "salida_solicitada": 1,
+        "ordenes_cierre": 3,
+        "alertas": [
+          "No pude cerrar ETH (tiempo máximo (1 h)). Mantiene su stop; lo reintento en el siguiente ciclo."
+        ]
+      },
+      "tras_10_ciclos": {
+        "estado_op": "cerrando",
+        "posicion_en_cuenta": true,
+        "op_en_estado": true,
+        "salida_solicitada": 1,
+        "ordenes_cierre": 3,
+        "stop_actual": 3920.4,
+        "en_breakeven": false,
+        "precio_final": 4240.0,
+        "avance_r": 2.99,
+        "horas_desde_vencimiento": 2.5
+      }
+    }
+  ]
+}

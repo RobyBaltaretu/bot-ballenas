@@ -1,0 +1,55 @@
+archivo	responsabilidad	nivel_revision	pruebas_hechas	ids_hallazgos	cobertura	parte
+senales.py	Señales de todos los módulos, indicadores, funding	línea a línea (427/427)	importado en el backtest propio (m_ruptura, m_fuerza, puntos_fuerza, btc_alcista_en)	A1-Q-003;A1-Q-004;A1-Q-006	100%	1A
+motor.py	Motor en vivo: universo, velas, ranking de fuerza, rasgos	línea a línea (615/615)	contraste con el backtest (universo, ranking, vela_ts)	A1-Q-002;A1-Q-003	100%	1A
+estrategia.py	SimSalida y gestión de capital	línea a línea (269/269)	importado en el backtest; réplica a 15 min de su lógica	A1-Q-005	100%	1A
+riesgo.py	Tamaño, límites, costes, desplome conjunto	línea a línea (557/557)	costes_excesivos importado en el backtest; escenarios de riesgo (apartado 5)	A1-Q-002;A1-Q-009	100%	1A
+ballenas.py	Flujo de ballenas en vivo	línea a línea (162/162)	análisis estático		100%	1A
+seleccion.py	Selección de ballenas por tabla de líderes	línea a línea (173/173)	análisis estático	A1-Q-015	100%	1A
+aprendizaje.py	Memoria/probador y sombras	línea a línea (342/342)	reproducción de A1-Q-001	A1-Q-001	100%	1A
+historia_externa.py	Historia de Binance/Bybit para el laboratorio	línea a línea (389/389)	análisis estático		100%	1A
+laboratorio_semanal.py	Lanzador del laboratorio de los domingos	línea a línea (131/131)	análisis estático	A1-Q-001	100%	1A
+laboratorio.py	Walk-forward, holdout, estudios	línea a línea (1929/1929)	reproducción de A1-Q-001; réplica de simular_entrada en el backtest	A1-Q-001;A1-Q-002;A1-Q-005;A1-Q-010;A1-Q-011;A1-Q-015	100%	1A
+validacion.py	Walk-forward, bootstrap, veredicto, DSR/PBO, holdout	línea a línea (1133/1133)	bootstrap_bloques y deflated_sharpe ejecutados en la copia; contraste con estrategia_elegida.json	A1-Q-002;A1-Q-011;A1-Q-014	100%	1A
+preregistro.py	Hipótesis prerregistradas	línea a línea (266/266)	n_para_potencia y ventaja_minima_detectable ejecutados en la copia	A1-Q-013	100%	1A
+veredicto.py	Veredicto por periodos y resúmenes deterministas	línea a línea (394/394)	análisis estático	A1-Q-010	100%	1A
+liga_metricas.py	Métricas y condiciones de las puertas de la liga	línea a línea (322/322)	análisis estático	A1-Q-011;A1-Q-014	100%	1A
+liga_politica.py	Política de puertas de la liga	línea a línea (231/231)	análisis estático	A1-Q-003;A1-Q-014	100%	1A
+replica_piloto.py	Réplica del piloto real	línea a línea (323/323)	análisis estático	A1-Q-007;A1-Q-012	100%	1A
+modelo_costes.py	Modelo de costes único	línea a línea (98/98)	análisis estático		100%	1A
+referencias.py	Referencias, cerebro aceptadas/rechazadas, concentración	línea a línea (252/252)	ic_bootstrap ejecutado frente a bootstrap_bloques con mis backtests	A1-Q-014	100%	1A
+cartera_funding.py	Cartera del factor de funding (archivada)	línea a línea (121/121)	análisis estático; operaciones del ledger por GET	A1-Q-008	100%	1A
+carry/logica.py	Lógica pura del carry	línea a línea (302/302)	funding_minimo_neto_anual_pct y neto_esperado_pct ejecutados en la copia	A1-Q-010	100%	1A
+carry/politica.py	Puerta por oportunidad del carry	línea a línea (76/76)	análisis estático	A1-Q-010	100%	1A
+coinglass.py	Fuente opcional de solo lectura	línea a línea (134/134)	comprobado que ningún módulo de decisión lo importa (grep)		100%	1A
+investigacion.py	Investigación nocturna de ideas y estudios de régimen y macro	línea a línea (813/813)	lectura de registro/estudio_regimen_btc.json; contraste con la ablación del apartado 3.4	A1-Q-014;A1-Q-016;A1-Q-020	100%	1A
+estudios.py	Estudios de aportación (descriptivos, los usa laboratorio.py:1653-1666)	línea a línea	análisis estático		100%	1A
+experimentos.py	Fichas, cementerio y presupuesto de experimentos	línea a línea	análisis estático	A1-Q-020	100%	1A
+manifiesto_datos.py	Manifiesto de datos del laboratorio	línea a línea (134/134)	reproducción del falso aviso (scripts/1A_manifiesto_falso_positivo.py); lectura de registro/manifiesto_datos.json	A1-Q-017	100%	1A
+estudios_ext/__init__.py	Paquete de estudios externos	línea a línea (7/7)	ninguna		100%	1A
+estudios_ext/carry2026.py	Estudio C: carry por periodos	línea a línea (157/157)	lectura de registro/estudio_carry_2026.json	A1-Q-010 (lo corrobora)	100%	1A
+estudios_ext/datos.py	Carga de cachés de Binance y paso a velas diarias	línea a línea (103/103)	análisis estático (sin mirada al futuro en máximos/mínimos móviles)		100%	1A
+estudios_ext/factor_funding.py	Estudio B: factor de funding entre monedas	línea a línea (166/166)	lectura de registro/estudio_factor_funding.json	A1-Q-018	100%	1A
+estudios_ext/metricas.py	Métricas, DSR y PBO de los estudios externos	línea a línea (139/139)	comparación con la fórmula de Bailey y López de Prado	A1-Q-011 (tercera implementación del DSR)	100%	1A
+estudios_ext/paridad.py	Paridad simulado ↔ laboratorio	línea a línea (191/191)	repetida en la copia (resultados/1A_paridad_rerun.json)	A1-Q-019	100%	1A
+estudios_ext/rasgos.py	Rasgos del cerebro en vivo frente al entrenamiento	línea a línea (89/89)	lectura de registro/estudio_rasgos_cerebro.json		100%	1A
+estudios_ext/tendencia.py	Estudio A: tendencia lenta (Donchian)	línea a línea (268/268)	lectura de registro/estudio_tendencia.json		100%	1A
+agresiva/__init__.py	agresiva/TMI: 1B	linea_a_linea	lectura (13 líneas, solo docstring)		100%	1B
+agresiva/logica.py	agresiva/TMI: 1B	linea_a_linea	backtest independiente propio (1B_backtest_agresiva.py, sin importar el módulo); fórmula de liquidación comprobada algebraicamente frente a la documentación de Hyperliquid; reglas medidas en vivo (1B_vivo_agresiva.py)	A1-G-105;A1-G-110;A1-G-111;A1-G-112;A1-G-113	100% (544/544)	1B
+agresiva/cuenta.py	agresiva/TMI: 1B	linea_a_linea	frenos y piernas reproducidos en la simulación de cuenta propia (1B_analisis_backtest_agresiva.py: cuenta, monte_carlo); operaciones en vivo reconstruidas; controles de la señal (lado contrario, al azar, entrada al azar sin condicionar: 1B_control_incondicional.py)	A1-G-107;A1-G-109;A1-G-113	100% (386/386)	1B
+agresiva/historia.py	agresiva/TMI: 1B	linea_a_linea	auditoría de supuestos (apartado 5.2); resultado comparado con mi backtest	A1-G-106	100% (310/310)	1B
+agresiva/motor.py	1B+2B	linea_a_linea en la parte cuantitativa (universo, señales, latencia, llenado, gestión con velas de 1 min y de disparo, funding, referencias, TMI); la parte de procesos, red, bloqueos y escritura de archivos se dejó a 2B	latencia y deslizamiento medidos en 125 señales; universo real (9 monedas) comprobado con la evidencia del panel; recuperación de huecos por ultimo_min_ms (línea 246) comprobada por lectura, sin parón real	A1-G-106;A1-G-111;A1-G-112	≈ 70% (parte cuantitativa entera; resto para 2B)	1B
+agresiva/tmi/__init__.py	agresiva/TMI: 1B	linea_a_linea	lectura		100%	1B
+agresiva/tmi/preset.py	agresiva/TMI: 1B	linea_a_linea	preset comparado valor a valor con las líneas 87-164 del .pine		100% (93/93)	1B
+agresiva/tmi/pine.py	agresiva/TMI: 1B	linea_a_linea	ATR/RMA, pivotes (dos criterios de empate), giro de cuerpos, sesiones y ZonaFija frente a zoneinfo (1B_zonafija_vs_zoneinfo.py: 0 diferencias en 1 462 días)	A1-G-114	100% (265/265)	1B
+agresiva/tmi/indicador.py	agresiva/TMI: 1B	linea_a_linea	implementación independiente desde el Pine (1B_tmi_independiente.py) y comparación de 10 267 operaciones en 190 monedas: 100 % idénticas; mutaciones de control	A1-G-101;A1-G-114	100% (667/667)	1B
+agresiva/tmi/ejecucion.py	agresiva/TMI: 1B	linea_a_linea	riesgo de liquidación medido en las 2 769 operaciones de la capa B	A1-G-101;A1-G-102	100% (511/511)	1B
+agresiva/tmi/vivo.py	agresiva/TMI: 1B	linea_a_linea	lectura; estado en vivo de la evidencia del 09/12 (0 operaciones)	A1-G-115	100% (403/403)	1B
+agresiva/tmi/analista.py	1B+3A	linea_a_linea en la lógica de divergencias (determinista, sin LLM); la parte de IA/datos para 3A	lectura	A1-G-104	100% de la lógica (236/236 leídas)	1B
+agresiva/tmi/historia.py	agresiva/TMI: 1B	linea_a_linea	auditoría de supuestos; datos de tmi_historia.json analizados (capas A y B)	A1-G-101;A1-G-103	100% (383/383)	1B
+agresiva/tmi/paridad.py	agresiva/TMI: 1B	linea_a_linea	lectura; no ejecutable sin un export de TradingView	A1-G-114	100% (145/145)	1B
+roan-maverick/tradingview-mathematical-indicator/mathematical-indicator.pine (commit 8a53719)	1B (referencia)	linea_a_linea	matriz de paridad propia (informe, apartado 2.3) y reimplementación independiente de las líneas 87-1139	A1-G-101;A1-G-114	100% (1 444/1 444; líneas 1194-1444 de paquete y panel leídas, sin comprobación byte a byte del JSON)	1B
+registro/agresiva.jsonl	datos	completo	934 líneas leídas; 71 senal_cerradas y 195 descartadas usadas		100%	1B
+evidencias/vivo_20261209T1050Z/api_agresiva.json.gz	datos	completo	100 cerradas, referencias, sombra, curva, TMI		100%	1B
+agresiva_historia.json, tmi_historia.json (raíz) y scratchpad/tmi/tmi_historia.json	datos	completo	cifras de las capas A/B/C y ops_a usadas en la paridad	A1-G-103	100%	1B
+audit/agresiva/ESTUDIO_2021_2026.md, audit/agresiva/tmi/INFORME.md, PARIDAD.md	documentación previa	lectura	cifras contrastadas con mi backtest	A1-G-109	100% de los .md; scripts de audit/agresiva/estudio NO re-ejecutados	1B
+tests/test_tmi.py y pruebas de la agresiva	pruebas	no_revisado	—		0% (fuera de las filas 1B del inventario; mis pruebas propias sustituyen a las del bot)	1B

@@ -727,7 +727,7 @@ Son exigentes y bien versionadas: se congelan al nacer cada versión. Al ritmo d
 **`preregistro.py` (entero):** A1-Q-013. El carry prerregistrado se juzga con operaciones que genera el laboratorio:
 como el laboratorio falla desde el 30/11 (A1-Q-001), ninguna de las tres hipótesis avanza.
 
-**`investigacion.py` (parcial, líneas 278-414):**
+**`investigacion.py` (en esta ronda, líneas 278-414; el resto, en el apartado 10):**
 
 - **Lo leído:** el examen de ideas (`simular_idea`, `examinar`, `juzgar_aspirantes`).
 - **Etapa 1:** usa la t por operación con el listón de familias finas, sin la t por días.

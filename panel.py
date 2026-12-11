@@ -684,6 +684,11 @@ def filtrar_operaciones(params):
         filas = [x for x in filas if (ts_de(x) or 0) >= desde]
     if hasta:
         filas = [x for x in filas if (ts_de(x) or 0) <= hasta]
+    # Filtro de lectura para el enlace «Últimas 24 h» de Inicio. Usa la hora de cierre,
+    # no la de apertura: una posición antigua puede haberse cerrado hoy.
+    cerrada_desde = float(_f(params, "cerrada_desde", 0) or 0)
+    if cerrada_desde:
+        filas = [x for x in filas if x.get("estado") == "cerrada" and (x.get("cerrada_ts") or 0) >= cerrada_desde]
     orden = _f(params, "orden", "reciente")
     filas.sort(key=lambda x: (x.get("abierta_ts") or 0, x["trade_id"]), reverse=orden != "antigua")
     return filas, problemas

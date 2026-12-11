@@ -5,12 +5,12 @@
 // estrategias. Dinero ficticio con precios reales; no existe camino a real.
 
 import {obtener} from "../api.js";
-import {chip, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {chip, elegirPestana, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {selectorCuenta} from "../cuentas.js";
 import {conSigno, fecha, hay, num, precio, resultado, usd} from "../formato.js";
 import {barraR, barrasDiv, columnas, manometro, marcador, pips, ticket} from "../componentes.js";
 import {graficoLinea, graficoVelas} from "../grafico.js";
 import {titulo} from "../info.js";
-import {seccionTMI} from "./agresiva_tmi.js";
 
 let raiz = null, datos = null, cargado = 0;
 const intervalo = new Map();          // señal -> "1m" | "15m" (solo en memoria)
@@ -497,7 +497,7 @@ function pintar() {
     reemplazar(raiz, h("h1", {}, "Cuenta agresiva"), vacio("El motor de la cuenta agresiva aún no ha escrito nada. Arranca con INICIAR.bat o con: python -m agresiva.motor"));
     return;
   }
-  reemplazar(raiz, h("div", {clase: "agresiva"}, cabecera(d), kpis(d),
+  reemplazar(raiz, h("div", {clase: "agresiva"}, selectorCuenta("agresiva"), cabecera(d), kpis(d),
     pestanasVista("agresiva", [
       ["resumen", "Resumen", () => [seccion("Evolución", h("div", {clase: "agr-curvas una"}, curva(d, 1, "Cuenta agresiva"))), frenos(d),
         h("details", {clase: "plegable"}, h("summary", {}, "Control del apalancamiento (gemela, ya no es la comparación)"),
@@ -508,7 +508,7 @@ function pintar() {
       ["reglas", "Por regla", () => porRegla(d)],
       ["sombra", `Sombra (${d.sombra?.n_referencias_abiertas ?? 0})`, () => sombra(d)],
       ["historia", "Prueba con historia", () => historia(d)],
-      ["tmi", "Mathematical Indicator", () => seccionTMI(d.tmi)],
+      ["tmi", "Mathematical Indicator", () => h("p", {}, h("a", {href: "#/tmi"}, "Abrir la cuenta TMI independiente →"))],
       ["juego", "Reglas del juego", () => juego(d)],
     ], "Secciones de la cuenta agresiva"),
     h("p", {clase: "muy-tenue"}, "Dinero ficticio con precios reales. Con menos de 30 cierres por regla nada es concluyente. Este experimento no decide nada del bot de ballenas ni puede pasar a real.")));
@@ -520,8 +520,9 @@ async function cargar() {
 }
 
 export const vista = {
-  async entrar(el) {
+  async entrar(el, arg) {
     raiz = el;
+    if (["abiertas", "cerradas", "juego"].includes(arg)) elegirPestana("agresiva", arg);
     reemplazar(el, h("p", {clase: "cargando"}, "Cargando la cuenta agresiva…"));
     try {
       await cargar();

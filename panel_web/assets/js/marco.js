@@ -135,6 +135,14 @@ export function iniciarMarco() {
   reloj();
   cinta();
   altoCabecera();
+  const pausar = $("pausar-cinta");
+  pausar?.addEventListener("click", () => {
+    const activo = pausar.getAttribute("aria-pressed") !== "true";
+    pausar.setAttribute("aria-pressed", String(activo));
+    pausar.setAttribute("aria-label", activo ? "Reanudar teletipo" : "Pausar teletipo");
+    pausar.textContent = activo ? "Reanudar" : "Pausar";
+    $("cinta")?.classList.toggle("pausada", activo);
+  });
 }
 
 /** Marca la sección actual en el menú lateral (la ficha de una operación cuelga de «Operaciones»). */

@@ -24,20 +24,21 @@
     <nav class="navegacion" id="navegacion" aria-label="Secciones del panel">
       <a href="#/inicio" data-vista="inicio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
-        Cuenta</a>
+        Inicio</a>
       <a href="#/operaciones" data-vista="operaciones">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
         Operaciones</a>
-      <a href="#/estrategias" data-vista="estrategias">
+      <a href="#/mercado" data-vista="mercado">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 15h9"/></svg>
-        Evidencia</a>
-      <a href="#/mas" data-vista="sistema">
+        Mercado</a>
+      <a href="#/mas" data-vista="mas">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
         Más</a>
     </nav>
   </div>
   <div class="cinta" id="cinta" aria-label="Últimos eventos del bot">
-    <span class="en-vivo">LIVE</span>
+    <span class="en-vivo">Eventos</span>
+    <button id="pausar-cinta" type="button" class="pausar-cinta" aria-pressed="false" aria-label="Pausar teletipo">Pausar</button>
     <div class="pista"><div class="rodillo" id="rodillo"><span class="item">Conectando con el feed…</span></div></div>
   </div>
 </header>
@@ -62,6 +63,7 @@
     </div>
     <div class="grupo"><span class="etq">Experimento aparte</span>
       <a href="#/agresiva" data-vista="agresiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Cuenta agresiva</a>
+      <a href="#/tmi" data-vista="tmi">Cuenta TMI</a>
     </div>
     <div class="grupo"><span class="etq">Salud</span>
       <a href="#/sistema" data-vista="sistema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Salud<span class="insignia" id="ins-sistema"></span></a>

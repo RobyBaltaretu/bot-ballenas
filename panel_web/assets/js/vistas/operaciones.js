@@ -8,7 +8,8 @@
 
 import {cifraViva} from "../anim.js";
 import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
-import {chip, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {chip, elegirPestana, errorCarga, h, listaDef, pestanaElegida, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {selectorCuenta} from "../cuentas.js";
 import {bot, estado, preferencias} from "../estado.js";
 import {conSigno, corto, duracion, fecha, hace, hay, iso, lado, num, pct, precio, resultado, usd} from "../formato.js";
 import {ticket} from "../componentes.js";
@@ -17,7 +18,7 @@ import {info} from "../info.js";
 
 const ESTADOS = {senal: "señal", aprobada: "aprobada", rechazada: "rechazada", enviada: "orden enviada", abierta: "abierta",
   parcial: "parcial", completada: "completada", cerrando: "cerrando", cerrada: "cerrada", error: "error",
-  desconocido: "desconocido", shadow: "shadow (sin órdenes)", shadow_cerrada: "shadow cerrada (modelado)"};
+  desconocido: "desconocido", shadow: "Observada, sin orden", shadow_cerrada: "Observada, sin orden · cerrada (modelado)"};
 const CLASE_ESTADO = {cerrada: null, abierta: "info", rechazada: null, error: "mal", desconocido: "aviso", cerrando: "aviso"};
 
 const filtros = {estado: "", moneda: "", lado: "", estrategia: "", origen: "", q: "", solo_ejecutadas: "1", pagina: 1};
@@ -165,6 +166,7 @@ function consola(pos) {
 
 function enVivo() {
   const b = bot();
+  if (!estado.datos || estado.error || !Array.isArray(b.posiciones)) return vacio("No hay datos actuales fiables de posiciones disponibles.");
   const pos = b.posiciones || [];
   const total = pos.every((p) => hay(p.pnl_no_realizado)) ? pos.reduce((a, p) => a + p.pnl_no_realizado, 0) : null;
   const cab = h("div", {clase: "encabezado"}, h("h2", {}, "Abiertas ahora ", info("stop_verificado", "stop verificado")),
@@ -172,9 +174,9 @@ function enVivo() {
   if (!pos.length) {
     return h("section", {clase: "seccion"}, cab, h("div", {clase: "reposo"},
       h("div", {clase: "reposo-onda", "aria-hidden": "true"}, h("i", {}), h("i", {}), h("i", {})),
-      h("p", {}, b.modo === "shadow" ? "Modo shadow: el bot no tiene posiciones, solo apunta lo que haría."
-        : "El bot está vigilando. Cuando una estrategia entre, la verás aquí con su recorrido hasta el stop y el objetivo."),
-      h("p", {clase: "muy-tenue"}, "Mientras tanto, mira el Historial, o la pestaña Descartes para ver por qué se descartó cada señal.")));
+      h("p", {}, "No hay posiciones abiertas."),
+      h("div", {clase: "resumen-cuenta-acciones"}, h("a", {href: "#/operaciones/descartes"}, "Ver por qué no abrió"),
+        h("a", {href: "#/operaciones/historial"}, "Ver últimos cierres"))));
   }
   return h("section", {clase: "seccion"}, cab,
     consola(pos),
@@ -189,7 +191,8 @@ let ultimaCarga = null;
 function control(etiqueta, campo, opciones, recargar) {
   const el = opciones
     ? h("select", {onChange: (e) => { filtros[campo] = e.target.value; filtros.pagina = 1; recargar(); }},
-      h("option", {value: ""}, "todas"), opciones.map((o) => h("option", {value: o, selected: filtros[campo] === o || null}, ESTADOS[o] || o)))
+      h("option", {value: ""}, "todas"), opciones.map((o) => h("option", {value: o, selected: filtros[campo] === o || null},
+        campo === "lado" ? (o === "L" ? "Largo" : o === "S" ? "Corto" : o) : ESTADOS[o] || o)))
     : h("input", {type: "search", valor: filtros[campo], placeholder: "texto…",
       onChange: (e) => { filtros[campo] = e.target.value.trim(); filtros.pagina = 1; recargar(); }});
   return h("label", {}, etiqueta, el);
@@ -263,10 +266,12 @@ function porDias(filas) {
   });
 }
 
-function listaHistorial(modo) {
+function listaHistorial(modo, periodo = null) {
   const zona = h("div", {});
   const filtrosZona = h("div", {});
-  const sobreEscribir = modo === "descartes" ? {estado: "rechazada", solo_ejecutadas: ""} : {};
+  const origen = bot().modo;
+  const sobreEscribir = {origen: origen || "", ...(modo === "descartes" ? {estado: "rechazada", solo_ejecutadas: ""}
+    : periodo === "24h" ? {estado: "cerrada", cerrada_desde: Math.floor(Date.now() / 1000 - 86400)} : {})};
   async function cargar() {
     reemplazar(zona, h("p", {clase: "cargando"}, "Cargando operaciones…"));
     let d;
@@ -289,6 +294,8 @@ function listaHistorial(modo) {
       {t: "ID", v: (f) => h("span", {clase: "mono"}, corto(f.trade_id, 8))});
     const ganadoras = hay(r.ganadoras_pct) ? r.ganadoras_pct : null;
     reemplazar(zona,
+      modo === "historial" ? h("p", {clase: "tenue"}, periodo === "24h" ? "Cierres de esta cuenta · últimas 24 h. " : "Historial completo de esta cuenta. ",
+        periodo === "24h" ? h("a", {href: "#/operaciones/historial"}, "Ver todos los periodos") : null) : null,
       modo === "historial" ? h("div", {clase: "kpis-ops"},
         kpi("Cerradas", cifraViva("ops.cerradas", r.cerradas ?? 0, (n) => String(Math.round(n))), "con el filtro actual"),
         kpi("Resultado neto", resultado(r.pnl_neto), "tras comisiones y funding", info("pnl_neto", "resultado neto")),
@@ -350,23 +357,28 @@ function pintarFiltros(zona, valores, recargar, modo) {
 }
 
 export const vista = {
-  async entrar(el) {
+  async entrar(el, arg) {
     raiz = el;
+    if (["vivo", "historial", "descartes"].includes(arg)) elegirPestana("operaciones", arg);
+    if (arg === "historial-24h") elegirPestana("operaciones", "historial-24h");
     const b = bot();
     const n = (b.posiciones || []).length;
     vivaZona = h("div", {});
     subtitulo = h("span", {});
     pintarSubtitulo();
     reemplazar(el, h("div", {clase: "titulo-vista"}, h("div", {}, h("h1", {}, "Operaciones"),
-      h("p", {}, subtitulo, " Toca una para ver su historia. ", info("pnl_neto", "resultado neto")))),
+      selectorCuenta("principal", "operaciones"), h("p", {}, subtitulo, " ", info("pnl_neto", "resultado neto")))),
     pestanasVista("operaciones", [
-      ["vivo", n ? `En vivo (${n})` : "En vivo", () => { reemplazar(vivaZona, enVivo()); return vivaZona; }],
+      ["vivo", "Abiertas", () => { reemplazar(vivaZona, enVivo()); return vivaZona; }],
       ["historial", "Historial", () => listaHistorial("historial")],
+      ["historial-24h", "Últimas 24 h", () => listaHistorial("historial", "24h")],
       ["descartes", "Descartes", () => listaHistorial("descartes")],
-      ["vias", "Por vía", () => pestanaVias()],
-      ["piloto", "Piloto real", () => pestanaPiloto()],
-      ["ampliaciones", "Ampliaciones", () => pestanaAmpliaciones()],
-      ["proceso", "Proceso", () => pestanaProceso()],
+      ["diagnostico", "Diagnóstico", () => pestanasVista("operaciones-diagnostico", [
+        ["vias", "Por vía", () => pestanaVias()],
+        ["ampliaciones", "Ampliaciones", () => pestanaAmpliaciones()],
+        ["proceso", "Proceso", () => pestanaProceso()],
+        ["piloto", "Piloto real · separado", () => pestanaPiloto()],
+      ], "Herramientas de diagnóstico")],
     ], "Operaciones"));
   },
   /** La foto del bot cambia cada 10 s: se repinta solo «En vivo» (sin tocar el historial ni los filtros). */
@@ -381,7 +393,8 @@ let subtitulo = null;
 function pintarSubtitulo() {
   if (!subtitulo) return;
   const n = (bot().posiciones || []).length;
-  subtitulo.textContent = !estado.datos ? "Leyendo el estado del bot…" : n ? `${n} abierta${n > 1 ? "s" : ""} ahora.` : "Ninguna abierta ahora.";
+  subtitulo.textContent = !estado.datos || estado.error || !Array.isArray(bot().posiciones) ? "Posiciones no disponibles."
+    : n ? `${n} posiciones abiertas.` : "0 posiciones abiertas.";
 }
 
 // ---------------------------------------------------------------- detalle
@@ -984,12 +997,13 @@ function pestanaProceso() {
 
 export const detalle = {
   async entrar(el, id) {
+    const volver = `#/operaciones/${pestanaElegida("operaciones") || "historial"}`;
     reemplazar(el, h("p", {clase: "cargando"}, "Cargando operación…"));
     let op;
     try {
       op = await obtener(`/api/operacion?id=${encodeURIComponent(id)}`);
     } catch (e) {
-      reemplazar(el, h("p", {}, h("a", {href: "#/operaciones"}, "← Operaciones")), errorCarga(e.estado === 404 ? "Operación no encontrada." : e.message));
+      reemplazar(el, h("p", {}, h("a", {href: volver}, "← Operaciones")), errorCarga(e.estado === 404 ? "Operación no encontrada." : e.message));
       return;
     }
     const cerrada = op.estado === "cerrada";
@@ -1000,7 +1014,7 @@ export const detalle = {
     if (op.estado === "desconocido") avisos.push("Estado DESCONOCIDO: la conciliación aún no lo ha resuelto.");
     const ordenes = Object.values(op.ordenes || {});
     reemplazar(el,
-      h("p", {}, h("a", {href: "#/operaciones"}, "← Operaciones")),
+      h("p", {}, h("a", {href: volver}, "← Operaciones")),
       h("div", {clase: "titulo-vista"}, h("div", {}, h("h1", {}, `${op.moneda || "—"} · ${lado(op.lado)}`),
         h("p", {}, estadoOp(op.estado), ` ${op.estrategia || ""} · origen ${op.origen || "—"}`))),
       avisos.map((a) => h("p", {clase: "aviso"}, a)),

@@ -46,6 +46,8 @@ export function escribiendo(raiz) {
 
 // Pestaña elegida por vista: solo en memoria (vuelve a la primera al recargar).
 const PESTANA_ELEGIDA = new Map();
+export function elegirPestana(clave, id) { PESTANA_ELEGIDA.set(clave, id); }
+export function pestanaElegida(clave) { return PESTANA_ELEGIDA.get(clave); }
 
 /** Pestañas de una vista: parten una página larga en pantallas cortas (18/11/2026, sin scroll infinito).
  *  opciones: [[id, título, () => contenido]]. Solo se construye la pestaña visible. Devuelve el elemento. */
@@ -53,14 +55,24 @@ export function pestanasVista(clave, opciones, etiqueta = "Secciones") {
   const ids = opciones.map((o) => o[0]);
   let actual = PESTANA_ELEGIDA.get(clave);
   if (!ids.includes(actual)) actual = ids[0];
-  const cuerpo = h("div", {clase: "panel-pestana", role: "tabpanel"});
-  const botones = opciones.map(([id, titulo]) => h("button", {type: "button", role: "tab", "aria-selected": String(id === actual),
-    "aria-pressed": String(id === actual), onClick: () => elegir(id)}, titulo));
+  const cuerpo = h("div", {clase: "panel-pestana", role: "tabpanel", id: `panel-${clave}`});
+  const botones = opciones.map(([id, titulo]) => h("button", {type: "button", role: "tab", id: `tab-${clave}-${id}`,
+    "aria-controls": `panel-${clave}`, "aria-selected": String(id === actual), tabindex: id === actual ? "0" : "-1",
+    onClick: () => elegir(id)}, titulo));
   const barra = h("div", {clase: "pestanas pestanas-vista", role: "tablist", "aria-label": etiqueta}, botones);
+  barra.addEventListener("keydown", (ev) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
+    ev.preventDefault();
+    const i = ids.indexOf(actual);
+    const siguiente = ev.key === "Home" ? 0 : ev.key === "End" ? ids.length - 1
+      : (i + (ev.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length;
+    elegir(ids[siguiente]); botones[siguiente].focus();
+  });
   function elegir(id) {
     actual = id;
     PESTANA_ELEGIDA.set(clave, id);
-    botones.forEach((b, k) => { b.setAttribute("aria-selected", String(ids[k] === id)); b.setAttribute("aria-pressed", String(ids[k] === id)); });
+    botones.forEach((b, k) => { b.setAttribute("aria-selected", String(ids[k] === id)); b.tabIndex = ids[k] === id ? 0 : -1; });
+    cuerpo.setAttribute("aria-labelledby", `tab-${clave}-${id}`);
     const fn = opciones.find((o) => o[0] === id)[2];
     reemplazar(cuerpo, fn());
     if (primera) primera = false; else marcarEntrada(cuerpo.closest("main") || cuerpo);   // al cambiar de pestaña, entra con animación

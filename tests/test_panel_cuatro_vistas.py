@@ -21,7 +21,7 @@ class CuatroVistas(unittest.TestCase):
         html = leer("index.html")
         nav = html[html.index('id="navegacion"'):html.index("</nav>")]
         etiquetas = [x.strip() for x in re.findall(r"\n\s+([^<\n]+)</a>", nav)]
-        self.assertEqual(etiquetas, ["Cuenta", "Operaciones", "Evidencia", "Más"])
+        self.assertEqual(etiquetas, ["Inicio", "Operaciones", "Mercado", "Más"])
 
     def test_sin_decoracion(self):
         for archivo in ("assets/js/ceto.js", "assets/js/nucleo.js", "assets/js/vistas/mesa.js",

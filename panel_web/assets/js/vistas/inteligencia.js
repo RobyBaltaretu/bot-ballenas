@@ -154,7 +154,7 @@ function detalle(e, d) {
     barras(e, d),
     listaDef([
       ["Categoría", e.categoria_nombre || e.categoria],
-      ["Tipo de hecho (reglas)", TIPO_HECHO[e.tipo_hecho] || e.tipo_hecho],
+      ["Clasificación interna (no verifica el hecho)", TIPO_HECHO[e.tipo_hecho] || e.tipo_hecho],
       ["Verificación", `${v.fuentes ?? "?"} medios, ${v.independientes ?? "?"} independientes, mejor nivel N${v.nivel ?? "?"}` +
         (v.oficial ? " · hay fuente oficial" : "") + (v.todas_rumor ? " · todo son rumores" : "") + (v.desmentido ? " · hay un desmentido" : "")],
       e.transferencia_exchange ? ["Ojo", "Transferencia a un exchange: NO implica una venta."] : null,
@@ -194,7 +194,7 @@ export function tarjetaEvento(e, d) {
   return h("article", {clase: ["intel-evento", `nivel-${e.nivel_impacto || "bajo"}`]},
     h("header", {},
       h("div", {clase: "intel-chips"},
-        chipDe(NIVEL, e.nivel_impacto, {titulo: "Nivel de impacto (0-19 irrelevante, 20-39 bajo, 40-59 moderado, 60-79 alto, 80-100 crítico)"}),
+        chipDe(NIVEL, e.nivel_impacto, {titulo: "Impacto estimado por el modelo; no indica que el hecho esté verificado"}),
         chipDe(ESTADO, e.estado),
         chip(e.categoria_nombre || e.categoria || "—", null, {punto: false}),
         e.origen === "anomalia" ? chip("dato medido", "info", {punto: false, titulo: "Lo detectó el bot en sus datos de mercado, no una noticia"}) : null,
@@ -203,8 +203,10 @@ export function tarjetaEvento(e, d) {
       h("h3", {}, tituloDe(e)),
       e.titulo_es && e.titulo && e.titulo_es !== e.titulo ? h("div", {clase: "muy-tenue intel-original"}, `Original: ${e.titulo}`) : null,
       h("div", {clase: "tenue intel-meta"}, `${cuando(e.primera_publicacion_ts)} · ${e.n_fuentes || 0} fuente${e.n_fuentes === 1 ? "" : "s"}` +
-        ` · impacto ${p.impacto ?? "—"} · credibilidad ${p.credibilidad ?? "—"}` + (p.sistemico >= 40 ? ` · sistémico ${p.sistemico}` : "") +
-        (e.tipo_hecho ? ` · ${TIPO_HECHO[e.tipo_hecho] || e.tipo_hecho}` : ""))),
+        ` · impacto estimado ${p.impacto ?? "—"} · credibilidad estimada ${p.credibilidad ?? "—"}` + (p.sistemico >= 40 ? ` · sistémico ${p.sistemico}` : "")),
+      e.tipo_hecho ? h("p", {clase: "muy-tenue"}, `Clasificación interna: ${TIPO_HECHO[e.tipo_hecho] || e.tipo_hecho}. Verificación: ${(ESTADO[e.estado] || [e.estado || "no disponible"])[0]}.`) : null),
+    h("p", {clase: "muy-tenue"}, "Relevancia estimada de mercado: ", p.relevancia ?? "no evaluada", ". ",
+      "Impacto directo en BTC/ETH no evaluado."),
     e.resumen_es || e.informe?.resumen_es ? h("p", {clase: "intel-resumen"}, e.resumen_es || e.informe.resumen_es) :
       (e.ia_ligera?.lectura ? h("p", {clase: "intel-resumen"}, e.ia_ligera.lectura) : null),
     (e.monedas || []).length || dirs.length ? h("div", {clase: "intel-chips"},

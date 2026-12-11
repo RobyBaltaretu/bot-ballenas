@@ -23,8 +23,10 @@ const VISTAS = {
   mas: () => import("./vistas/mas.js"),
   objetivo: () => import("./vistas/objetivo.js"),
   agresiva: () => import("./vistas/agresiva.js"),
+  tmi: () => import("./vistas/tmi.js"),
   liga: () => import("./vistas/liga.js"),
   noticias: () => import("./vistas/noticias.js"),
+  mercado: () => import("./vistas/noticias.js"),
 };
 
 let vistaActual = null;
@@ -32,20 +34,22 @@ let tituloBase = "Panel · Bot de ballenas";
 
 // Título de la pestaña con las operaciones abiertas delante, «(4) Inicio · …», para verlo sin abrir el panel.
 function ponerTitulo() {
-  const n = (estado.datos?.bot?.posiciones || []).length;
+  const {nombre, arg} = ruta();
+  const principal = (nombre === "inicio" && !arg) || nombre === "operaciones" || nombre === "operacion";
+  const n = principal ? (estado.datos?.bot?.posiciones || []).length : 0;
   document.title = n ? `(${n}) ${tituloBase}` : tituloBase;
 }
 
 // Pestaña que se marca para cada vista (las secundarias viven dentro de «Más»).
 // P09-T01: cuatro vistas. Cuenta (inicio) · Operaciones (+ actividad) · Evidencia (estrategias, objetivo, aprendizaje,
 // ballenas, agresiva) · Salud (sistema, configuración).
-const PESTANA = {operacion: "operaciones", actividad: "operaciones", estrategia: "estrategias", objetivo: "estrategias",
-  aprendizaje: "estrategias", ballenas: "estrategias", agresiva: "estrategias", liga: "estrategias", noticias: "estrategias", configuracion: "sistema",
-  mas: "sistema"};
+const PESTANA = {operacion: "operaciones", actividad: "operaciones", estrategia: "mas", objetivo: "mas",
+  aprendizaje: "mas", ballenas: "mercado", agresiva: "inicio", tmi: "inicio", liga: "mas", noticias: "mercado",
+  estrategias: "mas", configuracion: "mas", sistema: "mas", mas: "mas"};
 const ESTRECHAS = new Set(["mas", "objetivo"]);   // columna centrada, como una app móvil
 const ANCHAS = new Set(["inicio"]);               // portada tipo terminal: núcleo 3D y embudo a lo ancho
 
-const MODOS = {simulado: ["Simulado", "info", "Dinero ficticio con precios reales"], shadow: ["Shadow", "aviso", "Sin órdenes: resultados modelados"],
+const MODOS = {simulado: ["Cuenta simulada", "info", "Dinero ficticio con precios reales"], shadow: ["Observada, sin orden", "aviso", "Sin órdenes: resultados modelados"],
   real: ["REAL", "mal", "Dinero real"]};
 
 // Franja compacta: modo y si el bot está vivo; lo que falla se añade como una píldora más. El detalle va en Inicio.
@@ -67,15 +71,17 @@ function pintarFranja() {
   } else {
     const f = frescura(b.ts, d.ahora);
     partes.push(!b.ts ? chip("Bot sin datos", "mal", {titulo: "¿Apagado?"})
-      : d.bot_vivo ? chip(f.clase === "ok" ? "En vivo" : "Retrasado", f.clase === "ok" ? "ok pulso" : f.clase,
-        {titulo: `Bot activo · datos ${f.texto}`})
+      : d.bot_vivo ? chip(f.clase === "ok" ? "Motor activo" : "Dato del bot retrasado", f.clase === "ok" ? "ok pulso" : f.clase,
+        {titulo: `Última foto del bot ${f.texto}; no confirma la conexión al flujo`})
         : chip("Sin señales", "mal", {titulo: `Bot sin señales · ${f.texto}`}));
+    partes.push(chip(b.datos_frescos === true ? "Datos de mercado en directo" : b.datos_frescos === false ? "Mercado retrasado" : "Mercado sin estado",
+      b.datos_frescos === true ? "ok" : "aviso"));
     const bloq = b.ts ? b.bloqueos || [] : [];
     if (bloq.length) partes.push(chip("Entradas bloqueadas", "aviso", {titulo: bloq.join(" · ")}));
     const inc = d.sistema_resumen?.incidentes_activos;
     if (inc) partes.push(h("a", {href: "#/sistema"}, chip(`${inc} incidente${inc > 1 ? "s" : ""}`, "mal")));
   }
-  if (SOLO_LECTURA) partes.push(chip("Solo lectura", null, {titulo: "Panel abierto desde fuera de este equipo: sin comandos"}));
+  if (SOLO_LECTURA) partes.push(chip("Solo consulta", null, {titulo: "Este acceso al panel no permite comandos"}));
   reemplazar(el, ...partes);
 }
 

@@ -92,6 +92,12 @@ class Panel(ConCarpeta):
         self.assertIn("attachment", cab.get("Content-Disposition", ""))
         self.assertIn("op-1", csv)
 
+    def test_historial_por_hora_de_cierre(self):
+        fila = json.loads(self.get("/api/operaciones?estado=cerrada")[1])["filas"][0]
+        cierre = fila["cerrada_ts"]
+        self.assertEqual(json.loads(self.get(f"/api/operaciones?cerrada_desde={cierre - 1}")[1])["total"], 1)
+        self.assertEqual(json.loads(self.get(f"/api/operaciones?cerrada_desde={cierre + 1}")[1])["total"], 0)
+
     def test_sin_secretos_y_direcciones_enmascaradas(self):
         _, cuerpo, _ = self.get("/api/datos")
         self.assertNotIn(CLAVE_FALSA, cuerpo)

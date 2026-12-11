@@ -20,7 +20,7 @@ const OBSERVADOS = new Set(["ballena_fill", "operacion_grande"]);
 
 const s = {eventos: [], vistos: new Set(), ultimo: -1, conexion: "desconectado", es: null, sondeo: null, fallosSse: 0,
   pausado: false, pendientes: [], grupo: "bot", tipos: {}, botTs: null, raiz: null, lista: null, estadoEl: null, primeroDisponible: null,
-  perdidos: false};
+  perdidos: false, ultimoDatoTs: null};
 
 function ts(ev) {
   return ev.ts_exchange || ev.ts_recepcion || ev.ts_proceso || null;
@@ -35,6 +35,7 @@ function añadir(evs) {
   for (const ev of evs) {
     if (typeof ev.seq !== "number" || s.vistos.has(ev.seq)) continue;           // deduplicación por seq
     s.vistos.add(ev.seq);
+    s.ultimoDatoTs = Math.max(s.ultimoDatoTs || 0, ts(ev) || 0) || s.ultimoDatoTs;
     s.ultimo = Math.max(s.ultimo, ev.seq);
     if (s.pausado) s.pendientes.push(ev); else s.eventos.unshift(ev);
     nuevos++;
@@ -97,14 +98,18 @@ function detalleEvento(ev) {
 
 function pintarEstado() {
   if (!s.estadoEl) return;
-  const textos = {vivo: ["En vivo", "ok"], reconectando: ["Reconectando…", "aviso"],
-    sondeo: [`Sondeo cada ${SONDEO_MS / 1000} s`, "aviso"], desconectado: ["Desconectado", "mal"]};
+  const textos = {vivo: ["Flujo conectado", "ok"], reconectando: ["Flujo reconectando…", "aviso"],
+    sondeo: [`Flujo por sondeo cada ${SONDEO_MS / 1000} s`, "aviso"], desconectado: ["Sin conexión con el flujo de eventos", "mal"]};
   const [txt, c] = textos[s.conexion];
-  reemplazar(s.estadoEl, chip(txt, c), info("vivo", "actividad en vivo"),
-    s.botTs ? h("span", {clase: "muy-tenue"}, ` · foto del bot ${hace(s.botTs)}`) : null,
+  reemplazar(s.estadoEl, chip(txt, c),
+    chip(s.pausado ? "Lectura pausada · motor sin cambios" : "Lectura activa", s.pausado ? "aviso" : null),
+    info("vivo", "actividad en vivo"),
+    s.botTs ? h("span", {clase: "muy-tenue"}, ` · última foto del bot ${hace(s.botTs)}; no confirma la conexión al flujo`) : null,
+    s.ultimoDatoTs ? h("span", {clase: "muy-tenue"}, ` · último evento ${hace(s.ultimoDatoTs)}`) : null,
+    s.pausado && s.pendientes.length ? h("span", {}, ` · ${s.pendientes.length} eventos recibidos sin mostrar`) : null,
     s.perdidos ? chip("hubo eventos que ya no están disponibles (rotación del registro)", "aviso") : null,
     h("button", {type: "button", onClick: () => { s.pausado = !s.pausado; if (!s.pausado) reanudar(); pintarEstado(); }},
-      s.pausado ? `Reanudar lectura${s.pendientes.length ? ` (${s.pendientes.length} nuevos)` : ""}` : "Pausar lectura"));
+      s.pausado ? "Reanudar lectura" : "Pausar lectura"));
 }
 
 function reanudar() {

@@ -4,6 +4,8 @@
 import {chispa, cifraViva} from "../anim.js";
 import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
 import {chip, escribiendo, h, pestanasVista, plegable, reemplazar, seccion, tabla, vacio} from "../dom.js";
+import {cuentaDeRuta, rutaOperaciones, selectorCuenta} from "../cuentas.js";
+import {resumenDeCuenta} from "../modelo_cuenta.js";
 import {estado} from "../estado.js";
 import {conSigno, fecha, frescura, hace, hay, lado, num, pct, precio, resultado, usd} from "../formato.js";
 import {graficoLinea} from "../grafico.js";
@@ -12,6 +14,10 @@ import {info, titulo} from "../info.js";
 let raiz = null;
 let accionEnCurso = null;          // mensaje del último comando enviado (lo confirma el bot)
 let periodo = "1D";                // solo en memoria: no se guarda nada en el navegador
+let cuentaActual = "principal";
+let datosAparte = null;
+let errorAparte = null;
+let filasPrincipal = null;
 
 const RECIENTE_CONCILIACION = 300; // s: más vieja que esto -> la protección se muestra como «desconocida»
 const PERIODOS = {"1D": [86400, "en 24 h"], "1S": [7 * 86400, "en 7 días"], Todo: [Infinity, null]};
@@ -155,7 +161,7 @@ function tarjetaAgresiva() {
   const linea = a && hay(c.equity_usd)
     ? `${usd(c.equity_usd)} (${conSigno(c.rendimiento_usd, 2, " $")}, ${conSigno(c.rendimiento_pct, 1, " %")} desde ${usd(c.inicial_usd, 0)})`
     : (lento.ts ? "sin datos de la cuenta agresiva" : "cargando…");
-  const detalle = a ? `${(a.abiertas || []).length} abierta(s) · ${total.n ?? 0} cierres en vivo · etapa ${a.etapa?.n ?? "—"} · ${c.estado || a.estado || "—"}`
+  const detalle = a ? `${(a.abiertas || []).length} abierta(s) · ${total.n ?? 0} cierres simulados · etapa ${a.etapa?.n ?? "—"} · ${c.estado || a.estado || "—"}`
     : "";
   // Minigráfico de su curva (agresiva_estado.curva: [ts, agresiva, gemela], una lectura cada 15 min).
   const curva = (Array.isArray(a?.curva) ? a.curva : []).map((x) => (Array.isArray(x) ? Number(x[1]) : NaN)).filter(Number.isFinite);
@@ -378,6 +384,37 @@ function acciones(b) {
   ];
 }
 
+function resumenCuenta(d) {
+  const {modo, ts, saldo, posiciones: pos, pnl24: pnl, datosFrescos, decision} = resumenDeCuenta(cuentaActual, d, datosAparte, filasPrincipal);
+  const listo = Array.isArray(pos) && !(cuentaActual === "principal" && estado.error);
+  const estadoDinero = modo === "real" ? "Dinero real" : modo === "simulado" ? "Cuenta simulada" : modo === "shadow" ? "Observada, sin orden" : "Modo no disponible";
+  const ult = decision ? `${decision.texto}${decision.ts ? ` · ${hace(decision.ts, Date.now() / 1000)}` : ""}`
+    : "La última decisión de esta cuenta no está disponible en los datos recibidos.";
+  const edad = ts ? Date.now() / 1000 - ts : null;
+  const datos = cuentaActual === "principal" && datosFrescos === false || edad !== null && edad > 300
+    ? `Datos retrasados · última lectura ${hace(ts, Date.now() / 1000)}`
+    : ts ? `Datos actualizados ${hace(ts, Date.now() / 1000)}` : "Hora del dato no disponible";
+  return h("section", {clase: "resumen-cuenta", "aria-label": `Resumen de la cuenta ${cuentaActual}`},
+    errorAparte ? h("p", {clase: "aviso mal", role: "alert"}, `No se pudieron cargar los datos de esta cuenta: ${errorAparte}`) : null,
+    h("div", {clase: "cuenta-cab"}, selectorCuenta(cuentaActual), chip(estadoDinero, modo === "real" ? "mal" : "info"),
+      h("span", {clase: "tenue"}, datos), SOLO_LECTURA ? chip("Solo consulta", null) : null),
+    h("p", {clase: "muy-tenue"}, "La conexión del flujo de eventos se comprueba por separado en Actividad. ",
+      h("a", {href: "#/actividad"}, "Ver conexión")),
+    h("div", {clase: "resumen-cuenta-grid"},
+      h("div", {clase: "resumen-cuenta-dato"}, h("span", {}, modo === "real" ? "Saldo de la cuenta" : "Saldo simulado"),
+        h("strong", {}, listo && hay(saldo) ? usd(saldo) : "No disponible")),
+      h("div", {clase: "resumen-cuenta-dato"}, h("span", {}, "Resultado neto de cierres · últimas 24 h"),
+        h("strong", {}, cuentaActual === "principal" && hay(pnl) ? resultado(pnl) : "No disponible")),
+      h("div", {clase: "resumen-cuenta-dato"}, h("span", {}, "Posiciones abiertas"),
+        h("strong", {}, listo ? `${pos.length} posiciones abiertas` : "No disponible")),
+      h("div", {clase: "resumen-cuenta-dato"}, h("span", {}, decision ? "Última decisión registrada de esta cuenta" : "Última decisión de esta cuenta"),
+        h("strong", {}, decision?.href ? h("a", {href: decision.href}, ult) : ult))),
+    h("div", {clase: "resumen-cuenta-acciones"},
+      h("a", {clase: "boton", href: rutaOperaciones(cuentaActual, "descartes")}, "Ver por qué no abrió"),
+      h("a", {clase: "boton", href: rutaOperaciones(cuentaActual, "historial")}, "Ver últimos cierres")),
+    h("p", {clase: "muy-tenue"}, "El historial incluye todos los periodos. La cifra anterior, cuando está disponible, incluye solo cierres de las últimas 24 h."));
+}
+
 function pintar() {
   const d = estado.datos;
   if (!raiz) return;
@@ -387,6 +424,11 @@ function pintar() {
     return;
   }
   const b = d.bot || {};
+  if (cuentaActual !== "principal") {
+    reemplazar(raiz, h("h1", {}, `Inicio · cuenta ${cuentaActual === "tmi" ? "TMI" : "agresiva"}`), resumenCuenta(d),
+      h("p", {}, h("a", {href: cuentaActual === "tmi" ? "#/tmi" : "#/agresiva"}, "Ver detalle de esta cuenta →")));
+    return;
+  }
   const at = atenciones(d);
   if (estado.error) {
     at.unshift(["mal", "Sin conexión con el panel: lo de abajo son los ÚLTIMOS datos recibidos",
@@ -396,15 +438,16 @@ function pintar() {
   const graves = at.filter(([tipo]) => tipo === "mal");
   reemplazar(raiz,
     h("h1", {clase: "solo-lector"}, "Inicio"),
+    resumenCuenta(d),
     b.modo === "shadow" ? h("p", {clase: "aviso"}, "Modo SHADOW: el bot no envía órdenes; los resultados son modelados.") : null,
     b.modo === "real" ? h("p", {clase: "aviso mal"}, "Modo REAL: dinero real.") : null,
     graves.length ? bloqueAtencion(d, graves) : null,
     pestanasVista("inicio", [
       // P09-T01: sin núcleo 3D ni Mesa (decoración sin efecto en las decisiones).
-      ["resumen", "Resumen", () => [embudo(b), h("div", {clase: "dos-columnas"}, decisiones(d), informeDia()), tarjetaAgresiva()]],
-      ["cuenta", `Cuenta (${(b.posiciones || []).length})`, () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d),
+      ["cuenta", "Detalle de la cuenta", () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d),
         tarjetaAgresiva()]],
-      ["control", "Control", () => [avisosRecientes(d),
+      ["control", "Detalle técnico", () => [h("p", {}, h("a", {href: "#/aprendizaje"}, "Ver ideas, variantes y listón en Investigación →")),
+        h("div", {clase: "dos-columnas"}, decisiones(d), informeDia()), avisosRecientes(d),
         h("div", {clase: "grupo-plegables"}, limites(b), cerebro(b), caminoReal(b), acciones(b))]],
     ], "Secciones de inicio"),
     h("p", {clase: "muy-tenue"}, `Datos del bot de ${b.ts ? hace(b.ts, estado.error ? Date.now() / 1000 : d.ahora) : "—"} `,
@@ -415,7 +458,15 @@ function pintar() {
 export {atenciones, proteccion};         // funciones puras: se prueban con fixtures (tests/web/pruebas_estados.js)
 
 export const vista = {
-  entrar(el) { raiz = el; pintar(); },
+  entrar(el, arg) {
+    raiz = el; cuentaActual = cuentaDeRuta(arg); datosAparte = null; filasPrincipal = null; errorAparte = null; pintar();
+    if (cuentaActual === "principal") obtener("/api/operaciones?por_pagina=30").then((d) => {
+      if (raiz === el) { filasPrincipal = d.filas || null; pintar(); }
+    }).catch(() => { /* Sin registro de decisiones: se muestra como no disponible. */ });
+    if (cuentaActual !== "principal") obtener("/api/agresiva").then((d) => {
+      if (raiz === el) { datosAparte = d; pintar(); }
+    }).catch((e) => { if (raiz === el) { errorAparte = e.message; pintar(); } });
+  },
   actualizar() {
     // No se repinta mientras se escribe, con la emergencia abierta o mientras se recorre el gráfico.
     if (escribiendo(raiz)) return;

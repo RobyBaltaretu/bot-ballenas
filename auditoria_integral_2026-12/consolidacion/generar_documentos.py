@@ -51,7 +51,7 @@ def registro():
          "## Totales", "",
          f"- Hallazgos registrados: **{cons['total']}** (A1 {cons['por_auditor'].get('A1')}, A2 {cons['por_auditor'].get('A2')},"
          f" A3 {cons['por_auditor'].get('A3')}), incluidos los nuevos de la revisión cruzada.",
-         f"- Revisiones cruzadas: **{cons['revisiones']}** veredictos.",
+         f"- Revisiones cruzadas: **{cons['revisiones']}** líneas (216 veredictos sobre hallazgos de otros auditores y 3 autocorrecciones).",
          "- Consenso: " + ", ".join(f"{CONS.get(k, k)} {v}" for k, v in sorted(cons["consenso"].items())) + ". **Ninguno refutado.**",
          "- Únicos (principal de cada grupo) no refutados por severidad: "
          + ", ".join(f"{k} {v}" for k, v in sorted(cons["severidad_unicos_no_refutados"].items(), key=lambda kv: ORDEN[kv[0]]))

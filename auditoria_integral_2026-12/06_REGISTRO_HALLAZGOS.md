@@ -19,7 +19,7 @@ duplicados `grupos.json` y las decisiones del coordinador `decisiones.json`). Co
 ## Totales
 
 - Hallazgos registrados: **115** (A1 36, A2 38, A3 41), incluidos los nuevos de la revisión cruzada.
-- Revisiones cruzadas: **219** veredictos.
+- Revisiones cruzadas: **219** líneas (216 veredictos sobre hallazgos de otros auditores y 3 autocorrecciones).
 - Consenso: confirmado por 1 con evidencia suficiente 7, confirmado por 2 7, confirmado por 3 100, discutido 1. **Ninguno refutado.**
 - Únicos (principal de cada grupo) no refutados por severidad: P1 2, P2 21, P3 81. **P0: 0.**
 

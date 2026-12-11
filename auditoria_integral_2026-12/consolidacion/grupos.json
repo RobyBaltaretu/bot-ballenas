@@ -1,0 +1,67 @@
+[
+ {
+  "grupo": "G01 Laboratorio semanal caído (Memoria.valorar)",
+  "ids": [
+   "A1-Q-001",
+   "A3-I-001"
+  ]
+ },
+ {
+  "grupo": "G02 Operación atascada en «cerrando» e invisible",
+  "ids": [
+   "A2-E-001",
+   "A3-U-023"
+  ]
+ },
+ {
+  "grupo": "G03 Parada experimental por corte de red sin salida ni aviso",
+  "ids": [
+   "A2-E-008",
+   "A2-E-014",
+   "A3-U-025",
+   "A2-S-007"
+  ]
+ },
+ {
+  "grupo": "G04 Freno de contraseñas por IP tras el túnel",
+  "ids": [
+   "A2-S-004",
+   "A3-U-017"
+  ]
+ },
+ {
+  "grupo": "G05 ¿Por qué no opera? (stops > sl_max; no subir sl_max)",
+  "ids": [
+   "A3-U-003",
+   "A1-Q-022"
+  ]
+ },
+ {
+  "grupo": "G06 Precio de entrada mezclado con la ampliación",
+  "ids": [
+   "A1-Q-007",
+   "A3-U-008"
+  ]
+ },
+ {
+  "grupo": "G07 Vía «cerebro» cuando el cerebro solo mide",
+  "ids": [
+   "A3-U-002",
+   "A1-Q-012"
+  ]
+ },
+ {
+  "grupo": "G08 IA de noticias e inteligencia: evaluación y posturas",
+  "ids": [
+   "A3-I-004",
+   "A3-U-013"
+  ]
+ },
+ {
+  "grupo": "G09 Carry: listón real ≈124 %/año frente a 20 % mostrado",
+  "ids": [
+   "A1-Q-010",
+   "A3-U-024"
+  ]
+ }
+]

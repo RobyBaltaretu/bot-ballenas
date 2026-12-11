@@ -1,0 +1,68 @@
+{
+ "A1-Q-002": {
+  "estado": "confirmado_3",
+  "severidad": "P2",
+  "motivo": "Coordinador: los tres confirman el defecto; A2 y A3 proponen P2 porque hoy ninguna población da ventaja (≈0 R, IC solapados) y la cifra «toma las peores» depende del orden de recorrido dentro de la vela. Pasa a P1 (bloqueante) antes de cualquier promoción o de un laboratorio que dé «supera»."
+ },
+ "A2-E-001": {
+  "severidad": "P1",
+  "motivo": "Coordinador: se mantiene P1 (A3 lo reproduce y añade A3-U-023: el panel no lo enseña). A1 propone P2 hoy porque el stop sigue y hay 0 casos en 44 cierres; aceptado como matiz de urgencia: P1 bloqueante para real, corrección en Fase 1."
+ },
+ "A3-I-002": {
+  "estado": "confirmado_3",
+  "severidad": "P3",
+  "motivo": "Coordinador: los tres coinciden en que el cerebro no tiene valor demostrado. La parte «rechaza lo que gana» queda REFUTADA por A1 como efecto de composición (64 de 103 rechazadas son sombras de momentum_4h; dentro de ruptura_4h el signo se invierte: +0,38 R aceptadas frente a −0,03 R rechazadas). Como hoy solo mide, P3."
+ },
+ "A3-I-003": {
+  "motivo": "Coordinador: queda discutido: la mitad sobre los indicadores «falta» con coeficiente positivo se acepta; el reentreno final con todos los datos es práctica normal y no es defecto por sí solo."
+ },
+ "A3-U-019": {
+  "estado": "confirmado_3",
+  "severidad": "P3",
+  "motivo": "Coordinador: mecanismo confirmado por los tres; A1 y A2 lo bajan a P3 (la cifra −0,00 $ es correcta en magnitud; defecto visual)."
+ },
+ "A1-G-101": {
+  "severidad": "P3",
+  "motivo": "Coordinador: mecanismo confirmado por A2 y A3; P3 porque la medida ejecutable (capa B) ya es la que se presenta y las dos capas son negativas: ninguna conclusión cambia."
+ },
+ "A1-Q-004": {
+  "severidad": "P3",
+  "motivo": "Coordinador: A2 y A3 coinciden en que las 12 fases no son muestras independientes: es una señal de fragilidad, no la prueba de que el resultado venga de la fase."
+ },
+ "A2-E-005": {
+  "severidad": "P2",
+  "motivo": "Coordinador: se mantiene P2 (A1 propone P3): el PC de producción es Windows y el mismo WinError 5 ya ocurrió el 05/12 con aprendizaje.json."
+ },
+ "A2-E-010": {
+  "severidad": "P3",
+  "motivo": "Coordinador: P3 (A1): no ha habido parones > 83 h (huecos_recuperados vacío); A3 confirma el tope de 5 000 velas."
+ },
+ "A3-I-004": {
+  "severidad": "P2",
+  "motivo": "Coordinador: se mantiene P2 (A2 propone P3 porque nada decide con ello): el panel enseña «▲ COMPRA/▼ VENTA» con la etiqueta de concluyente y una persona puede actuar a mano sobre ello."
+ },
+ "A3-I-005": {
+  "severidad": "P3",
+  "motivo": "Coordinador: P3: A1 corrige el mecanismo (el índice combina solo los 10 acontecimientos más fuertes; lo saturan ~10 moderados, no «más de mil»). Solo informa."
+ },
+ "A3-U-023": {
+  "estado": "confirmado_1_evidencia",
+  "motivo": "Coordinador: verificado en el código con un matiz: el Historial sí enseña un chip ámbar «cerrando» (ledger.py:413, operaciones.js:19-21), pero ni «En vivo», ni «Necesita tu atención», ni el Taller avisan, y limite_ts no se usa. Severidad P2 dentro del grupo G02."
+ },
+ "A3-U-025": {
+  "estado": "confirmado_1_evidencia",
+  "motivo": "Coordinador: verificado: panel.COMANDOS (panel.py:55) no incluye /revisarparada aunque el bot lo acepta del panel (bot.py:1555, 1605)."
+ },
+ "A2-E-014": {
+  "estado": "confirmado_1_evidencia",
+  "motivo": "Coordinador: verificado: la parada se aplica candidata a candidata (bot.py:1003-1004) y no entra en bloqueos_entrada, así que operando/bloqueos no la reflejan."
+ },
+ "A3-U-024": {
+  "estado": "confirmado_1_evidencia",
+  "motivo": "Coordinador: verificado: carry.js:50/99/109 usa criterios.funding_min_anual_pct (20 por defecto); el listón efectivo ≈124 %/año lo confirman los tres en A1-Q-010."
+ },
+ "A3-U-002": {
+  "severidad": "P2",
+  "motivo": "Coordinador: P2 para el grupo G07 (A1 proponía P3 para A3-U-002): textos y etiquetas atribuyen decisiones a un componente que no decide."
+ }
+}

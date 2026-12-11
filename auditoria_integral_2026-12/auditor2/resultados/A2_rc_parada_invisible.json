@@ -1,0 +1,12 @@
+{
+ "parada_activa": true,
+ "bloqueos_entrada": [],
+ "motivos_decision": [
+  "parada experimental activa (revisión pendiente): error operativo: 5 errores seguidos con el exchange (simulado)"
+ ],
+ "posiciones_abiertas": 0,
+ "panel_operando": true,
+ "panel_bloqueos": [],
+ "panel_tiene_clave_parada": false,
+ "errores": []
+}

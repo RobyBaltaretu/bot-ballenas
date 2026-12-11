@@ -1,0 +1,307 @@
+{
+ "params_ruptura": {
+  "n": 20,
+  "ema": 100,
+  "vol_min": 1.1,
+  "sl_atr": 2.5
+ },
+ "mercados": {
+  "BTC": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9999,
+   "dif_cierre_pb_mediana": 0.83,
+   "dif_cierre_pb_p95_abs": 4.73,
+   "exceso_max_hl_pb": {
+    "p50": -0.18,
+    "p95": 3.65
+   },
+   "exceso_min_hl_pb": {
+    "p50": -0.04,
+    "p95": 4.08
+   },
+   "senales_hl": 9,
+   "senales_bn": 9,
+   "iguales": 9,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "ETH": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9999,
+   "dif_cierre_pb_mediana": 0.37,
+   "dif_cierre_pb_p95_abs": 3.43,
+   "exceso_max_hl_pb": {
+    "p50": -1.04,
+    "p95": 1.36
+   },
+   "exceso_min_hl_pb": {
+    "p50": -1.02,
+    "p95": 2.66
+   },
+   "senales_hl": 8,
+   "senales_bn": 8,
+   "iguales": 8,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "SOL": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9998,
+   "dif_cierre_pb_mediana": 0.72,
+   "dif_cierre_pb_p95_abs": 4.83,
+   "exceso_max_hl_pb": {
+    "p50": -1.47,
+    "p95": 2.88
+   },
+   "exceso_min_hl_pb": {
+    "p50": -1.39,
+    "p95": 2.83
+   },
+   "senales_hl": 7,
+   "senales_bn": 7,
+   "iguales": 7,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "HYPE": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9998,
+   "dif_cierre_pb_mediana": -7.92,
+   "dif_cierre_pb_p95_abs": 13.56,
+   "exceso_max_hl_pb": {
+    "p50": -0.48,
+    "p95": 8.83
+   },
+   "exceso_min_hl_pb": {
+    "p50": 1.22,
+    "p95": 8.87
+   },
+   "senales_hl": 5,
+   "senales_bn": 5,
+   "iguales": 5,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "ZEC": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9999,
+   "dif_cierre_pb_mediana": 4.53,
+   "dif_cierre_pb_p95_abs": 11.45,
+   "exceso_max_hl_pb": {
+    "p50": -1.21,
+    "p95": 10.3
+   },
+   "exceso_min_hl_pb": {
+    "p50": -0.74,
+    "p95": 9.24
+   },
+   "senales_hl": 2,
+   "senales_bn": 3,
+   "iguales": 2,
+   "solo_hl": [],
+   "solo_bn": [
+    1794326400000
+   ]
+  },
+  "TRUMP": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9995,
+   "dif_cierre_pb_mediana": 1.63,
+   "dif_cierre_pb_p95_abs": 14.71,
+   "exceso_max_hl_pb": {
+    "p50": -5.04,
+    "p95": 8.98
+   },
+   "exceso_min_hl_pb": {
+    "p50": -6.3,
+    "p95": 8.2
+   },
+   "senales_hl": 6,
+   "senales_bn": 6,
+   "iguales": 6,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "NEAR": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9998,
+   "dif_cierre_pb_mediana": 2.55,
+   "dif_cierre_pb_p95_abs": 10.23,
+   "exceso_max_hl_pb": {
+    "p50": -1.31,
+    "p95": 7.12
+   },
+   "exceso_min_hl_pb": {
+    "p50": -0.86,
+    "p95": 8.99
+   },
+   "senales_hl": 4,
+   "senales_bn": 4,
+   "iguales": 4,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "XMR": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9974,
+   "dif_cierre_pb_mediana": 0.71,
+   "dif_cierre_pb_p95_abs": 24.27,
+   "exceso_max_hl_pb": {
+    "p50": -1.89,
+    "p95": 18.91
+   },
+   "exceso_min_hl_pb": {
+    "p50": -0.69,
+    "p95": 17.46
+   },
+   "senales_hl": 8,
+   "senales_bn": 12,
+   "iguales": 8,
+   "solo_hl": [],
+   "solo_bn": [
+    1794672000000,
+    1796414400000,
+    1796457600000,
+    1796472000000
+   ]
+  },
+  "WLFI": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9998,
+   "dif_cierre_pb_mediana": -5.21,
+   "dif_cierre_pb_p95_abs": 19.31,
+   "exceso_max_hl_pb": {
+    "p50": -2.46,
+    "p95": 12.08
+   },
+   "exceso_min_hl_pb": {
+    "p50": -4.9,
+    "p95": 9.31
+   },
+   "senales_hl": 9,
+   "senales_bn": 9,
+   "iguales": 9,
+   "solo_hl": [],
+   "solo_bn": []
+  },
+  "XRP": {
+   "comunes_15m": 4944,
+   "desde": 1792065600000,
+   "hasta": 1796514300000,
+   "velas_4h": 309,
+   "velas_4h_evaluables_ruptura": 204,
+   "corr_rent_4h": 0.9997,
+   "dif_cierre_pb_mediana": 0.63,
+   "dif_cierre_pb_p95_abs": 5.66,
+   "exceso_max_hl_pb": {
+    "p50": -1.16,
+    "p95": 3.98
+   },
+   "exceso_min_hl_pb": {
+    "p50": -1.5,
+    "p95": 2.4
+   },
+   "senales_hl": 14,
+   "senales_bn": 14,
+   "iguales": 14,
+   "solo_hl": [],
+   "solo_bn": []
+  }
+ },
+ "acuerdo_stops": {
+  "stop4h": {
+   "0.5": {
+    "n": 6180,
+    "solo_hl": 28,
+    "solo_bn": 105,
+    "ambos": 4181
+   },
+   "1.0": {
+    "n": 6180,
+    "solo_hl": 34,
+    "solo_bn": 75,
+    "ambos": 2764
+   },
+   "2.0": {
+    "n": 6180,
+    "solo_hl": 17,
+    "solo_bn": 18,
+    "ambos": 1318
+   },
+   "3.0": {
+    "n": 6180,
+    "solo_hl": 12,
+    "solo_bn": 21,
+    "ambos": 720
+   }
+  },
+  "stop15": {
+   "0.5": {
+    "n": 98880,
+    "solo_hl": 547,
+    "solo_bn": 1835,
+    "ambos": 18586
+   },
+   "1.0": {
+    "n": 98880,
+    "solo_hl": 217,
+    "solo_bn": 513,
+    "ambos": 5625
+   },
+   "2.0": {
+    "n": 98880,
+    "solo_hl": 38,
+    "solo_bn": 107,
+    "ambos": 1131
+   },
+   "3.0": {
+    "n": 98880,
+    "solo_hl": 14,
+    "solo_bn": 44,
+    "ambos": 380
+   }
+  }
+ },
+ "senales_total": {
+  "hl": 72,
+  "bn": 77,
+  "iguales": 72,
+  "jaccard": 0.935
+ }
+}

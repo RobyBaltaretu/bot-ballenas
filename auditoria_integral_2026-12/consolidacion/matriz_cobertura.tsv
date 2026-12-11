@@ -1,0 +1,181 @@
+archivo	lineas	asignado	revisado_por	cobertura	nivel	estado
+INICIAR.bat	3	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+agresiva/__init__.py	13	A1	A1	A1:100%	A1: linea_a_linea	completo
+agresiva/cuenta.py	386	A1	A1	A1:100% (386/386)	A1: linea_a_linea	completo
+agresiva/historia.py	310	A1	A1	A1:100% (310/310)	A1: linea_a_linea	completo
+agresiva/logica.py	544	A1	A1	A1:100% (544/544)	A1: linea_a_linea	completo
+agresiva/motor.py	636	A1+2	A1,A2	A1:≈ 70% (parte cuantitativa entera; resto para 2B); A2:según nivel_revision	A1: linea_a_linea en la parte cuantitativa (universo, señales, latencia, llenado, gestión con velas de 1 min y de disparo, funding, referencias, TMI); la parte de procesos, red, bloqueos y escritura de archivos se dejó a 2B | A2: leído entero (parte de ingeniería: red, excepciones, persistencia, ais	completo
+agresiva/tmi/__init__.py	15	A1	A1	A1:100%	A1: linea_a_linea	completo
+agresiva/tmi/analista.py	236	A1+3	A1,A3	A1:100% de la lógica (236/236 leídas); A3:100%	A1: linea_a_linea en la lógica de divergencias (determinista, sin LLM); la parte de IA/datos para 3A | A3: leido entero	completo
+agresiva/tmi/ejecucion.py	511	A1	A1	A1:100% (511/511)	A1: linea_a_linea	completo
+agresiva/tmi/historia.py	383	A1	A1	A1:100% (383/383)	A1: linea_a_linea	completo
+agresiva/tmi/indicador.py	667	A1	A1	A1:100% (667/667)	A1: linea_a_linea	completo
+agresiva/tmi/paridad.py	145	A1	A1	A1:100% (145/145)	A1: linea_a_linea	completo
+agresiva/tmi/pine.py	265	A1	A1	A1:100% (265/265)	A1: linea_a_linea	completo
+agresiva/tmi/preset.py	93	A1	A1	A1:100% (93/93)	A1: linea_a_linea	completo
+agresiva/tmi/vivo.py	403	A1	A1,A3	A1:100% (403/403); A3:~15%	A1: linea_a_linea | A3: parcial	completo
+alertas.py	61	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+analista_ia.py	750	A3	A3	A3:100%	A3: leido entero	completo
+aprendizaje.py	342	A1	A1,A3	A1:100%; A3:~20%	A1: línea a línea (342/342) | A3: parcial	completo
+archivo.py	206	A2	A2,A3	A2:100 %; A3:~15% (lógica: otro auditor)	A2: leído entero línea a línea | A3: parcial	completo
+ballenas.py	162	A1	A1,A3	A1:100%; A3:~20% (lógica: otro auditor)	A1: línea a línea (162/162) | A3: parcial	completo
+bot.py	2717	A2	A2,A3	A2:100 %; A3:~15%	A2: leído entero línea a línea | A3: parcial	completo
+calendario_macro.py	103	A3	A3	A3:100%	A3: leido entero	completo
+carry/__init__.py	12	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+carry/ejecucion.py	146	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+carry/logica.py	302	A1	A1	A1:100%	A1: línea a línea (302/302)	completo
+carry/motor.py	537	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+carry/papel_perp.py	111	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+carry/papel_spot.py	108	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+carry/politica.py	76	A1	A1	A1:100%	A1: línea a línea (76/76)	completo
+carry/terreno.py	157	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+cartera_funding.py	121	A1	A1	A1:100%	A1: línea a línea (121/121)	completo
+cerebro.py	184	A3	A3	A3:100%	A3: leido entero	completo
+cerebro_vivo.py	213	A3	A3	A3:100%	A3: leido entero	completo
+cerrojo_real.py	122	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+coinglass.py	134	A1	A1,A3	A1:100%; A3:~20% (desactivado)	A1: línea a línea (134/134) | A3: parcial	completo
+compat.py	86	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+comprobar.py	185	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+conciliacion_pnl.py	67	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+config_panel.py	424	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+configuracion.py	756	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+contabilidad.py	86	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+contexto_externo.py	356	A3	A3	A3:100%	A3: leido entero	completo
+curva_valor.py	124	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+datos.py	180	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+despliegue/actualizar_vps.sh	65	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/avisos.py	32	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-agresiva.service	17	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-carry.service	19	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-copia.service	13	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-copia.timer	10	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-investigacion.path	9	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-investigacion.service	20	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-investigacion.timer	10	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-laboratorio.path	9	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-laboratorio.service	20	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-laboratorio.timer	9	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-panel.service	17	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-recordatorio.service	9	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas-recordatorio.timer	9	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/bot-ballenas.service	26	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/campana_testnet.py	194	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/cloudflare_linux.sh	32	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/cloudflare_windows.ps1	44	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/configurar_copias.sh	53	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/copia_seguridad.sh	86	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/desconectar_cloudflare_windows.ps1	16	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/energia_windows.ps1	28	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/iniciar_windows.ps1	219	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/instalar_vps.sh	208	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/parar_windows.ps1	47	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/preparar_actualizacion.ps1	30	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/preparar_migracion.ps1	37	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/restaurar.sh	54	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+despliegue/vigilar_agresiva.ps1	12	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+diagnostico.py	107	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+ejecucion.py	480	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+ejecucion_publica.py	71	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+estados_estrategia.py	179	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+estrategia.py	269	A1	A1	A1:100%	A1: línea a línea (269/269)	completo
+estudios.py	119	A1	A1	A1:100%	A1: línea a línea	completo
+estudios_ext/__init__.py	7	A1	A1	A1:100%	A1: línea a línea (7/7)	completo
+estudios_ext/carry2026.py	157	A1	A1	A1:100%	A1: línea a línea (157/157)	completo
+estudios_ext/datos.py	103	A1	A1	A1:100%	A1: línea a línea (103/103)	completo
+estudios_ext/factor_funding.py	166	A1	A1	A1:100%	A1: línea a línea (166/166)	completo
+estudios_ext/metricas.py	139	A1	A1	A1:100%	A1: línea a línea (139/139)	completo
+estudios_ext/paridad.py	191	A1	A1	A1:100%	A1: línea a línea (191/191)	completo
+estudios_ext/rasgos.py	89	A1	A1	A1:100%	A1: línea a línea (89/89)	completo
+estudios_ext/tendencia.py	268	A1	A1	A1:100%	A1: línea a línea (268/268)	completo
+experimentos.py	176	A1	A1	A1:100%	A1: línea a línea	completo
+feed.py	386	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+gestor.py	1656	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+herramientas/abrir-panel.bat	8	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/activar-arranque-automatico.bat	6	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/activar-investigacion-nocturna.bat	13	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/activar-laboratorio-semanal.bat	13	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/comprobar.bat	6	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/conectar-cloudflare.bat	2	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/configurar-energia.bat	2	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/desactivar-arranque-automatico.bat	4	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/desactivar-investigacion-nocturna.bat	5	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/desactivar-laboratorio-semanal.bat	4	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/desconectar-cloudflare.bat	2	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/investigar.bat	11	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/laboratorio.bat	13	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/parar-para-migrar.bat	2	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/preparar-actualizacion.bat	2	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/preparar-migracion.bat	2	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/probar-avisos.bat	10	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/telegram-ver-chat-id.bat	8	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+herramientas/ver-informe.bat	8	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+historia_externa.py	389	A1	A1	A1:100%	A1: línea a línea (389/389)	completo
+informe.py	122	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+instancia.py	112	A2	A2	A2:100 % (Windows/msvcrt sin ejecutar)	A2: leído entero línea a línea	completo
+inteligencia.py	1686	A3	A3	A3:100%	A3: leido entero	completo
+investigacion.py	813	A1	A1	A1:100%	A1: línea a línea (813/813)	completo
+laboratorio.py	1929	A1	A1,A3	A1:100%; A3:~10%	A1: línea a línea (1929/1929) | A3: parcial	completo
+laboratorio_semanal.py	131	A1	A1	A1:100%	A1: línea a línea (131/131)	completo
+ledger.py	483	A2	A2,A3	A2:100 %; A3:parcial	A2: leído entero línea a línea | A3: función via_decision	completo
+liga.py	1179	A2	A2,A3	A2:según nivel_revision; A3:~5%	A2: leído entero | A3: parcial	completo
+liga_metricas.py	322	A1	A1	A1:100%	A1: línea a línea (322/322)	completo
+liga_politica.py	231	A1	A1	A1:100%	A1: línea a línea (231/231)	completo
+limitador.py	101	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+manifiesto_datos.py	134	A1	A1	A1:100%	A1: línea a línea (134/134)	completo
+manual.py	81	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+mercado.py	290	A2	A2,A3	A2:100 %; A3:~40% (lógica: otro auditor)	A2: leído entero línea a línea | A3: parcial	completo
+mercado_unificado.py	87	A3	A3	A3:100%	A3: leido entero	completo
+modelo_costes.py	98	A1	A1	A1:100%	A1: línea a línea (98/98)	completo
+motor.py	615	A1	A1	A1:100%	A1: línea a línea (615/615)	completo
+noticias.py	468	A3	A3	A3:100%	A3: leido entero	completo
+noticias_ia.py	815	A3	A3	A3:100%	A3: leido entero	completo
+notificaciones.py	183	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+observabilidad.py	278	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+panel.py	1759	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (líneas 1-120, 660-1000, 1180-1759 de 1759; 120-660 son funciones de datos para la API: solo grep de open/subprocess/eval/peticiones, sin entradas del usuario) | A3: leído entero	completo
+panel_web/assets/app.css	1533	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/anim.js	91	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/api.js	58	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/app.js	130	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/componentes.js	141	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/dom.js	131	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/estado.js	63	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/formato.js	88	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/grafico.js	174	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/info.js	70	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/marco.js	146	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/actividad.js	232	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/agresiva.js	541	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/agresiva_tmi.js	192	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/aprendizaje.js	61	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/ballenas.js	58	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/carry.js	146	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/configuracion.js	149	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/estrategias.js	364	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/explicaciones.js	65	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/inicio.js	428	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/inteligencia.js	440	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/liga.js	236	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/mas.js	80	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/noticias.js	277	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/objetivo.js	159	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/operaciones.js	1045	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/sistema.js	105	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/assets/js/vistas/taller.js	239	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+panel_web/index.html	86	A3	A2,A3	A2:según nivel_revision; A3:100%	A2: parcial (dom.js, api.js, estado.js y grep de innerHTML/eval/href/localStorage en los 28 .js) | A3: leído entero	completo
+papel.py	812	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+parada_experimental.py	65	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+preregistro.py	266	A1	A1	A1:100%	A1: línea a línea (266/266)	completo
+promocion.py	694	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+referencias.py	252	A1	A1	A1:100%	A1: línea a línea (252/252)	completo
+replica_piloto.py	323	A1	A1	A1:100%	A1: línea a línea (323/323)	completo
+revisiones.py	168	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+riesgo.py	557	A1	A1	A1:100%	A1: línea a línea (557/557)	completo
+seleccion.py	173	A1	A1	A1:100%	A1: línea a línea (173/173)	completo
+senales.py	427	A1	A1	A1:100%	A1: línea a línea (427/427)	completo
+supervisor.py	39	A2	A2	A2:según nivel_revision	A2: leído entero	completo
+taller.py	348	A3	A3	A3:100%	A3: leído entero	completo
+trazabilidad.py	112	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+validacion.py	1133	A1	A1	A1:100%	A1: línea a línea (1133/1133)	completo
+veredicto.py	394	A1	A1,A3	A1:100%; A3:parcial	A1: línea a línea (394/394) | A3: texto del informe del día	completo
+versiones_datos.py	84	A2	A2	A2:100 %	A2: leído entero línea a línea	completo
+vigilancia.py	146	A2	A2	A2:100 %	A2: leído entero línea a línea	completo

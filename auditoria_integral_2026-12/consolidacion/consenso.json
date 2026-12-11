@@ -1,0 +1,20 @@
+{
+ "total": 108,
+ "consenso": {
+  "pendiente": 48,
+  "confirmado_1_evidencia": 50,
+  "discutido": 2,
+  "confirmado_2": 8
+ },
+ "severidad_unicos_no_refutados": {
+  "P2": 26,
+  "P3": 78,
+  "P1": 4
+ },
+ "por_auditor": {
+  "A1": 34,
+  "A2": 37,
+  "A3": 37
+ },
+ "revisiones": 10
+}

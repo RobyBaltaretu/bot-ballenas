@@ -64,5 +64,9 @@
  "A3-U-002": {
   "severidad": "P2",
   "motivo": "Coordinador: P2 para el grupo G07 (A1 proponía P3 para A3-U-002): textos y etiquetas atribuyen decisiones a un componente que no decide."
+ },
+ "A3-U-017": {
+  "severidad": "P2",
+  "motivo": "Coordinador: autocorrección de A3 (P3 → P2): es el mismo defecto que A2-S-004 (grupo G04)."
  }
 }

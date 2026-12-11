@@ -266,6 +266,7 @@ Totales por verificación del autor: reproducido 64, analisis_estatico 34, evide
 | A3-U-005 | P2 | analisis_estatico | — | GET /api/taller y listar los id de las comprobaciones. |
 | A3-U-009 | P2 | reproducido | — | Abrir el panel. |
 | A3-U-013 | P2 | reproducido | — | Noticias → Titulares y Noticias → Evaluación. |
+| A3-U-017 | P2 | analisis_estatico | — | Con PANEL_PASSWORD puesto, 10 peticiones con contraseña mala por el túnel. |
 | A3-U-023 | P2 | analisis_estatico | — | 1) python auditor2/scripts/2A_cerrando_sin_reintento.py <copia> → estado «cerrando». 2) Con ese estado en panel_datos.json de una copia, abrir el panel local: la tarjeta de la posición y «Necesita tu atención» no cambia… |
 | A3-U-024 | P2 | reproducido | — | GET https://bot.kreatyalabs.com/api/carry y abrir #/estrategias → Carry: el listón dibujado es 20 %/año. |
 | A3-U-025 | P2 | analisis_estatico | — | Leer las líneas citadas; reproducir A2-E-008 con auditor2/scripts/2A_parada_por_degradado.py y comprobar que el panel no tiene acción para levantarla. |
@@ -350,7 +351,6 @@ Totales por verificación del autor: reproducido 64, analisis_estatico 34, evide
 | A3-U-014 | P3 | analisis_estatico | — | Comparar la hora de una ficha con el ledger. |
 | A3-U-015 | P3 | reproducido | — | auditoria_integral_2026-12/auditor3/scripts/3B_lanzar_panel_local.py con la copia del 29/11. |
 | A3-U-016 | P3 | reproducido | — | Recorrido móvil. |
-| A3-U-017 | P3 | analisis_estatico | — | Con PANEL_PASSWORD puesto, 10 peticiones con contraseña mala por el túnel. |
 | A3-U-018 | P3 | reproducido | — | Desplegar «Clasificación completa» en la Liga y esperar 60 s. |
 | A3-U-019 | P3 | reproducido | — | Abrir Inicio → Cuenta → 1D con la cuenta sin posiciones abiertas (o pasar a graficoLinea una serie constante con el último punto 3e-5 más bajo). |
 | A3-U-021 | P3 | reproducido | — | Abrir Inicio y Salud. |

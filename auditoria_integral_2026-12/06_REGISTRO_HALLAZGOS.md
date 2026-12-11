@@ -67,6 +67,7 @@ duplicados `grupos.json` y las decisiones del coordinador `decisiones.json`). Co
 | A3-U-005 | P2 | P2 | confirmado por 3 | analisis_estatico | taller.py (revisar, _agresiva, _json) | El Taller da por sanos subsistemas que no vigila (carry, TMI, noticias e inteligencia, liga, parada experimental) y una agresiva parada sale en verde | — |
 | A3-U-009 | P2 | P2 | confirmado por 3 | reproducido | inicio.js (pestañas Resumen/Cuenta/Cont… | La portada no contesta lo básico: la pestaña por defecto no enseña saldo, posiciones ni resultado, y la cabecera gasta su espacio en «Variantes 1098» y «Listón… | — |
 | A3-U-013 | P2 | P2 | confirmado por 3 | reproducido | noticias.js (postura, veredicto) · inte… | Las posturas «▲ COMPRA / ▼ VENTA» de la IA se muestran en grande en cada noticia aunque su acierto medido es peor que «decir siempre compra» | G08 (sec.) |
+| A3-U-017 | P2 | P3 | confirmado por 3 | analisis_estatico | panel.py (_autorizado) | (Seguridad, para A2) El freno de contraseñas cuenta por IP y detrás del túnel todas las peticiones son 127.0.0.1: 10 fallos de cualquiera bloquean a todos | G04 (sec.) |
 | A3-U-023 | P2 | P2 | confirmado por 1 con evidencia suficiente | analisis_estatico | panel_web (inicio.js, operaciones.js) ·… | El panel y el Taller no muestran una posición atascada en «cerrando» ni una salida vencida: A2-E-001 pasa inadvertido para el usuario | G02 (sec.) |
 | A3-U-024 | P2 | P2 | confirmado por 1 con evidencia suficiente | reproducido | panel_web/assets/js/vistas/carry.js · /… | El panel promete evidencia que no llegará: el carry muestra un listón del 20 %/año cuando el criterio efectivo exige ≈ 124 %/año, y los contadores «X de 30» no… | G09 (sec.) |
 | A3-U-025 | P2 | P2 | confirmado por 1 con evidencia suficiente | analisis_estatico | panel.py (COMANDOS, COMANDOS_TALLER) · … | Una parada experimental (que un corte de red de ~75 s puede activar, A2-E-008) no tiene salida desde el panel: /revisarparada no está entre los comandos del pa… | G03 (sec.) |
@@ -151,7 +152,6 @@ duplicados `grupos.json` y las decisiones del coordinador `decisiones.json`). Co
 | A3-U-014 | P3 | P3 | confirmado por 3 | analisis_estatico | formato.js (fecha, horaCorta) · operaci… | Horas mezcladas: cabecera y cinta en UTC, «Hoy (UTC)» en Inicio, pero historial, noticias y fichas agrupados y fechados en hora local sin decirlo | — |
 | A3-U-015 | P3 | P3 | confirmado por 3 | reproducido | inicio.js (resumen, informeDia) · panel… | Con datos viejos, las tarjetas siguen diciendo «Entradas: Permitidas», «Hoy +0,65 $» y el informe se fecha hoy | — |
 | A3-U-016 | P3 | P3 | confirmado por 3 | reproducido | sistema.js · agresiva.js · app.css | Desbordamiento horizontal en el móvil en Sistema → Componentes y Agresiva → Cerradas | — |
-| A3-U-017 | P3 | P3 | confirmado por 3 | analisis_estatico | panel.py (_autorizado) | (Seguridad, para A2) El freno de contraseñas cuenta por IP y detrás del túnel todas las peticiones son 127.0.0.1: 10 fallos de cualquiera bloquean a todos | G04 (sec.) |
 | A3-U-018 | P3 | P3 | confirmado por 3 | reproducido | agresiva.js · liga.js · carry.js · estr… | Las vistas que se repintan solas (agresiva 15/30 s, liga 60 s, carry 30 s) cierran lo que el usuario había desplegado | — |
 | A3-U-019 | P3 | P2 | confirmado por 3 | reproducido | inicio.js (serie del saldo) · grafico.j… | El gráfico del saldo dibuja una caída vertical y «▼ −0,00 $» en rojo cuando el saldo no ha cambiado | — |
 | A3-U-021 | P3 | P3 | confirmado por 3 | reproducido | veredicto.py (informe del día) · taller… | Formato numérico mezclado: decimales con punto y «USD» en unos textos, con coma y «$» en otros | — |
@@ -914,6 +914,37 @@ duplicados `grupos.json` y las decisiones del coordinador `decisiones.json`). Co
 - **Revisión cruzada:**
   - A1: **confirma**, propone P2 (confianza alta, reproducido: no). Confirmo P2 por el riesgo de que Roberto opere a mano siguiendo un «▲ COMPRA · confianza alta» sin ninguna validación. El «16,7 % frente a 91,7 %» a 72 h tampoco prueba que la IA sea peor que el azar: con 12 casos de pocos días es el mismo movimiento de mercado contado 12 veces.
   - A2: **confirma**, propone P2 (confianza alta, reproducido: no). Riesgo real de que una persona opere a mano siguiendo 'COMPRA' con un acierto medido peor que la línea base; P2 correcto.
+
+### A3-U-017 · P2 · (Seguridad, para A2) El freno de contraseñas cuenta por IP y detrás del túnel todas las peticiones son 127.0.0.1: 10 fallos de cualquiera bloquean a todos
+
+- **Auditor:** A3 · **categoría:** seguridad · **componente:** panel.py (_autorizado)
+- **Severidad:** autor P3 → consolidada **P2** · **confianza:** alta · **verificación:** analisis_estatico
+- **Consenso:** confirmado por 3 · **grupo:** G04 Freno de contraseñas por IP tras el túnel (secundario)
+- **Origen:** fase1
+- **Decisión del coordinador:** Coordinador: autocorrección de A3 (P3 → P2): es el mismo defecto que A2-S-004 (grupo G04).
+- **Descripción:** fallos_auth se indexa por self.client_address[0]. Con Cloudflare Tunnel el cliente siempre es 127.0.0.1, así que cuando Roberto ponga PANEL_PASSWORD (pendiente), 10 contraseñas incorrectas de cualquiera en 5 min devolverán 429 a todo el mundo, Roberto incluido. Hoy no aplica porque no hay contraseña (tunel_sin_clave: el panel en vivo se lee sin autenticación, ya documentado como pendiente).
+- **Ubicación:** panel.py:1301; panel.py:1336-1351
+- **Evidencia:** Código citado.
+- **Reproducción:** Con PANEL_PASSWORD puesto, 10 peticiones con contraseña mala por el túnel.
+- **Esperado:** Freno por IP real del cliente (Cf-Connecting-Ip, solo si la petición viene del túnel) o por cuenta.
+- **Observado:** Freno global.
+- **Causa raíz:** Se diseñó pensando en acceso directo por red.
+- **Impacto técnico:** Denegación de servicio trivial del panel remoto.
+- **Impacto financiero:** Ninguno directo.
+- **Impacto operativo:** Roberto podría quedarse sin panel remoto 5 min de cada 5.
+- **Solución:** Usar Cf-Connecting-Ip cuando la petición llega por el túnel (y solo entonces); mantener 127.0.0.1 para lo local.
+- **Alternativas:** —
+- **Efectos secundarios:** Cf-Connecting-Ip se puede falsificar si el puerto no está solo detrás del túnel; el panel escucha en 127.0.0.1, así que es aceptable.
+- **Dependencias:** —
+- **Complejidad:** baja
+- **Urgencia:** antes_de_real
+- **Pruebas necesarias:** Prueba del freno con dos IP de túnel distintas.
+- **Criterios de aceptación:** Los fallos de una IP no bloquean a otra.
+- **Fuentes:** CLAUDE.md (Pendientes 0: túnel sin contraseña)
+- **Revisión cruzada:**
+  - A1: **confirma**, propone P3 (confianza alta, reproducido: no). Duplica A2-S-004: fusionar con la severidad mayor (P2).
+  - A2: **confirma**, propone P3 (confianza alta, reproducido: no). DUPLICADO de mi A2-S-004 (P2 en mi informe). Mantengo P2 en A2-S-004; aquí lo marco P3 solo para no contarlo dos veces: en la consolidación debe fundirse con A2-S-004 y quedarse con su severidad.
+- **Autocorrección del autor:** Lo puntué P3 porque hoy no hay contraseña y el freno no actúa. Es un error de juicio: el arreglo tiene que estar ANTES de que Roberto ponga la contraseña (pendiente 0 / CP-A16). Si no, el primer intento de fuerza bruta desde internet le bloqueará también a él. Subo a P2, urgencia proxima_fase, y lo fusiono con A2-S-004. No modifico hallazgos_A3.jsonl, como se pidió.
 
 ### A3-U-023 · P2 · El panel y el Taller no muestran una posición atascada en «cerrando» ni una salida vencida: A2-E-001 pasa inadvertido para el usuario
 
@@ -3307,36 +3338,6 @@ duplicados `grupos.json` y las decisiones del coordinador `decisiones.json`). Co
 - **Revisión cruzada:**
   - A1: **confirma**, propone P3 (confianza baja, reproducido: no). Fuera de mi área.
   - A2: **confirma**, propone P3 (confianza media, reproducido: no). Fuera de mi especialidad.
-
-### A3-U-017 · P3 · (Seguridad, para A2) El freno de contraseñas cuenta por IP y detrás del túnel todas las peticiones son 127.0.0.1: 10 fallos de cualquiera bloquean a todos
-
-- **Auditor:** A3 · **categoría:** seguridad · **componente:** panel.py (_autorizado)
-- **Severidad:** autor P3 → consolidada **P3** · **confianza:** alta · **verificación:** analisis_estatico
-- **Consenso:** confirmado por 3 · **grupo:** G04 Freno de contraseñas por IP tras el túnel (secundario)
-- **Origen:** fase1
-- **Descripción:** fallos_auth se indexa por self.client_address[0]. Con Cloudflare Tunnel el cliente siempre es 127.0.0.1, así que cuando Roberto ponga PANEL_PASSWORD (pendiente), 10 contraseñas incorrectas de cualquiera en 5 min devolverán 429 a todo el mundo, Roberto incluido. Hoy no aplica porque no hay contraseña (tunel_sin_clave: el panel en vivo se lee sin autenticación, ya documentado como pendiente).
-- **Ubicación:** panel.py:1301; panel.py:1336-1351
-- **Evidencia:** Código citado.
-- **Reproducción:** Con PANEL_PASSWORD puesto, 10 peticiones con contraseña mala por el túnel.
-- **Esperado:** Freno por IP real del cliente (Cf-Connecting-Ip, solo si la petición viene del túnel) o por cuenta.
-- **Observado:** Freno global.
-- **Causa raíz:** Se diseñó pensando en acceso directo por red.
-- **Impacto técnico:** Denegación de servicio trivial del panel remoto.
-- **Impacto financiero:** Ninguno directo.
-- **Impacto operativo:** Roberto podría quedarse sin panel remoto 5 min de cada 5.
-- **Solución:** Usar Cf-Connecting-Ip cuando la petición llega por el túnel (y solo entonces); mantener 127.0.0.1 para lo local.
-- **Alternativas:** —
-- **Efectos secundarios:** Cf-Connecting-Ip se puede falsificar si el puerto no está solo detrás del túnel; el panel escucha en 127.0.0.1, así que es aceptable.
-- **Dependencias:** —
-- **Complejidad:** baja
-- **Urgencia:** antes_de_real
-- **Pruebas necesarias:** Prueba del freno con dos IP de túnel distintas.
-- **Criterios de aceptación:** Los fallos de una IP no bloquean a otra.
-- **Fuentes:** CLAUDE.md (Pendientes 0: túnel sin contraseña)
-- **Revisión cruzada:**
-  - A1: **confirma**, propone P3 (confianza alta, reproducido: no). Duplica A2-S-004: fusionar con la severidad mayor (P2).
-  - A2: **confirma**, propone P3 (confianza alta, reproducido: no). DUPLICADO de mi A2-S-004 (P2 en mi informe). Mantengo P2 en A2-S-004; aquí lo marco P3 solo para no contarlo dos veces: en la consolidación debe fundirse con A2-S-004 y quedarse con su severidad.
-- **Autocorrección del autor:** Lo puntué P3 porque hoy no hay contraseña y el freno no actúa. Es un error de juicio: el arreglo tiene que estar ANTES de que Roberto ponga la contraseña (pendiente 0 / CP-A16). Si no, el primer intento de fuerza bruta desde internet le bloqueará también a él. Subo a P2, urgencia proxima_fase, y lo fusiono con A2-S-004. No modifico hallazgos_A3.jsonl, como se pidió.
 
 ### A3-U-018 · P3 · Las vistas que se repintan solas (agresiva 15/30 s, liga 60 s, carry 30 s) cierran lo que el usuario había desplegado
 

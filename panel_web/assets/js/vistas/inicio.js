@@ -32,6 +32,10 @@ function atenciones(d) {
   for (const [m, motivo] of Object.entries(b.sin_stop || {})) out.push(["mal", `${m}: stop NO confirmado`, motivo]);
   for (const [m, c] of Object.entries(b.congelados || {})) out.push(["aviso", `${m}: mercado congelado`, c.motivo]);
   for (const [m, motivo] of Object.entries(b.riesgo_liquidacion || {})) out.push(["mal", `${m}: riesgo de liquidación`, motivo]);
+  // F1-01 / A3-U-023: salida que no se completa (cierre fallido o tiempo máximo vencido).
+  for (const p of b.posiciones || []) {
+    if (p.salida_atascada) out.push(["mal", `${p.moneda}: salida pendiente`, `${p.salida_atascada.motivo}. Mantiene su stop; el bot lo reintenta.`]);
+  }
   for (const x of b.bloqueos || []) out.push(["aviso", "Entradas nuevas bloqueadas", x]);
   if ((b.externas || []).length) out.push(["aviso", `${b.externas.length} posición(es) externa(s)`, "El bot no las toca; cuentan como riesgo."]);
   const sinRiesgo = b.exposicion?.riesgo_desconocido || [];

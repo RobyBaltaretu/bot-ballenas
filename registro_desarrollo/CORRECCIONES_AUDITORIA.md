@@ -19,7 +19,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F0-01 | A1-Q-001, A3-I-001 | hecha | 8201e55 | cambia (laboratorio.py, motor.py, bot.py, laboratorio_semanal.py) |
 | 0.3 | A1-Q-022 (decisión), A1-Q-003 (parte), A3-U-003 (parte) | hecha | d0f16bb | cambia (config: riesgo, filtros_entrada; bot.py, ledger.py, gestor.py) |
 
-| F0-02 + F0-04 | A2-S-004, A3-U-017, A2-S-001 | hecha (un solo commit: tocan las mismas líneas de `panel.py`) | (ver git log: «F0-02») | no (panel.py y panel.hosts_permitidos son «sin efecto») |
+| F0-02 + F0-04 | A2-S-004, A3-U-017, A2-S-001 | hecha (un solo commit: tocan las mismas líneas de `panel.py`) | 8c4ba31 | no (panel.py y panel.hosts_permitidos son «sin efecto») |
+| F1-01 | A2-E-001, A3-U-023 | hecha | (ver git log: «F1-01») | cambia (gestor.py, bot.py, config `ordenes`) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -58,7 +59,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Siguiente: paso 0.1 (diagnóstico en vivo) y paso 0.3 (preguntas).
+- Fase 1: F1-01 hecha; siguiente F1-02 (parada experimental proporcionada y visible).
 
 ## Notas por tarea
 
@@ -86,3 +87,22 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   enruta por nombre y una petición con cabeceras de túnel nunca es «local»: solo lectura sin contraseña).
 - **Ojo al aplicarlo:** el panel es otro proceso; hay que reiniciarlo (o `INICIAR.bat`). Si se entra por la IP de la
   wifi, el panel tiene que escuchar en 0.0.0.0 (su IP se añade sola) o añadir esa IP a `hosts_permitidos`.
+
+### F1-01 · Salidas que fallan
+
+- Antes (`2A_cerrando_sin_reintento.py` en la copia, `scratchpad/F1-01_antes.txt`): en los dos escenarios (una lectura
+  502 dentro de `cerrar`; tres IOC rechazadas) la operación seguía en «cerrando» 2,5 h después del vencimiento, con
+  +2,99 R, el stop sin mover, sin objetivos y 0 órdenes de cierre nuevas.
+- Después (`F1-01_despues.txt`): las dos posiciones se cierran en el ciclo siguiente, con causa «tiempo máximo (1 h)»;
+  en el escenario A los objetivos siguen puestos tras la lectura fallida (se cancelan solo después de leer la cuenta).
+- `gestor.gestionar` reintenta `cerrar(op, causa_pendiente)` en cada ciclo. Tras `ordenes.cierre_intentos_max` (5)
+  fallos: mercado congelado con tipo «cierre» (lo levanta el cierre de la operación), alerta en el ledger
+  (`clase: salida_atascada`), aviso de error y, en el bot, incidente `ejecucion / salida_atascada:<moneda>` que se
+  resuelve solo; después se sigue intentando como mucho cada `cierre_reintento_tras_tope_seg` (600 s), o enseguida si
+  la liquidación queda más cerca que el stop.
+- `vigilar_liquidacion` también mira las operaciones en «cerrando».
+- `gestor.salida_atascada` (en `panel_datos.posiciones[].salida_atascada`): «mal» con más de 2 ciclos en «cerrando»,
+  2 intentos fallidos o el tiempo máximo vencido. Portada: «<moneda>: salida pendiente». Taller (Protección):
+  «Salidas pendientes».
+- No reduce entradas: solo congela la moneda cuya salida lleva 5 fallos (ya tiene posición: no se podría abrir otra).
+- Pruebas: `tests/test_salidas_pendientes.py` (7; 4 fallan con la lógica anterior). Batería: 1564 OK.

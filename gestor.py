@@ -88,6 +88,27 @@ def trailing_activo(op, cs):
 
 
 # ============================================================ lectura de la cuenta
+def salida_atascada(op, limite_ts, ahora, ciclo_s, tope=5):
+    """F1-01 / A3-U-023: ¿hay que avisar de que la salida de esta operación está pendiente? Devuelve
+    {"gravedad", "motivo"} o None. «mal» si lleva en «cerrando» más de 2 ciclos (o ha fallado 2 veces) o si ha pasado
+    su tiempo máximo y sigue abierta. Solo describe: no decide nada."""
+    margen = max(2 * (ciclo_s or 15), 60)
+    if op.get("estado") == "cerrando":
+        desde = op.get("cerrando_desde_ts")
+        n = int(op.get("cierre_intentos") or 0)
+        if n >= 2 or (desde and ahora - desde > margen):
+            motivo = (f"la salida ({op.get('causa_pendiente') or 'sin causa'}) sigue pendiente"
+                      + (f" desde hace {(ahora - desde) / 60:.0f} min" if desde else "")
+                      + (f"; {n} intento(s) fallido(s)" if n else "")
+                      + (f"; último fallo: {op['cierre_ultimo_fallo']}" if op.get("cierre_ultimo_fallo") else "")
+                      + ("; mercado congelado (tope de intentos)" if n >= tope else ""))
+            return {"gravedad": "mal", "motivo": motivo}
+        return None
+    if op.get("estado") in ("abierta", "parcial") and limite_ts and ahora > limite_ts + margen:
+        return {"gravedad": "mal", "motivo": f"pasó su tiempo máximo hace {(ahora - limite_ts) / 60:.0f} min y sigue abierta"}
+    return None
+
+
 def leer_cuenta(info, cuenta):
     """Foto de la cuenta. Lanza excepción si no se puede leer (quien llama decide)."""
     st = info.user_state(cuenta)
@@ -411,7 +432,8 @@ class Gestor:
                 if r.get("politica_riesgo_desconocido", "bloquear") == "bloquear" and self.origen == "real":
                     self.riesgo_liquidacion[moneda] = "precio de liquidación desconocido (el exchange no lo da)"
                 continue
-            if not op or op.get("estado") != "abierta" or not op.get("sl") or not marca:
+            # F1-01: también vigila las operaciones en «cerrando» (antes solo las abiertas).
+            if not op or op.get("estado") not in ("abierta", "cerrando") or not op.get("sl") or not marca:
                 continue
             s = 1 if op["lado"] == "L" else -1
             dist_stop = s * (marca - op["sl"])
@@ -419,6 +441,14 @@ class Gestor:
             if s * (liq - op["sl"]) >= 0:
                 motivo = f"la liquidación ({liq}) llega ANTES que el stop ({op['sl']})"
                 self.riesgo_liquidacion[moneda] = motivo
+                if op.get("estado") == "cerrando":
+                    # Ya se está intentando cerrar (gestionar lo reintenta): sin esperas tras el tope y, si es la
+                    # primera vez que se ve, alerta.
+                    op["cierre_proximo_ts"] = 0
+                    if moneda not in antes:
+                        self._ev("alerta", op, severidad="error", mensaje=motivo, precio_referencia="mark", marca=marca, liq=liq)
+                        self.avisar(f"🛑 {moneda}: {motivo} y la salida sigue pendiente; la reintento.", "error")
+                    continue
                 self._ev("alerta", op, severidad="error", mensaje=motivo, precio_referencia="mark", marca=marca, liq=liq)
                 self.avisar(f"🛑 {moneda}: {motivo}. Cierro la posición del bot (reduce-only).", "error")
                 self.cerrar(op, "liquidación más cerca que el stop")
@@ -1221,6 +1251,10 @@ class Gestor:
     def gestionar(self, op, px, ahora=None):
         """Tiempo máximo, sin pérdidas y stop dinámico. 'px' es el precio elegido para el trailing."""
         ahora = ahora or time.time()
+        if op.get("estado") == "cerrando":
+            # F1-01: una salida que falló se vuelve a intentar en cada ciclo (antes nadie la reintentaba).
+            self.reintentar_cierre(op, ahora)
+            return
         if op.get("estado") not in ("abierta", "parcial") or op.get("entrada") is None:
             return
         dur = self.duracion_efectiva_min(op)
@@ -1443,19 +1477,57 @@ class Gestor:
         return añadido
 
     # ------------------------------------------------------------ cierre
-    def cerrar(self, op, causa):
+    def reintentar_cierre(self, op, ahora=None):
+        """F1-01: vuelve a intentar la salida de una operación en «cerrando» con su causa original. Hasta
+        ordenes.cierre_intentos_max fallos, en cada ciclo; después, como mucho una vez cada
+        ordenes.cierre_reintento_tras_tope_seg (no se martillea un exchange que rechaza). Devuelve True si cerró."""
+        ahora = ahora or time.time()
+        tope = int(self.c["ordenes"].get("cierre_intentos_max", 5))
+        if op.get("cierre_intentos", 0) >= tope and ahora < op.get("cierre_proximo_ts", 0):
+            return False
+        return self.cerrar(op, op.get("causa_pendiente") or "salida pendiente", ahora=ahora)
+
+    def _fallo_cierre(self, op, causa, motivo, ahora):
+        """Un intento de cierre que no ha dejado la posición cerrada: se cuenta, se avisa y, al llegar al tope, se
+        congela el mercado (tipo «cierre»: lo levanta el cierre de la operación) con alerta de error. El stop sigue."""
+        moneda = op["moneda"]
+        o = self.c["ordenes"]
+        tope = int(o.get("cierre_intentos_max", 5))
+        n = op["cierre_intentos"] = int(op.get("cierre_intentos", 0)) + 1
+        op["cierre_ultimo_fallo"], op["cierre_ultimo_fallo_ts"] = motivo, ahora
+        if n == 1:
+            self.avisar(f"No pude cerrar {moneda} ({causa}): {motivo}. Mantiene su stop; lo reintento en cada ciclo "
+                        f"(hasta {tope} veces).", "error")
+        if n >= tope:
+            op["cierre_proximo_ts"] = ahora + float(o.get("cierre_reintento_tras_tope_seg", 600))
+        if n == tope:
+            texto = (f"salida atascada: {n} intentos de cierre fallidos ({causa}; último: {motivo}). Sigue con su stop "
+                     f"y se reintenta cada {float(o.get('cierre_reintento_tras_tope_seg', 600)) / 60:.0f} min")
+            self.ej.congelar(moneda, texto, "cierre", op["trade_id"])
+            self._ev("alerta", op, severidad="error", mensaje=texto, clase="salida_atascada")
+            self.avisar(f"🛑 {moneda}: {texto}. Revisa la cuenta.", "error")
+        self.guardar()
+        return False
+
+    def cerrar(self, op, causa, ahora=None):
         """Cierra SOLO el tamaño del bot con órdenes IOC reduce-only y verifica en la cuenta.
-        Mantiene el stop hasta confirmar el cierre. Devuelve True si quedó cerrada."""
+        Mantiene el stop hasta confirmar el cierre. Devuelve True si quedó cerrada; si no, queda en «cerrando» y
+        gestionar() lo reintenta (F1-01)."""
+        ahora = ahora or time.time()
         moneda = op["moneda"]
         if op.get("estado") != "cerrando":
             self._ev("salida_solicitada", op, causa=causa)
+            op["cerrando_desde_ts"] = ahora
+            op["cierre_intentos"] = 0
         op["estado"], op["causa_pendiente"] = "cerrando", causa
+        # F1-01: primero se comprueba que la cuenta se puede leer; los objetivos se cancelan DESPUÉS (antes se
+        # cancelaban y, si la lectura fallaba, la posición se quedaba sin objetivos y sin nadie que la cerrase).
+        cuenta = self.leer()
+        if cuenta is None:
+            return self._fallo_cierre(op, causa, "no pude leer la cuenta", ahora)
         for cl, o in list(op.get("ordenes", {}).items()):
             if o["rol"] in ("tp1", "tpf") and o["estado"] in ("abierta", "parcial"):
                 cambiar_estado(o, self.ej.cancelar(op["trade_id"], o["rol"], moneda, o.get("oid"), cl), self.log)
-        cuenta = self.leer()
-        if cuenta is None:
-            return False
         p = cuenta["posiciones"].get(moneda)
         if p and p["lado"] == op["lado"]:
             tam = min(p["tam"], op["tam"]) if op["tam"] else p["tam"]
@@ -1472,15 +1544,13 @@ class Gestor:
                 self._registrar_orden(op, "cierre", res, tam, lim)
                 cuenta = self.leer()
                 if cuenta is None:
-                    return False
+                    return self._fallo_cierre(op, causa, "no pude leer la cuenta tras la orden de cierre", ahora)
                 p = cuenta["posiciones"].get(moneda)
                 if not p or p["lado"] != op["lado"] or p["tam"] <= TOLERANCIA_TAM * tam:
                     break
                 tam = min(p["tam"], tam)    # lo que queda por cerrar (nunca más de lo que era del bot)
         if p and p["lado"] == op["lado"] and p["tam"] > TOLERANCIA_TAM * max(op["tam"], 1e-12):
-            self.avisar(f"No pude cerrar {moneda} ({causa}). Mantiene su stop; lo reintento en el siguiente ciclo.", "error")
-            self.guardar()
-            return False
+            return self._fallo_cierre(op, causa, "las órdenes de cierre no cerraron la posición", ahora)
         self.procesar_cierre(op, causa)
         return True
 
@@ -1488,6 +1558,8 @@ class Gestor:
         """La posición del bot ya no está en la cuenta: se cancelan sus órdenes restantes (verificado), se
         calcula el resultado con fills y comisiones reales, se atribuye el funding y se registra."""
         moneda = op["moneda"]
+        if (self.ej.congelados.get(moneda) or {}).get("tipo") == "cierre":
+            self.ej.descongelar(moneda, "la salida atascada ya se ha completado")
         if not op.get("cierre_en_curso"):
             op["cierre_en_curso"] = True        # si el proceso cae a mitad, al repetir no se duplica nada
             self.guardar()

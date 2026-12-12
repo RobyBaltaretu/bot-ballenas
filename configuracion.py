@@ -118,7 +118,10 @@ DEFECTOS = {
                 "tolerancia_stop_pct": 10.0,
                 # Caducidad de cada envío real (expiresAfter de Hyperliquid): pasada, el exchange rechaza la orden.
                 # Así un envío con respuesta dudosa queda muerto con certeza y no hay que congelar el mercado. 0 = sin.
-                "caducidad_envio_seg": 15},
+                "caducidad_envio_seg": 15,
+                # F1-01: una salida que falla se reintenta en cada ciclo; tras este número de fallos se congela el
+                # mercado, se abre un incidente y se sigue reintentando como mucho una vez cada «tras_tope» segundos.
+                "cierre_intentos_max": 5, "cierre_reintento_tras_tope_seg": 600},
     "salida": {"parcial_activo": True, "tp1_r": 1.0, "parcial_pct": 50, "tp_final_r": 3.0, "trailing_r": 1.0,
                "breakeven_tras_r": 1.0, "mover_stop_min_r": 0.25, "precio_trailing": "mid",
                # Sin objetivo parcial, ¿persigue el stop al precio tras ponerse en sin pérdidas? (false = como hasta
@@ -592,6 +595,8 @@ def validar(c, entorno=None, modulos=None):
     # Más de 10 % no lo admite el stop de mercado de Hyperliquid; muy poco deja la orden hija sin llenar en un salto.
     _num(c, ("ordenes", "tolerancia_stop_pct"), 1, 10, errores=errores)
     _num(c, ("ordenes", "caducidad_envio_seg"), 0, 120, entero=True, errores=errores)
+    _num(c, ("ordenes", "cierre_intentos_max"), 1, 100, entero=True, errores=errores)
+    _num(c, ("ordenes", "cierre_reintento_tras_tope_seg"), 30, 86400, errores=errores)
     s = c["salida"]
     _bool(c, ("salida", "parcial_activo"), errores)
     _num(c, ("salida", "parcial_pct"), 0, 100, errores=errores, minimo_excl=True)

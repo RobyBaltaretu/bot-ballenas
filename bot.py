@@ -64,7 +64,7 @@ from compat import consola_sin_seleccion, consola_utf8, evitar_suspension, reemp
 from ejecucion import Ejecutor, EjecutorShadow, ErrorShadow
 from estrategia import correlacion, costes, factor_capital
 from feed import Feed
-from gestor import Gestor, leer_cuenta, nombre_op
+from gestor import Gestor, leer_cuenta, nombre_op, salida_atascada
 from instancia import BloqueoInstancia, InstanciaDuplicada
 from ledger import Ledger, nuevo_trade_id
 from limitador import Limitador
@@ -279,6 +279,7 @@ class Bot:
         self.info, self.ej, self.cuenta, self.url = info, ejecutor, cuenta, url
         self.tg = tg or Telegram(None, None)
         self.ledger, self.sistema, self.promociones = ledger, sistema, promociones
+        self._salidas_atascadas = set()       # F1-01: monedas con incidente «salida_atascada» abierto
         self.cs, self.f = c["salida"], c["filtros_entrada"]
         meta = info.meta()
         universo = meta["universe"]
@@ -859,6 +860,7 @@ class Bot:
                 raise
             except Exception as e:  # noqa: BLE001
                 log_op.exception("Error al ampliar ganadoras: %s", e)
+            self._vigilar_salidas()
         self._cerrar_huerfanas()
         self._conciliar_pnl()
         self._evaluar_liga()
@@ -1432,6 +1434,28 @@ class Bot:
         self._desviacion_laboratorio()
         self.guardar()
 
+    def _vigilar_salidas(self):
+        """F1-01: una operación cuya salida ha fallado ordenes.cierre_intentos_max veces abre un incidente visible
+        (componente «ejecucion», clave «salida_atascada:<moneda>»); se resuelve solo cuando la salida se completa. Solo
+        informa: el reintento lo hace el gestor."""
+        tope = int(self.c["ordenes"].get("cierre_intentos_max", 5))
+        atascadas = {}
+        for op in self.estado["posiciones"].values():
+            if op.get("estado") == "cerrando" and int(op.get("cierre_intentos") or 0) >= tope:
+                atascadas[op["moneda"]] = op
+        for moneda, op in atascadas.items():
+            self.sistema.incidente(
+                "ejecucion", f"salida_atascada:{moneda}", "error",
+                f"{moneda}: la salida ({op.get('causa_pendiente')}) ha fallado {op.get('cierre_intentos')} veces; "
+                f"último fallo: {op.get('cierre_ultimo_fallo') or 'desconocido'}",
+                "La posición sigue con su stop, pero la salida pedida no se ha completado. El bot la reintenta cada "
+                f"{float(self.c['ordenes'].get('cierre_reintento_tras_tope_seg', 600)) / 60:.0f} min y el mercado está "
+                "congelado (sin entradas nuevas en esa moneda).",
+                "Revisa la posición en la cuenta; si el exchange rechaza las órdenes, puede hacer falta cerrarla a mano.")
+        for moneda in self._salidas_atascadas - set(atascadas):
+            self.sistema.resolver("ejecucion", f"salida_atascada:{moneda}")
+        self._salidas_atascadas = set(atascadas)
+
     def _desviacion_laboratorio(self):
         """CP-A07: si las últimas 30 operaciones de una estrategia quedan por debajo del IC del laboratorio, incidente y
         aviso (una vez). Sin pausa ni reducción de tamaño: solo informa. Se resuelve solo cuando deja de estarlo."""
@@ -1895,6 +1919,13 @@ class Bot:
                     "fuera_piloto": bool(d.get("fuera_piloto")),
                     "cartera_funding": d.get("cartera_funding", False),
                     "congelada": m in self.ej.congelados,
+                    # F1-01 / A3-U-023: salida pendiente o atascada (lo pintan la portada y el Taller).
+                    "causa_pendiente": d.get("causa_pendiente"), "cerrando_desde_ts": d.get("cerrando_desde_ts"),
+                    "cierre_intentos": d.get("cierre_intentos"), "cierre_ultimo_fallo": d.get("cierre_ultimo_fallo"),
+                    "salida_atascada": salida_atascada(
+                        d, (d.get("abierta_ts") or 0) + (self.gestor.duracion_efectiva_min(d) * 60 if self.gestor else 0),
+                        time.time(), self.c.get("segundos_entre_ciclos", 15),
+                        int(self.c["ordenes"].get("cierre_intentos_max", 5))) if d.get("abierta_ts") else None,
                     "precio_ref": d.get("precio_ref"), "tam_inicial": d.get("tam_inicial"),
                     "riesgo_plan_usd": d.get("riesgo_plan_usd"), "ampliacion": d.get("ampliacion"),
                     "entrada_cuenta": p.get("entrada"),       # precio medio de la cuenta (incluye una ampliación)

@@ -207,6 +207,21 @@ def _proteccion(sis, bot, ahora):
         out.append(c("stops", "proteccion", "Todas las posiciones tienen su stop", "aviso", f"Sin verificar aún: {', '.join(sin_ok)}.", det))
     else:
         out.append(c("stops", "proteccion", "Todas las posiciones tienen su stop", "ok", f"{len(pos)} de {len(pos)} verificados.", det))
+    # F1-01 / A3-U-023: una salida que no se completa (cierre fallido o tiempo máximo vencido) ya no pasa inadvertida.
+    det = ("Cuando el bot decide salir (tiempo máximo, funding, liquidación…) la posición pasa a «cerrando» hasta que la "
+           "cuenta confirma el cierre. Si falla, lo reintenta en cada ciclo; si sigue fallando, congela el mercado y abre "
+           "un incidente. Mientras tanto la posición mantiene su stop.")
+    atascadas = [p for p in pos if p.get("salida_atascada")]
+    en_curso = [p.get("moneda") for p in pos if p.get("estado") == "cerrando" and not p.get("salida_atascada")]
+    if atascadas:
+        out.append(c("salidas", "proteccion", "Salidas pendientes", "mal",
+                     "; ".join(f"{p.get('moneda')}: {(p.get('salida_atascada') or {}).get('motivo')}" for p in atascadas)[:200], det,
+                     pasos=["El bot la sigue reintentando y la posición conserva su stop.",
+                            "Mira la posición en la cuenta; si el exchange rechaza las órdenes, puede hacer falta cerrarla a mano."]))
+    elif en_curso:
+        out.append(c("salidas", "proteccion", "Salidas pendientes", "aviso", f"Cerrándose ahora: {', '.join(en_curso)}.", det))
+    else:
+        out.append(c("salidas", "proteccion", "Salidas pendientes", "ok", "Ninguna salida pendiente.", det))
     liq = bot.get("riesgo_liquidacion") or {}
     frac = (bot.get("margen") or {}).get("fraccion_mantenimiento")
     det = "Si el precio llegara a la liquidación antes que al stop, se perdería la posición entera. El bot exige que quede lejos."

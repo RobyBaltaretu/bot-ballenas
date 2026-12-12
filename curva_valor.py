@@ -18,6 +18,8 @@ import json
 import os
 from datetime import datetime, timezone
 
+from ledger import cierres_unicos
+
 DIA_S = 86400
 ARCHIVO = "curva_valor.jsonl"          # dentro de registro/
 
@@ -91,8 +93,8 @@ def reconstruir(inicio_ts, saldo_inicial, cierres, historial, hasta_ts):
 def cierres_del_ledger(eventos):
     """[(ts, pnl_neto)] de los eventos «cierre» del ledger con resultado conocido."""
     out = []
-    for e in eventos or []:
-        if e.get("tipo") == "cierre" and e.get("pnl_neto") is not None:
+    for e in cierres_unicos(eventos):                # F1-03 (A1-Q-021): cada cierre una sola vez
+        if e.get("pnl_neto") is not None:
             try:
                 out.append((_ts_iso(e["ts"]), float(e["pnl_neto"])))
             except (KeyError, TypeError, ValueError):

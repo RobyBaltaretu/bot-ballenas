@@ -115,6 +115,7 @@ class Feed:
         self.ultima_limpieza = 0.0
         self.escritos = 0
         self._por_trade = {}
+        self._cierres_vistos = {}       # F1-03: cierre_id ya publicados (orden de llegada)
 
     # ------------------------------------------------------------ escritura
     def archivos(self):
@@ -258,6 +259,13 @@ class Feed:
             return self.publicar("stop_movido", **base, precio=ev.get("a"), tipo_precio="mark", estado="movido",
                                  detalle=ev.get("motivo"), datos={"de": ev.get("de"), "a": ev.get("a")})
         if t == "cierre":
+            cid = ev.get("cierre_id")                 # F1-03 (A1-Q-021): un cierre repetido tras un corte no se publica
+            if cid:
+                if cid in self._cierres_vistos:
+                    return None
+                self._cierres_vistos[cid] = True
+                while len(self._cierres_vistos) > 2000:
+                    self._cierres_vistos.pop(next(iter(self._cierres_vistos)))
             return self.publicar("cierre", **base, estado="cerrada", detalle=ev.get("causa"),
                                  precio=ev.get("precio_medio_salida"), tipo_precio="fill" if ev.get("precio_medio_salida") else None,
                                  datos={"pnl_neto": ev.get("pnl_neto"), "r_neto": ev.get("r_neto"),

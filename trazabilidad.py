@@ -8,6 +8,7 @@ riesgo inicial o sin resultado deja R en None y la ficha marcada como «incomple
   - Campos desconocidos del evento (versiones futuras) no rompen nada: se conservan en «extra» de la ficha.
   - Reiniciar el bot no cambia nada: la ficha es una función pura de los eventos.
 """
+from ledger import primer_cierre
 
 VERSION_ESQUEMA = 1
 
@@ -68,7 +69,7 @@ def ficha(op, evs):
     ctx = senal.get("contexto") or {}
     plan = decision.get("plan") or {}
     entrada = next((e for e in evs if e.get("tipo") == "fill" and e.get("rol") == "entrada"), {})
-    cierre = next((e for e in reversed(evs) if e.get("tipo") == "cierre"), {})
+    cierre = primer_cierre(evs) or {}             # F1-03 (A1-Q-021): el mismo cierre que ledger.operaciones()
     extra = {}
     for e in (senal, decision):
         for k, v in e.items():

@@ -149,22 +149,35 @@ def cargar_estado_seguro(ruta=None):
     (.bak) y se conserva el dañado aparte; si tampoco hay copia válida, EstadoDanado: no se arranca a ciegas (las
     posiciones del bot pasarían por externas y quedarían sin gestionar)."""
     ruta = ruta or RUTA_ESTADO
+    # F1-03 (A2-E-003): si un arranque anterior ya encontró el estado dañado (queda un «.danado-*») y desde entonces no
+    # se ha vuelto a guardar ningún estado, NO se arranca con el estado vacío: antes el segundo arranque lo hacía y las
+    # posiciones del bot pasaban por externas. Se usa la copia .bak si es válida; si no, se sigue sin arrancar.
+    carpeta, nombre = os.path.split(ruta)
     try:
-        return cargar_json(ruta, {})
-    except ValueError:
-        pass
-    marca = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    try:
-        os.replace(ruta, f"{ruta}.danado-{marca}")
+        danados = [f for f in os.listdir(carpeta or ".") if f.startswith(nombre + ".danado-")]
     except OSError:
-        pass
+        danados = []
+    pendiente = bool(danados) and not os.path.exists(ruta)
+    if not pendiente:
+        try:
+            return cargar_json(ruta, {})
+        except ValueError:
+            pass
+    marca = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if os.path.exists(ruta):
+        try:
+            os.replace(ruta, f"{ruta}.danado-{marca}")
+        except OSError:
+            pass
     try:
         e = cargar_json(ruta + ".bak", None)
     except ValueError:
         e = None
     if e is None:
         raise EstadoDanado(f"{os.path.basename(ruta)} está dañado y no hay copia válida (.bak): no arranco a ciegas. "
-                           f"El dañado queda como {os.path.basename(ruta)}.danado-{marca}.")
+                           f"El dañado queda como {os.path.basename(ruta)}.danado-*. Para arrancar: restaura un "
+                           f"{os.path.basename(ruta)} bueno o, si estás seguro de que el bot no tiene posiciones "
+                           f"abiertas, mueve los {os.path.basename(ruta)}.danado-* a otra carpeta.")
     log_sis.warning("%s dañado: uso la última copia buena (.bak); el gestor reconcilia con la cuenta al arrancar.",
                     os.path.basename(ruta))
     return e
@@ -176,7 +189,8 @@ def guardar_estado_json(ruta, datos):
     try:
         with open(ruta, encoding="utf-8") as fh:
             json.load(fh)
-        shutil.copy2(ruta, ruta + ".bak")
+        shutil.copy2(ruta, ruta + ".bak.tmp")          # F1-03: la copia también se escribe de forma atómica
+        reemplazar(ruta + ".bak.tmp", ruta + ".bak")
     except (OSError, ValueError):
         pass
     guardar_json(ruta, datos)
@@ -186,6 +200,11 @@ def guardar_json(ruta, datos):
     tmp = ruta + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(datos, f, indent=2, default=str)
+        f.flush()
+        try:
+            os.fsync(f.fileno())                        # F1-03: en disco antes de sustituir (corte de luz)
+        except OSError:
+            pass
     reemplazar(tmp, ruta)
 
 
@@ -2628,11 +2647,14 @@ def crear_cliente(c, entorno, estado):
         return info, EjecutorShadow(log_op), None, url
     ledger = Ledger(DIR_REGISTRO)
     if c["modo"] == "simulado":
-        from papel import CuentaPapel, InfoConPapel
+        from papel import CuentaPapel, InfoConPapel, PapelDanado
         info_real = lim.envolver(Info(constants.MAINNET_API_URL, skip_ws=True, timeout=TIMEOUT_API_SEG))
         cuenta = "simulado"
-        papel = CuentaPapel(info_real, RUTA_PAPEL, c["saldo_simulado_usd"], c["comisiones"]["maker_pct"] / 100,
-                            c["comisiones"]["taker_pct"] / 100, log_op)
+        try:
+            papel = CuentaPapel(info_real, RUTA_PAPEL, c["saldo_simulado_usd"], c["comisiones"]["maker_pct"] / 100,
+                                c["comisiones"]["taker_pct"] / 100, log_op)
+        except PapelDanado as e:                         # F1-03 (A2-E-007): sin bucle de reinicios
+            raise ErrorArranque(str(e)) from None
         info = InfoConPapel(info_real, papel, cuenta)
         ej = Ejecutor(papel, info, cuenta, ledger, "simulado", log_op, c["ordenes"], c["riesgo"]["errores_seguidos_para_degradar"])
         return info, ej, cuenta, constants.MAINNET_API_URL

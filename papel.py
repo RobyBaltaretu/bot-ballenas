@@ -42,6 +42,8 @@ mucho cada pocos segundos; la liquidación es estimada.
 
 import json
 import math
+import os
+import shutil
 import threading
 import time
 
@@ -66,6 +68,42 @@ def _cloid_txt(cloid):
     return str(cloid)
 
 
+class PapelDanado(RuntimeError):
+    """papel.json dañado y sin copia válida: el bot no arranca (no se inventa una cuenta nueva)."""
+
+
+BAK_CADA_S = 60          # F1-03: la copia .bak de papel.json se renueva como mucho una vez por minuto
+
+
+def cargar_papel(ruta, log=None):
+    """F1-03 (A2-E-007): papel.json cortado o vacío -> se usa la copia .bak (y el dañado se guarda aparte, COPIADO:
+    sin el original, el siguiente arranque crearía una cuenta nueva en silencio). Sin copia válida: PapelDanado.
+    Devuelve el dict, o None si papel.json no existe (cuenta nueva)."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except ValueError as e:
+        motivo = str(e)
+    marca = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    try:
+        shutil.copy2(ruta, f"{ruta}.danado-{marca}")
+    except OSError:
+        pass
+    try:
+        with open(ruta + ".bak", encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        raise PapelDanado(f"{os.path.basename(ruta)} está dañado ({motivo}) y no hay copia válida (.bak). No arranco: "
+                          f"una cuenta simulada nueva borraría la historia. Restaura una copia de "
+                          f"{os.path.basename(ruta)} (hay una copia del dañado como .danado-{marca}).") from None
+    if log:
+        log.warning(f"{os.path.basename(ruta)} dañado ({motivo}): uso la copia .bak (puede tener hasta "
+                    f"{BAK_CADA_S} s menos de historia). El dañado queda como .danado-{marca}.")
+    return d
+
+
 class CuentaPapel:
     def __init__(self, info_real, ruta, saldo_inicial, comision_maker, comision_taker, log=None):
         self.info = info_real
@@ -75,10 +113,9 @@ class CuentaPapel:
         self.bloqueo = threading.RLock()
         self._mids_cache = (0.0, {})
         self._ctx_cache = (0.0, {})          # moneda -> {"mark", "oraculo", "apal_max"}
-        try:
-            with open(ruta, encoding="utf-8") as f:
-                self.d = json.load(f)
-        except FileNotFoundError:
+        self._bak_ts = 0.0
+        self.d = cargar_papel(ruta, log)
+        if self.d is None:
             self.d = {"efectivo": saldo_inicial, "saldo_inicial": saldo_inicial, "posiciones": {},
                       "ordenes": [], "fills": [], "oid": 1, "apalancamiento": {}}
         # Saldo inicial cambiado en la configuración: solo se adopta si la cuenta simulada está SIN ESTRENAR
@@ -110,7 +147,21 @@ class CuentaPapel:
         tmp = self.ruta + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.d, f, indent=1)
+            f.flush()
+            try:
+                os.fsync(f.fileno())                 # F1-03: en disco antes de sustituir
+            except OSError:
+                pass
         reemplazar(tmp, self.ruta)
+        # F1-03 (A2-E-007): copia .bak del último papel.json bueno (escrita de forma atómica), como mucho cada minuto.
+        if time.time() - self._bak_ts >= BAK_CADA_S:
+            try:
+                shutil.copy2(self.ruta, self.ruta + ".bak.tmp")
+                reemplazar(self.ruta + ".bak.tmp", self.ruta + ".bak")
+                self._bak_ts = time.time()
+            except OSError as e:
+                if self.log:
+                    self.log.warning(f"No pude renovar la copia de {os.path.basename(self.ruta)}: {e}")
 
     def _mids(self):
         t, mids = self._mids_cache

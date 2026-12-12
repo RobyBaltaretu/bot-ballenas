@@ -258,8 +258,12 @@ class Gestor:
         reg = self.estado.setdefault("cloids_propios", {})
         if cloid in reg:
             return reg[cloid]
-        if getattr(self, "_cloids_ledger", None) is None:
+        # F1-03: si no está, se relee el ledger como mucho una vez por minuto (una orden enviada en esta sesión, o
+        # justo antes de un corte, también es propia).
+        if getattr(self, "_cloids_ledger", None) is None or (
+                cloid not in self._cloids_ledger and time.time() - getattr(self, "_cloids_ledger_ts", 0) > 60):
             self._cloids_ledger = {}
+            self._cloids_ledger_ts = time.time()
             try:
                 eventos, _ = self.ledger.leer()
                 for ev in eventos:
@@ -269,6 +273,68 @@ class Gestor:
             except Exception as e:  # noqa: BLE001
                 self.log.warning("No pude leer el ledger para reconocer órdenes propias: %s", e)
         return self._cloids_ledger.get(cloid)
+
+    def _adoptar_ordenes_propias(self, cuenta):
+        """F1-03 (A2-E-002): una orden abierta en la cuenta cuyo CLOID consta en el ledger (orden_enviada) para una
+        operación ABIERTA de esa moneda es del bot, aunque el estado guardado no la tenga (el proceso se cortó entre
+        enviarla y guardar). Se adopta con su rol; si es un stop y la operación no tiene un stop vivo, pasa a ser SU
+        stop. Antes se tomaba por «otra instancia»: congelaba el mercado y se ponía un segundo stop."""
+        conocidos = {cl for op in self.ops.values() for cl in op.get("ordenes", {})}
+        vivos = {o.get("cloid") for o in cuenta["ordenes"] if o.get("cloid")}
+        for o in cuenta["ordenes"]:
+            cl = o.get("cloid")
+            if not cl or cl in conocidos:
+                continue
+            op = self.ops.get(o["moneda"])
+            if not op or op.get("estado") not in ("abierta", "parcial", "cerrando"):
+                continue
+            propia = self._orden_propia(cl)
+            if not propia or propia.get("trade_id") != op["trade_id"]:
+                continue
+            rol = propia.get("rol") or ("stop" if o.get("trigger") else "desconocido")
+            op.setdefault("ordenes", {})[cl] = {"rol": rol, "oid": o.get("oid"), "estado": "abierta", "sz": o.get("sz"),
+                                                "px": o.get("px"), "trigger": o.get("trigger_px") if o.get("trigger") else None,
+                                                "ts": time.time(), "adoptada": True}
+            self.estado.setdefault("cloids_propios", {})[cl] = {"trade_id": op["trade_id"], "moneda": op["moneda"],
+                                                                "rol": rol, "ts": time.time()}
+            como = "orden del bot recuperada tras un corte"
+            if rol == "stop" and o.get("trigger") and (not op.get("stop_cloid") or op["stop_cloid"] not in vivos):
+                op["stop_cloid"], op["stop_oid"] = cl, o.get("oid")
+                if o.get("trigger_px"):
+                    op["sl"] = o["trigger_px"]
+                como = "stop del bot recuperado tras un corte"
+            self._ev("conciliacion", op, accion=como, cloid=cl, oid=o.get("oid"), rol=rol)
+            self.log.warning("%s: %s (%s, cloid %s).", op["moneda"], como, rol, cl)
+            conocidos.add(cl)
+
+    def _adoptar_ampliacion(self, op, tam_cuenta):
+        """F1-03 (A2-E-002): la posición es MAYOR que el registro y la diferencia la explican los fills de una orden de
+        AMPLIACIÓN de esta operación que consta en el ledger (el proceso se cortó tras enviarla). Se completa la
+        ampliación como si hubiera respondido: tamaño, tramos, riesgo y stop del tamaño nuevo."""
+        if not op.get("ampliacion_intentada") or op.get("ampliacion"):
+            return False
+        try:
+            eventos, _ = self.ledger.leer()
+        except Exception:  # noqa: BLE001
+            return False
+        envios = [e for e in eventos if e.get("tipo") == "orden_enviada" and e.get("trade_id") == op["trade_id"]
+                  and e.get("rol") == "ampliacion" and e.get("cloid") and e["cloid"] not in op.get("ordenes", {})]
+        if not envios:
+            return False
+        cloids = [e["cloid"] for e in envios]
+        fills = self.ej.fills(cloids=cloids, desde_ms=int(op["abierta_ts"] * 1000))
+        if not fills:
+            return False
+        añadido = tam_cuenta - op["tam"]
+        suma = sum(float(f["sz"]) for f in fills)
+        if abs(suma - añadido) > TOLERANCIA_TAM * max(tam_cuenta, 1e-12):
+            return False
+        for e in envios:
+            op.setdefault("ordenes", {})[e["cloid"]] = {"rol": "ampliacion", "oid": None, "estado": "completada",
+                                                        "sz": e.get("sz"), "px": e.get("px"), "trigger": None,
+                                                        "ts": time.time(), "adoptada": True}
+        self._aplicar_ampliacion(op, op["tam"], tam_cuenta, fills, "recuperada tras un corte")
+        return True
 
     def _cancelar_huerfanas(self, ordenes):
         """Órdenes que creó ESTE bot (reduce-only, o entradas) para una operación que ya no está abierta (p. ej. dos entradas en
@@ -319,6 +385,7 @@ class Gestor:
         # del bot y se cancelan (verificado) para que la posición no siga creciendo sin protección.
         for op in [o for o in self.ops.values() if o.get("estado") == "abierta"]:
             self._cancelar_entradas_vivas(op, cuenta)
+        self._adoptar_ordenes_propias(cuenta)
         inf = conciliar({m: o for m, o in self.ops.items() if m not in pendientes}, cuenta)
         self.ultimo_informe = inf
         for moneda in inf["cerradas"]:
@@ -335,7 +402,7 @@ class Gestor:
         adoptadas = set()
         for d in inf["tam_mayor"]:
             op = self.ops[d["moneda"]]
-            if self._adoptar_tamano_de_entrada(op, d["cuenta"]):
+            if self._adoptar_tamano_de_entrada(op, d["cuenta"]) or self._adoptar_ampliacion(op, d["cuenta"]):
                 adoptadas.add(d["moneda"])
             else:
                 self.ej.congelar(d["moneda"], f"la cuenta no coincide con el registro del bot ({d})", "divergencia",
@@ -1424,6 +1491,7 @@ class Gestor:
         s = 1 if comprar else -1
         antes = op["tam"]
         lim = redondear_precio(mid * (1 + s * self.c["ordenes"]["deslizamiento_max"]), dec)
+        self.guardar()             # F1-03: «ampliacion_intentada» queda en disco ANTES de enviar (por si hay un corte)
         res = self.ej.enviar(op["trade_id"], "ampliacion", moneda, comprar, tam, lim, {"limit": {"tif": "Ioc"}},
                              extra={"nota": f"ampliación de ganadora: {motivo}"})
         self._registrar_orden(op, "ampliacion", res, tam, lim)
@@ -1449,6 +1517,16 @@ class Gestor:
             self.avisar(f"⚠️ {moneda}: la ampliación no cuadra con los fills. Congelo el mercado.", "error")
             self.guardar()
             return 0.0
+        self._aplicar_ampliacion(op, antes, p["tam"], fills, motivo)
+        return añadido
+
+    def _aplicar_ampliacion(self, op, antes, tam_cuenta, fills, motivo):
+        """Lo que queda coherente tras una ampliación confirmada por la cuenta y por sus fills (ampliar, o su
+        recuperación tras un corte): tamaño, tramos, riesgo, stop del tamaño nuevo y objetivo final rehecho."""
+        moneda = op["moneda"]
+        p = {"tam": tam_cuenta}
+        añadido = tam_cuenta - antes
+        suma = sum(float(f["sz"]) for f in fills)
         self._registrar_fills(op, fills, "ampliacion")
         px_add = sum(float(f["px"]) * float(f["sz"]) for f in fills) / suma
         ts_fill = max(int(f.get("time") or 0) for f in fills) or int(time.time() * 1000)
@@ -1474,7 +1552,6 @@ class Gestor:
                 if cta is not None:
                     self._reconciliar_tps(op, cta)
         self.guardar()
-        return añadido
 
     # ------------------------------------------------------------ cierre
     def reintentar_cierre(self, op, ahora=None):
@@ -1515,11 +1592,14 @@ class Gestor:
         gestionar() lo reintenta (F1-01)."""
         ahora = ahora or time.time()
         moneda = op["moneda"]
-        if op.get("estado") != "cerrando":
+        nueva = op.get("estado") != "cerrando"
+        if nueva:
             self._ev("salida_solicitada", op, causa=causa)
             op["cerrando_desde_ts"] = ahora
             op["cierre_intentos"] = 0
         op["estado"], op["causa_pendiente"] = "cerrando", causa
+        if nueva:
+            self.guardar()         # F1-03 (A2-E-006): si hay un corte tras la orden de cierre, la causa no se pierde
         # F1-01: primero se comprueba que la cuenta se puede leer; los objetivos se cancelan DESPUÉS (antes se
         # cancelaban y, si la lectura fallaba, la posición se quedaba sin objetivos y sin nadie que la cerrase).
         cuenta = self.leer()
@@ -1554,13 +1634,23 @@ class Gestor:
         self.procesar_cierre(op, causa)
         return True
 
+    def _cierre_en_ledger(self, op):
+        """El evento «cierre» de esta operación si ya está en el ledger (un corte entre escribirlo y guardar)."""
+        try:
+            eventos, _ = self.ledger.leer()
+        except Exception:  # noqa: BLE001
+            return None
+        cid = f"{op['trade_id']}:cierre"
+        return next((e for e in eventos if e.get("tipo") == "cierre" and e.get("cierre_id") == cid), None)
+
     def procesar_cierre(self, op, causa):
         """La posición del bot ya no está en la cuenta: se cancelan sus órdenes restantes (verificado), se
         calcula el resultado con fills y comisiones reales, se atribuye el funding y se registra."""
         moneda = op["moneda"]
         if (self.ej.congelados.get(moneda) or {}).get("tipo") == "cierre":
             self.ej.descongelar(moneda, "la salida atascada ya se ha completado")
-        if not op.get("cierre_en_curso"):
+        repetido = bool(op.get("cierre_en_curso"))
+        if not repetido:
             op["cierre_en_curso"] = True        # si el proceso cae a mitad, al repetir no se duplica nada
             self.guardar()
         for cl, o in list(op.get("ordenes", {}).items()):
@@ -1666,6 +1756,13 @@ class Gestor:
         if contabilidad_incompleta:
             # No se inventa PnL: con atribución dudosa el resultado es DESCONOCIDO (no cuenta como evidencia).
             res = dict(res, pnl_neto=None, r_neto=None, r_bruto=None, pnl_bruto=None, contabilidad="incompleta")
+        # F1-03 (A2-E-006): al repetir un cierre cortado, la causa es la que ya quedó en el ledger; en una operación
+        # que estaba saliendo («cerrando»), la de esa salida. Solo si no hay ninguna se deduce de los fills.
+        previo = self._cierre_en_ledger(op) if repetido else None
+        if previo and previo.get("causa"):
+            causa = previo["causa"]
+        if causa is None and op.get("estado") == "cerrando" and op.get("causa_pendiente"):
+            causa = op["causa_pendiente"]
         if causa is None:
             r = res["r_bruto"]
             causa = ("desconocida (sin fills de salida)" if r is None else
@@ -1683,12 +1780,18 @@ class Gestor:
         if (cola["peor_que_trigger_pct"] or 0) > 0 and str(causa).startswith("stop"):
             self._ev("alerta", op, severidad="aviso", precio_referencia="fill",
                      mensaje=f"salida por stop {cola['peor_que_trigger_pct']:.3f}% peor que el trigger")
-        self._ev("cierre", op, causa=causa, riesgo_plan_usd=op.get("riesgo_plan_usd"), **cola, pnl_bruto=res["pnl_bruto"], comisiones=res["comisiones"], funding=res["funding"],
-                 pnl_neto=res["pnl_neto"], r_bruto=res["r_bruto"], r_neto=res["r_neto"],
-                 riesgo_inicial_usd=res["riesgo_inicial_usd"], precio_medio_entrada=res["precio_medio_entrada"],
-                 precio_medio_salida=res["precio_medio_salida"], deslizamiento_entrada_pct=res["deslizamiento_entrada_pct"],
-                 datos_fills=datos_fills, ordenes_sin_confirmar=pendientes, cierre_id=f"{op['trade_id']}:cierre",
-                 **({"ampliacion": ampliacion} if ampliacion and not contabilidad_incompleta else {}))
+        if previo:
+            self.log.warning("%s: el cierre de %s ya estaba en el ledger (corte a mitad); no lo repito.", moneda,
+                             op["trade_id"])
+        else:
+            self._ev("cierre", op, causa=causa, riesgo_plan_usd=op.get("riesgo_plan_usd"), **cola,
+                     pnl_bruto=res["pnl_bruto"], comisiones=res["comisiones"], funding=res["funding"],
+                     pnl_neto=res["pnl_neto"], r_bruto=res["r_bruto"], r_neto=res["r_neto"],
+                     riesgo_inicial_usd=res["riesgo_inicial_usd"], precio_medio_entrada=res["precio_medio_entrada"],
+                     precio_medio_salida=res["precio_medio_salida"],
+                     deslizamiento_entrada_pct=res["deslizamiento_entrada_pct"],
+                     datos_fills=datos_fills, ordenes_sin_confirmar=pendientes, cierre_id=f"{op['trade_id']}:cierre",
+                     **({"ampliacion": ampliacion} if ampliacion and not contabilidad_incompleta else {}))
         if pendientes:
             self.ej.congelar(moneda, "quedan órdenes del bot sin confirmar tras cerrar", "ambigua", op["trade_id"])
             self.avisar(f"⚠️ {moneda}: tras cerrar quedan órdenes del bot sin cancelación confirmada ({len(pendientes)}). "

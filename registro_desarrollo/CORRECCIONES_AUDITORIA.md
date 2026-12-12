@@ -21,7 +21,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 | F0-02 + F0-04 | A2-S-004, A3-U-017, A2-S-001 | hecha (un solo commit: tocan las mismas líneas de `panel.py`) | 8c4ba31 | no (panel.py y panel.hosts_permitidos son «sin efecto») |
 | F1-01 | A2-E-001, A3-U-023 | hecha | 68737fb | cambia (gestor.py, bot.py, config `ordenes`) |
-| F1-02 | A2-E-008, A2-E-014, A3-U-025, A2-S-007 | hecha | (ver git log: «F1-02») | cambia (bot.py, parada_experimental.py; panel.py, taller.py y alertas.py son «sin efecto») |
+| F1-02 | A2-E-008, A2-E-014, A3-U-025, A2-S-007 | hecha | 33db0b0 | cambia (bot.py, parada_experimental.py; panel.py, taller.py y alertas.py son «sin efecto») |
+| F1-03 | A2-E-002, A2-E-003, A2-E-004, A2-E-005, A2-E-006, A2-E-007, A1-Q-021 | hecha | (este commit) | cambia (gestor.py, ledger.py, bot.py, papel.py) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -60,7 +61,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 y F1-02 hechas; siguiente F1-04 (Taller), según el orden del handoff (F1-02 → F1-04 → F1-05).
+- Fase 1: F1-01, F1-02 y F1-03 hechas; siguiente F1-04 (Taller), según el orden del handoff (F1-02 → F1-04 → F1-05).
 
 ## Notas por tarea
 
@@ -134,3 +135,40 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - No reduce entradas: quita una parada injustificada; lo demás solo informa.
 - Pruebas: `tests/test_parada_visible.py` (6, todas fallan con el código anterior). `test_panel_web` amplía su lista
   cerrada de comandos con `/revisarparada`. Batería: 1570 OK.
+
+### F1-03 · Persistencia y recuperación tras un corte
+
+- Antes (`F1-03_antes.txt`, `F1-03_antes_extra.txt`; `2A_reinicios.py` y escenarios extra en la copia):
+  - R4 (stop puesto y corte antes de guardar): dos stops en la cuenta y mercado congelado; R4b, congelado y sin
+    breakeven;
+  - R5c (ampliación enviada y corte): congelado, el stop solo cubre el tamaño original;
+  - R6 (corte dentro del cierre): la causa pasa a «stop-loss»; R6b (cierre escrito y corte): DOS eventos de cierre;
+  - R7d (estado dañado, segundo arranque): arranca con el estado vacío;
+  - R8 (`papel.json` dañado): JSONDecodeError al arrancar;
+  - R9 (línea del ledger cortada): la línea siguiente también se pierde;
+  - R10 (rotación del ledger con el archivo abierto en Windows): PermissionError en el registro.
+- Después (`F1-03_despues.txt`): R4 y R4b adoptan el stop (uno solo, sin congelar, `en_breakeven` true); R5c completa
+  la ampliación y el stop cubre el tamaño nuevo; R6 y R6b conservan la causa original con un solo cierre; R7d no
+  arranca a ciegas (`EstadoDanado`, con instrucciones); R8 recupera de `papel.json.bak` (y, sin copia, no arranca:
+  `ErrorArranque`, salida 3); R9 solo se pierde la línea cortada; R10 aplaza la rotación y el evento se escribe.
+- Cambios:
+  - `gestor._adoptar_ordenes_propias`: antes de conciliar, las órdenes de la cuenta cuyo cloid consta en el ledger
+    para la operación abierta de esa moneda se adoptan (un stop pasa a ser el stop de la operación si no tenía uno
+    vivo). `_orden_propia` relee la caché del ledger si el cloid no está (como mucho cada 60 s).
+  - `gestor._adoptar_ampliacion`: si la cuenta creció y la ampliación consta enviada en el ledger con fills que lo
+    explican, se completa (`_aplicar_ampliacion`, compartida con `ampliar`). `ampliar` y `cerrar` guardan el estado
+    antes de enviar.
+  - `gestor.procesar_cierre`: si el cierre ya consta en el ledger (`cierre_en_curso` + `_cierre_en_ledger`), usa su
+    causa y no lo escribe otra vez; una operación en «cerrando» usa `causa_pendiente`.
+  - `ledger`: repara el final de línea antes de escribir (`_reparar_final`), rotación con reintentos y aplazada si
+    Windows la bloquea (aviso como mucho una vez por hora, `ultimo_error`); `cierres_unicos` / `primer_cierre`, que
+    usan `curva_valor`, `trazabilidad`, `revision_proceso` y `feed` (todos cuentan el mismo cierre una vez).
+  - `bot.cargar_estado_seguro`: si ya hay un `estado.json.danado-*` y no hay estado, no arranca con el estado vacío
+    (`EstadoDanado`) salvo que haya `.bak` válida; `.bak` escrita con copia + reemplazo; `guardar_json` con fsync.
+  - `papel.cargar_papel`: JSON dañado → copia `.danado-<marca>` y carga `.bak`; sin `.bak`, `PapelDanado` →
+    `ErrorArranque`. `papel.json.bak` se renueva como mucho cada 60 s (puede tener hasta 60 s menos de historia).
+- R5 (ampliación sin ninguna orden en el ledger) sigue congelando a propósito: no hay forma de saber de quién es la
+  diferencia, y no está en el criterio de la ficha.
+- No reduce entradas: adopta lo que antes congelaba.
+- Pruebas: `tests/test_persistencia_cortes.py` (9; con el código anterior fallan las 9). Batería: 1579 OK.
+

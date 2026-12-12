@@ -27,10 +27,16 @@ FILL_REALISTA de la cuenta principal puede sumarse al efectivo o al PnL principa
 """
 
 import json
+import logging
 import os
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
+
+from compat import reemplazar
+
+log = logging.getLogger("bot")
 
 VERSION_ESQUEMA = 2
 ORIGENES = ("real", "simulado", "shadow", "backtest")
@@ -152,6 +158,7 @@ class Ledger:
         self.bloqueo = threading.Lock()
         self.ultimo_error = None
         self.observador = None          # función(evento) opcional (feed del panel). Nunca rompe el ledger.
+        self._aviso_rotacion = 0.0
 
     # ------------------------------------------------------------ escritura
     def registrar(self, tipo, trade_id=None, origen=None, /, **datos):
@@ -176,6 +183,7 @@ class Ledger:
             raise ErrorLedger("un evento no puede contener saltos de línea sin escapar")
         with self.bloqueo:
             self._rotar_si_hace_falta()
+            self._reparar_final()
             with open(self.ruta, "a", encoding="utf-8") as fh:
                 fh.write(linea + "\n")
                 fh.flush()
@@ -190,13 +198,42 @@ class Ledger:
                 self.ultimo_error = f"observador: {e}"
         return evento
 
+    def _reparar_final(self):
+        """F1-03 (A2-E-004): si la última línea quedó cortada (un corte a mitad de escritura), se cierra con un salto de
+        línea antes de escribir; si no, el evento siguiente se pegaba a ella y también se perdía. La línea cortada
+        sigue siendo ilegible (leer() la anota en «problemas»), pero ya no arrastra a la siguiente."""
+        try:
+            with open(self.ruta, "rb") as fh:
+                fh.seek(0, os.SEEK_END)
+                if fh.tell() == 0:
+                    return
+                fh.seek(-1, os.SEEK_END)
+                ultimo = fh.read(1)
+        except OSError:
+            return
+        if ultimo != b"\n":
+            with open(self.ruta, "ab") as fh:
+                fh.write(b"\n")
+            self.ultimo_error = "la última línea del ledger estaba cortada: se cierra y se sigue escribiendo"
+            log.warning("Ledger %s: la última línea estaba cortada; la cierro y sigo.", self.ruta)
+
     def _rotar_si_hace_falta(self):
         try:
             if os.path.getsize(self.ruta) < self.max_bytes:
                 return
         except OSError:
             return
-        os.replace(self.ruta, destino_libre(self.carpeta, "ledger"))
+        # F1-03 (A2-E-005): en Windows os.replace falla si el panel tiene el ledger abierto. Se reintenta un poco
+        # (compat.reemplazar, ~1,5 s como mucho: estamos en el flujo de órdenes) y, si sigue sin poder, se APLAZA la
+        # rotación con un aviso: el evento se escribe igual en el archivo actual y se vuelve a probar en el siguiente.
+        try:
+            reemplazar(self.ruta, destino_libre(self.carpeta, "ledger"), intentos=6)
+        except OSError as e:
+            self.ultimo_error = f"rotación del ledger aplazada: {e}"
+            ahora = time.time()
+            if ahora - self._aviso_rotacion > 3600:
+                self._aviso_rotacion = ahora
+                log.warning("No pude rotar el ledger (%s); lo aplazo y sigo escribiendo en el actual.", e)
 
     # ------------------------------------------------------------ lectura
     def archivos(self):
@@ -329,6 +366,29 @@ def _repetido(op, ev):
                 return True
             vistos.add((campo, v))
     return False
+
+
+def cierres_unicos(eventos):
+    """F1-03 (A1-Q-021, A2-E-006): los eventos «cierre» con la MISMA regla que operaciones(): de cada cierre_id cuenta
+    el PRIMERO (tras un corte a mitad del cierre podía quedar otro). Los antiguos sin cierre_id se dejan todos. La
+    usan trazabilidad, revision_proceso, curva_valor y el feed, para que todas las lecturas coincidan."""
+    vistos, out = set(), []
+    for e in eventos or []:
+        if e.get("tipo") != "cierre":
+            continue
+        cid = e.get("cierre_id")
+        if cid:
+            if cid in vistos:
+                continue
+            vistos.add(cid)
+        out.append(e)
+    return out
+
+
+def primer_cierre(eventos):
+    """El cierre que cuenta de los eventos de UNA operación (el primero), o None."""
+    u = cierres_unicos(eventos)
+    return u[0] if u else None
 
 
 def aplicar(op, ev):

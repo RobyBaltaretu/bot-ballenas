@@ -16,6 +16,8 @@ en promocion.py, no cambia la huella). Sirve además para calibrar la simulació
 """
 from datetime import datetime
 
+from ledger import primer_cierre
+
 VERSION = 1
 # Penalización por comprobación (sobre 100). Un «fallo» es algo que no debería pasar; un «aviso», algo a vigilar.
 PENALIZACION = {"fallo": 25, "aviso": 10, "info": 0}
@@ -124,7 +126,7 @@ def nota(op):
               f"Comisiones y funding: {cr:+.3f} R ({'se comen' if cr > 0 else 'suman'} {abs(cr) * 100:.0f} % del riesgo).", cr)
 
     # 6. Salida: deslizamiento del stop y pérdida frente al riesgo.
-    cierre = next((e for e in reversed(eventos) if e.get("tipo") == "cierre"), None)
+    cierre = primer_cierre(eventos)               # F1-03 (A1-Q-021): el mismo cierre que ledger.operaciones()
     if cierre is not None:
         if str(cierre.get("causa") or "").startswith("stop"):
             peor = _num(cierre.get("peor_que_trigger_pct"))

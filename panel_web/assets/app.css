@@ -1571,4 +1571,4 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
 .descarte-motivo { color: var(--texto-2); font-size: .9em; }
 .cabecera-descartes { margin-bottom: var(--e3); }
 .cabecera-descartes p { margin: .2rem 0; }
-.cabecera-descartes button[aria-pressed="true"] { border-color: var(--ambar); color: var(--ambar); }
+.cabecera-descartes button[aria-pressed="true"], .selector-ambito button[aria-pressed="true"] { border-color: var(--ambar); color: var(--ambar); }

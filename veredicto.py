@@ -320,7 +320,11 @@ def resumen_determinista(cerradas, desde=None, ahora=None):
     total = _resumen_r(filas)
     rs = sorted((f["r_neto"] for f in filas if f.get("r_neto") is not None), reverse=True)
     sin_mejores = round(sum(rs[2:]) / len(rs[2:]), 3) if len(rs) > 2 else None
-    hallazgos = [f"Operaciones cerradas: {total['n']}."]
+    # F1-06 (A3-U-001): «cerradas» cuenta TODAS las que cuentan (como Inicio y «Por vía»); las que no tienen R, aparte.
+    desconocidas = sum(1 for f in filas if f.get("pnl_neto") is None)
+    hallazgos = [f"Operaciones cerradas: {len(filas)}"
+                 + (f" ({total['n']} con R" + (f", {desconocidas} sin resultado" if desconocidas else "") + ")."
+                    if total["n"] != len(filas) else ".")]
     if total["n"]:
         hallazgos.append(f"Media {total['r_medio']:+.3f} R; resultado neto {total['pnl_usd']:+.2f} USD.")
         ganan = sum(1 for r in rs if r > 0)
@@ -339,6 +343,7 @@ def resumen_determinista(cerradas, desde=None, ahora=None):
     return {"ts": ahora, "hallazgos": hallazgos, "total": total, "por_estrategia": en_vivo(filas),
             # F1-04 (A3-U-015): la fecha de los DATOS (último cierre contado), no la del cálculo.
             "datos_ts": max(cierres) if cierres else None,
+            "cerradas": len(filas), "desconocidas": desconocidas, "desde": desde,
             "concentracion": conc,
             "r_medio_sin_dos_mejores": sin_mejores,
             "ia": {"estado": "retirada"},

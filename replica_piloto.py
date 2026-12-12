@@ -107,7 +107,10 @@ def _en_universo(moneda, mercados):
 
 def _distancia_stop(op):
     """Distancia relativa del stop inicial (riesgo / nocional). None si no se puede saber."""
-    pe, te, rr = op.get("precio_medio_entrada"), op.get("tam_entrada"), op.get("riesgo_inicial_usd")
+    # F1-06 (A1-Q-007): con la entrada ORIGINAL (1 R es el riesgo de la entrada original; la ampliación es aparte).
+    pe = op.get("precio_entrada_original") or op.get("precio_medio_entrada")
+    te = op.get("tam_entrada_original") or op.get("tam_entrada")
+    rr = op.get("riesgo_inicial_usd")
     if not pe or not te or not rr:
         return None
     return rr / (pe * te)

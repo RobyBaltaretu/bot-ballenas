@@ -35,6 +35,8 @@ export function conSigno(v, dec = 2, sufijo = "") {
 /** Número con color Y signo/texto (el color nunca es la única señal). */
 export function resultado(v, dec = 2, sufijo = " $") {
   if (!hay(v)) return h("span", {clase: "tenue", title: "dato no disponible"}, "— desconocido");
+  // F1-06 (A3-U-019): lo que redondea a cero se muestra como cero (sin flecha ni color), nunca «▼ −0,00 $».
+  if (Math.abs(Number(v)) < 0.5 * 10 ** -dec) v = 0;
   const clase = Number(v) > 0 ? "sube" : Number(v) < 0 ? "baja" : null;
   const flecha = Number(v) > 0 ? "▲ " : Number(v) < 0 ? "▼ " : "";
   return h("span", {clase: ["num", clase]}, flecha + conSigno(v, dec, sufijo));

@@ -10,9 +10,10 @@ from tests.test_taller import AHORA, Taller, sano
 
 
 def load_tests(loader, tests, pattern):
+    # Solo las pruebas propias (Vigila hereda de Taller y no debe volver a ejecutar las suyas).
     suite = unittest.TestSuite()
     for caso in (Vigila, PortadaConDatosViejos):
-        suite.addTests(loader.loadTestsFromTestCase(caso))
+        suite.addTests(caso(n) for n in sorted(vars(caso)) if n.startswith("test_"))
     return suite
 
 

@@ -18,7 +18,7 @@ import {info} from "../info.js";
 
 const ESTADOS = {senal: "señal", aprobada: "aprobada", rechazada: "rechazada", enviada: "orden enviada", abierta: "abierta",
   parcial: "parcial", completada: "completada", cerrando: "cerrando", cerrada: "cerrada", error: "error",
-  desconocido: "desconocido", shadow: "Observada, sin orden", shadow_cerrada: "Observada, sin orden · cerrada (modelado)"};
+  desconocido: "desconocido", no_ejecutada: "no ejecutada", shadow: "Observada, sin orden", shadow_cerrada: "Observada, sin orden · cerrada (modelado)"};
 const CLASE_ESTADO = {cerrada: null, abierta: "info", rechazada: null, error: "mal", desconocido: "aviso", cerrando: "aviso"};
 
 const filtros = {estado: "", moneda: "", lado: "", estrategia: "", origen: "", q: "", solo_ejecutadas: "1", pagina: 1};
@@ -227,19 +227,25 @@ function barraR(r) {
 }
 
 function filaHistorial(f) {
-  const cerrada = f.estado === "cerrada";
+  // F1-06 (A3-U-007): estado de la vista (una entrada completada sigue abierta; una «cerrada» sin fills no se ejecutó).
+  const est = f.estado_vista || f.estado;
+  const cerrada = est === "cerrada";
+  // F1-06 (A3-U-008): el precio de la entrada ORIGINAL; si hubo ampliación, la media con ella va aparte y rotulada.
+  const pxEntrada = hay(f.precio_entrada_original) ? f.precio_entrada_original : f.precio_medio_entrada;
+  const media = f.ampliada && hay(f.precio_medio_entrada) && f.precio_medio_entrada !== pxEntrada
+    ? ` (media con la ampliación ${precio(f.precio_medio_entrada)})` : "";
   const gana = cerrada && hay(f.pnl_neto) ? f.pnl_neto >= 0 : null;
   return h("li", {clase: ["hist", gana === null ? "neutra" : gana ? "gana" : "pierde"]},
     h("a", {clase: "fila", href: `#/operacion/${encodeURIComponent(f.trade_id)}`, "aria-label": `${f.moneda || "—"} ${lado(f.lado)}: ver la operación`},
       h("span", {clase: ["avatar", f.lado === "L" ? "largo" : f.lado === "S" ? "corto" : null], "aria-hidden": "true"}, String(f.moneda || "?").slice(0, 4)),
       h("div", {clase: "centro"},
         h("div", {clase: "titulo"}, `${f.moneda || "—"} · ${lado(f.lado)}`),
-        h("div", {clase: "sub"}, h("span", {}, f.estrategia || "—"), h("span", {}, fecha(f.abierta_ts)), estadoOp(f.estado),
+        h("div", {clase: "sub"}, h("span", {}, f.estrategia || "—"), h("span", {}, fecha(f.abierta_ts)), estadoOp(est),
           f.ampliada ? chip("ampliada", "info") : null),
         f.descarte ? h("div", {clase: "sub descarte-motivo"}, (f.descarte.grupo === "sombra" ? "en sombra por diseño: " : "descartada por: ")
           + (f.descarte.motivos || []).join(" · ")) : null,
-        hay(f.tam) && hay(f.precio_medio_entrada) ? h("div", {clase: "sub muy-tenue"},
-          `${num(f.tam, 4)} ${f.moneda || ""} a ${precio(f.precio_medio_entrada)}`
+        hay(f.tam) && hay(pxEntrada) ? h("div", {clase: "sub muy-tenue"},
+          `${num(f.tam, 4)} ${f.moneda || ""} · entrada a ${precio(pxEntrada)}${media}`
           + (hay(f.notional_entrada) ? ` · ${usd(f.notional_entrada)}` : "")
           + (hay(f.apalancamiento) ? ` · ${num(f.apalancamiento, 0)}×` : "")
           + (hay(f.precio_medio_salida) ? ` · salida ${precio(f.precio_medio_salida)}` : "")) : null),
@@ -272,6 +278,8 @@ function porDias(filas) {
 // F1-05 (A3-U-022): los descartes de estrategias operables (rechazos de verdad) van aparte de los de las que solo se
 // miden en sombra (apagadas, archivadas, observación): mezclados, los segundos tapaban a los primeros.
 let grupoDescarte = "operable";
+// F1-06 (A3-U-001): el Historial cuenta por defecto desde la última puesta a cero, como el saldo y el resto de vistas.
+let ambito = "puesta";
 
 function motivosLinea(motivos) {
   return (motivos || []).slice(0, 4).map(([m, n]) => `${m} (${n})`).join(", ");
@@ -293,6 +301,22 @@ function cabeceraDescartes(recargar) {
       boton("operable", "Estrategias que operan"), boton("sombra", "Solo en sombra"), boton("", "Todos")));
 }
 
+/** Ámbito de las cifras, escrito junto a ellas (F1-06): desde cuándo, y lo que no se suma. */
+function ambitoTexto(r) {
+  const partes = [r.desde ? `desde la puesta a cero (${fecha(r.desde)})` : "todo el registro"];
+  if (r.desconocidas) partes.push(`${r.desconocidas} sin resultado`);
+  if (r.no_ejecutadas) partes.push(`${r.no_ejecutadas} sin ejecutar, aparte`);
+  if (r.hipoteticas) partes.push(`${r.hipoteticas} con resultado estimado, aparte`);
+  return partes.join(" · ");
+}
+
+function selectorAmbito(r, recargar) {
+  const boton = (a, texto) => h("button", {type: "button", "aria-pressed": String(ambito === a),
+    onClick: () => { ambito = a; filtros.pagina = 1; recargar(); }}, texto);
+  return h("div", {clase: "acciones selector-ambito", role: "group", "aria-label": "Desde cuándo contar"},
+    boton("puesta", "Desde la puesta a cero"), boton("todo", "Todo el registro"));
+}
+
 function listaHistorial(modo, periodo = null) {
   const zona = h("div", {});
   const filtrosZona = h("div", {});
@@ -301,7 +325,8 @@ function listaHistorial(modo, periodo = null) {
     : periodo === "24h" ? {estado: "cerrada", cerrada_desde: Math.floor(Date.now() / 1000 - 86400)} : {})};
   let sobreEscribir = base;
   async function cargar() {
-    sobreEscribir = modo === "descartes" ? {...base, descarte: grupoDescarte} : base;
+    sobreEscribir = modo === "descartes" ? {...base, descarte: grupoDescarte}
+      : modo === "historial" && ambito === "puesta" ? {...base, ambito: "puesta"} : base;
     reemplazar(zona, h("p", {clase: "cargando"}, "Cargando operaciones…"));
     let d;
     try {
@@ -315,8 +340,8 @@ function listaHistorial(modo, periodo = null) {
     const csv = `/api/operaciones?${parametros({formato: "csv", pagina: "", ...sobreEscribir})}`;
     const cols = [
       {t: "Apertura", v: (f) => fecha(f.abierta_ts)}, {t: "Moneda", v: (f) => h("strong", {}, f.moneda || "—")}, {t: "Lado", v: (f) => lado(f.lado)},
-      {t: "Estrategia", v: (f) => f.estrategia || "—"}, {t: "Estado", v: (f) => estadoOp(f.estado)},
-      {t: "Resultado neto", v: (f) => f.estado === "cerrada" ? resultado(f.pnl_neto) : h("span", {clase: "tenue"}, hay(f.r_modelado) ? `modelado ${num(f.r_modelado)} R` : "—"), der: true},
+      {t: "Estrategia", v: (f) => f.estrategia || "—"}, {t: "Estado", v: (f) => estadoOp(f.estado_vista || f.estado)},
+      {t: "Resultado neto", v: (f) => (f.estado_vista || f.estado) === "cerrada" ? resultado(f.pnl_neto) : h("span", {clase: "tenue"}, hay(f.r_modelado) ? `modelado ${num(f.r_modelado)} R` : "—"), der: true},
       {t: "R neto", v: (f) => hay(f.r_neto) ? num(f.r_neto) : "—", der: true},
     ];
     if (modo === "descartes") cols.push({t: "Motivo", v: (f) => (f.descarte?.motivos || []).join(" · ") || "—"});
@@ -327,11 +352,12 @@ function listaHistorial(modo, periodo = null) {
       modo === "historial" ? h("p", {clase: "tenue"}, periodo === "24h" ? "Cierres de esta cuenta · últimas 24 h. " : "Historial completo de esta cuenta. ",
         periodo === "24h" ? h("a", {href: "#/operaciones/historial"}, "Ver todos los periodos") : null) : null,
       modo === "historial" ? h("div", {clase: "kpis-ops"},
-        kpi("Cerradas", cifraViva("ops.cerradas", r.cerradas ?? 0, (n) => String(Math.round(n))), "con el filtro actual"),
+        kpi("Cerradas", cifraViva("ops.cerradas", r.cerradas ?? 0, (n) => String(Math.round(n))), ambitoTexto(r)),
         kpi("Resultado neto", resultado(r.pnl_neto), "tras comisiones y funding", info("pnl_neto", "resultado neto")),
         kpi("R neto medio", hay(r.r_neto_medio) ? conSigno(r.r_neto_medio, 3) : "—", "por operación", info("r", "R")),
         h("div", {clase: "kpi anillo-kpi"}, anilloGanadoras(ganadoras), h("div", {}, h("span", {clase: "etq"}, "Ganadoras"),
           h("span", {clase: "tenue"}, ganadoras === null ? "sin cerradas" : "de las cerradas")))) : null,
+      modo === "historial" ? selectorAmbito(r, cargar) : null,
       modo === "historial" ? pulso(d.filas) : null,
       (d.problemas_ledger || []).length ? h("p", {clase: "aviso"}, `El registro tiene ${d.problemas_ledger.length} línea(s) que no se pudieron leer.`) : null,
       modo === "descartes" ? cabeceraDescartes(cargar) : null,
@@ -799,7 +825,7 @@ function pestanaVias() {
     const t = d.total || {};
     const cols = [
       {t: "Vía / estrategia", v: (x) => x.sub ? h("span", {clase: "tenue"}, `· ${x.estrategia}`) : h("strong", {}, x.nombre)},
-      {t: "Cerradas", v: (x) => String(x.n ?? 0) + (x.desconocidas ? ` (+${x.desconocidas} sin resultado)` : ""), der: true},
+      {t: "Cerradas", v: (x) => String(x.n ?? 0) + (x.desconocidas ? ` (${x.desconocidas} sin resultado)` : ""), der: true},
       {t: "Neto", v: (x) => resultado(x.pnl), der: true},
       {t: "R medio", v: (x) => hay(x.r_medio) ? conSigno(x.r_medio, 2) : "—", der: true},
       {t: "t", v: (x) => hay(x.t) ? num(x.t, 2) : "—", der: true},

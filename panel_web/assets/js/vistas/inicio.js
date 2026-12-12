@@ -91,12 +91,14 @@ function serie(b, ahora, per) {
   const [ventana] = PERIODOS[per];
   const puntos = (b.historial_saldo || []).filter(([t, v]) => hay(t) && hay(v) && ahora - t <= ventana).map(([t, v]) => [t, Number(v)]);
   const tAct = b.saldo_ts || b.ts;
-  if (hay(b.saldo) && hay(tAct) && (!puntos.length || tAct > puntos[puntos.length - 1][0])) puntos.push([tAct, Number(b.saldo)]);
+  // F1-06 (A3-U-019): el saldo vivo, redondeado a céntimos como el historial (si no, una diferencia de milésimas cae en vertical).
+  if (hay(b.saldo) && hay(tAct) && (!puntos.length || tAct > puntos[puntos.length - 1][0])) puntos.push([tAct, Math.round(Number(b.saldo) * 100) / 100]);
   return puntos;
 }
 
 function variacion(desde, hasta, texto) {
-  const dif = hasta - desde;
+  const bruto = hasta - desde;
+  const dif = Math.abs(bruto) < 0.005 ? 0 : bruto;       // F1-06 (A3-U-019): sin cambio = 0,00 sin color
   const rel = desde ? dif / desde * 100 : null;
   // Flecha + signo + color: el color nunca es la única pista (fase 2 del rediseño).
   return [resultado(dif), h("span", {clase: ["num", "cambio", dif > 0 ? "sube" : dif < 0 ? "baja" : null]},
@@ -107,6 +109,7 @@ function variacion(desde, hasta, texto) {
 function grafico(puntos, cifra, linea) {
   const vs = puntos.map((p) => p[1]);
   return graficoLinea(puntos, {cifra, linea, valor: usd, pie: (v0, vi, t) => variacion(v0, vi, fecha(t)),
+    rangoMin: Math.max(2, Math.abs(vs[vs.length - 1] || 0) * 0.01),     // ±1 $ o ±0,5 % del saldo
     etiqueta: `Evolución del saldo: de ${usd(vs[0])} a ${usd(vs[vs.length - 1])}`});
 }
 
@@ -118,8 +121,10 @@ function desglose(d, per) {
   const pos = b.posiciones || [];
   const abiertas = pos.some((p) => !hay(p.pnl_no_realizado)) ? null : pos.reduce((s, p) => s + Number(p.pnl_no_realizado), 0);
   return h("div", {clase: "desglose"},
-    h("span", {}, h("span", {clase: "tenue"}, `Cerradas ${PERIODOS[per][1] || "desde el inicio"} (${c.n}): `), resultado(c.pnl),
-      c.desconocidas ? h("span", {clase: "tenue"}, ` · ${c.desconocidas} sin resultado`) : null),
+    // F1-06 (A3-U-001): el ámbito junto a la cifra (la misma cuenta que Historial, «Por vía» e informe).
+    h("span", {}, h("span", {clase: "tenue"}, `Cerradas ${PERIODOS[per][1] || (c.desde ? `desde la puesta a cero (${fecha(c.desde)})` : "desde el inicio")} (${c.n}): `), resultado(c.pnl),
+      c.desconocidas ? h("span", {clase: "tenue"}, ` · ${c.desconocidas} sin resultado`) : null,
+      c.hipoteticas ? h("span", {clase: "tenue"}, ` · ${c.hipoteticas} con resultado estimado aparte (${usd(c.pnl_hipotetico)})`) : null),
     h("span", {}, h("span", {clase: "tenue"}, `Abiertas ahora (${pos.length}): `), resultado(abiertas)));
 }
 
@@ -457,7 +462,7 @@ function resumenCuenta(d) {
     h("div", {clase: "resumen-cuenta-acciones"},
       h("a", {clase: "boton", href: rutaOperaciones(cuentaActual, "descartes")}, "Ver por qué no abrió"),
       h("a", {clase: "boton", href: rutaOperaciones(cuentaActual, "historial")}, "Ver últimos cierres")),
-    h("p", {clase: "muy-tenue"}, "El historial incluye todos los periodos. La cifra anterior, cuando está disponible, incluye solo cierres de las últimas 24 h."));
+    h("p", {clase: "muy-tenue"}, "El historial cuenta por defecto desde la última puesta a cero, como el saldo (con la opción «Todo el registro»). La cifra anterior, cuando está disponible, incluye solo los cierres de las últimas 24 h."));
 }
 
 function pintar() {

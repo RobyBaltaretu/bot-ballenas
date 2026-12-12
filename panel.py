@@ -44,7 +44,7 @@ import config_panel
 from configuracion import enmascarar_direccion, sin_secretos
 from feed import TIPOS as TIPOS_FEED
 from feed import LectorFeed, filtro_desde_parametros
-from ledger import VIAS, Ledger, sumable_al_principal
+from ledger import VIAS, Ledger, estadistica_cerradas, resumen_cuenta, seleccion_cuenta, sumable_al_principal
 from observabilidad import COMPONENTES, leer_logs_estructurados, ocultar_secretos
 import parada_experimental
 import veredicto
@@ -325,6 +325,14 @@ def fila_operacion(op):
     f["notional_entrada"] = pe * te if pe and te else None
     f["ampliada"] = bool(op.get("ampliacion") or op.get("fills_ampliacion"))
     f["via"] = op.get("via")
+    # F1-06 (A3-U-008): el precio de la entrada ORIGINAL (la ampliación entra en otro momento y a otro precio).
+    f["precio_entrada_original"] = op.get("precio_entrada_original")
+    f["tam_entrada"], f["naturaleza"], f["cuenta"] = op.get("tam_entrada"), op.get("naturaleza"), op.get("cuenta")
+    # F1-06 (A3-U-007): estado para la vista. Una posición con la entrada completada sigue ABIERTA; una «cerrada» sin
+    # fills de entrada nunca se ejecutó (y no cuenta en los KPIs).
+    est = op.get("estado")
+    f["estado_vista"] = ("abierta" if est in ("completada", "parcial")
+                         else "no_ejecutada" if est == "cerrada" and not op.get("tam_entrada") else est)
     return f
 
 
@@ -338,19 +346,9 @@ def _ultima_puesta_a_cero():
 
 
 def _estadistica(filas):
-    """n, neto, R medio, t del R medio y % de ganadoras. Un resultado desconocido no cuenta como 0: va aparte."""
-    validas = [f for f in filas if f.get("pnl_neto") is not None]
-    rs = [f["r_neto"] for f in validas if f.get("r_neto") is not None]
-    n = len(rs)
-    media = sum(rs) / n if n else None
-    t = None
-    if n >= 3:
-        var = sum((r - media) ** 2 for r in rs) / (n - 1)
-        t = round(media / (var / n) ** 0.5, 2) if var > 0 else None
-    return {"n": len(validas), "desconocidas": len(filas) - len(validas),
-            "pnl": round(sum(f["pnl_neto"] for f in validas), 4) if validas else None,
-            "r_medio": round(media, 3) if media is not None else None, "t": t,
-            "ganan_pct": round(100 * sum(1 for f in validas if f["pnl_neto"] > 0) / len(validas), 1) if validas else None}
+    """n, neto, R medio, t y % de ganadoras (F1-06: la misma cuenta que ledger.estadistica_cerradas). Un resultado
+    desconocido no cuenta como 0: va en n y en «desconocidas»."""
+    return estadistica_cerradas(filas)
 
 
 def resumen_vias(modo):
@@ -360,8 +358,7 @@ def resumen_vias(modo):
     última puesta a cero, como el saldo. Solo describe; no decide ni cambia nada."""
     desde = _ultima_puesta_a_cero() if modo == "simulado" else 0.0
     ops, _ = CACHE.obtener()
-    filas = [o for o in ops.values() if o.get("estado") == "cerrada" and o.get("origen") == modo
-             and (a_epoch(o.get("cerrada_ts")) or 0) >= desde]
+    filas, _, _ = seleccion_cuenta(ops.values(), modo, desde)          # F1-06: la misma regla que Inicio e informe
     vias = {}
     for o in filas:
         # 12/12/2026: lo abierto fuera de los mercados del piloto va en su propio grupo (no se mezcla con su vía).
@@ -375,7 +372,7 @@ def resumen_vias(modo):
                            estrategias=sorted(({"estrategia": k, **_estadistica(x)} for k, x in por_est.items()),
                                               key=lambda e: -(e["n"] or 0))))
     salida.sort(key=lambda x: -(x["n"] or 0))
-    return {"modo": modo, "desde": desde or None, "total": _estadistica(filas), "vias": salida}
+    return {"modo": modo, "desde": desde or None, "total": resumen_cuenta(ops.values(), modo, desde), "vias": salida}
 
 
 def resumen_piloto():
@@ -679,8 +676,14 @@ def filtrar_operaciones(params):
     filas = [fila_operacion(o) for o in ops.values()]
     for campo in ("estado", "moneda", "lado", "estrategia", "origen"):
         v = _f(params, campo)
-        if v:
+        if campo == "estado" and v in ("abierta", "no_ejecutada"):          # F1-06: estados de la vista
+            filas = [x for x in filas if x.get("estado_vista") == v]
+        elif v:
             filas = [x for x in filas if str(x.get(campo) or "") == v]
+    if _f(params, "ambito") == "puesta":        # F1-06 (A3-U-001): desde la última puesta a cero, como el saldo
+        cero = _ultima_puesta_a_cero()
+        filas = [x for x in filas if x.get("estado_vista") in ("abierta", "cerrando")
+                 or ((x.get("cerrada_ts") if x.get("estado") == "cerrada" else x.get("abierta_ts")) or 0) >= cero]
     if _f(params, "solo_ejecutadas") == "1":
         filas = [x for x in filas if x["estado"] not in NO_EJECUTADAS]
     grupo = _f(params, "descarte")              # F1-05: «operable» (rechazos de verdad) o «sombra» (por diseño)
@@ -712,14 +715,16 @@ def pagina_operaciones(params):
     por = max(1, min(int(_f(params, "por_pagina", 50) or 50), 500))
     pagina = max(1, int(_f(params, "pagina", 1) or 1))
     total = len(filas)
-    ejecutadas = [x for x in filas if x.get("estado") == "cerrada"]
-    netos = [x["pnl_neto"] for x in ejecutadas if x.get("pnl_neto") is not None]
-    rs = [x["r_neto"] for x in ejecutadas if x.get("r_neto") is not None]
+    # F1-06 (A3-U-001): los KPIs con la misma regla que Inicio, «Por vía» e informe (ledger.seleccion_cuenta).
+    modo = _f(params, "origen") or (leer_json("panel_datos.json", {}) or {}).get("modo") or "simulado"
+    cuentan, no_ejec, hipo = seleccion_cuenta(filas, modo)
+    est = estadistica_cerradas(cuentan)
     return {"total": total, "pagina": pagina, "por_pagina": por, "paginas": max(1, -(-total // por)),
             "filas": filas[(pagina - 1) * por: pagina * por],
-            "resumen": {"cerradas": len(ejecutadas), "pnl_neto": round(sum(netos), 4) if netos else None,
-                        "r_neto_medio": round(sum(rs) / len(rs), 3) if rs else None,
-                        "ganadoras_pct": round(sum(1 for x in rs if x > 0) / len(rs) * 100, 1) if rs else None},
+            "resumen": {"cerradas": est["n"], "pnl_neto": est["pnl"] if est["n"] else None,
+                        "r_neto_medio": est["r_medio"], "ganadoras_pct": est["ganan_pct"],
+                        "desconocidas": est["desconocidas"], "no_ejecutadas": len(no_ejec), "hipoteticas": len(hipo),
+                        "desde": _ultima_puesta_a_cero() if _f(params, "ambito") == "puesta" else None},
             "problemas_ledger": problemas[:20],
             "valores": {k: sorted({str(x.get(k)) for x in filas if x.get(k)}) for k in ("moneda", "estrategia", "origen")}}
 
@@ -933,26 +938,14 @@ def diagnostico():
 # ================================================================ resumen
 def resumen_cerradas(modo):
     """Resultado neto de las operaciones cerradas por periodo (mismos periodos que el gráfico del saldo). En simulado,
-    «Todo» empieza en la última puesta a cero: lo anterior no está en el saldo actual. Un resultado desconocido no
-    se suma como 0: se cuenta aparte."""
-    desde = 0.0
-    if modo == "simulado":
-        try:
-            marcas = [datetime.strptime(n, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).timestamp()
-                      for n in os.listdir(ruta("archivo_reinicios")) if re.fullmatch(r"\d{8}T\d{6}Z", n)]
-            desde = max(marcas, default=0.0)
-        except OSError:
-            pass
+    «Todo» empieza en la última puesta a cero: lo anterior no está en el saldo actual. F1-06 (A3-U-001): la misma regla
+    que Historial, «Por vía» e informe (ledger.resumen_cuenta). Un resultado desconocido no se suma como 0."""
+    desde = _ultima_puesta_a_cero() if modo == "simulado" else 0.0
     ahora = time.time()
     ops, _ = CACHE.obtener()
-    cerradas = [(a_epoch(o.get("cerrada_ts")), o.get("pnl_neto")) for o in ops.values()
-                if o.get("estado") == "cerrada" and o.get("origen") == modo]
-    cerradas = [(t, p) for t, p in cerradas if t and t >= desde]
     out = {}
-    for periodo, ventana in (("1D", 86400), ("1S", 7 * 86400), ("Todo", float("inf"))):
-        filas = [p for t, p in cerradas if ahora - t <= ventana]
-        conocidas = [p for p in filas if p is not None]
-        out[periodo] = {"n": len(filas), "pnl": round(sum(conocidas), 4), "desconocidas": len(filas) - len(conocidas)}
+    for periodo, ventana in (("1D", 86400), ("1S", 7 * 86400), ("Todo", None)):
+        out[periodo] = resumen_cuenta(ops.values(), modo, max(desde, ahora - ventana) if ventana else desde)
     return out
 
 
@@ -1057,6 +1050,16 @@ def filas_cerradas(modo):
              # P02-T01: en simulado/real solo cuenta lo que se puede sumar al principal (nunca lo hipotético).
              and (modo == "shadow" or sumable_al_principal(o))]
     return [f for f in filas if f["cerrada_ts"]]
+
+
+def filas_informe(modo, desde=None):
+    """F1-06: las cerradas que cuentan para el informe del día, con ledger.seleccion_cuenta (como Inicio y «Por vía»)."""
+    ops, _ = CACHE.obtener()
+    cuentan, _, _ = seleccion_cuenta(ops.values(), modo or "simulado", desde)
+    return [{"moneda": o.get("moneda"), "lado": o.get("lado"), "estrategia": o.get("estrategia"),
+             "causa": o.get("causa_salida"), "cerrada_ts": a_epoch(o.get("cerrada_ts")), "pnl_neto": o.get("pnl_neto"),
+             "r_neto": o.get("r_neto"), "pnl_bruto": o.get("pnl_bruto"), "comisiones": o.get("comisiones")}
+            for o in cuentan]
 
 
 def datos_veredicto():
@@ -1599,8 +1602,8 @@ class Manejador(BaseHTTPRequestHandler):
             elif url.path == "/api/objetivo":
                 bot, ver = datos_veredicto()
                 # P01-T06: resumen calculado por código (sin IA), con su fuente.
-                filas = filas_cerradas(bot.get("modo"))
                 desde = _ultima_puesta_a_cero() if bot.get("modo") == "simulado" else None
+                filas = filas_informe(bot.get("modo"), desde)                 # F1-06: la misma regla que Inicio
                 resumen = {"alarmas_activas": [], "revisiones": [], "marcador": None, "consumo": None,
                            "max_consultas_dia": None, "esceptico": None}
                 pos = bot.get("posiciones") or []

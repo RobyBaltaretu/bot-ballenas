@@ -24,7 +24,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-02 | A2-E-008, A2-E-014, A3-U-025, A2-S-007 | hecha | 33db0b0 | cambia (bot.py, parada_experimental.py; panel.py, taller.py y alertas.py son «sin efecto») |
 | F1-03 | A2-E-002, A2-E-003, A2-E-004, A2-E-005, A2-E-006, A2-E-007, A1-Q-021 | hecha | cbbe47d | cambia (gestor.py, ledger.py, bot.py, papel.py) |
 | F1-04 | A3-U-005, A3-U-006, A3-U-015 | hecha | 9204cb9 | no (taller.py, veredicto.py y el panel son «sin efecto») |
-| F1-05 | A3-U-003, A3-U-022 (G05 con A1-Q-022) | hecha | (este commit) | no (panel.py y el frontal son «sin efecto») |
+| F1-05 | A3-U-003, A3-U-022 (G05 con A1-Q-022) | hecha | 10da4d4 | no (panel.py y el frontal son «sin efecto») |
+| F1-06 | A3-U-001, A1-Q-007, A3-U-008, A3-U-019, A3-U-007 | hecha | (este commit) | cambia (ledger.py: precio y deslizamiento de entrada sin la ampliación) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -63,7 +64,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 a F1-05 hechas; siguiente F5-01 (portada), que va detrás de F1-05 en el handoff, y luego F1-06, según el orden del handoff (F1-02 → F1-04 → F1-05 → F5-01).
+- Fase 1: F1-01 a F1-06 hechas; siguiente F5-01 (portada, depende de F1-04, F1-05 y F1-06) y después F1-07 y F1-08, según el orden del handoff (F1-02 → F1-04 → F1-05 → F5-01).
 
 ## Notas por tarea
 
@@ -227,4 +228,39 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - Solo presentación: no cambia ninguna regla (no se toca `sl_max`; A1-Q-022: el tramo de stops del 10-12 % es el peor).
 - Pruebas: `tests/test_por_que_no_opera.py` (5, con descartes sintéticos; con el código anterior fallan las 5).
   Batería: 1612 OK.
+
+### F1-06 · Una sola cifra de resultado, y el precio de entrada sin la ampliación
+
+- Antes (E26, panel en vivo del 10/12): Inicio 43 cerradas (1 sin resultado) +36,98 $; «Por vía» 42 (+1 sin
+  resultado) +36,98 $; informe 40; Historial 52 cerradas +26,88 $ (sin puesta a cero y con entradas sin ejecutar
+  contadas como «cerrada · 0,00 $»). XMR enseñaba como entrada 437,73 (media con la ampliación).
+- **Una sola regla** (`ledger.seleccion_cuenta` / `resumen_cuenta` / `estadistica_cerradas`): cerradas del modo,
+  con cierre desde la última puesta a cero, que llegaron a ejecutarse (fills de entrada) y, en simulado y real,
+  sumables al principal (P02-T01). El resultado desconocido está en n y en «desconocidas», no en el neto. Aparte, con
+  su recuento: «sin ejecutar» y «con resultado estimado» (hipotéticas, P02-T01: nunca en la cifra principal; si el
+  saldo simulado las recogió, `pnl + pnl_hipotetico` = saldo − inicial).
+  - Inicio (`resumen_cerradas`), «Por vía» (`resumen_vias`), informe (`filas_informe` → `resumen_determinista`, que
+    ahora dice «Operaciones cerradas: N (M con R, K sin resultado)») e Historial (KPIs de `pagina_operaciones`).
+  - Historial: por defecto desde la puesta a cero (`ambito=puesta`), con el selector «Todo el registro»; el ámbito va
+    escrito junto a la cifra (fecha de la puesta a cero, sin resultado, sin ejecutar, estimadas).
+- **Entrada original** (A1-Q-007, A3-U-008): `ledger.cerrar_resumen` añade `precio_entrada_original` /
+  `tam_entrada_original` (sin los fills de rol «ampliacion»); el deslizamiento de entrada se mide con ella (la nota de
+  proceso y su calibración heredan el arreglo); `replica_piloto._distancia_stop` también. El PnL sigue con la media de
+  todo lo que entró. En la lista: «entrada a 453,35 (media con la ampliación 437,73)».
+- **Estados** (A3-U-007): `estado_vista` — una entrada completada o parcial es «abierta»; una «cerrada» sin fills de
+  entrada es «no ejecutada» (filtro propio, fuera de los KPIs).
+- **Gráfico del saldo** (A3-U-019): el saldo vivo se redondea a céntimos como el historial; rango mínimo del eje
+  (±1 $ o ±0,5 % del saldo, `graficoLinea(rangoMin)`); `formato.resultado` y la variación tratan lo que redondea a
+  cero como 0,00 sin flecha ni color.
+- Las cifras históricas del panel cambian (Historial: de «todo el registro» a «desde la puesta a cero»; las entradas
+  sin ejecutar ya no cuentan como cerradas; el deslizamiento de las ampliadas baja). Comprobado con Playwright en el
+  panel de prueba (Historial, selector de ámbito e Inicio, sin errores de consola).
+- No reduce entradas: solo cuentas y presentación. Cambia la huella (ledger.py).
+- Pruebas: `tests/test_una_sola_cifra.py` (6: las cuatro vistas con el mismo n y neto y cuadre con el saldo; «Todo el
+  registro»; XMR ≈ 24 pb y su entrada original; estados; otro modo; gráfico). Con el código anterior fallan 5 de 6
+  (la que queda comprueba que otro modo no se mezcla). Batería: 1588 OK.
+- **Corrección del recuento de pruebas:** `tests/test_panel_host_freno.py` (F0-02) y `tests/test_taller_vigila.py`
+  (F1-04) heredaban y volvían a ejecutar las pruebas de sus clases base (30 duplicadas). Ahora cargan solo las suyas
+  (`load_tests`). Por eso la batería baja de 1612 + 6 a 1588. Las cifras anteriores de este registro (1557, 1564,
+  1570, 1579, 1607 y 1612) incluían esas duplicadas: 17 desde F0-02 y 13 más desde F1-04.
 

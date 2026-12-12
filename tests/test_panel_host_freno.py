@@ -16,6 +16,12 @@ MAL = "Basic " + base64.b64encode(b"x:otra").decode()
 BIEN = "Basic " + base64.b64encode(b"x:secreta").decode()
 
 
+def load_tests(loader, estandar, patron):
+    """Solo las pruebas de este archivo (Panel trae las suyas, que ya corren en test_panel_observabilidad)."""
+    import unittest
+    return unittest.TestSuite(HostYFreno(n) for n in sorted(vars(HostYFreno)) if n.startswith("test_"))
+
+
 class HostYFreno(Panel):
     def setUp(self):
         super().setUp()

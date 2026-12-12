@@ -79,6 +79,62 @@ def pnl_principal(ops):
                and sumable_al_principal(o))
 
 
+def _epoch(v):
+    if v is None or isinstance(v, (int, float)):
+        return v
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def estadistica_cerradas(ops):
+    """n, neto, R medio, t y % de ganadoras de unas operaciones cerradas. Un resultado desconocido no cuenta como 0:
+    está en n y en «desconocidas», pero no en el neto ni en el R medio."""
+    conocidas = [o for o in ops if o.get("pnl_neto") is not None]
+    rs = [o["r_neto"] for o in conocidas if o.get("r_neto") is not None]
+    media = sum(rs) / len(rs) if rs else None
+    t = None
+    if len(rs) >= 3:
+        var = sum((r - media) ** 2 for r in rs) / (len(rs) - 1)
+        t = round(media / (var / len(rs)) ** 0.5, 2) if var > 0 else None
+    return {"n": len(ops), "desconocidas": len(ops) - len(conocidas),
+            "pnl": round(sum(o["pnl_neto"] for o in conocidas), 4) if conocidas else 0.0,
+            "r_medio": round(media, 3) if media is not None else None, "con_r": len(rs), "t": t,
+            "ganan_pct": round(100 * sum(1 for o in conocidas if o["pnl_neto"] > 0) / len(conocidas), 1) if conocidas else None}
+
+
+def seleccion_cuenta(ops, modo, desde=None, hasta=None):
+    """F1-06 (A3-U-001): QUÉ operaciones cuentan para «cuántas y cuánto». Una sola regla para Inicio, Historial,
+    «Por vía» e informe: cerradas del modo, con cierre en [desde, hasta], que llegaron a ejecutarse (fills de entrada)
+    y, en simulado y real, sumables al principal (P02-T01: lo hipotético va aparte, nunca en la cifra principal).
+    Devuelve (cuentan, no_ejecutadas, hipoteticas)."""
+    cuentan, no_ejec, hipo = [], [], []
+    for o in ops:
+        if o.get("estado") != "cerrada" or o.get("origen") != modo:
+            continue
+        t = _epoch(o.get("cerrada_ts"))
+        if t is None or (desde and t < desde) or (hasta and t > hasta):
+            continue
+        if not o.get("tam_entrada"):
+            no_ejec.append(o)
+        elif modo != "shadow" and not sumable_al_principal(o):
+            hipo.append(o)
+        else:
+            cuentan.append(o)
+    return cuentan, no_ejec, hipo
+
+
+def resumen_cuenta(ops, modo, desde=None, hasta=None):
+    """F1-06: «cuántas operaciones y cuánto ha ganado» la cuenta, con su ámbito escrito (desde)."""
+    cuentan, no_ejec, hipo = seleccion_cuenta(ops, modo, desde, hasta)
+    out = estadistica_cerradas(cuentan)
+    out.update({"modo": modo, "desde": desde or None, "hasta": hasta, "no_ejecutadas": len(no_ejec),
+                "hipoteticas": len(hipo),
+                "pnl_hipotetico": round(sum(o["pnl_neto"] for o in hipo if o.get("pnl_neto") is not None), 4)})
+    return out
+
+
 def resumen_por_cuenta(eventos):
     """Conciliación por cuenta y global: {(cuenta, naturaleza): n eventos}."""
     out = {}
@@ -519,6 +575,10 @@ def cerrar_resumen(op):
     pe, te = _media(op["fills_entrada"])
     ps, ts_ = _media(op["fills_salida"])
     op["precio_medio_entrada"], op["tam_entrada"] = pe, te
+    # F1-06 (A1-Q-007, A3-U-008): la entrada ORIGINAL, sin la ampliación (que llega en otro momento y a otro precio).
+    # El PnL sigue con la media de todo lo que entró; el deslizamiento y el precio «de entrada» de la lista, con esta.
+    pe0, te0 = _media([f for f in op["fills_entrada"] if f.get("rol") != "ampliacion"])
+    op["precio_entrada_original"], op["tam_entrada_original"] = pe0, te0
     op["precio_medio_salida"], op["tam_salida"] = ps, ts_
     op["tam_restante"] = round(te - ts_, 12) if te else None
     if op.get("contabilidad") == "incompleta":
@@ -539,9 +599,9 @@ def cerrar_resumen(op):
     rr = op["riesgo_inicial_usd"]
     op["r_bruto"] = op["pnl_bruto"] / rr if rr and op["pnl_bruto"] is not None else None
     op["r_neto"] = op["pnl_neto"] / rr if rr and op["pnl_neto"] is not None else None
-    if pe is not None and op.get("precio_referencia") and op["lado"]:
+    if pe0 is not None and op.get("precio_referencia") and op["lado"]:
         s = 1 if op["lado"] == "L" else -1
-        op["deslizamiento_entrada_pct"] = s * (pe - float(op["precio_referencia"])) / float(op["precio_referencia"]) * 100
+        op["deslizamiento_entrada_pct"] = s * (pe0 - float(op["precio_referencia"])) / float(op["precio_referencia"]) * 100
     else:
         op["deslizamiento_entrada_pct"] = None
     return op

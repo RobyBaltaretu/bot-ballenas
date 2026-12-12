@@ -18,13 +18,15 @@ export function svg(etiqueta, atributos) {
  * niveles: [{v, clase, texto}] líneas horizontales (entrada, stop, objetivo); entran siempre en la escala.
  * marcas: [{t, v, clase, texto}] puntos fijos (entrada, salida).
  */
-export function graficoLinea(puntos, {cifra, linea, valor, pie, etiqueta, niveles = [], marcas = []}) {
+export function graficoLinea(puntos, {cifra, linea, valor, pie, etiqueta, niveles = [], marcas = [], rangoMin = 0}) {
   const W = 1000, H = 200;
   const ts = puntos.map((p) => p[0]), vs = puntos.map((p) => p[1]);
   const t0 = ts[0], t1 = ts[ts.length - 1] === t0 ? t0 + 1 : ts[ts.length - 1];
   const extra = [...niveles, ...marcas].map((n) => n.v).filter(Number.isFinite);
   let min = Math.min(...vs, ...extra), max = Math.max(...vs, ...extra);
   if (max - min < 1e-9) { const m = Math.max(Math.abs(max) * 0.002, 0.01); min -= m; max += m; }
+  // F1-06 (A3-U-019): rango mínimo del eje (p. ej. el saldo): una diferencia de céntimos no se dibuja como un desplome.
+  if (rangoMin > 0 && max - min < rangoMin) { const c = (max + min) / 2; min = c - rangoMin / 2; max = c + rangoMin / 2; }
   const pad = (max - min) * 0.12;
   min -= pad; max += pad;
   const x = (t) => (t - t0) / (t1 - t0) * W;

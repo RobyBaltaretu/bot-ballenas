@@ -28,7 +28,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-06 | A3-U-001, A1-Q-007, A3-U-008, A3-U-019, A3-U-007 | hecha | c863c3b | cambia (ledger.py: precio y deslizamiento de entrada sin la ampliación) |
 | F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | 40aab67 | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
 | F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | 6059e0d | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
-| F1-08 | A2-S-003, A2-S-008 | hecha | (este commit) | no (config_panel.py, panel.py y el frontal son «sin efecto») |
+| F1-08 | A2-S-003, A2-S-008 | hecha | 8246e79 | no (config_panel.py, panel.py y el frontal son «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)

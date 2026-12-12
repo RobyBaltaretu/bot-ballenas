@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1511 (The Mathematical Indicator, 09/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1613 (auditoría integral, fase 1, 12/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -938,6 +938,43 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
   - C, junto a la agresiva vigente: correlación diaria −0,13.
 
   No es rentable. 63 pruebas en `tests/test_tmi.py`.
+
+## Auditoría integral de diciembre: fases 0 y 1 (12/12/2026, rama `claude/awesome-heisenberg-0gfa2a`)
+
+Pedida por Roberto: que el bot vuelva a operar y corregir los defectos de la auditoría
+(`auditoria_integral_2026-12/`, rama `claude/audit-algo-trading-bot-nua1pw`). Progreso, cifras y decisiones en
+`registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Sin fusionar a `main`: lo revisa Roberto.
+
+- **Por qué no operaba** (diagnóstico en vivo del 12/12): última entrada el 03/12; 621 propuestas en 7 días, todas
+  descartadas. De `ruptura_4h` (la única de 4 h activa con señales), 19: stops del 13–25 % frente a `sl_max` 12 %,
+  régimen de BTC o fuera del piloto. `fuerza_4h`, sin señales.
+- **Decisiones de Roberto (12/12), paso 0.3:** `riesgo.sl_max_pct` 25 % para todos (desaconsejado por A1-Q-022),
+  `fuerza_4h` en `filtros_entrada.regimen_btc.excluir_estrategias`, `simulado.fuera_del_piloto: "marcado"` (fuera de
+  los 10 mercados se abre en simulado con `fuera_piloto` en plan/op/ledger, sin evidencia de promoción). `fuerza_4h`
+  también en sombra en todo el universo (F2-04).
+- **F0-01** el laboratorio volvía a fallar desde el 30/11 (`Memoria.valorar` retirado): fuera `con_aprendizaje`; los
+  bloques informativos fallan sin tumbarlo (`laboratorio.informativo`); la agenda repite al día siguiente un laboratorio
+  con error. **El modelo del cerebro caduca el 13/12 a las 08:53 UTC**: hay que fusionar antes del laboratorio del
+  domingo.
+- **F0-02 + F0-04** panel: fallos de contraseña contados por origen (local / túnel / red local); Host validado
+  (`panel.hosts_permitidos`). `PANEL_PASSWORD` sigue en manos de Roberto (F0-03).
+- **F1-01** salidas en «cerrando» se reintentan cada ciclo (`ordenes.cierre_intentos_max` 5, luego cada 600 s, con
+  incidente `ejecucion/salida_atascada:<moneda>`).
+- **F1-02** parada experimental: el motivo «error» solo en real; visible en `panel_datos.parada` y `bot.bloqueos`;
+  `/revisarparada` en `COMANDOS_TALLER`; alertas siempre al log, panel y feed.
+- **F1-03** persistencia tras un corte: adopta stops/ampliaciones propios por cloid, cierre sin duplicar, línea cortada
+  del ledger reparada, rotación aplazada si Windows la bloquea, copias `.bak` del estado y de `papel.json`.
+- **F1-04** Taller: carry, TMI, noticias, inteligencia y liga vigilados; «desconocido» sin dato.
+- **F1-05** `panel.por_que_no_opera` (portada y Descartes). **F1-06** `ledger.resumen_cuenta`: una sola cifra.
+- **F5-01** tira de la cabecera, UTC en todo el frontal (`formato.js → ZONA`), coma decimal (`compat.num_es`,
+  `numeros_es.js`), `ANTIGUEDAD_MAX_DATOS` 600 s, embudo en Estrategias, `panel.limites_vigentes`.
+- **F1-07** `ledger.via_decision`: «configuracion» / «liga» / «promocion» cuando la decisión trae `estado_estrategia`;
+  `op["cerebro_habria"]` (`ledger.opinion_cerebro`); `bot.py` ya no marca `explorando`; `--validar-config` avisa de las
+  claves sin efecto; textos obsoletos corregidos (A3-U-010).
+- **F1-08** `config_panel.restaurar` solo restaura la lista blanca; lo demás va en `no_restauradas` (respuesta y
+  `registro/cambios_config.jsonl`); los errores de validación ya no salen troceados (`ErrorConfig.errores`).
+- Ninguna tarea reduce las entradas del simulado. Cambia la huella (laboratorio, motor, bot, gestor, ledger, papel,
+  parada_experimental, config). Al desplegar: `/aplicarconfig` (no toca `piloto_real`) y reiniciar el panel. 1613 pruebas.
 
 ## Pendientes
 

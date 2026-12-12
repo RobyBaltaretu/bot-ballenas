@@ -1,6 +1,7 @@
 # Estado actual
 
-Lo que es verdad hoy en esta versión del bot (P13 y las correcciones P13-F del 02/12/2026). Es breve a propósito. La historia y
+Lo que es verdad hoy en esta versión del bot (P13, las correcciones P13-F del 02/12/2026 y las fases 0 y 1 de la
+auditoría integral de diciembre, 12/12/2026). Es breve a propósito. La historia y
 el detalle técnico están en `LEEME.md`, en `CLAUDE.md` y en `registro_desarrollo/`. Si algo de esos documentos
 contradice este manual, **manda este**.
 
@@ -9,6 +10,13 @@ contradice este manual, **manda este**.
 El bot mide todo en **sombra** y, desde el 02/12/2026 (decisión de Roberto), opera en **simulado** solo `ruptura_4h` y
 `fuerza_4h`, con los límites del piloto real y solo en las 10 monedas del piloto. Ninguna estrategia ha demostrado
 ventaja, y el dinero real está bloqueado por diseño.
+
+> **Auditoría integral (12/12/2026), pendiente de desplegar.** La cuenta principal no abría nada desde el 03/12: la única
+> estrategia de 4 h que daba señales (`ruptura_4h`) pedía stops del 13–25 % y `sl_max` era 12 %; el resto iba contra el
+> régimen de BTC o era de fuera del piloto. Roberto decidió (12/12): `sl_max` 25 % para todos, `fuerza_4h` fuera del
+> filtro de régimen de BTC y abrir también fuera de los 10 mercados del piloto, **marcado aparte**. Todo está en la rama
+> `claude/awesome-heisenberg-0gfa2a`; entra en vigor al fusionarla y aplicar (`/aplicarconfig` para el bot, reinicio
+> para el panel). Hasta entonces sigue lo de abajo. Detalle: `registro_desarrollo/CORRECCIONES_AUDITORIA.md`.
 
 > **En vigor desde el 03/12/2026, 07:42 UTC.** P13-F y las decisiones del 02/12 estaban en `main` pero no en la carpeta
 > del bot, que seguía en `f371947`. Hasta esa hora ninguna estrategia podía abrir posiciones y la agresiva no medía su regla
@@ -22,6 +30,10 @@ ventaja, y el dinero real está bloqueado por diseño.
   1 % por operación, 3 % abierto, 3 posiciones, 2x) y **solo en los mercados del piloto**
   (`simulado.solo_mercados_piloto`): BTC, ETH, SOL, HYPE, ZEC, TRUMP, NEAR, XMR, WLFI y XRP, las 10 de más volumen
   el 02/12. Fuera de ellas, la señal se sigue en sombra. En real no cambia nada: sin promoción, sombra.
+  **Con la auditoría de diciembre** (al desplegar): `sl_max` 25 % (antes 12 %; la auditoría lo desaconsejaba: el tramo
+  de stops anchos es el peor del backtest), `fuerza_4h` sin el filtro de régimen de BTC y, fuera de los 10 mercados,
+  también se abre en simulado marcado «fuera_piloto» (`simulado.fuera_del_piloto: "marcado"`): no cuenta como
+  evidencia de promoción y va en su propio grupo del panel.
 - **El resto están en `SOMBRA`** (ADR-001): generan señales, se registran y se siguen «en papel». Otra solo puede
   operar en simulado si se pone a mano en `SIMULADO_VALIDACION` o si la **liga** la promociona (ver abajo).
 - **Archivadas** (`RECHAZADO`, sin vuelta por configuración): retroceso, reversión, funding y momentum de 4 h, y
@@ -77,9 +89,25 @@ ventaja, y el dinero real está bloqueado por diseño.
 - **El modo real no arranca:** está bloqueado por `cerrojo_real.INVESTIGACION` antes de leer ninguna clave, y además
   exigiría una confirmación local atada a la huella del código.
 - **Parada experimental:** si se pasa un límite, todo vuelve a sombra hasta que lo revises
-  (`/revisarparada CONFIRMAR-REVISION`).
+  (`/revisarparada CONFIRMAR-REVISION`, también con un botón del Taller desde este equipo). Desde la auditoría, la
+  ejecución degradada (cortes con el exchange) solo la dispara en real; en simulado bloquea mientras dura. El panel la
+  enseña (ya no dice «operando» con la parada puesta).
+- **Salidas que fallan:** una operación en «cerrando» se reintenta en cada ciclo; a los 5 intentos, alerta e incidente
+  y un reintento cada 10 min.
 - **La cuenta simulada usa los límites del piloto:** 1 %, 3 %, 2x y 3 posiciones.
 - **El panel por el túnel sin contraseña es de solo lectura** (ADR-004).
+
+## Cómo se lee el panel (desde la auditoría)
+
+- Una sola cifra de resultado (`ledger.resumen_cuenta`): desde la puesta a cero, solo lo ejecutado; lo hipotético y lo
+  desconocido, aparte.
+- Una sola zona horaria (UTC, escrita junto a cada hora) y coma decimal.
+- La cabecera de todas las vistas dice saldo, resultado, abiertas n/máx, riesgo x/límite, última entrada, problemas y
+  si el dato del bot está retrasado (2–10 min) u obsoleto.
+- «¿Por qué opera o no?» en la portada y en Descartes, con los motivos de 24 h y 7 días.
+- «Quién decidió»: configuración, liga o promoción (desde ADR-001); el cerebro solo da su opinión («el cerebro habría
+  dicho…»).
+- Restaurar una copia de la configuración solo cambia lo que el panel puede cambiar; lo demás se dice y no se toca.
 
 ## Dónde mirar
 

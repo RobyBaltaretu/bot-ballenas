@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1760 (auditoría integral, fase 3, 12/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1838 (auditoría integral, fase 4, 12/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -1017,6 +1017,28 @@ bot, liga, cerebro, cerebro_vivo, mercado_unificado, papel, preregistro, selecci
   las 24 h de fallo; `sospechosa` normalizada y ampliada, texto externo entre `<dato_externo>`, sin «crítico» ni alertas
   solo con textos sospechosos; `contexto_externo` quita `no_coincide` al cuadrar; la prueba de Groq recorre todo el
   repo; `inteligencia.cobertura_calendario` avisa si faltan fechas (las de 2027 las copia Roberto). 1760 pruebas.
+
+## Auditoría integral de diciembre: fase 4 (12/12/2026, misma rama)
+
+Detalle en `registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Ninguna tarea reduce las entradas del simulado.
+- **F4-01** despliegue: investigación y laboratorio comprueban su ficha de agenda; cloudflared desde el repositorio
+  firmado; unidades systemd endurecidas (8,5 → 3,2 en `systemd-analyze security`); `actualizar_vps.sh` por proveedor y
+  con las `.path`; copia que no sincroniza si el ledger encoge y foto semanal (`restaurar.sh --semana`); Windows instala
+  `requirements-bloqueado.txt`. La regla de bloqueo del cubo de R2 la pone Roberto.
+- **F4-02** `gestor`: la entrada límite queda en `entrada_pendiente` y `conciliar()` la resuelve en ciclos siguientes
+  (`_avanzar_entradas_pendientes` → `_terminar_entrada`); cuenta con el riesgo, tamaño y stop del plan
+  (`riesgo.riesgo_salto`, `bot._resumen_riesgo`); aviso «ABIERTA» por `gestor.al_abrir`. `ordenes.entrada_sin_bloqueo`
+  false vuelve a la espera dentro del ciclo. Panel: timeout 30 s y ≤ 64 conexiones (`panel.ServidorPanel`). Secretos:
+  `gsk_` y `usuario:clave@`. Carry: `HiloCarry.detener` al apagar, funding con el precio de su hora, comisión de igualar.
+  Liga: `eventos_aplicados` ≤ 2 000 con marca de agua.
+- **F4-03** `bot.crear_exchange` con timeout; `Ejecutor.funding` paginado (la cuenta simulada da ≤ 500 por respuesta);
+  Telegram: `ErrorTelegram`, `Telegram.estado()` («degradado» si rechaza), 429 con `retry_after`; la huella incluye
+  `requirements-bloqueado.txt` normalizado (`promocion.ARCHIVOS_DEPENDENCIAS`; las pruebas que copian el código a una
+  carpeta deben copiarlo también).
+- **F4-04** pruebas de informe, comprobar, datos, investigación, backtest del TMI, estudios y `tests/test_modulos_main.py`
+  (importa todos los módulos y ejecuta los `main()` en una copia). Cobertura 82 %, ninguno bajo el 50 %; mutaciones
+  32 de 32.
+- Cambia la huella (gestor, riesgo, bot, liga, ejecucion, papel, promocion, configuracion y dependencias). 1838 pruebas.
 
 ## Pendientes
 

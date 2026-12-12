@@ -97,7 +97,7 @@ ventaja, y el dinero real está bloqueado por diseño.
   dicho…»).
 - Restaurar una copia de la configuración solo cambia lo que el panel puede cambiar; lo demás se dice y no se toca.
 
-## Laboratorio, cerebro y simulado (fase 2 de la auditoría, al desplegar)
+## Laboratorio, cerebro y simulado (fases 2 a 4 de la auditoría, al desplegar)
 
 - El laboratorio juzga la **población que se opera** (filtros, mercados del piloto, 3 huecos), recorre las velas de 4 h
   con las de 1 h e informa en cada ejecución de: paridad simulado ↔ laboratorio por causa de cierre, equivalencia
@@ -108,10 +108,10 @@ ventaja, y el dinero real está bloqueado por diseño.
   más de 5 000 min, las velas se piden por páginas o el tramo sin velas queda marcado.
 - **Carry:** una sola definición, la que opera, juzgada por día de calendario. **Agresiva** v6: controles al azar y
   apalancamiento recortado si la liquidación llegaba antes que el stop; el TMI se mide frente a ella.
-- La réplica del piloto mide un salto del 20 % en contra; un descarte por «máximo de posiciones» dice si el hueco lo
-  ocupan posiciones heredadas. El veredicto de ballenas va marcado como sesgado por supervivencia.
-- **Noticias** (fase 3): 17 fuentes (3 retiradas por fallar siempre), ninguna pasa del 40 % de lo que se ve; un texto
-  con instrucciones para una IA no da «crítico» ni alertas. El calendario macro avisa: **faltan las fechas de 2027**.
+- Réplica del piloto con salto del 20 % en contra; los huecos ocupados por heredadas se dicen; ballenas «sesgado».
+- **Noticias** (fase 3): 17 fuentes, ninguna pasa del 40 % de lo que se ve; un texto con órdenes para una IA no da
+  «crítico». **Faltan las fechas de 2027** del calendario macro. **Fase 4:** la entrada límite espera en el libro sin
+  parar el ciclo; Telegram dice si rechaza un aviso; la huella incluye las versiones de las dependencias.
 
 ## Dónde mirar
 

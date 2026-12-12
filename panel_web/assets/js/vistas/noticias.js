@@ -63,7 +63,29 @@ function monedas(n) {
 const SESGO = {alcista: ["▲ alcista", "ok"], bajista: ["▼ bajista", "mal"], neutral: ["● neutral", null], mixto: ["◆ mixto", "aviso"]};
 const IMPORTANCIA = {alta: ["importancia alta", "info"], media: ["importancia media", null], baja: ["importancia baja", null]};
 
-const POSTURA = {compra: ["▲ COMPRA", "postura-compra"], venta: ["▼ VENTA", "postura-venta"], esperar: ["⏸ ESPERAR", "postura-esperar"]};
+// F3-02 (A3-U-013): la postura es una OPINIÓN de la IA, no una orden: rótulo llano, atenuada mientras su marcador no
+// demuestre que acierta más que «decir siempre compra», y con su acierto medido al lado.
+const POSTURA = {compra: ["▲ opinión alcista de la IA (sin evidencia)", "postura-compra"],
+  venta: ["▼ opinión bajista de la IA (sin evidencia)", "postura-venta"],
+  esperar: ["⏸ opinión de la IA: esperar", "postura-esperar"]};
+let MARCADOR = null;          // d.marcador_ia de la última carga (lo fija cargar)
+const PCT = new Intl.NumberFormat("es-ES", {maximumFractionDigits: 1});
+
+/** ¿El marcador demuestra ventaja? Solo con 30 días distintos y el IC de la diferencia entero por encima de 0. */
+export function posturaConEvidencia(m) {
+  const h24 = m?.horizontes?.["24h"];
+  const ic = h24?.ic_frente_siempre_compra_pp;
+  return Boolean(h24?.concluyente && Array.isArray(ic) && ic[0] > 0);
+}
+
+function aciertoPostura(m) {
+  const h24 = m?.horizontes?.["24h"];
+  if (!h24 || !h24.evaluadas) return "Acierto a 24 h: aún sin medir.";
+  const base = `Acierto medido a 24 h: ${PCT.format(h24.acierto_pct)} % en ${h24.evaluadas} casos y ${h24.dias} días ` +
+    `(decir siempre «compra»: ${PCT.format(h24.siempre_compra_pct)} %)`;
+  return base + (h24.concluyente ? (posturaConEvidencia(m) ? "." : ": no se distingue de la referencia.")
+    : ": no concluyente (hacen falta 30 días).");
+}
 const MAGNITUD = {fuerte: "impacto fuerte", moderado: "impacto moderado", leve: "impacto leve", nulo: "sin impacto"};
 const PLAZO = {horas: "en horas", dias: "en días", semanas: "en semanas", largo: "a largo plazo"};
 const DESCONTADO = {si: ["ya descontada", "aviso"], parcial: ["descontada en parte", null], no: ["sin descontar", "info"],
@@ -73,13 +95,15 @@ const PRECIO = new Intl.NumberFormat("es-ES", {maximumSignificantDigits: 6});
 function postura(a) {
   if (!a.postura) return null;
   const [t, c] = POSTURA[a.postura] || [a.postura, null];
-  return h("div", {clase: ["noticia-postura", c]},
+  const atenuada = a.postura !== "esperar" && !posturaConEvidencia(MARCADOR);
+  return h("div", {clase: ["noticia-postura", c, atenuada ? "postura-atenuada" : null]},
     h("div", {clase: "postura-cab"},
-      h("strong", {}, a.postura_moneda ? `${t} ${a.postura_moneda}` : t),
+      h("strong", {}, a.postura_moneda ? `${t} · ${a.postura_moneda}` : t),
       h("small", {}, "próximos 1-3 días"),
       a.confianza ? h("small", {}, `· confianza ${a.confianza}`) : null,
       a.precio_ref ? h("small", {clase: "tenue"}, `· precio al analizar ${PRECIO.format(a.precio_ref.precio)} $`) : null),
-    a.postura_porque ? h("p", {}, a.postura_porque) : null);
+    a.postura_porque ? h("p", {}, a.postura_porque) : null,
+    a.postura !== "esperar" ? h("small", {clase: "postura-acierto"}, aciertoPostura(MARCADOR)) : null);
 }
 
 function linea(etiqueta, texto) {
@@ -105,7 +129,10 @@ function veredicto(n) {
     a.lectura ? h("p", {clase: "noticia-lectura"}, a.lectura) : null,
     postura(a),
     a.analisis ? h("p", {}, a.analisis) : null,
-    (a.claves || []).length ? h("ul", {clase: "noticia-claves"}, a.claves.map((c) => h("li", {}, c))) : null,
+    (a.claves || []).length ? h("ul", {clase: "noticia-claves"}, a.claves.map((c) => h("li", {},
+      c, (a.claves_sin_verificar || []).includes(c)
+        ? h("small", {clase: "sin-verificar", title: "Lleva cifras que no están en la noticia ni en los precios enviados"},
+          " (sin verificar)") : null))) : null,
     linea("Riesgo:", a.riesgo),
     linea("Qué vigilar:", a.vigilar),
     h("small", {clase: "muy-tenue"}, "Opinión de la IA con la noticia y los precios públicos: puede equivocarse, no conoce " +
@@ -231,6 +258,7 @@ export const vista = {
       try {
         const [d, intel] = await Promise.all([obtener("/api/noticias"),
           obtener("/api/inteligencia").catch(() => null)]);   // un panel viejo sin /api/inteligencia sigue mostrando titulares
+        MARCADOR = d.marcador_ia || null;
         const zona = h("div", {});
         reemplazar(zona, ...cuerpo(d, zona));
         const marcadorViejo = marcador(d.marcador_ia);

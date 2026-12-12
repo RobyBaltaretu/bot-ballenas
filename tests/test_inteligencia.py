@@ -501,7 +501,10 @@ class AnalisisProfundo(Base):
         e = self.eventos()["ev-n1"]
         self.assertEqual(e["estado"], "en_seguimiento")
         self.assertGreater(e["puntuaciones"]["confianza"], 0)
-        self.assertEqual(e["direcciones"]["BNB"], "bajista")
+        # F3-02 (A3-I-016): BNB no sale en las fuentes («Binance» es el exchange): la IA lo dedujo y se descarta
+        self.assertNotIn("BNB", e["direcciones"])
+        self.assertEqual(e["direcciones"]["BTC"], "bajista")
+        self.assertEqual(est["informes"]["ev-n1"][0]["tickers_descartados"], ["BNB"])
         pred = self.leer(I.PREDICCIONES)
         self.assertEqual(len(pred), 1)
         self.assertEqual(pred[0]["ts_analisis"], AHORA)

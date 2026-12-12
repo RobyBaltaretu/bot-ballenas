@@ -284,7 +284,9 @@ class AnalistaNoticias(unittest.TestCase):
         self.assertEqual(set(enviadas[0]), {"id", "fuente", "idioma", "titulo", "resumen"})   # solo texto público
         self.assertLessEqual(len(enviadas[0]["resumen"]), noticias_ia.RESUMEN_ENVIADO)
         a = noticias_ia.leer_estado(self.raiz)["analisis"]["id5"]
-        self.assertEqual((a["sesgo"], a["importancia"], a["monedas"]), ("alcista", "media", ["BTC", "ETH"]))
+        # F3-02 (A3-I-016): ETH no sale en la noticia («Bitcoin rallies»): se descarta y queda anotado
+        self.assertEqual((a["sesgo"], a["importancia"], a["monedas"]), ("alcista", "media", ["BTC"]))
+        self.assertEqual(a["tickers_descartados"], ["ETH"])
         self.assertNotIn(self.CLAVE, self.archivos())
 
     def test_lo_que_no_encaja_se_descarta_y_lo_saltado_no_se_repite(self):
@@ -570,13 +572,13 @@ class AnalisisSenior(unittest.TestCase):
         self.assertEqual(h24["siempre_compra_pct"], 50.0)                     # la referencia: solo SOL subió
         self.assertEqual(h24["confianza_alta"]["evaluadas"], 1)
         self.assertGreater(h24["mov_medio_pct"], 1)
-        self.assertEqual(m["horizontes"]["72h"], {"evaluadas": 0, "dias": 0, "concluyente": False,
+        self.assertEqual(m["horizontes"]["72h"], {"evaluadas": 0, "dias": 0, "concluyente": False, "por_modelo": {},
                                                   "confianza_alta": {"evaluadas": 0, "dias": 0, "concluyente": False}})
         self.assertEqual(noticias_ia.marcador(est["posturas"], self.precios, self.ahora)["pendientes"], 2)
         self.assertNotIn(self.CLAVE, json.dumps(est))
 
     def test_el_panel_enseña_el_marcador(self):
-        ns = lista_noticias(1, self.ahora)
+        ns = lista_noticias(1, self.ahora, monedas=["SOL"])
         noticias_ia.analizar(self.raiz, ns, self.cfg, ahora=self.ahora, post=GroqFalso([respuesta_v2(["id0"])]),
                              precios=self.precios)
         os.makedirs(os.path.join(self.raiz, noticias.CARPETA), exist_ok=True)
@@ -619,7 +621,7 @@ class SinEfecto(unittest.TestCase):
         importados = set(re.findall(r"(?m)^\s*(?:import|from)\s+(\w+)", texto))
         # validacion: solo la utilidad estadística común (F2-03, IC por días del marcador); no lee nada del bot.
         self.assertLessEqual(importados, {"json", "os", "re", "time", "datetime", "noticias", "dotenv", "requests",
-                                          "validacion"})
+                                          "validacion", "math"})
         for prohibido in ("hyperliquid", "/exchange", "config.json", "comandos_panel", "promociones", "liga_estado"):
             self.assertNotIn(prohibido, texto)
 

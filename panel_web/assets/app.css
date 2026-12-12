@@ -1515,6 +1515,14 @@ a.contador:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px
 .postura-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .postura-compra .postura-cab strong { color: var(--verde); }
 .postura-venta .postura-cab strong { color: var(--rojo); }
+/* F3-02 (A3-U-013): la postura de la IA es una opinión; sin evidencia de acierto, atenuada y sin color de señal */
+.noticia-postura.postura-atenuada { border-color: var(--borde-fuerte); background: var(--superficie-2); opacity: .8; }
+.noticia-postura.postura-atenuada .postura-cab strong { color: var(--texto-2); font-weight: 600; }
+.postura-acierto, .opinion-ia-acierto, .opinion-ia-rotulo { font-size: .76rem; color: var(--texto-3); }
+.opinion-ia { display: grid; gap: 2px; padding: 6px 10px; border-left: 2px solid var(--borde-fuerte); }
+.opinion-ia .intel-conclusion { font-weight: 500; color: var(--texto-2); }
+.sin-verificar { color: var(--ambar); font-size: .76rem; }
+.intel-kpi.k-heuristico strong { color: var(--texto-3); }
 .noticia-claves { margin: 0; padding-left: 18px; font-size: .86rem; display: grid; gap: 2px; }
 .noticia-linea { font-size: .86rem; }
 .filtros-noticias { max-width: 100%; overflow-x: auto; }

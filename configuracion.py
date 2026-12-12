@@ -210,6 +210,9 @@ DEFECTOS = {
                  "ia": {"activa": True, "max_consultas_dia": 300, "max_unidades_dia": 180_000,
                         "noticias_por_consulta": 8, "consultas_por_pasada": 2, "horas_max": 24,
                         "modelos_reserva": ["openai/gpt-oss-20b"],
+                        # F3-02 (A3-I-017): el día se reparte en franjas; en la franja k solo se puede gastar k/franjas
+                        # del cupo (no se agota todo a primera hora).
+                        "franjas": 4,
                         # análisis profundo por acontecimiento (una consulta cada uno; comparte el cupo del modelo)
                         "informes_activos": True, "max_informes_dia": 40, "informes_por_pasada": 1},
                  "inteligencia": {"activa": True, "umbral_ia": 30, "umbral_informe": 60, "versiones_dia": 2,
@@ -557,6 +560,7 @@ def validar(c, entorno=None, modulos=None):
     _num(c, ("noticias", "ia", "horas_max"), 1, 168, errores=errores)
     _bool(c, ("noticias", "ia", "informes_activos"), errores)
     _num(c, ("noticias", "ia", "max_informes_dia"), 0, 500, entero=True, errores=errores)
+    _num(c, ("noticias", "ia", "franjas"), 1, 24, entero=True, errores=errores)
     _num(c, ("noticias", "ia", "informes_por_pasada"), 1, 3, entero=True, errores=errores)
     _bool(c, ("noticias", "inteligencia", "activa"), errores)
     _num(c, ("noticias", "inteligencia", "umbral_ia"), 0, 100, errores=errores)

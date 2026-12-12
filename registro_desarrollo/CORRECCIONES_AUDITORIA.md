@@ -29,7 +29,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | 40aab67 | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
 | F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | 6059e0d | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
 | F1-08 | A2-S-003, A2-S-008 | hecha | 8246e79 | no (config_panel.py, panel.py y el frontal son «sin efecto») |
-| F2-03 | A1-Q-011, A1-Q-014, A1-Q-016, A3-I-004 (parte estadística) | hecha (el estudio de régimen hay que repetirlo en el PC) | (este commit) | cambia (validacion, laboratorio, liga, liga_metricas, liga_politica v2) |
+| F2-03 | A1-Q-011, A1-Q-014, A1-Q-016, A3-I-004 (parte estadística) | hecha (el estudio de régimen hay que repetirlo en el PC) | 4846cd8 | cambia (validacion, laboratorio, liga, liga_metricas, liga_politica v2) |
+| F3-02 | A3-I-004 (presentación), A3-U-013, A3-I-005, A3-I-016, A3-I-017 | hecha (sin probar contra Groq desde la nube) | (pendiente) | cambia solo por `configuracion.py` (default y validación de `noticias.ia.franjas`); noticias_ia, inteligencia y el frontal son «sin efecto» |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -68,7 +69,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03 hecha; sigue F3-02, luego F2-01…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03 y F3-02 hechas; sigue F2-01…
 
 ## Notas por tarea
 
@@ -425,3 +426,45 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   de signos sola ya no valida). `CONFIGURACION_EFECTIVA.md` regenerado (política v2). Batería: 1623 OK.
 - No reduce entradas del simulado: hoy ninguna estrategia opera por un nivel de la liga (ruptura y fuerza operan por
   configuración). Cambia la huella.
+
+### F3-02 · IA de noticias e inteligencia: medirlas bien y no enseñar «COMPRA»
+
+- Antes (`F3-02_antes.txt` en el scratchpad): 200 acontecimientos moderados daban `riesgo_informativo` 70 («alto») con
+  0 críticos (1 − ∏(1 − peso) de los 10 mayores); el nivel «crítico» salía solo de la puntuación; `validar` aceptaba el
+  ticker inventado FAKECOIN (y una postura de «compra» sobre él) y cifras sin cotejar; la petición a Groq usaba
+  `json_object`; con el tope de 300 consultas se podía gastar el día entero a las 00:30 UTC; el panel enseñaba
+  «▲ COMPRA» sin el acierto al lado.
+- **Índice de riesgo** (`inteligencia.contexto_riesgo`): 0,6 × el acontecimiento de más peso + 0,25 × el segundo +
+  0,15 × el tercero, frente al peso máximo posible (uno máximo solo = 60, tres = 100; 200 moderados = 14). Lleva
+  `calibrado: false` y la fórmula; en el panel es «puntuación heurística (sin calibrar)», en gris.
+- **«Crítico» verificado** (`inteligencia.nivel_verificado`): con impacto de crítico hace falta 2 fuentes independientes
+  (N1/N2), una oficial o un dato medido (anomalía o stablecoin); si no, «alto». Las alertas siguen ese nivel.
+- **Cotejo** (A3-I-016): `noticias_ia.validar` recibe los tickers permitidos de cada noticia (`permitidos_de`: los que
+  detectó el código, los escritos o nombrados en el titular y el resumen enviados, los del contexto de mercado y BTC) y
+  descarta los demás (`tickers_descartados`); una postura sobre una moneda descartada se quita. Las claves con cifras que
+  no están en el texto ni en los precios enviados van a `claves_sin_verificar` (tolerancia 1 % o 0,05; los enteros de
+  una cifra no cuentan). En el informe (`validar_informe(…, cotejo_informe(paquete))`) cada hecho lleva `verificado` y
+  sus cifras sin respaldo en las fuentes que cita, y los activos que no salen en las fuentes se descartan (p. ej. BNB por
+  un hackeo de «Binance»: el exchange no es el token).
+- **Esquema estricto** (A3-I-016): `_esquema_noticias` y `_esquema_informe` (todos los campos en `required`,
+  `additionalProperties: false`, opcionales como unión con null) se envían como `json_schema` con `strict: true` a los
+  modelos que lo admiten según la documentación de Groq leída el 12/12 (`MODELOS_ESTRICTOS`: gpt-oss-20b y -120b). Si
+  Groq responde 400, se repite con `json_object` y ese modelo no lo vuelve a pedir en 24 h. **Sin probar contra Groq**
+  (desde la nube no hay clave ni red): si el PC muestra errores 400, el panel seguirá funcionando con `json_object`.
+- **Cupo por franjas** (A3-I-017): `noticias.ia.franjas` (4 por defecto, 1–24): en la franja k del día UTC solo se puede
+  llevar gastado (k + 1)/franjas del tope de consultas, de unidades y de informes (300 → 75 hasta las 06:00 UTC, 150
+  hasta las 12:00…).
+- **Por modelo** (A3-I-017): las posturas y las predicciones guardan el modelo; `noticias_ia.marcador` y
+  `inteligencia.evaluar` dan `por_modelo` (pestaña Evaluación → «Por modelo de IA»).
+- **Panel** (A3-U-013): la postura dice «opinión alcista/bajista de la IA (sin evidencia)» u «opinión de la IA: esperar»,
+  con el acierto medido a 24 h al lado (X % en N casos y D días frente a «decir siempre compra», y si es concluyente); va
+  atenuada salvo que el marcador sea concluyente y el IC de la diferencia quede por encima de 0. Las claves sin cotejar
+  llevan «(sin verificar)». En Inteligencia, la conclusión del análisis va rotulada «Opinión de la IA (sin evidencia de
+  que acierte)» con el acierto de la evaluación, y los hechos con cifras sin respaldo, «(cifra sin verificar)».
+- Después (`F3-02_despues.txt`): riesgo 14 con 200 moderados; impacto 90 con una fuente → «alto»; FAKECOIN descartado
+  y la postura fuera; esquemas estrictos; cupo 75 / 150 / 300 a las 00:30 / 07:00 / 23:00; sin «▲ COMPRA».
+- Pruebas: `tests/test_ia_medida.py` (17; con el código anterior fallan las 17). Actualizadas: `test_noticias` (ETH ya
+  no sale si la noticia no lo nombra; el marcador lleva `por_modelo`; `noticias_ia` puede importar `math`) y
+  `test_inteligencia` (BNB por «Binance» se descarta). Batería: 1640 OK.
+- Ninguna entrada cambia: la IA no decide nada y ningún módulo de decisión lee sus archivos.
+

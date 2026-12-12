@@ -107,7 +107,34 @@ function refs(fs) {
   return (fs || []).map((r) => h("span", {clase: "intel-ref", title: "Fuente citada (lista de fuentes más abajo)"}, r));
 }
 
-function informeCompleto(e) {
+const PCT1 = new Intl.NumberFormat("es-ES", {maximumFractionDigits: 1});
+
+/** F3-02 (A3-U-013): acierto medido de los análisis (pestaña Evaluación) para ponerlo al lado de su conclusión. */
+export function aciertoAnalisis(d) {
+  const r = d?.evaluacion?.por_horizonte?.["24h"];
+  if (!r || !r.n) return "Acierto a 24 h de estos análisis: aún sin medir.";
+  const ic = r.ic_frente_siempre_alcista_pp;
+  const ventaja = r.concluyente && Array.isArray(ic) && ic[0] > 0;
+  return `Acierto a 24 h de estos análisis: ${PCT1.format(r.acierto_pct)} % en ${r.n} casos y ${r.dias} días ` +
+    `(decir siempre «alcista»: ${PCT1.format(r.siempre_alcista_pct)} %)` +
+    (r.concluyente ? (ventaja ? "." : ": no se distingue de la referencia.") : ": no concluyente (hacen falta 30 días).");
+}
+
+function conclusionIA(texto, d) {
+  return texto ? h("div", {clase: "opinion-ia"},
+    h("small", {clase: "opinion-ia-rotulo"}, "Opinión de la IA (sin evidencia de que acierte)"),
+    h("p", {clase: "intel-conclusion"}, texto),
+    h("small", {clase: "opinion-ia-acierto"}, aciertoAnalisis(d))) : null;
+}
+
+function hecho(x) {
+  const sin = x.verificado === false;
+  return h("li", {}, x.texto, " ", refs(x.fuentes),
+    sin ? h("small", {clase: "sin-verificar", title: "Lleva cifras que no están en las fuentes que cita: " +
+      (x.cifras_sin_verificar || []).join(", ")}, " (cifra sin verificar)") : null);
+}
+
+function informeCompleto(e, d) {
   const i = e.informe;
   const esc = i.escenarios || {};
   const per = i.perspectivas || {};
@@ -118,7 +145,7 @@ function informeCompleto(e) {
     apartado(1, "Titular y resumen", h("p", {}, h("strong", {}, i.titulo_es || "")), parrafo(i.resumen_es)),
     apartado(2, "Qué ha ocurrido", parrafo(i.que_ocurrio)),
     apartado(3, "Por qué importa", parrafo(i.por_que_importa)),
-    apartado(4, "Hechos confirmados", (i.hechos || []).length ? h("ul", {}, i.hechos.map((x) => h("li", {}, x.texto, " ", refs(x.fuentes)))) : null),
+    apartado(4, "Hechos confirmados", (i.hechos || []).length ? h("ul", {}, i.hechos.map(hecho)) : null),
     apartado(5, "Lo que NO está confirmado", (i.no_confirmado || []).length ? h("ul", {}, i.no_confirmado.map((x) =>
       h("li", {}, chip(x.tipo || "?", "aviso", {punto: false}), " ", x.texto))) : null,
     h("p", {clase: "tenue"}, `Tipo de hecho: ${TIPO_HECHO[i.tipo_hecho] || i.tipo_hecho || "—"} · verificación: ${i.verificacion || "—"}`)),
@@ -140,7 +167,7 @@ function informeCompleto(e) {
     apartado(12, "Lo que va en contra", (i.en_contra || []).length ? h("ul", {}, i.en_contra.map((x) => h("li", {}, x))) : null),
     apartado(13, "Qué vigilar", (i.vigilar || []).length ? h("ul", {}, i.vigilar.map((x) =>
       h("li", {}, h("strong", {}, x.que || ""), x.umbral ? ` · ${x.umbral}` : ""))) : null),
-    apartado(14, "Conclusión", h("p", {clase: "intel-conclusion"}, con.texto || ""), listaDef([
+    apartado(14, "Conclusión", conclusionIA(con.texto || "", d), listaDef([
       ["¿Es importante?", con.importante], ["Riesgo", con.riesgo], ["Oportunidad", con.oportunidad], ["Falta saber", con.falta],
       ["Acción sugerida (solo informativa)", ACCION[con.accion] || con.accion], ["Confianza", i.confianza]])),
     h("p", {clase: "muy-tenue"}, `Análisis v${i.version || 1} de ${cuando(i.ts)} (${i.motivo || "—"}) · modelo ${String(i.modelo || "—").replace(/^openai\//, "")}. ` +
@@ -163,7 +190,7 @@ function detalle(e, d) {
       ["Detectado", cuando(e.deteccion_ts)],
       e.pide_informe ? ["Análisis pendiente", e.pide_informe] : null,
     ]),
-    e.informe ? informeCompleto(e) : h("div", {clase: "intel-sin-informe"},
+    e.informe ? informeCompleto(e, d) : h("div", {clase: "intel-sin-informe"},
       e.ia_ligera ? [h("p", {}, h("strong", {}, "Lectura rápida de la IA: "), e.ia_ligera.lectura || e.ia_ligera.resumen_es || ""),
         e.ia_ligera.analisis ? parrafo(e.ia_ligera.analisis) : null] : null,
       e.lectura ? parrafo(e.lectura) : null,
@@ -211,7 +238,7 @@ export function tarjetaEvento(e, d) {
     (e.monedas || []).length || dirs.length ? h("div", {clase: "intel-chips"},
       dirs.length ? dirs.map(([m, x]) => chipDe(DIRECCION, x, {titulo: `${m}: dirección probable según el análisis`})).map((c, k) => [h("strong", {}, dirs[k][0]), c])
         : (e.monedas || []).slice(0, 6).map((m) => chip(m, null))) : null,
-    e.informe?.conclusion?.texto ? h("p", {clase: "intel-conclusion"}, e.informe.conclusion.texto) : null,
+    conclusionIA(e.informe?.conclusion?.texto, d),
     boton, cuerpo);
 }
 
@@ -299,9 +326,10 @@ export function resumen(d, irA) {
   const sc = (d.stablecoins?.filas || []).filter((s) => Math.abs((s.precio || 1) - 1) >= 0.005);
   return [
     h("div", {clase: "intel-kpis"},
-      kpi(c.riesgo_informativo ?? "—", `riesgo informativo (${tn})`, cn ? `k-${cn}` : null,
-        ayuda("Riesgo informativo", "Combina los acontecimientos activos que no están desmentidos: pesa más el impacto o el riesgo " +
-          "sistémico alto, la credibilidad y lo reciente (100 × (1 − Π(1 − peso))). Regla escrita, sin calibrar: la pestaña Evaluación " +
+      // F3-02 (A3-I-005): es una puntuación heurística sin calibrar: en gris y sin el color de «nivel»
+      kpi(c.riesgo_informativo ?? "—", `puntuación heurística (sin calibrar) · ${tn}`, "k-heuristico",
+        ayuda("Puntuación de riesgo informativo", `${c.formula || "Media de los 3 acontecimientos activos de más peso."} ` +
+          "Regla escrita y SIN CALIBRAR: no es una probabilidad ni dice que el mercado vaya a moverse; la pestaña Evaluación " +
           "dirá si sirve. Solo informa; no cambia ninguna operación.")),
       kpi(cuenta((e) => e.nivel_impacto === "critico"), "críticos", cuenta((e) => e.nivel_impacto === "critico") ? "k-mal" : null),
       kpi(cuenta((e) => e.nivel_impacto === "alto"), "altos", null),
@@ -405,6 +433,7 @@ export function evaluacion(d, marcadorViejo) {
     tablaResumen("En el horizonte que dijo el análisis", {"su horizonte": e.en_su_horizonte}, "—"),
     plegable("Por categoría, fuente y activo", false, tablaResumen("Por categoría", e.por_categoria, "Categoría"),
       tablaResumen("Por fuente principal", e.por_fuente, "Fuente"), tablaResumen("Por activo", e.por_activo, "Activo")),
+    plegable("Por modelo de IA", false, tablaResumen("Según el modelo que hizo el análisis", e.por_modelo, "Modelo")),
     plegable("Calibración", false, tablaResumen("Según la confianza que declaró la IA", e.calibracion_confianza, "Confianza"),
       tabla([{t: "Nivel de impacto", v: (x) => x.k}, {t: "Casos", v: (x) => x.n, der: true}, {t: "Días", v: (x) => x.dias ?? "—", der: true},
         {t: "Movimiento medio a 24 h (en valor absoluto)", v: (x) => pctTxt(x.mov_abs_medio_pct), der: true},

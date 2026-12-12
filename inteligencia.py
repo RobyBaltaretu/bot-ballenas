@@ -1244,6 +1244,22 @@ def _direccion_evento(ev, informe, lite):
     return out
 
 
+PESO_MAX_RIESGO = 0.8          # peso de un acontecimiento con impacto 100, credibilidad 100 y menos de 6 h
+PONDERACION_RIESGO = (0.6, 0.25, 0.15)   # los 3 de más peso: uno máximo solo = 60 («alto»), tres máximos = 100
+FORMULA_RIESGO = ("0,6 × el de más peso + 0,25 × el segundo + 0,15 × el tercero (los demás no suman); peso = 0,8 × (máx(impacto, sistémico)/100)² × "
+                  "credibilidad/100 × frescura (1 / 0,7 / 0,4 / 0,1 según edad < 6 h / 24 h / 72 h / más); 100 = tres "
+                  "acontecimientos máximos a la vez.")
+
+
+def nivel_verificado(valor, v, medido=False):
+    """F3-02 (A3-I-005): «crítico» exige verificación (2 fuentes independientes, 1 oficial o un dato medido); sin
+    ella, como mucho «alto». La puntuación sola no basta para el nivel más alto (ni para su alerta)."""
+    nivel = nivel_impacto(valor)
+    if nivel == "critico" and not (medido or (v or {}).get("oficial") or (v or {}).get("independientes", 0) >= 2):
+        return "alto"
+    return nivel
+
+
 def contexto_riesgo(eventos, ahora, posiciones=(), proximos=(), mercado=None):
     """Lo que vería el «cerebro» si algún día usara las noticias. HOY NO LO USA NADIE: es una propuesta en sombra."""
     activos = [e for e in eventos.values() if e.get("estado") not in ("resuelto", "archivado", "desmentido")]
@@ -1256,10 +1272,9 @@ def contexto_riesgo(eventos, ahora, posiciones=(), proximos=(), mercado=None):
         if w > 0.05:
             pesos.append(w)
     pesos.sort(reverse=True)
-    prod = 1.0
-    for w in pesos[:10]:
-        prod *= 1 - w
-    riesgo = _clamp(100 * (1 - prod))
+    # F3-02 (A3-I-005): antes 1 - ∏(1 - w) de los 10 mayores, que con muchos moderados llegaba a «alto» sin ningún
+    # crítico. Ahora una media ponderada de los 3 mayores frente al peso máximo: muchos medianos no suman uno grande.
+    riesgo = _clamp(100 * sum(w * k for w, k in zip(pesos[:3], PONDERACION_RIESGO)) / PESO_MAX_RIESGO)
     por_moneda = {}
     for e in activos:
         p = e.get("puntuaciones") or {}
@@ -1296,7 +1311,8 @@ def contexto_riesgo(eventos, ahora, posiciones=(), proximos=(), mercado=None):
                 conflictos.append({"moneda": m, "lado": "largo" if largo else "corto", "evento": e["id"],
                                    "direccion": d, "impacto": p.get("impacto"),
                                    "titulo": (e.get("titulo_es") or e.get("titulo") or "")[:160]})
-    return {"ts": ahora, "modo": "sombra", "riesgo_informativo": riesgo,
+    return {"ts": ahora, "modo": "sombra", "riesgo_informativo": riesgo, "calibrado": False,
+            "formula": FORMULA_RIESGO,
             "nivel": nivel_impacto(riesgo), "activos": len(activos), "criticos": criticos,
             "monedas": sorted(por_moneda.values(), key=lambda x: (-x["impacto_max"], -x["acontecimientos"]))[:12],
             "proximos": list(proximos)[:6], "mercado": mercado, "propuestas": propuestas[:6], "conflictos": conflictos,
@@ -1327,7 +1343,7 @@ def prediccion(ev, informe, precios):
             "impacto": p.get("impacto"), "nivel_impacto": ev.get("nivel_impacto"), "confianza": informe.get("confianza"),
             "credibilidad": p.get("credibilidad"), "activos": activos,
             "horizontes": [h.get("horizonte") for h in informe.get("horizontes") or ()],
-            "precios": precios_ref, "unidades": informe.get("unidades")}
+            "precios": precios_ref, "unidades": informe.get("unidades"), "modelo": informe.get("modelo")}
 
 
 # ------------------------------------------------------------------ una pasada
@@ -1423,7 +1439,7 @@ def procesar(raiz, ahora=None, cfg=None, precios_h=None, datos=None, seguidas=()
         cita = cita_cercana(ev.get("primera_publicacion_ts") or ahora, citas) if ev.get("categoria") == "macro" else None
         ev["programado"] = cita
         p, v = puntuar(ev, ahora, lite, inf, cita)
-        nivel = nivel_impacto(p["impacto"])
+        nivel = nivel_verificado(p["impacto"], v, ev.get("origen") in ("anomalia", "stablecoin"))
         if ev.get("nivel_impacto") and ev["nivel_impacto"] != nivel:
             cambios.append({"ts": ahora, "evento": ev["id"], "nivel_de": ev["nivel_impacto"], "nivel_a": nivel})
         ev["puntuaciones"], ev["verificacion"], ev["nivel_impacto"] = p, v, nivel
@@ -1595,6 +1611,7 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
     preds = _leer_jsonl(_ruta(raiz, PREDICCIONES))
     por_h = {h: [] for h, _ in HORIZONTES_EVAL}
     en_su_h, grupos_cat, grupos_fuente, grupos_activo, conf, imp_abs = [], {}, {}, {}, {}, {}
+    grupos_modelo = {}
     fp_altos, fp = 0, 0
     cache = {}
     lat_det, lat_an, lat_fuente = [], [], {}
@@ -1648,6 +1665,7 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
                     grupos_fuente.setdefault(pr.get("fuente_principal") or "?", []).append(fila)
                     grupos_activo.setdefault(m, []).append(fila)
                     conf.setdefault(pr.get("confianza") or "?", []).append(fila)
+                    grupos_modelo.setdefault(pr.get("modelo") or "sin anotar", []).append(fila)
                 hp = HORIZONTE_PREVISTO.get((pr.get("horizontes") or [None])[0])
                 if hp == h:
                     en_su_h.append(fila)
@@ -1680,6 +1698,7 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
         "por_fuente": {k: _resumen(v) for k, v in grupos_fuente.items()},
         "por_activo": dict(sorted(((k, _resumen(v)) for k, v in grupos_activo.items()), key=lambda kv: -kv[1]["n"])[:15]),
         "calibracion_confianza": {k: _resumen(v) for k, v in conf.items()},
+        "por_modelo": {k: _resumen(v) for k, v in grupos_modelo.items()},
         "calibracion_impacto": {k: {"n": len(v), "dias": len({d for _, d in v}),
                                     "mov_abs_medio_pct": round(statistics.mean(x for x, _ in v) * 100, 2),
                                     "concluyente": len({d for _, d in v}) >= MIN_CASOS} for k, v in imp_abs.items()},

@@ -38,6 +38,7 @@ Guarda en registro/noticias/:
                     consumo del día y el último error
 """
 import json
+import math
 import os
 import re
 import time
@@ -214,6 +215,109 @@ def tokens_respuesta(n):
     return min(MAX_TOKENS, TOKENS_BASE + TOKENS_POR_NOTICIA * n)
 
 
+# ------------------------------------------------------------------ F3-02: cupo repartido a lo largo del día UTC
+def tope_franja(tope, ahora, franjas):
+    """A3-I-017: el tope del día se reparte en `franjas` tramos iguales del día UTC; en el tramo k (0..franjas-1) solo
+    se puede llevar gastado hasta (k + 1) / franjas del tope. Así quedan análisis para la tarde y la noche UTC."""
+    tope = int(tope or 0)
+    franjas = max(1, int(franjas or 1))
+    if not tope or franjas == 1:
+        return tope
+    k = min(franjas - 1, int((ahora % 86400) / 86400 * franjas))
+    return max(1, math.ceil(tope * (k + 1) / franjas))
+
+
+# ------------------------------------------------------------------ F3-02: salida estructurada y cotejo con la entrada
+# Groq (console.groq.com/docs/structured-outputs, leído el 12/12/2026): «strict: true» con decodificación restringida en
+# openai/gpt-oss-20b y openai/gpt-oss-120b; todos los campos obligatorios, «additionalProperties: false» y los opcionales
+# como unión con null. Si Groq rechaza el esquema (400), esa consulta se repite con json_object y el modelo se queda 24 h
+# sin esquema (no se ha podido probar contra Groq desde la nube).
+MODELOS_ESTRICTOS = ("openai/gpt-oss-20b", "openai/gpt-oss-120b")
+REINTENTO_ESQUEMA_S = 86400
+_ESQUEMA_RECHAZADO = {}
+
+
+def _cad(nulo=True, enum=None):
+    t = {"type": ["string", "null"] if nulo else "string"}
+    if enum is not None:
+        t["enum"] = list(enum) + ([None] if nulo else [])
+    return t
+
+
+def _objeto(props):
+    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+
+
+def _lista(items):
+    return {"type": "array", "items": items}
+
+
+def _esquema_noticias():
+    return {"name": "analisis_noticias", "strict": True, "schema": _objeto({"noticias": _lista(_objeto({
+        "id": _cad(False), "titulo_es": _cad(False), "resumen_es": _cad(), "sesgo": _cad(False, SESGOS),
+        "importancia": _cad(False, IMPORTANCIAS), "monedas": _lista(_cad(False)),
+        "impacto": _objeto({"magnitud": _cad(True, MAGNITUDES), "plazo": _cad(True, PLAZOS)}),
+        "descontado": _cad(True, DESCONTADO), "analisis": _cad(), "postura": _cad(True, POSTURAS),
+        "postura_moneda": _cad(), "confianza": _cad(True, CONFIANZAS), "postura_porque": _cad(),
+        "claves": _lista(_cad(False)), "riesgo": _cad(), "vigilar": _cad(), "lectura": _cad()}))})}
+
+
+_NUM = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _valores(tok):
+    """Lecturas posibles de una cifra escrita («1.234,5», «1,234.5», «1,2», «987»)."""
+    out = set()
+    for dec, mil in ((".", ","), (",", ".")):
+        t = tok.replace(mil, "")
+        if t.count(dec) <= 1:
+            try:
+                out.add(float(t.replace(dec, ".")))
+            except ValueError:
+                pass
+    return out
+
+
+def numeros(obj):
+    """Todas las cifras (en valor absoluto) de un texto o de un JSON de contexto."""
+    if isinstance(obj, bool) or obj is None:
+        return set()
+    if isinstance(obj, (int, float)):
+        return {abs(float(obj))}
+    if isinstance(obj, dict):
+        return set().union(*(numeros(v) for v in obj.values())) if obj else set()
+    if isinstance(obj, (list, tuple, set)):
+        return set().union(*(numeros(v) for v in obj)) if obj else set()
+    return set().union(*(_valores(t) for t in _NUM.findall(str(obj)))) if _NUM.search(str(obj)) else set()
+
+
+def cifras_sin_respaldo(texto, respaldo):
+    """A3-I-016: cifras de `texto` que no aparecen en `respaldo` (conjunto de numeros(); tolerancia 1 % o 0,05 por el
+    redondeo). Los enteros de una cifra no cuentan (plazos y recuentos: «1-3 días», «2 fuentes»)."""
+    out = []
+    for tok in _NUM.findall(str(texto or "")):
+        vals = _valores(tok)
+        if not vals or all(v < 10 and float(v).is_integer() for v in vals):
+            continue
+        if not any(abs(v - x) <= max(0.051, 0.01 * abs(x)) for v in vals for x in respaldo):
+            out.append(tok)
+    return out
+
+
+def tickers_en(texto):
+    """Tickers escritos en el texto de entrada (palabras en MAYÚSCULAS, con o sin $)."""
+    texto = str(texto or "")
+    tk = {t for t in (x.lstrip("$") for x in re.findall(r"\$?\b[A-Z][A-Z0-9]{1,9}\b", texto)) if _TICKER.fullmatch(t)}
+    return tk | set(noticias.monedas_en(texto))                      # y las que el código reconoce por su nombre
+
+
+def permitidos_de(noticia, mercado=None):
+    """Tickers que la IA puede nombrar para una noticia: los que detectó el código en ella, los escritos en su titular y
+    resumen y los del contexto de mercado que se le envió (BTC siempre va)."""
+    texto = f"{noticia.get('titulo', '')} {(noticia.get('resumen') or '')[:RESUMEN_ENVIADO]}"
+    return set(noticia.get("monedas") or ()) | tickers_en(texto) | set((mercado or {}).keys()) | {"BTC"}
+
+
 # ------------------------------------------------------------------ Groq
 class LimiteDiario(RuntimeError):
     """Groq dice que este modelo agotó su cupo del DÍA: se pasa al siguiente modelo, sin esperar."""
@@ -236,20 +340,27 @@ def _restantes(r):
         return None
 
 
-def consultar(datos, clave, modelo, post=None, n=1, instrucciones=None, max_tokens=None):
+def consultar(datos, clave, modelo, post=None, n=1, instrucciones=None, max_tokens=None, esquema=None):
     """(texto de la respuesta, tokens usados, consultas que le quedan hoy o None). Lanza LimiteDiario si el modelo
-    agotó el cupo del día y RuntimeError con solo el código de error en lo demás."""
+    agotó el cupo del día y RuntimeError con solo el código de error en lo demás. esquema (F3-02): JSON Schema estricto
+    de Groq si el modelo lo admite; si Groq lo rechaza (400), se repite con json_object."""
     if post is None:
         import requests
         post = requests.post
+    estricto = bool(esquema) and modelo in MODELOS_ESTRICTOS and \
+        time.time() - _ESQUEMA_RECHAZADO.get(modelo, 0) > REINTENTO_ESQUEMA_S
     cuerpo = {"model": modelo, "temperature": 0.2, "max_tokens": max_tokens or tokens_respuesta(n),
-              "response_format": {"type": "json_object"},
+              "response_format": {"type": "json_schema", "json_schema": esquema} if estricto else {"type": "json_object"},
               "messages": [{"role": "system", "content": instrucciones or INSTRUCCIONES},
                            {"role": "user", "content": json.dumps(datos, ensure_ascii=False)}]}
     if str(modelo).startswith("openai/gpt-oss"):
         cuerpo["reasoning_effort"] = "low"          # si razona mucho, el JSON se corta (400)
     cabeceras = {"Authorization": f"Bearer {clave}", "Content-Type": "application/json"}
     r = post(URL_GROQ, timeout=90, headers=cabeceras, json=cuerpo)
+    if estricto and r.status_code == 400:           # esquema rechazado: sin esquema, y 24 h sin pedirlo a este modelo
+        _ESQUEMA_RECHAZADO[modelo] = time.time()
+        cuerpo["response_format"] = {"type": "json_object"}
+        r = post(URL_GROQ, timeout=90, headers=cabeceras, json=cuerpo)
     if r.status_code == 429 and _es_limite_diario(r):
         raise LimiteDiario("Groq respondió 429 (límite diario del modelo)")
     if r.status_code == 429:                        # límite por minuto: una espera y un solo reintento
@@ -351,9 +462,12 @@ def _ticker(valor):
     return m if _TICKER.fullmatch(m) else None
 
 
-def validar(texto, ids):
+def validar(texto, ids, permitidos=None, respaldo=None):
     """Respuesta de la IA -> {id: análisis válido}. Lo que no encaja se descarta (campo a campo: un campo opcional mal
-    formado se queda vacío; sin sesgo, importancia o titular válidos se descarta la noticia)."""
+    formado se queda vacío; sin sesgo, importancia o titular válidos se descarta la noticia).
+    F3-02 (A3-I-016), con permitidos {id: tickers} y respaldo {id: cifras de la entrada}: un ticker que no está en la
+    entrada se descarta (y la postura sobre él también); las «claves» con cifras que no están en la entrada se marcan
+    en «claves_sin_verificar»."""
     try:
         d = json.loads(texto)
     except (TypeError, ValueError):
@@ -369,16 +483,22 @@ def validar(texto, ids):
         titulo = noticias.texto_limpio(f.get("titulo_es"), 220)
         if not sesgo or not imp or not titulo:
             continue
-        monedas = []
+        ok_tk = (permitidos or {}).get(f["id"]) if permitidos is not None else None
+        monedas, inventadas = [], []
         for m in f.get("monedas") if isinstance(f.get("monedas"), list) else []:
             m = _ticker(m)
-            if m and m not in monedas:
+            if m and ok_tk is not None and m not in ok_tk:
+                inventadas.append(m)
+            elif m and m not in monedas:
                 monedas.append(m)
         monedas = monedas[:6]
         imp_d = f.get("impacto") if isinstance(f.get("impacto"), dict) else {}
         impacto = {"magnitud": _opcion(imp_d.get("magnitud"), MAGNITUDES), "plazo": _opcion(imp_d.get("plazo"), PLAZOS)}
         postura = _opcion(f.get("postura"), POSTURAS)
         moneda_postura = _ticker(f.get("postura_moneda")) or (monedas[0] if monedas else "BTC")
+        if ok_tk is not None and moneda_postura not in ok_tk:      # postura sobre un ticker que no está en la entrada
+            inventadas.append(moneda_postura)
+            postura, moneda_postura = None, None
         claves = []
         for c in f.get("claves") if isinstance(f.get("claves"), list) else []:
             c = noticias.texto_limpio(c, 140)
@@ -393,6 +513,9 @@ def validar(texto, ids):
                         "confianza": _opcion(f.get("confianza"), CONFIANZAS) if postura else None,
                         "postura_porque": noticias.texto_limpio(f.get("postura_porque"), 400),
                         "claves": claves[:4],
+                        "claves_sin_verificar": [c for c in claves[:4] if respaldo is not None
+                                                 and cifras_sin_respaldo(c, (respaldo or {}).get(f["id"]) or set())],
+                        "tickers_descartados": sorted(set(inventadas)),
                         "riesgo": noticias.texto_limpio(f.get("riesgo"), 300),
                         "vigilar": noticias.texto_limpio(f.get("vigilar"), 300),
                         "lectura": noticias.texto_limpio(f.get("lectura"), 300),
@@ -418,8 +541,9 @@ def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=
     if err.get("ts") and ahora - err["ts"] < ESPERA_TRAS_ERROR and err.get("ts", 0) > (est.get("ultimo_ok_ts") or 0):
         return {"estado": "esperando_tras_error"}
     modelos = modelos_de(cfg, principal)
-    tope = int(cfg.get("max_consultas_dia", 30))
-    tope_unidades = int(cfg.get("max_unidades_dia", 0) or 0)
+    franjas = int(cfg.get("franjas", 1) or 1)                       # F3-02 (A3-I-017)
+    tope = tope_franja(int(cfg.get("max_consultas_dia", 30)), ahora, franjas)
+    tope_unidades = tope_franja(int(cfg.get("max_unidades_dia", 0) or 0), ahora, franjas)
     por_consulta = max(1, min(MAX_NOTICIAS_CONSULTA, int(cfg.get("noticias_por_consulta", 8))))
     posturas = est.get("posturas") if isinstance(est.get("posturas"), list) else []
     cola = pendientes(lista, hechos, ahora, float(cfg.get("horas_max", 24)), prioridad, relevantes)
@@ -438,11 +562,14 @@ def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=
         tokens, res = 0, None
         try:
             mercado = contexto_mercado(lote, precios, ahora)
-            texto, tokens, restantes = consultar(peticion(lote, mercado), clave, modelo, post, n=len(lote))
+            texto, tokens, restantes = consultar(peticion(lote, mercado), clave, modelo, post, n=len(lote),
+                                                 esquema=_esquema_noticias())
             if restantes is not None:
                 um["restantes"] = restantes
                 um["agotado"] = um["agotado"] or restantes <= 0
-            res = validar(texto, ids)
+            res = validar(texto, ids, {n["id"]: permitidos_de(n, mercado) for n in lote},
+                          {n["id"]: numeros(f"{n.get('titulo', '')} {(n.get('resumen') or '')[:RESUMEN_ENVIADO]}")
+                           | numeros(mercado or {}) for n in lote})
         except LimiteDiario as e:                   # cupo del día agotado: al siguiente modelo, sin esperar
             um["agotado"] = True
             est["ultimo_aviso"] = {"ts": ahora, "aviso": f"{modelo}: {e}"}
@@ -470,7 +597,7 @@ def analizar(raiz, lista, cfg=None, prioridad=(), ahora=None, post=None, dormir=
                 if ref:
                     a["precio_ref"] = ref
                     posturas.append({"id": n["id"], "ts": ahora, "postura": a["postura"],
-                                     "confianza": a.get("confianza"), **ref})
+                                     "confianza": a.get("confianza"), "modelo": modelo, **ref})
             hechos[n["id"]] = a
             filas.append(a)
         nuevas += sum(1 for a in filas if not a.get("sin_respuesta"))
@@ -517,7 +644,7 @@ def marcador(posturas, precios, ahora=None, horizontes=HORIZONTES_MARCADOR):
     ahora = time.time() if ahora is None else ahora
     out = {}
     for hz in horizontes:
-        total, alta = [], []
+        total, alta, modelos = [], [], {}
         for p in posturas or ():
             if not isinstance(p, dict) or p.get("postura") not in ("compra", "venta") or not p.get("precio"):
                 continue
@@ -533,6 +660,7 @@ def marcador(posturas, precios, ahora=None, horizontes=HORIZONTES_MARCADOR):
             r = p1 / p["precio"] - 1
             fila = (r * (1 if p["postura"] == "compra" else -1), r, vd.dia_utc(p.get("ts")))
             total.append(fila)
+            modelos.setdefault(p.get("modelo") or "sin anotar", []).append(fila)
             if p.get("confianza") == "alta":
                 alta.append(fila)
 
@@ -552,7 +680,8 @@ def marcador(posturas, precios, ahora=None, horizontes=HORIZONTES_MARCADOR):
                     "frente_siempre_compra_pp": round(sum(frente) / n * 100, 1),
                     "ic_frente_siempre_compra_pp": _ic_pct(frente, dias),
                     "ic_unidad": "día UTC de la postura", "concluyente": n_dias >= vd.MIN_DIAS_CONCLUYENTE}
-        out[f"{hz}h"] = dict(resumir(total), confianza_alta=resumir(alta))
+        out[f"{hz}h"] = dict(resumir(total), confianza_alta=resumir(alta),
+                             por_modelo={m: resumir(f) for m, f in modelos.items()})
     pendientes = sum(1 for p in posturas or () if isinstance(p, dict) and (p.get("ts") or 0) + horizontes[0] * 3600 > ahora)
     return {"horizontes": out, "pendientes": pendientes, "registradas": len(posturas or ()),
             "nota": "Dirección del precio de la moneda de la postura desde que se analizó, con velas de 1 h. Las del mismo "
@@ -664,9 +793,45 @@ def _texto(v, n):
     return noticias.texto_limpio(v, n) if isinstance(v, str) else ""
 
 
-def validar_informe(texto, refs):
+def _esquema_informe():
+    """F3-02: JSON Schema estricto del informe (los mismos campos que lee validar_informe)."""
+    txt = _cad()
+    esc = _objeto({c: txt for c in ("descripcion", "condiciones", "invalidacion", "rango")})
+    return {"name": "informe_acontecimiento", "strict": True, "schema": _objeto({
+        "titulo_es": _cad(False), "resumen_es": _cad(False), "que_ocurrio": _cad(False), "por_que_importa": txt,
+        "hechos": _lista(_objeto({"texto": _cad(False), "fuentes": _lista(_cad(False))})),
+        "no_confirmado": _lista(_objeto({"texto": _cad(False), "tipo": _cad(True, NO_CONFIRMADO)})),
+        "tipo_hecho": _cad(True, TIPOS), "verificacion": _cad(True, VERIFICACION),
+        "activos": _lista(_objeto({"ticker": _cad(False), "relacion": _cad(True, ("directo", "indirecto")),
+                                   "direccion": _cad(True, DIRECCIONES), "intensidad": _cad(True, INTENSIDADES)})),
+        "horizontes": _lista(_objeto({"horizonte": _cad(False, HORIZONTES), "direccion": _cad(True, DIRECCIONES),
+                                      "nota": txt})),
+        "contexto_cuantitativo": txt,
+        "descontado": _objeto({"estado": _cad(True, DESCONTADO_INF), "explicacion": txt}),
+        "escenarios": _objeto({k: esc for k in ("alcista", "base", "bajista")}),
+        "perspectivas": _objeto({k: txt for k in ("macro", "fundamental", "tecnica", "derivados", "riesgos")}),
+        "en_contra": _lista(_cad(False)),
+        "vigilar": _lista(_objeto({"que": _cad(False), "umbral": txt})),
+        "confianza": _cad(True, CONFIANZAS),
+        "conclusion": _objeto({"importante": _cad(True, ("si", "no", "incierto")), "riesgo": txt, "oportunidad": txt,
+                               "falta": txt, "accion": _cad(True, ACCIONES), "texto": _cad(False)})})}
+
+
+def cotejo_informe(paquete):
+    """(tickers permitidos, {ref: cifras de esa fuente}, cifras del contexto de mercado) de un paquete de informe."""
+    fuentes = paquete.get("fuentes") or ()
+    textos = {str(f.get("ref") or "").upper(): f"{f.get('titular') or ''} {f.get('resumen') or ''}" for f in fuentes}
+    ev = paquete.get("evento") or {}
+    tk = set().union(*(tickers_en(t) for t in textos.values())) if textos else set()
+    tk |= tickers_en(ev.get("titulo")) | set((paquete.get("mercado") or {}).keys()) | {"BTC"}
+    return tk, {r: numeros(t) for r, t in textos.items()}, numeros(paquete.get("mercado") or {})
+
+
+def validar_informe(texto, refs, cotejo=None):
     """Respuesta de la IA -> informe válido (campo a campo; lo que no encaja se descarta). Sin titular, resumen, qué
-    ocurrió o conclusión, se rechaza entero (ValueError). Un hecho sin una ref válida no es un hecho: se descarta."""
+    ocurrió o conclusión, se rechaza entero (ValueError). Un hecho sin una ref válida no es un hecho: se descarta.
+    F3-02 (A3-I-016), con cotejo = cotejo_informe(paquete): un activo cuyo ticker no está en las fuentes ni en el
+    contexto se descarta; un hecho con cifras que no están en las fuentes que cita queda «verificado: false»."""
     try:
         d = json.loads(texto)
     except (TypeError, ValueError):
@@ -683,18 +848,28 @@ def validar_informe(texto, refs):
         fs = [f for f in dict.fromkeys(fs) if f in refs]
         t = _texto(h.get("texto"), 260)
         if t and fs:
-            hechos.append({"texto": t, "fuentes": fs[:4]})
+            fila = {"texto": t, "fuentes": fs[:4]}
+            if cotejo is not None:
+                respaldo = set().union(*((cotejo[1].get(f) or set()) for f in fs[:4]))
+                faltan = cifras_sin_respaldo(t, respaldo)
+                fila["verificado"] = not faltan
+                if faltan:
+                    fila["cifras_sin_verificar"] = faltan[:4]
+            hechos.append(fila)
     no_conf = []
     for h in lista("no_confirmado")[:6]:
         h = dic(h)
         t = _texto(h.get("texto"), 260)
         if t:
             no_conf.append({"texto": t, "tipo": _opcion(h.get("tipo"), NO_CONFIRMADO) or "hipotesis"})
-    activos = []
+    activos, descartados = [], []
     for a in lista("activos")[:8]:
         a = dic(a)
         t = _ticker(a.get("ticker"))
         if not t or any(x["ticker"] == t for x in activos):
+            continue
+        if cotejo is not None and t not in cotejo[0]:                  # ticker que no está en la entrada
+            descartados.append(t)
             continue
         activos.append({"ticker": t, "relacion": _opcion(a.get("relacion"), ("directo", "indirecto")) or "indirecto",
                         "direccion": _opcion(a.get("direccion"), DIRECCIONES) or "indeterminado",
@@ -738,6 +913,7 @@ def validar_informe(texto, refs):
                           "falta": _texto(con.get("falta"), 300),
                           "accion": _opcion(con.get("accion"), ACCIONES) or "vigilar",
                           "texto": _texto(con.get("texto"), 500)},
+           "tickers_descartados": sorted(set(descartados)),
            "version_esquema": VERSION_INFORME}
     if not (out["titulo_es"] and out["resumen_es"] and out["que_ocurrio"] and out["conclusion"]["texto"]):
         raise ValueError("al informe le faltan campos obligatorios")
@@ -771,9 +947,11 @@ def informar(raiz, paquetes, cfg=None, ahora=None, post=None, dormir=time.sleep,
     _rotar_consumo(est, ahora)
     uso = consumo(est, ahora)
     dia = est.get("informes_dia") if (est.get("informes_dia") or {}).get("dia") == _dia(ahora) else {"dia": _dia(ahora), "n": 0}
-    tope_inf = int(cfg.get("max_informes_dia", 40))
+    franjas = int(cfg.get("franjas", 1) or 1)                       # F3-02 (A3-I-017): informes en las 24 h
+    tope_inf = tope_franja(int(cfg.get("max_informes_dia", 40)), ahora, franjas)
     modelos = modelos_de(cfg, principal)
-    tope, tope_unidades = int(cfg.get("max_consultas_dia", 30)), int(cfg.get("max_unidades_dia", 0) or 0)
+    tope = tope_franja(int(cfg.get("max_consultas_dia", 30)), ahora, franjas)
+    tope_unidades = tope_franja(int(cfg.get("max_unidades_dia", 0) or 0), ahora, franjas)
     informes = est.get("informes") if isinstance(est.get("informes"), dict) else {}
     hechas = 0
     for paquete in list(paquetes or ())[:int(cfg.get("informes_por_pasada", 1))]:
@@ -790,11 +968,12 @@ def informar(raiz, paquetes, cfg=None, ahora=None, post=None, dormir=time.sleep,
         tokens, inf = 0, None
         try:
             texto, tokens, restantes = consultar(peticion_informe(paquete), clave, modelo, post,
-                                                 instrucciones=INSTRUCCIONES_INFORME, max_tokens=MAX_TOKENS_INFORME)
+                                                 instrucciones=INSTRUCCIONES_INFORME, max_tokens=MAX_TOKENS_INFORME,
+                                                 esquema=_esquema_informe())
             if restantes is not None:
                 um["restantes"] = restantes
                 um["agotado"] = um["agotado"] or restantes <= 0
-            inf = validar_informe(texto, refs)
+            inf = validar_informe(texto, refs, cotejo_informe(paquete))
         except LimiteDiario as e:
             um["agotado"] = True
             est["ultimo_aviso"] = {"ts": ahora, "aviso": f"{modelo}: {e}"}

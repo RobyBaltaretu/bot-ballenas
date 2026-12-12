@@ -60,7 +60,10 @@ DEFECTOS = {
     # que se haría en real. «estres» = los del bloque riesgo, rotulado como prueba de estrés (nunca evidencia).
     # solo_mercados_piloto (02/12/2026, Roberto): en simulado solo se ABREN posiciones en piloto_real.mercados (las
     # sombras siguen en todo el universo para que la liga siga aprendiendo).
-    "simulado": {"limites": "piloto", "solo_mercados_piloto": False},
+    # fuera_del_piloto (12/12/2026, Roberto, paso 0.3 de la auditoría integral): con solo_mercados_piloto, «sombra» deja
+    # las señales de otros mercados en sombra; «marcado» las ABRE en simulado marcadas «fuera_piloto» y contadas aparte
+    # (no son evidencia de promoción del piloto). En real no tiene efecto: allí solo operan los mercados del piloto.
+    "simulado": {"limites": "piloto", "solo_mercados_piloto": False, "fuera_del_piloto": "sombra"},
     "riesgo": {
         "riesgo_por_operacion_pct": 1.0,        # pérdida máxima prevista por operación (stop + costes + estrés)
         "riesgo_abierto_max_pct": 4.0,          # suma del riesgo de todas las posiciones del bot
@@ -132,7 +135,10 @@ DEFECTOS = {
     },
     # regimen_btc: solo se entra a favor de la tendencia de BTC (cierre frente a su media exponencial de 'media'
     # velas, en el intervalo de la señal). Sin dato de BTC no se entra. La cartera de funding (neutral) queda fuera.
-    "filtros_entrada": {"funding_max_en_contra_pct": 0.005, "regimen_btc": {"activo": False, "media": 200}},
+    # excluir_estrategias (12/12/2026, Roberto): estrategias que NO pasan por el filtro de régimen (fuerza_4h es una
+    # cartera larga-corta transversal: el filtro la volvía direccional, A1-Q-003).
+    "filtros_entrada": {"funding_max_en_contra_pct": 0.005,
+                        "regimen_btc": {"activo": False, "media": 200, "excluir_estrategias": []}},
     # Cartera direccional de funding: ARCHIVADA (P01-T04 / ADR-001, 30/11/2026). Sin efecto aunque activa=true;
     # el bloque se conserva para no romper config.json antiguos (promocion.CONFIG_SIN_EFECTO).
     # Cartera del factor de funding (SOLO simulado, cartera_funding.py): cada lunes 00:00 UTC, largo en las monedas
@@ -620,6 +626,8 @@ def validar(c, entorno=None, modulos=None):
         errores.append('simulado.limites debe ser "piloto" (como el piloto real) o "estres" (prueba de estrés)')
     if not isinstance((c.get("simulado") or {}).get("solo_mercados_piloto", False), bool):
         errores.append("simulado.solo_mercados_piloto debe ser true o false")
+    if (c.get("simulado") or {}).get("fuera_del_piloto", "sombra") not in ("sombra", "marcado"):
+        errores.append('simulado.fuera_del_piloto debe ser "sombra" o "marcado"')
     # ---- liga de estrategias (P13): validaciones cruzadas en liga_politica.validar
     import liga_politica
     liga_politica.validar(c.get("liga"), errores)
@@ -652,6 +660,9 @@ def validar(c, entorno=None, modulos=None):
                 errores.append(f"estrategias.{k}: estrategia desconocida")
     _bool(c, ("filtros_entrada", "regimen_btc", "activo"), errores)
     _num(c, ("filtros_entrada", "regimen_btc", "media"), 20, 250, entero=True, errores=errores)
+    excl = ((c.get("filtros_entrada") or {}).get("regimen_btc") or {}).get("excluir_estrategias", [])
+    if not isinstance(excl, list) or not all(isinstance(x, str) for x in excl):
+        errores.append("filtros_entrada.regimen_btc.excluir_estrategias debe ser una lista de claves de estrategia")
     _bool(c, ("cartera_funding", "activa"), errores)
     _num(c, ("cartera_funding", "riesgo_por_operacion_pct"), 0, 5, errores=errores, minimo_excl=True)
     _num(c, ("cartera_funding", "max_por_lado"), 1, 10, entero=True, errores=errores)

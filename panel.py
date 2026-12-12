@@ -358,7 +358,8 @@ def resumen_vias(modo):
              and (a_epoch(o.get("cerrada_ts")) or 0) >= desde]
     vias = {}
     for o in filas:
-        vias.setdefault(o.get("via") or "desconocida", []).append(o)
+        # 12/12/2026: lo abierto fuera de los mercados del piloto va en su propio grupo (no se mezcla con su vía).
+        vias.setdefault("fuera_piloto" if o.get("fuera_piloto") else (o.get("via") or "desconocida"), []).append(o)
     salida = []
     for v, lista in vias.items():
         por_est = {}
@@ -619,8 +620,11 @@ def estrategias_operativas():
         filas.append({"clave": clave, "estado": est, "opera": opera, "motivo": motivo, "activa": bool(e.get("activa"))})
     sim = c.get("simulado") or {}
     mercados = ((c.get("piloto_real") or {}).get("mercados") or None) if sim.get("solo_mercados_piloto") else None
-    return {"modo": modo, "filas": filas, "mercados": mercados,
-            "regimen_btc": bool(((c.get("filtros_entrada") or {}).get("regimen_btc") or {}).get("activo"))}
+    reg = (c.get("filtros_entrada") or {}).get("regimen_btc") or {}
+    return {"modo": modo, "filas": filas, "mercados": mercados, "regimen_btc": bool(reg.get("activo")),
+            # 12/12/2026 (Roberto): estrategias fuera del filtro de régimen y qué se hace fuera del piloto.
+            "regimen_excluidas": list(reg.get("excluir_estrategias") or []),
+            "fuera_del_piloto": sim.get("fuera_del_piloto", "sombra") if mercados else None}
 
 
 def resumen_ampliaciones():

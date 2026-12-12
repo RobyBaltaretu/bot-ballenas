@@ -1011,6 +1011,7 @@ class Gestor:
               "tam_inicial": 0.0, "entrada": None, "precio_ref": plan["precio_ref"], "sl": None, "sl_pct": plan["sl_pct"],
               "salida": plan["salida"], "duracion_min": plan["duracion_min"], "abierta_ts": time.time(),
               "ordenes": {}, "sobrantes": [], "id_mem": plan.get("id_mem"), "explorando": plan.get("explorando", False),
+              "fuera_piloto": bool(plan.get("fuera_piloto")),
               "riesgo_plan_usd": plan.get("riesgo_usd"), "tam_plan": plan["tam"], "parcial": False, "tp1_hecho": False,
               "exploracion_amplia": bool(plan.get("exploracion_amplia")),
               "cartera_funding": bool(plan.get("cartera_funding")),

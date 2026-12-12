@@ -16,13 +16,42 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 | Tarea | Hallazgos | Estado | Commit | Huella |
 |---|---|---|---|---|
-| F0-01 | A1-Q-001, A3-I-001 | hecha | (ver git log: «F0-01») | cambia (laboratorio.py, motor.py, bot.py, laboratorio_semanal.py) |
+| F0-01 | A1-Q-001, A3-I-001 | hecha | 8201e55 | cambia (laboratorio.py, motor.py, bot.py, laboratorio_semanal.py) |
+| 0.3 | A1-Q-022 (decisión), A1-Q-003 (parte), A3-U-003 (parte) | hecha | (ver git log: «0.3») | cambia (config: riesgo, filtros_entrada; bot.py, ledger.py, gestor.py) |
+
+## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
+
+- **Última entrada de la cuenta principal:** 03/12 08:14 UTC (HYPE corto, `ruptura_4h`, vía `cerebro_exploracion`,
+  +0,02 R). Nueve días sin entradas. Saldo 268,98 $ (inicial 232 $). Sin posiciones abiertas: 0 de 3 huecos ocupados,
+  ninguna en «cerrando».
+- **Propuestas en 7 días (05/12 10:02 – 12/12 09:33):** 621, todas descartadas:
+  - 363 de estrategias de 1 h apagadas (`ruptura_1h` 153, `funding_1h` 142, `retroceso_1h` 64, `fuerza_1h` 4);
+  - 172 de ballenas (`ballenas_1h` 111 y `ballenas_aperturas_1h` 61): solo observación (P01-T03);
+  - 67 de estrategias de 4 h archivadas (`retroceso_4h` 38, `momentum_4h` 24, `reversion_4h` 5): solo sombra;
+  - 19 de `ruptura_4h`, la única de 4 h que opera y propuso: 8 por stop > 12 %, 7 por stop > 12 % y contra el régimen
+    de BTC, 2 contra el régimen y 2 de PAXG (fuera de los 10 del piloto). Stops pedidos: 12,9–24,7 %. Tres (ETH y NEAR
+    cortos el 05/12 16:04, ZEC corto el 07/12 20:02) eran del piloto, a favor del régimen y solo los frenaba `sl_max`.
+  - `fuerza_4h`: ninguna señal desde el 03/12.
+- **Parada experimental:** no se puede saber desde aquí (es el defecto A2-E-008: el panel no la enseña). Indicio: alerta
+  del 12/12 08:04 UTC «Ejecución DEGRADADA: bloqueo entradas nuevas. 5 errores seguidos con el exchange: lectura de la
+  cuenta: (502…)». `bloqueos` vacío, 0 incidentes activos y ningún descarte con «parada experimental» en 7 días (pero el
+  motivo de la parada solo se pinta si no hay otro antes, `bot.py:1004`).
+- **Huecos heredados (A1-Q-008):** hoy ninguno. Del 30/11 al 03/12 hubo 3 posiciones de `cartera_funding` (WLFI, TRUMP,
+  PONS) ya cerradas.
+- **Taller en vivo:** «aviso» en el laboratorio (último resultado hace 13 días, 29/11 08:53 UTC), Telegram pendiente y el
+  túnel sin contraseña.
+- **Respuesta corta:** no opera porque la única estrategia de 4 h activa que da señales (`ruptura_4h`) pide stops del
+  13–25 % y `sl_max` es 12 %; el resto va contra el régimen de BTC o es de mercados fuera del piloto, y `fuerza_4h` no
+  da señales.
 
 ## Decisiones de Roberto
 
 | Pregunta | Respuesta |
 |---|---|
-| (pendientes: paso 0.3) | — |
+| `sl_max` 12 % (ruptura_4h) | **Subirlo para todos** (12/12; desaconsejado por A1-Q-022). Valor: **25 %**. |
+| Régimen de BTC | **Sacar `fuerza_4h`** del filtro (`filtros_entrada.regimen_btc.excluir_estrategias`). |
+| Solo los 10 mercados del piloto | **Abrir fuera, marcado aparte** (`simulado.fuera_del_piloto: "marcado"`). |
+| `fuerza_4h` | **Medirla en sombra en todo el universo** (opción a de F2-04: sigue operando; rebalanceo escalonado en F2-04). |
 
 ## En curso
 

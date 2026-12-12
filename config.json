@@ -24,7 +24,8 @@
   },
   "simulado": {
     "limites": "piloto",
-    "solo_mercados_piloto": true
+    "solo_mercados_piloto": true,
+    "fuera_del_piloto": "marcado"
   },
   "estados_estrategia": {
     "por_defecto": "SOMBRA",
@@ -83,7 +84,10 @@
     "funding_max_en_contra_pct": 0.005,
     "regimen_btc": {
       "activo": true,
-      "media": 200
+      "media": 200,
+      "excluir_estrategias": [
+        "fuerza_4h"
+      ]
     }
   },
   "estrategias": {
@@ -253,7 +257,7 @@
     "spread_max_pct": 0.15,
     "correlacion_max": 0.8,
     "sl_min_pct": 0.25,
-    "sl_max_pct": 12,
+    "sl_max_pct": 25,
     "max_mismo_lado": 4,
     "riesgo_abierto_max_pct": 9.0,
     "minutos_pausa_tras_racha": 120

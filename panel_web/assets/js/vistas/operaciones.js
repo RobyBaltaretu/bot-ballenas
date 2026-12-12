@@ -88,7 +88,7 @@ function canal(p, esc, k, elegido, alElegir) {
   const relleno = hay(n.ahora) ? h("span", {clase: ["fd-relleno", r >= 0 ? "sube" : "baja"],
     estilo: {top: y(Math.max(r, 0)), height: `${Math.abs(r) / (esc.max - esc.min) * 100}%`}}) : null;
   const marca = (rr, cls, txt) => (hay(rr) ? h("i", {clase: ["fd-marca", cls], estilo: {top: y(rr)}, title: txt}) : null);
-  const explora = p.cartera_funding ? "cartera" : p.exploracion_amplia || p.explorando ? "explora" : null;
+  const explora = p.fuera_piloto ? "fuera del piloto" : p.cartera_funding ? "cartera" : p.exploracion_amplia || p.explorando ? "explora" : null;
   return h("button", {type: "button", clase: ["canal", p.lado === "S" ? "corto" : "largo", cerca ? "cerca" : null,
     !p.stop_verificado ? "sin-stop" : null], "aria-pressed": String(elegido), estilo: {"--k": String(k)},
   "aria-label": `${p.moneda} ${lado(p.lado)}: ${hay(n.ahora) ? `${conSigno(n.ahora, 2)} R` : "sin precio"}, ${dist !== null ? `a ${pct(dist, 1)} del stop` : ""}. Ver sus datos`,
@@ -113,7 +113,8 @@ function canal(p, esc, k, elegido, alElegir) {
 
 function hojaPosicion(p) {
   const n = nivelesCanal(p);
-  const via = p.cartera_funding ? "cartera de funding" : p.exploracion_amplia ? "exploración amplia" : p.explorando ? "exploración" : p.via || "estrategia";
+  const via = (p.cartera_funding ? "cartera de funding" : p.exploracion_amplia ? "exploración amplia" : p.explorando ? "exploración" : p.via || "estrategia")
+    + (p.fuera_piloto ? " · fuera de los mercados del piloto (contada aparte)" : "");
   const ahoraTs = p.precio_mark_ts ? hace(p.precio_mark_ts, estado.datos?.ahora) : null;
   const abierta = p.abierta_ts ? hace(iso(p.abierta_ts) ?? p.abierta_ts, estado.datos?.ahora) : null;
   return ticket(h("span", {}, h("strong", {}, p.moneda), ` · ${lado(p.lado)} · `, h("span", {clase: "tenue"}, p.estrategia || "—")), [
@@ -757,7 +758,7 @@ function numerosOperacion(op, p) {
 const NOMBRE_VIA = {
   cerebro: "cerebro (modelo aprobado)", cerebro_exploracion: "cerebro en exploración",
   exploracion_amplia: "exploración amplia (riesgo reducido)", cartera_funding: "cartera de funding",
-  memoria: "sin cerebro (memoria)",
+  memoria: "sin cerebro (memoria)", fuera_piloto: "fuera de los mercados del piloto (experimento aparte)",
 };
 
 function pestanaVias() {

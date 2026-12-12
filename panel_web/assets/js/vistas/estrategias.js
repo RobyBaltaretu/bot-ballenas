@@ -129,8 +129,10 @@ function operativas(op) {
   return seccion(titulo("Qué se opera ahora", "Qué se opera ahora",
     `Modo ${op.modo}. «Opera» = puede abrir posiciones en la cuenta ${op.modo === "real" ? "real" : "simulada"} ahora mismo; «sombra» = sus señales se siguen sin dinero para medirlas.`,
     "Se calcula con las mismas reglas que usa el bot: estrategias archivadas, módulos solo de observación, apagadas, su estado y el nivel que les dio la liga.",
-    op.mercados ? `En simulado solo abre en: ${op.mercados.join(", ")}. En el resto del universo la señal se sigue en sombra.` : "Puede abrir en todo el universo.",
-    op.regimen_btc ? "Además, solo entra a favor de la tendencia de BTC (filtro de régimen activo)." : ""),
+    op.mercados ? (op.fuera_del_piloto === "marcado"
+      ? `Mercados del piloto: ${op.mercados.join(", ")}. Fuera de ellos también abre en simulado, marcado «fuera del piloto» y contado aparte (no cuenta para la promoción).`
+      : `En simulado solo abre en: ${op.mercados.join(", ")}. En el resto del universo la señal se sigue en sombra.`) : "Puede abrir en todo el universo.",
+    op.regimen_btc ? `Además, solo entra a favor de la tendencia de BTC (filtro de régimen activo)${(op.regimen_excluidas || []).length ? `, salvo ${op.regimen_excluidas.join(", ")}` : ""}.` : ""),
   h("div", {clase: "op-columnas"},
     h("div", {clase: "op-col opera"}, h("h3", {}, `Operan ahora · ${si.length}`),
       si.length ? h("ul", {}, si.map(fila)) : h("p", {clase: "vacio"}, "Ninguna estrategia puede abrir posiciones ahora mismo: todas están en sombra.")),

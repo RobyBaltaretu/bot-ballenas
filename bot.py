@@ -1008,7 +1008,9 @@ class Bot:
             # Régimen de BTC: solo a favor de su tendencia. Va antes del cerebro y la exploración amplia NO lo salta.
             # Sin dato de BTC falla cerrado. La cartera de funding (un largo por cada corto) queda fuera del filtro.
             reg = self.f.get("regimen_btc") or {}
-            if reg.get("activo") and not es_cartera and not cand.get("solo_investigacion"):
+            # 12/12/2026 (Roberto): las estrategias de regimen_btc.excluir_estrategias no pasan por el filtro.
+            if reg.get("activo") and not es_cartera and not cand.get("solo_investigacion") \
+                    and clave not in (reg.get("excluir_estrategias") or []):
                 if regimen is None:
                     fallos = ["régimen de BTC desconocido: no entra"] + fallos
                 elif (lado == "L") != regimen:
@@ -1031,8 +1033,13 @@ class Bot:
                     fallos = [f"{moneda} no está en los mercados del piloto real"]
             elif not fallos and (self.c.get("simulado") or {}).get("solo_mercados_piloto") and \
                     not mercado_en_piloto(self.c, moneda):
-                # 02/12/2026 (Roberto): en simulado solo se opera donde operará el real. La señal se sigue en sombra.
-                fallos = [f"{moneda} no está en los mercados del piloto: en simulado solo se opera donde operará el real"]
+                if (self.c.get("simulado") or {}).get("fuera_del_piloto") == "marcado":
+                    # 12/12/2026 (Roberto): en simulado también se abre fuera del piloto, MARCADO y contado aparte: no es
+                    # evidencia de promoción ni entra en la réplica del piloto (solo sus 10 mercados).
+                    plan["fuera_piloto"] = True
+                else:
+                    # 02/12/2026 (Roberto): en simulado solo se opera donde operará el real. La señal sigue en sombra.
+                    fallos = [f"{moneda} no está en los mercados del piloto: en simulado solo se opera donde operará el real"]
             ocupada = moneda in self.estado["posiciones"] or any(
                 d["moneda"] == moneda for d in self.estado["shadow_abiertas"].values()) or (
                 self.gestor and self.gestor.ultima_cuenta and moneda in self.gestor.ultima_cuenta["posiciones"])
@@ -1092,7 +1099,7 @@ class Bot:
                                                           "duracion_min", "duracion_estrategia_min", "factor",
                                                           "impacto_pct", "exploracion_amplia", "explorando",
                                                           "cartera_funding", "estado_estrategia", "libro_publico",
-                                                          "nivel_liga")},
+                                                          "nivel_liga", "fuera_piloto")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
                         # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
                         "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},
@@ -1497,6 +1504,9 @@ class Bot:
         """Una operación simulada cerrada es evidencia 'paper' para la promoción (nunca cambia la etapa)."""
         if self.origen != "simulado":
             return
+        if op.get("fuera_piloto"):
+            # 12/12/2026: abierta fuera de los mercados del piloto (experimento aparte): no cuenta para la promoción.
+            return
         d = self.motor.definicion(op.get("estrategia"))
         if d:
             self.promociones.registrar_evidencia(op["estrategia"], "paper", self._huella(d), op["trade_id"], {
@@ -1882,6 +1892,7 @@ class Bot:
                     "riesgo_liquidacion": (self.gestor.riesgo_liquidacion.get(m) if self.gestor else None),
                     "estrategia": d.get("estrategia"), "version": d.get("version"), "motivo": d.get("motivo"),
                     "explorando": d.get("explorando", False), "exploracion_amplia": d.get("exploracion_amplia", False),
+                    "fuera_piloto": bool(d.get("fuera_piloto")),
                     "cartera_funding": d.get("cartera_funding", False),
                     "congelada": m in self.ej.congelados,
                     "precio_ref": d.get("precio_ref"), "tam_inicial": d.get("tam_inicial"),

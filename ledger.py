@@ -280,7 +280,9 @@ VIAS = {"cerebro": "cerebro (modelo aprobado)",
         "cerebro_exploracion": "cerebro en exploración",
         "exploracion_amplia": "exploración amplia (riesgo reducido)",
         "cartera_funding": "cartera de funding",
-        "memoria": "sin cerebro (memoria)"}
+        "memoria": "sin cerebro (memoria)",
+        # 12/12/2026: no es una vía de decisión, sino el grupo aparte de lo abierto fuera de los mercados del piloto.
+        "fuera_piloto": "fuera de los mercados del piloto (experimento aparte)"}
 
 
 def via_decision(decision):
@@ -312,7 +314,8 @@ def nueva_operacion(tid):
             "funding_total": 0.0, "causa_salida": None, "abierta_ts": None, "cerrada_ts": None,
             "riesgo_inicial_usd": None, "stop_inicial": None, "stop_actual": None, "tp_inicial": None,
             "trailing": [], "motivo": None, "contexto": None, "parametros": None, "decision": None,
-            "alertas": [], "precio_referencia": None, "via": None, "cuenta": None, "naturaleza": None}
+            "alertas": [], "precio_referencia": None, "via": None, "cuenta": None, "naturaleza": None,
+            "fuera_piloto": False}
 
 
 def _repetido(op, ev):
@@ -360,6 +363,7 @@ def aplicar(op, ev):
         op["parametros"] = ev.get("parametros")
         op["estado"] = "aprobada" if ev.get("aprobada") else "rechazada"
         op["via"] = via_decision(op["decision"])
+        op["fuera_piloto"] = bool((ev.get("plan") or {}).get("fuera_piloto"))   # 12/12/2026: contado aparte
     elif t == "orden_enviada":
         clave = ev.get("cloid") or str(ev.get("oid"))
         op["ordenes"][clave] = {"cloid": ev.get("cloid"), "oid": ev.get("oid"), "rol": ev.get("rol"),

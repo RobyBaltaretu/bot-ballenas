@@ -3,6 +3,7 @@ orden; precio de referencia de los stops (marca); liquidación y margen reales; 
 
 import os
 import unittest
+from unittest import mock
 
 from estrategia import SimSalida
 from riesgo import exposicion_beta, impacto_pct
@@ -89,13 +90,17 @@ class Papel(ConCarpeta):
         self.assertTrue(self.papel.d["liquidaciones"])
 
     def test_funding_con_precio_del_oraculo(self):
+        # Sin fundingHistory en este mercado falso: pasado el plazo de espera se paga con la predicha («estimada»).
+        import papel as pp
         self.papel.order("ETH", True, 0.01, 4100.0, {"limit": {"tif": "Ioc"}})
         self.m.tasas["ETH"] = 0.0001
         self.m.marcas["ETH"] = 5000.0                               # marca distinta: el funding usa el oráculo
         self.papel.d["ultima_hora_funding"] -= 1
-        self.papel._funding()
+        with mock.patch.object(pp, "ESPERA_FUNDING_S", 0):
+            self.papel._funding()
         pago = float(self.papel.d["funding"][-1]["delta"]["usdc"])
         self.assertAlmostEqual(pago, -0.01 * 4000.0 * 0.0001, places=8)
+        self.assertTrue(self.papel.d["funding"][-1].get("estimada"))
 
 
 class MercadoConHistoria(MercadoFalso):
@@ -129,7 +134,8 @@ class FundingHorasPerdidas(ConCarpeta):
         self.papel.order("ETH", True, 0.01, 4100.0, {"limit": {"tif": "Ioc"}})
         self.hora = int(__import__("time").time() // 3600)
         self.papel.d["ultima_hora_funding"] = self.hora - 4            # parado: faltan hora-3, hora-2 y hora-1
-        self.m.tasas["ETH"] = 0.0001                                    # tasa de la hora actual
+        self.m.tasas["ETH"] = 0.0009                                    # tasa PREDICHA de la hora nueva (no se paga)
+        self.m.historia[self.hora] = 0.0001                             # tasa PAGADA de la hora que termina
         self.efectivo = self.papel.d["efectivo"]
 
     def test_hueco_de_3_horas(self):
@@ -149,9 +155,12 @@ class FundingHorasPerdidas(ConCarpeta):
         self.assertEqual(len(self.papel.d["funding"]), 4)
 
     def test_sin_historia_no_se_inventa(self):
+        import papel as pp
         self.m.fallar = True
-        self.papel._funding()
-        self.assertEqual(len(self.papel.d["funding"]), 1)                # solo la hora actual, con su tasa real
+        with mock.patch.object(pp, "ESPERA_FUNDING_S", 0):
+            self.papel._funding()
+        self.assertEqual(len(self.papel.d["funding"]), 1)                # solo la hora actual, con la predicha
+        self.assertTrue(self.papel.d["funding"][0].get("estimada"))
         self.m.fallar = False
         self.m.historia[self.hora - 2] = 0.0002                         # solo hay tasa para una de las tres
         self.papel.d["ultima_hora_funding"] = self.hora - 4

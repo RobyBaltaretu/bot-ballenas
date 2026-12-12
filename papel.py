@@ -49,15 +49,25 @@ import time
 
 from compat import reemplazar
 
-MODELO = 6                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
+MODELO = 7                     # versión del modelo de ejecución (entra en la huella vía promocion.MODELO_SIMULACION)
                                # 4 (26/11/2026): funding de las horas perdidas tras un parón (CP-M15)
                                # 5 (28/11/2026): stops disparados por mechas de 1 min, como los objetivos (CP-M03)
                                # 6 (30/11/2026): aperturas redimensionadas al margen libre (CP-M13 / RA-10); si no
                                #   cabe ni la orden mínima, rechazada como en Hyperliquid
+                               # 7 (12/12/2026): funding de la hora que termina con la tasa PAGADA (fundingHistory), no
+                               #   con la predicha de la hora nueva (A2-E-012); velas de 1 min paginadas en huecos de más
+                               #   de 5 000 min (A2-E-010)
 DESL_STOP_MECHA = 0.0005       # deslizamiento de un stop disparado por una mecha (riesgo.deslizamiento_estimado_pct)
 HUECO_MIN_S = 180              # sin procesar más de 3 min = el bot estuvo parado: se repasan las velas del hueco
 TOLERANCIA_MERCADO = 0.10     # las órdenes trigger de mercado de Hyperliquid admiten un 10 % de deslizamiento
 MAX_HORAS_FUNDING_PERDIDAS = 24 * 7   # tras un parón, se recupera el funding de hasta 7 días (CP-M15)
+ESPERA_FUNDING_S = 600        # tras la hora en punto, hasta 10 min esperando a que fundingHistory publique la tasa pagada;
+                              # después, la predicha del contexto marcada «estimada» (A2-E-012)
+REINTENTO_FUNDING_S = 30      # mientras se espera, una consulta cada 30 s (no en cada ciclo)
+LOTE_VELAS_1M = 5000          # Hyperliquid devuelve como mucho 5 000 velas por petición: las MÁS RECIENTES del rango
+MAX_PAGINAS_1M = 4            # hasta 20 000 min (~13,9 días) hacia atrás; más allá, el tramo queda marcado incompleto
+HOLGURA_INICIO_1M = 5 * 60_000  # una primera vela hasta 5 min después del inicio no es un tramo sin velas (minutos sin
+                                # operaciones en monedas poco líquidas, vela en curso al empezar)
 
 
 def _cloid_txt(cloid):
@@ -310,10 +320,17 @@ class CuentaPapel:
         return sz
 
     def _funding(self):
-        """Cada hora en punto: paga/cobra funding con la tasa REAL vigente (positiva = los largos pagan)."""
+        """Cada hora en punto: paga/cobra el funding de la hora que TERMINA con la tasa que Hyperliquid PAGÓ
+        (fundingHistory; positiva = los largos pagan) y el precio del oráculo. Antes se usaba la tasa PREDICHA de la hora
+        nueva (metaAndAssetCtxs.funding), un criterio distinto del de las horas perdidas (A2-E-012). Si fundingHistory aún
+        no tiene esa hora, se espera hasta ESPERA_FUNDING_S (consultando cada REINTENTO_FUNDING_S); pasado ese plazo se
+        paga con la predicha, marcada «estimada»."""
         hora = int(time.time() // 3600)
         if hora <= self.d["ultima_hora_funding"] or not self.d["posiciones"]:
             self.d["ultima_hora_funding"] = max(self.d["ultima_hora_funding"], hora)
+            return False
+        ahora = time.time()
+        if ahora < self.__dict__.get("_funding_reintento", 0.0):
             return False
         try:
             meta, ctxs = self.info.meta_and_asset_ctxs()
@@ -322,36 +339,29 @@ class CuentaPapel:
         except Exception:  # noqa: BLE001  (sin datos: no se inventa el funding; se reintenta en el siguiente ciclo)
             return False
         # CP-M15 (auditoría 26/11, T-08): las horas en que el bot estuvo parado también se pagan/cobran, cada una con
-        # su tasa REAL (fundingHistory). Antes solo se aplicaba la hora de la vuelta.
-        perdidas = list(range(max(self.d["ultima_hora_funding"] + 1, hora - MAX_HORAS_FUNDING_PERDIDAS), hora))
-        if perdidas:
-            self._funding_perdido(perdidas, tasas)
-        for m, p in self.d["posiciones"].items():
-            if m not in tasas:
-                continue
-            tasa, oraculo = tasas[m]
-            oraculo = oraculo or self._mids().get(m, p["entrada"])
-            pago = -p["szi"] * oraculo * tasa          # Hyperliquid usa el precio del oráculo para el nocional
-            self.d["efectivo"] += pago
-            self.d["funding"].append({"time": hora * 3600_000, "hash": None, "simulado": True,
-                                      "delta": {"type": "funding", "coin": m, "usdc": str(round(pago, 8)),
-                                                "szi": str(p["szi"]), "fundingRate": str(tasa)}})
+        # su tasa REAL (fundingHistory). Desde A2-E-012, la hora que acaba de terminar, igual.
+        horas = list(range(max(self.d["ultima_hora_funding"] + 1, hora - MAX_HORAS_FUNDING_PERDIDAS), hora + 1))
+        historia = self._tasas_pagadas(horas)
+        sin_tasa = [m for m in self.d["posiciones"] if m in tasas and hora not in historia.get(m, {})]
+        if sin_tasa and ahora - hora * 3600 < ESPERA_FUNDING_S:
+            self._funding_reintento = ahora + REINTENTO_FUNDING_S
+            return False
+        self._funding_reintento = 0.0
+        self._aplicar_funding(horas, hora, historia, tasas)
         self.d["ultima_hora_funding"] = hora
         return True
 
-    def _funding_perdido(self, horas, tasas):
-        """Funding de las 'horas' (enteros, hora UTC desde epoch) en que el bot no estuvo: tasa real de cada hora
-        (fundingHistory) y precio de apertura de su vela de 1 h (si falta, el oráculo actual). Supone el tamaño que
-        hay ahora durante todo el hueco (las órdenes del hueco se repasan después). Sin historia de una moneda no se
-        inventa nada: queda en el log."""
+    def _tasas_pagadas(self, horas):
+        """{moneda: {hora: tasa pagada}} de fundingHistory para las 'horas' (enteros, hora UTC desde epoch). Un pago de
+        Hyperliquid lleva la hora en punto en que se liquidó (más unos ms): el de la hora que termina en h tiene h."""
         desde, hasta = horas[0] * 3600_000, (horas[-1] + 1) * 3600_000 - 1
-        for m, p in self.d["posiciones"].items():
+        out = {}
+        for m in self.d["posiciones"]:
             try:
                 hist = self.info.funding_history(m, desde, hasta) or []
             except Exception as e:  # noqa: BLE001
                 if self.log:
-                    self.log.warning(f"Funding simulado: no pude leer la historia de {m} para {len(horas)} h perdidas "
-                                     f"({e}); esas horas quedan sin aplicar")
+                    self.log.warning(f"Funding simulado: no pude leer la historia de {m} ({e})")
                 continue
             por_hora = {}
             for x in hist:
@@ -359,39 +369,106 @@ class CuentaPapel:
                     por_hora[int(x["time"]) // 3600_000] = float(x["fundingRate"])
                 except (KeyError, TypeError, ValueError):
                     continue
-            try:
-                velas = self.info.candles_snapshot(m, "1h", desde, hasta) or []
-                precios = {int(v["t"]) // 3600_000: float(v["o"]) for v in velas}
-            except Exception:  # noqa: BLE001
-                precios = {}
-            reserva = (tasas.get(m) or (0.0, 0.0))[1] or self._mids().get(m, p["entrada"])
+            out[m] = por_hora
+        return out
+
+    def _aplicar_funding(self, horas, hora, historia, tasas):
+        """Aplica el funding de las 'horas'. La última ('hora', la que acaba de terminar) con el oráculo de ahora; las
+        anteriores (el bot estuvo parado) con el precio de apertura de su vela de 1 h (si falta, el oráculo actual),
+        suponiendo el tamaño que hay ahora durante todo el hueco (las órdenes del hueco se repasan después). Una hora
+        perdida sin tasa en la historia no se inventa: queda en el log. La hora actual sin tasa (pasado el plazo de
+        espera) se paga con la predicha del contexto, marcada «estimada»."""
+        perdidas = [h for h in horas if h < hora]
+        for m, p in self.d["posiciones"].items():
+            if m not in tasas:
+                continue
+            tasa_ctx, oraculo = tasas[m]
+            oraculo = oraculo or self._mids().get(m, p["entrada"])
+            por_hora = historia.get(m, {})
+            precios = {}
+            if any(h in por_hora for h in perdidas):
+                try:
+                    velas = self.info.candles_snapshot(m, "1h", perdidas[0] * 3600_000, (perdidas[-1] + 1) * 3600_000 - 1) or []
+                    precios = {int(v["t"]) // 3600_000: float(v["o"]) for v in velas}
+                except Exception:  # noqa: BLE001
+                    precios = {}
             aplicadas = 0
             for h in horas:
-                if h not in por_hora:
+                estimada = False
+                if h in por_hora:
+                    tasa = por_hora[h]
+                elif h == hora:
+                    tasa, estimada = tasa_ctx, True
+                else:
                     continue
-                tasa = por_hora[h]
-                pago = -p["szi"] * (precios.get(h) or reserva) * tasa
+                px = oraculo if h == hora else (precios.get(h) or oraculo)
+                pago = -p["szi"] * px * tasa          # Hyperliquid usa el precio del oráculo para el nocional
                 self.d["efectivo"] += pago
-                self.d["funding"].append({"time": h * 3600_000, "hash": None, "simulado": True, "recuperado": True,
-                                          "delta": {"type": "funding", "coin": m, "usdc": str(round(pago, 8)),
-                                                    "szi": str(p["szi"]), "fundingRate": str(tasa)}})
-                aplicadas += 1
-            if self.log and aplicadas < len(horas):
-                self.log.warning(f"Funding simulado: {m} sin tasa para {len(horas) - aplicadas} de {len(horas)} h "
+                ev = {"time": h * 3600_000, "hash": None, "simulado": True,
+                      "fuente": "estimada" if estimada else "fundingHistory",
+                      "delta": {"type": "funding", "coin": m, "usdc": str(round(pago, 8)),
+                                "szi": str(p["szi"]), "fundingRate": str(tasa)}}
+                if h < hora:
+                    ev["recuperado"] = True
+                if estimada:
+                    ev["estimada"] = True
+                self.d["funding"].append(ev)
+                if h < hora:
+                    aplicadas += 1
+            if self.log and perdidas and aplicadas < len(perdidas):
+                self.log.warning(f"Funding simulado: {m} sin tasa para {len(perdidas) - aplicadas} de {len(perdidas)} h "
                                  f"perdidas; no se inventan")
+            if self.log and hora not in por_hora:
+                self.log.warning(f"Funding simulado: {m} sin la tasa pagada de la hora {hora} pasados "
+                                 f"{ESPERA_FUNDING_S} s; pago con la predicha (estimada)")
 
     def _velas_1m(self, moneda, desde_ms):
-        """Velas REALES de 1 minuto desde 'desde_ms' (cacheadas 30 s). Sirven para saber si hubo operaciones a un
-        precio peor que nuestra orden entre dos comprobaciones (mechas que el muestreo cada pocos segundos no ve)."""
+        """Velas de 1 min de 'moneda' desde 'desde_ms' hasta ahora (caché de 30 s). Hyperliquid devuelve como mucho
+        LOTE_VELAS_1M por petición y son las MÁS RECIENTES del rango: si la primera empieza después de 'desde_ms' + 1 min
+        se pide el tramo anterior, hasta MAX_PAGINAS_1M veces (A2-E-010). Si aun así falta el principio (o la petición
+        falla), el tramo queda en self._velas_incompletas[moneda] = (desde_ms, primera vela) para que el hueco lo diga."""
         cache = self.__dict__.setdefault("_velas_cache", {})
         t, desde, lista = cache.get(moneda, (0.0, None, []))
         if time.time() - t > 30 or desde is None or desde > desde_ms:
-            try:
-                lista = self.info.candles_snapshot(moneda, "1m", int(desde_ms), int(time.time() * 1000)) or []
-            except Exception:  # noqa: BLE001  (sin velas: solo cuenta la contrapartida en el libro)
-                lista = []
+            lista, falta = self._pedir_velas_1m(moneda, int(desde_ms))
             cache[moneda] = (time.time(), desde_ms, lista)
+            incompletas = self.__dict__.setdefault("_velas_incompletas", {})
+            if falta:
+                incompletas[moneda] = falta
+            else:
+                incompletas.pop(moneda, None)
         return lista
+
+    def _pedir_velas_1m(self, moneda, desde_ms):
+        """(velas ordenadas, tramo sin velas o None)."""
+        ahora = int(time.time() * 1000)
+        hasta, todas, error = ahora, {}, False
+        for _ in range(MAX_PAGINAS_1M):
+            try:
+                lote = self.info.candles_snapshot(moneda, "1m", desde_ms, hasta) or []
+            except Exception:  # noqa: BLE001
+                error = True
+                break
+            nuevas = 0
+            for v in lote:
+                try:
+                    tv = int(v["t"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if tv not in todas:
+                    todas[tv], nuevas = v, nuevas + 1
+            if not nuevas or len(lote) < LOTE_VELAS_1M:
+                break                       # lote incompleto: no hay nada más antiguo que pedir
+            primera = min(todas)
+            if primera <= desde_ms + 60_000:
+                break
+            hasta = primera - 1
+        lista = [todas[k] for k in sorted(todas)]
+        primera = min(todas) if todas else ahora
+        falta = None
+        if (error or primera > desde_ms + HOLGURA_INICIO_1M) and desde_ms < ahora - HOLGURA_INICIO_1M:
+            falta = (desde_ms, primera)
+        return lista, falta
 
     def _desde_velas(self, o):
         """Primera vela de 1 min que hay que mirar para esta orden: las que empiezan DESPUÉS de ponerla y, de esas, desde
@@ -543,6 +620,18 @@ class CuentaPapel:
                     break
                 if velas is None:
                     velas = sorted(self._velas_1m(m, cursor), key=lambda v: int(v.get("t", 0)))
+                    falta = self.__dict__.get("_velas_incompletas", {}).get(m)
+                    if falta:
+                        # A2-E-010: el principio del hueco no tiene velas (más allá de lo que Hyperliquid guarda o la
+                        # petición falló): lo que pasara ahí no se repasa. Queda dicho, no se inventa.
+                        self.d.setdefault("huecos_recuperados", []).append(
+                            {"moneda": m, "tipo": "tramo_incompleto", "desde_ms": falta[0], "hasta_ms": falta[1],
+                             "minutos": round((falta[1] - falta[0]) / 60_000)})
+                        self.d["huecos_recuperados"] = self.d["huecos_recuperados"][-200:]
+                        if self.log:
+                            self.log.warning(f"Simulado: hueco de {m} sin velas de 1 min de {falta[0]} a {falta[1]} "
+                                             f"(ms); los stops de ese tramo no se pueden repasar")
+                        cambio = True
                 toques = []
                 for o in ordenes:
                     r = self._primer_toque(o, velas, max(cursor, (int(o.get("ts") or 0) // 60_000 + 1) * 60_000))

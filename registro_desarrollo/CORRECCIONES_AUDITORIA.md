@@ -37,7 +37,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-05 | A1-Q-010, A3-U-024 (parte del carry) | hecha (opción a de Roberto) | 30757e1 | cambia (laboratorio.py, veredicto.py); carry/motor.py tiene su propia huella; panel y frontal «sin efecto» |
 | F2-06 | A1-G-101, A1-G-102, A1-G-103, A1-G-104, A1-G-106, A1-G-107, A1-G-109, A1-G-110, A1-G-111, A1-G-112, A1-G-115, A2-S-011 (A1-G-105, A1-G-113 y A1-G-114 quedan para Roberto) | hecha (las cifras de A1-G-106 y A1-G-110 se sacan en el PC) | b83d9d2 | no (la agresiva y el TMI no están en la huella; su liga abre la versión 6 con muestra cero) |
 | F3-01 | A3-I-002, A3-I-003, A3-I-014 | hecha (el juicio real sale del próximo laboratorio) | a20f0e8 | cambia (cerebro.py, cerebro_vivo.py, mercado_unificado.py con VERSION_RASGOS 2, laboratorio.py): el modelo vigente deja de cargarse hasta el laboratorio; la liga de las direccionales empieza versión nueva (todas en Sombra: no quita entradas) |
-| F2-07 | A1-Q-009 (réplica), A1-Q-008 | hecha (el control de salto fijo en el bot real queda para Roberto) | pendiente | cambia (bot.py: solo el texto del descarte y `huecos_heredados`); replica_piloto.py, panel y frontal «sin efecto» |
+| F2-07 | A1-Q-009 (réplica), A1-Q-008 | hecha (el control de salto fijo en el bot real queda para Roberto) | e6270e9 | cambia (bot.py: solo el texto del descarte y `huecos_heredados`); replica_piloto.py, panel y frontal «sin efecto» |
+| F2-08 | A2-E-010, A2-E-012, A1-Q-019, A3-I-018 | hecha (sin meter el deslizamiento de los stops en el laboratorio) | (pendiente) | cambia (papel.py → MODELO 7, laboratorio.py); paridad_lab.py «sin efecto» |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -80,8 +81,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05, F2-06 y F2-07 hechas;
-  F3-01 hecha; sigue F2-08 (realismo del simulado y paridad automática)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05, F2-06, F2-07 y F2-08
+  hechas; F3-01 hecha; sigue F2-09 (preregistro, ballenas, manifiesto, docstrings y R por tramo de stop)…
 
 ## Notas por tarea
 
@@ -666,3 +667,32 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   lleva `huecos_heredados`. `panel.motivo_corto` lo agrupa aparte («sin hueco: ocupado por posiciones heredadas») antes
   de los patrones de sombra (su texto dice «archivada»). No cambia qué se descarta.
 - Pruebas: `tests/test_frenos_replica_heredadas.py` (6; 5 fallan en `a20f0e8`, la sexta comprueba los frenos de RA-03).
+
+### F2-08 · Realismo del simulado y paridad automática
+
+- **A2-E-010** `papel._velas_1m` pide las velas de 1 min por páginas: Hyperliquid devuelve como mucho 5 000 y son las
+  MÁS RECIENTES del rango, así que si el lote viene lleno y empieza después del inicio se pide el tramo anterior (hasta
+  `MAX_PAGINAS_1M` 4, ~13,9 días). Si aun así falta el principio (Hyperliquid solo guarda las 5 000 últimas, o la
+  petición falla), `_recuperar_hueco` lo anota en `huecos_recuperados` como `tramo_incompleto` (desde, hasta, minutos)
+  y en el log: lo que pasara ahí no se repasa ni se inventa. Holgura de 5 min (`HOLGURA_INICIO_1M`) para minutos sin
+  operaciones. Un hueco de 6 días con todas las velas disponibles se cubre entero (prueba).
+- **A2-E-012** `papel._funding` paga la hora que TERMINA con la tasa pagada de `fundingHistory` (la misma vía que las
+  horas perdidas de CP-M15: `_tasas_pagadas` + `_aplicar_funding`), con el oráculo de ahora. Si Hyperliquid aún no la ha
+  publicado, espera hasta `ESPERA_FUNDING_S` (600 s) consultando cada 30 s; pasado el plazo, paga con la predicha del
+  contexto marcada `estimada` (`fuente` en cada evento). Prueba de diferencia nula frente a `fundingHistory` en una
+  muestra de horas. `papel.MODELO` 7 (entra en la huella).
+- **A1-Q-019** La paridad pasa a `paridad_lab.py` («sin efecto»; `estudios_ext/paridad.py` queda como envoltorio para
+  ejecutarla a mano): causa de cierre normalizada (texto antes del paréntesis), salida y duración GUARDADAS en el plan de
+  cada operación (si no constan, las de la configuración; `con_salida_de_la_operacion`), operaciones ampliadas aparte
+  (comparadas con su resultado sin ampliación, estimado), desglose por causa con IC al 95 % y diferencia global con IC.
+  El laboratorio la ejecuta al final de cada ejecución (`informativo("paridad", …)`): bloque `paridad` en
+  `estrategia_elegida.json` y el detalle con las filas en `registro/estudio_paridad.json`. No se añade el deslizamiento
+  de los stops a los costes del laboratorio (instrucción del encargo): el desglose por causa solo informa de cuánto
+  peor salen los stops en vivo.
+- **A3-I-018** `paridad_lab.equivalencia`: en cada laboratorio, por moneda, velas de 1 h de Hyperliquid archivadas por el
+  bot frente a la serie externa aceptada (la que ya tiene en memoria el ampliador, sin descargas nuevas): p95 y mediana
+  de la diferencia de cierre en pb y correlación de la rentabilidad de 4 h. Marca las monedas con p95 > 15 pb o
+  correlación < 0,999 (bloque `equivalencia_mercados`). Solo informa: no cambia qué datos usa el laboratorio.
+- Pruebas: `tests/test_paridad_simulado.py` (14; en `e6270e9`, con `paridad_lab.py` copiado, fallan 7: las 6 de papel y la
+  del laboratorio; las demás prueban el módulo nuevo); `tests/test_simulacion_riesgo.py` adaptada (la hora actual ya no
+  se paga con la predicha salvo pasado el plazo, marcada «estimada»).

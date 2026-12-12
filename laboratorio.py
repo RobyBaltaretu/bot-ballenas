@@ -2353,6 +2353,18 @@ def main():
         print("\n" + "\n".join(md.texto(man["resumen"])))
     except Exception as e:  # noqa: BLE001
         print(f"\n(Manifiesto de datos no disponible: {type(e).__name__}: {e})")
+    # Paridad simulado ↔ laboratorio (A1-Q-019) y equivalencia Hyperliquid ↔ fuente externa (A3-I-018): solo informan.
+    import paridad_lab
+    paridad_res = informativo("paridad", paridad_lab.informe_laboratorio, os.path.join(AQUI, "registro", "ledger.jsonl"),
+                              c, DIR_ARCHIVO)
+    if paridad_res and not paridad_res.get("error"):
+        print(f"\nParidad simulado ↔ laboratorio: {paridad_res.get('comparables_A')} comparables, "
+              f"{paridad_res.get('veredicto')}")
+    equivalencia_res = informativo("equivalencia_mercados", paridad_lab.equivalencia, DIR_ARCHIVO,
+                                   (d.get("externo") or {}).get("series") or {}, monedas, d.get("historia_externa"))
+    if equivalencia_res and not equivalencia_res.get("error"):
+        print(f"Equivalencia Hyperliquid ↔ externo: {equivalencia_res.get('comparadas')} comparadas, marcadas: "
+              f"{', '.join(equivalencia_res.get('marcadas') or []) or 'ninguna'}")
     reg_ho.guardar()
     usos = reg_ho.d["experimentos"]
     ejecucion = {"run_id": run_id, "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -2385,6 +2397,7 @@ def main():
                    "run_id": run_id, "ejecucion": ejecucion, "cartera": cart, "investigacion": investigacion,
                    "preregistro": preregistro_inf, "manifiesto_datos": manifiesto_res,
                    "lineas_base_cartera": {"btc_ema200": lineas_cartera},
+                   "paridad": paridad_res, "equivalencia_mercados": equivalencia_res,
                    "estudios": estudios_lab,
                    "cerebro": {iv: {k: v for k, v in r.items() if k != "_modelo"} for iv, r in informe_cerebro.items()},
                    "criterio": {"walk_forward": True, "pliegues": lab["pliegues"], "holdout": lab["fraccion_holdout"],

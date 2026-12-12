@@ -65,7 +65,7 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
                    # P13: liga de estrategias; su nivel simulado decide qué opera en simulado y con qué riesgo.
                    "liga.py", "liga_metricas.py", "liga_politica.py")
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
-                       "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py",
+                       "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py", "paridad_lab.py",
                        "comprobar.py", "config_panel.py",
                        # CoinGlass: solo investigación/observación; ninguna ruta de decisión lo usa. Si algún día
                        # alimenta rasgos, pasa a ARCHIVOS_CODIGO.

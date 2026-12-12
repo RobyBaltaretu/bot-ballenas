@@ -163,6 +163,39 @@ class FactorFunding(unittest.TestCase):
         self.assertLess(mt.sharpe(azar), mt.sharpe(real))
 
 
+class FactorFundingInforme(unittest.TestCase):
+    """F4-04 (A2-S-016): el informe completo del estudio B y su main corren de punta a punta (antes al 46 %)."""
+
+    def test_informe_y_main(self):
+        n = 12
+        deriva = {f"M{i}": -0.0008 * (i - 5.5) / 5.5 for i in range(n)}
+        funding = {f"M{i}": 0.0003 * (i - 5.5) / 5.5 for i in range(n)}
+        panel = panel_sintetico(deriva, 700, funding=funding, ruido=0.015)
+        res = ff.informe(panel)
+        for k in ("neto", "neto_holdout", "sin_esas_tres", "coste_x2", "controles", "descomposicion", "veredicto"):
+            self.assertIn(k, res)
+        self.assertEqual(len(res["tres_que_mas_aportan"]), 3)
+        self.assertEqual(set(res["veredicto"]["criterios"]), {
+            "sharpe_neto_mayor_0_4", "holdout_positivo", "caida_max_menor_35pct", "sin_las_tres_mejores_sharpe_mayor_0",
+            "control_invertida_negativa", "control_aleatoria_por_debajo_de_la_real"})
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        salida = os.path.join(d, "sub", "b.json")
+        import contextlib
+        import io
+        from unittest import mock
+        with mock.patch.object(ff.dt, "cargar_panel", return_value=panel), \
+                mock.patch("sys.argv", ["factor_funding", "--salida", salida]), contextlib.redirect_stdout(io.StringIO()):
+            ff.main()
+        with open(salida, encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["estudio"], "B_factor_funding")
+
+    def test_sin_universo_lanza(self):
+        panel = panel_sintetico({"BTC": 0.001}, 50)
+        with self.assertRaises(RuntimeError):
+            ff.informe(panel)
+
+
 class Carry(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
@@ -254,6 +287,22 @@ class Paridad(unittest.TestCase):
         self.assertEqual(fila["causa_A"], "stop-loss")
         self.assertLess(fila["r_A"], -0.9)
         self.assertEqual(fila["causa_B"], "stop-loss")
+
+    def test_main_a_mano(self):
+        """F4-04: `python -m estudios_ext.paridad` lee el ledger y la config de su carpeta y guarda el informe."""
+        import contextlib
+        import io
+        from unittest import mock
+        os.makedirs(os.path.join(self.dir, "registro"), exist_ok=True)
+        shutil.copy(self.ledger, os.path.join(self.dir, "registro", "ledger.jsonl"))
+        with open(os.path.join(self.dir, "config.json"), "w", encoding="utf-8") as fh:
+            json.dump({"salida": {}, "comisiones": {}}, fh)
+        salida = os.path.join(self.dir, "paridad.json")
+        with mock.patch.object(pa, "AQUI", self.dir), mock.patch("sys.argv", ["paridad", "--salida", salida]), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            pa.main()
+        self.assertIn("Guardado en", out.getvalue())
+        self.assertTrue(os.path.exists(salida))
 
     def test_estrategia_desconocida_no_rompe(self):
         ops = pa.operaciones(pa.leer_ledger(self.ledger))

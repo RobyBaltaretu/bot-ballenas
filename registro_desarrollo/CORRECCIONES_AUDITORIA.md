@@ -44,6 +44,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F4-01 | A2-S-017, A2-S-018, A2-S-019, A2-S-020, A2-S-021, A2-S-022, A2-S-023 | hecha (sin probar en una máquina Linux real; la regla de bloqueo del cubo de R2 la pone Roberto) | c7e020c | cambia (investigacion.py, laboratorio_semanal.py: comprueban su ficha); el resto son scripts de despliegue |
 | F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | fb40309 | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
 | F4-03 | A2-E-009, A2-E-011, A2-S-006, A2-S-009, A2-S-024 | hecha (sin probar contra Hyperliquid ni Telegram reales) | 1e65a81 | cambia (bot, ejecucion, papel, promocion: la huella incluye ahora las versiones de requirements-bloqueado.txt) |
+| F4-04 | A2-S-016 | hecha | (pendiente) | no (solo pruebas) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -86,8 +87,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). F4-01 a F4-03
-  hechas; sigue F4-04…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). Fase 4 cerrada
+  (F4-01 a F4-04); sigue F5-02…
 
 ## Notas por tarea
 
@@ -850,3 +851,22 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   laboratorio) incluyen ahora
   `ARCHIVOS_DEPENDENCIAS`. En `9a76518` fallan o dan error 12; las otras 3 describen lo que ya hacía bien (el filtro de
   chat y el funding sin tope).
+
+### F4-04 · Huecos de pruebas
+
+- **A2-S-016** Pruebas nuevas para lo que ninguna recorría:
+  - `tests/test_informe_comprobar.py` (12): `informe.py` pasa del 0 % al 97 % y `comprobar.py` del 16 % al 80 %;
+  - `tests/test_datos_api.py` (13): `datos.py`, del 38 % al 96 %;
+  - `tests/test_investigacion_examen.py` (8): todos los disparadores y filtros de la gramática, sin mirar al futuro,
+    `simular_idea`, `examinar` e informe; la investigación pasa del 41 % al 59 %;
+  - `tests/test_tmi_historia.py` (4): las capas A, B y C del backtest del TMI, del 15 % al 71 %;
+  - `tests/test_estudios_ext.py` (+3): el informe y el `main` del estudio B (46 % → 99 %) y el `main` de paridad
+    (35 % → 95 %);
+  - `tests/test_modulos_main.py` (3): en una COPIA y con la red cortada, importa los 99 módulos y ejecuta los `main()` de
+    informe, comprobar, cerrojo_real, diagnostico, liga, referencias, promocion, `bot.py --validar-config` y la ayuda de
+    bot, laboratorio, investigacion y laboratorio_semanal.
+- Cobertura (coverage.py 7.18, `concurrency=thread`, sin las pruebas): 79 % → 82 % en total. Ningún módulo por debajo del
+  50 %: el más bajo, `agresiva/tmi/paridad.py` y `mercado.py` (54 %). `laboratorio.py` da el 40 % medido solo en el proceso
+  de las pruebas, porque la prueba de humo lo ejecuta en un proceso aparte; sumando las dos mediciones, al menos el 66 %.
+- `tests/mutaciones.py` en una copia: **32 de 32 detectadas** (las 30 de antes y las dos de F4-03).
+- La notificación por Telegram ya se cubrió en F4-03 (`tests/test_camino_real_f403.py`).

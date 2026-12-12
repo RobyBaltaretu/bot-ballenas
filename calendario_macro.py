@@ -4,9 +4,16 @@ Idea tomada del «Research Analyst» de HyperGrok (calendario de catalizadores).
 calendario_macro.json, copiadas de las fuentes oficiales (federalreserve.gov y bls.gov) el 22/11/2026; nada se
 inventa ni se descarga en vivo. Horas oficiales: FOMC a las 14:00 de Nueva York (comunicado), IPC a las 08:30.
 
-Hoy SOLO lo usa la investigación (estudio «¿perder menos sin abrir cerca de una cita macro?»). Ninguna ruta de
-decisión lo lee: archivo «sin efecto» en promocion.py. Si algún día filtra entradas, pasa a ARCHIVOS_CODIGO (cambia la
-huella) y solo tras superar el laboratorio.
+Lo usan la investigación (estudio «¿perder menos sin abrir cerca de una cita macro?») y, como LIBRERÍA de datos, el
+centro de inteligencia en el proceso del panel (inteligencia.catalizadores / cita_cercana / cobertura_calendario: el
+calendario de la vista Noticias e inteligencia, que solo informa). «Archivado» en supervisor.ARCHIVADOS significa que no
+arranca hilos ni procesos propios. Ninguna ruta de decisión lo lee: archivo «sin efecto» en promocion.py. Si algún día
+filtra entradas, pasa a ARCHIVOS_CODIGO (cambia la huella) y solo tras superar el laboratorio.
+
+Las fechas se acaban (F3-03, A3-I-015): la última FOMC copiada es la del 09/12/2026 y el último IPC el del 13/01/2027.
+inteligencia.cobertura_calendario lo detecta y el panel avisa «calendario sin datos». Para seguir, hay que copiar las
+fechas nuevas de federalreserve.gov y bls.gov en calendario_macro.json (no se pudieron descargar desde la nube el
+12/12/2026; no se inventan).
 """
 import json
 import os

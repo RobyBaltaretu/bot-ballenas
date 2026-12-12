@@ -874,6 +874,34 @@ def catalizadores(ahora, dias=30, ruta=None):
     return out
 
 
+def cobertura_calendario(ahora, dias=45, ruta=None):
+    """F3-03 (A3-I-015): ¿cubre el calendario macro los próximos `dias`? Las fechas son una copia a mano de
+    federalreserve.gov y bls.gov (calendario_macro.json): cuando se acaban, catalizadores() devuelve menos citas o
+    ninguna sin que sea verdad que no haya citas. Devuelve {"cubre", "hasta", "ultima": {tipo: fecha}, "aviso"}; el
+    aviso dice qué falta y que hay que copiar las fechas nuevas de las fuentes oficiales (no se inventan)."""
+    try:
+        import calendario_macro
+        citas = calendario_macro.cargar(ruta)
+    except Exception as e:  # noqa: BLE001
+        return {"cubre": False, "hasta": None, "ultima": {}, "estado": "sin_datos",
+                "aviso": f"Calendario sin datos: no se pudo leer calendario_macro.json ({type(e).__name__})."}
+    ultima = {}
+    for ts, tipo, fecha in citas:
+        if tipo not in ultima or ts > ultima[tipo][0]:
+            ultima[tipo] = (ts, fecha)
+    horizonte = ahora + dias * 86400
+    faltan = [t for t in ("fomc", "cpi") if t not in ultima or ultima[t][0] < horizonte]
+    hasta = min((ultima[t][0] for t in ("fomc", "cpi") if t in ultima), default=None)
+    out = {"cubre": not faltan, "hasta": hasta, "ultima": {t: f for t, (_, f) in ultima.items()},
+           "estado": "cubre" if not faltan else "sin_datos", "aviso": None}
+    if faltan:
+        partes = [f"{NOMBRES_CITA.get(t, t)} (última fecha copiada: {ultima[t][1] if t in ultima else 'ninguna'})"
+                  for t in faltan]
+        out["aviso"] = (f"Calendario sin datos para los próximos {dias} días: " + "; ".join(partes) + ". Hay que copiar "
+                        "las fechas nuevas de federalreserve.gov y bls.gov en calendario_macro.json; no se inventan.")
+    return out
+
+
 def cita_cercana(ts, citas_todas, antes_h=12, despues_h=6):
     for t, tipo, fecha in citas_todas:
         if t - antes_h * 3600 <= ts <= t + despues_h * 3600:
@@ -922,9 +950,15 @@ def verificacion(ev, informe=None):
     desmentido = any(f.get("desmentido") and (f.get("nivel") or 3) <= 2 for f in fs) or \
         bool(informe and informe.get("verificacion") == "desmentido")
     sospechosa = any(f.get("sospechosa") for f in fs)
+    # F3-03 (A3-I-006): lo mismo contando solo los textos que NO parecen dar órdenes a una IA. Un texto con instrucciones
+    # no confirma nada ni puede llevar por sí solo a «crítico» ni a una alerta.
+    limpias = [f for f in fs if not f.get("sospechosa")]
     return {"nivel": nivel, "independientes": indep, "fuentes": len({f.get("fuente") for f in fs}),
             "todas_rumor": todas_rumor, "desmentido": desmentido, "sospechosa": sospechosa,
-            "oficial": nivel == 1}
+            "oficial": nivel == 1,
+            "solo_sospechosas": bool(fs) and not limpias,
+            "independientes_limpias": len({f.get("fuente") for f in limpias if (f.get("nivel") or 3) <= 2}),
+            "oficial_limpia": any((f.get("nivel") or 3) == 1 for f in limpias)}
 
 
 def puntuar(ev, ahora, lite=None, informe=None, cita=None):
@@ -1095,6 +1129,8 @@ def alertas_de(eventos, previas, ahora, cfg=None):
         if ev.get("estado") in ("resuelto", "archivado"):
             continue
         grave = (p.get("impacto", 0) >= imp_min or p.get("sistemico", 0) >= sis_min) and p.get("credibilidad", 0) >= cred_min
+        if (ev.get("verificacion") or {}).get("solo_sospechosas") and ev.get("origen") not in ("anomalia", "stablecoin"):
+            grave = False          # F3-03 (A3-I-006): un texto con instrucciones no da alertas por sí solo
         desmentida = ev.get("estado") == "desmentido" and ev["id"] in previas
         if not grave and not desmentida:
             continue
@@ -1255,7 +1291,11 @@ def nivel_verificado(valor, v, medido=False):
     """F3-02 (A3-I-005): «crítico» exige verificación (2 fuentes independientes, 1 oficial o un dato medido); sin
     ella, como mucho «alto». La puntuación sola no basta para el nivel más alto (ni para su alerta)."""
     nivel = nivel_impacto(valor)
-    if nivel == "critico" and not (medido or (v or {}).get("oficial") or (v or {}).get("independientes", 0) >= 2):
+    v = v or {}
+    # F3-03 (A3-I-006): solo cuentan las fuentes sin texto sospechoso (si la verificación lo trae).
+    oficial = v.get("oficial_limpia", v.get("oficial"))
+    indep = v.get("independientes_limpias", v.get("independientes", 0))
+    if nivel == "critico" and not (medido or oficial or indep >= 2):
         return "alto"
     return nivel
 

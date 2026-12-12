@@ -40,6 +40,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-07 | A1-Q-009 (réplica), A1-Q-008 | hecha (el control de salto fijo en el bot real queda para Roberto) | e6270e9 | cambia (bot.py: solo el texto del descarte y `huecos_heredados`); replica_piloto.py, panel y frontal «sin efecto» |
 | F2-08 | A2-E-010, A2-E-012, A1-Q-019, A3-I-018 | hecha (sin meter el deslizamiento de los stops en el laboratorio) | 2aeef51 | cambia (papel.py → MODELO 7, laboratorio.py); paridad_lab.py «sin efecto» |
 | F2-09 | A1-Q-013, A1-Q-015, A1-Q-017, A1-Q-018, A1-Q-020, A1-Q-022 | hecha (el prerregistro no se edita: fe de erratas; la elección point-in-time de ballenas espera a tener fotos del ranking) | 55b52b6 | cambia (preregistro.py, seleccion.py, laboratorio.py, validacion.py, manifiesto_datos.py, bot.py: solo guarda la foto del ranking); experimentos.py, investigacion.py, panel y frontal «sin efecto» |
+| F3-03 | A3-I-006, A3-I-007, A3-I-008, A3-I-009, A3-I-010, A3-I-012, A3-I-013, A3-I-015 | hecha (las fechas de 2027 del calendario macro quedan para Roberto: no se pudieron descargar de las fuentes oficiales) | (pendiente) | cambia solo por `contexto_externo.py` (quitar la marca de precio que no cuadra, solo informa); noticias, noticias_ia, inteligencia, calendario_macro, taller, panel y frontal «sin efecto» |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -82,8 +83,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09); F3-01 y F3-02 hechas; sigue F3-03
-  (noticias)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03); sigue la
+  fase 4…
 
 ## Notas por tarea
 
@@ -730,3 +731,41 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   funcionando)». No cambia ni la selección ni el límite (sl_max 25 % por decisión de Roberto, 0.3).
 - Pruebas: `tests/test_metodo_estudios.py` (16; en `2aeef51` fallan 15, la otra protege que el prerregistro no cambie);
   `tests/test_por_que_no_opera.py` con el texto nuevo del motivo.
+
+### F3-03 · Defensas de las noticias
+
+- **A3-I-007** `noticias._prologo_peligroso` recorre TODO el documento saltando comentarios, CDATA e instrucciones de
+  proceso: un `<!DOCTYPE`/`<!ENTITY` en cualquier otro sitio se rechaza (también un comentario o CDATA sin cerrar). El
+  caso `<!-- <x --><!DOCTYPE …>` de la auditoría se rechaza; un CDATA que cita «<!DOCTYPE html>» sigue entrando.
+- **A3-I-008** `noticias.id_noticia` incluye la query sin los parámetros de seguimiento (`utm*`, `fbclid`, `gclid`,
+  `mc_cid`…), ordenada: `?p=1` y `?p=2` dan ids distintos; con o sin `utm_source`, el mismo. Sin query el id no cambia
+  (el archivo existente sigue valiendo).
+- **A3-I-009** `NOMBRES_AMBIGUOS` (stellar, avalanche, pepe, sui): solo cuentan con una palabra cripto pegada (3
+  palabras antes o 2 después) o con el ticker en mayúsculas; `NEAR` en un texto todo en mayúsculas necesita `$` o
+  contexto. Los 5 casos de la auditoría dan lo esperado (ninguna moneda falsa).
+- **A3-I-010** Retiradas `cointelegraph_es` (HTTP 410), `bitcoinmagazine` y `google_seguridad` (redirigen fuera de la
+  lista blanca), en `noticias.FUENTES_RETIRADAS` con su motivo y su nivel (las noticias ya archivadas lo conservan); su
+  error desaparece del estado. Cada fuente guarda `error_desde_ts` y el Taller avisa aparte de las que llevan más de
+  24 h fallando sin parar. `noticias.equilibrar`: ninguna fuente pasa del 40 % de las noticias del estado (las que se
+  ven y procesa la inteligencia) ni de las 150 del panel; se quedan las más recientes de cada fuente y el archivo
+  guarda todas (`reparto` en el estado y en `/api/noticias`). Medido en vivo el 12/12 (GET): diariobitcoin era 128 de
+  150 (85 %). Con menos de 3 fuentes no se puede cumplir y no se recorta («sin_equilibrio»).
+- **A3-I-006** `noticias.sospechosa` normaliza (NFKC, letras cirílicas/griegas que imitan a las latinas, invisibles) y
+  amplía la expresión: marca las 8 frases del corpus del auditor (antes 2) y ninguno de los 300 textos de las noticias
+  en vivo del 12/12. `noticias_ia.externo`: titular y resumen van entre `<dato_externo>` (con «<» y «>» cambiados) en
+  la lectura rápida y en el análisis profundo, y la lectura rápida recibe la marca `sospechosa`. `inteligencia`: la
+  verificación cuenta aparte las fuentes sin texto sospechoso (`independientes_limpias`, `oficial_limpia`,
+  `solo_sospechosas`); «crítico» exige verificación con fuentes limpias y un acontecimiento solo de textos sospechosos
+  no da alertas.
+- **A3-I-012** `contexto_externo._leer`: si el precio de una fuente vuelve a cuadrar, se quita su marca `no_coincide`.
+- **A3-I-013** `tests/test_sin_analista_ia.buscar_groq` recorre todo el repositorio con `os.walk` (exclusiones
+  explícitas: pruebas, entorno, `.git`; autorizados `noticias_ia.py` y el archivado `analista_ia.py`) y busca también
+  `import groq`; una llamada plantada en `agresiva/tmi/` o `carry/` hace fallar la prueba.
+- **A3-I-015** `inteligencia.cobertura_calendario`: si `calendario_macro.json` no cubre los próximos 45 días, el panel
+  avisa «Calendario sin datos…» con la última fecha copiada de cada cita (hoy: FOMC 09/12/2026, IPC 13/01/2027). Las
+  fechas de 2027 NO se añaden: federalreserve.gov y bls.gov no se pueden descargar desde la nube y no se inventan
+  (queda para Roberto). Docstring de `calendario_macro` y comentario de `supervisor.ARCHIVADOS` corregidos (es una
+  librería de datos del proceso del panel; no arranca hilos).
+- Pruebas: `tests/test_noticias_defensas.py` (20) y
+  `tests/test_sin_analista_ia.py` ampliada; `tests/test_noticias.py` adaptada (marca `sospechosa` enviada, etiquetas
+  en el resumen, `?utm=1`). En `697eb5d`, de las 28 pruebas de los dos archivos fallan o dan error 24.

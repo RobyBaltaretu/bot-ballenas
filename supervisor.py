@@ -35,5 +35,6 @@ PROCESOS = {
     "panel.py": "proceso aparte; el bot lo relanza si deja de dar señales (como mucho cada 10 min)",
 }
 
-# Módulos retirados o archivados: no pueden arrancar hilos ni procesos.
+# Módulos retirados o archivados: no pueden arrancar hilos ni procesos. calendario_macro.py sigue usándose como librería
+# de datos (inteligencia, proceso del panel, solo informa; F3-03, A3-I-015).
 ARCHIVADOS = ("cartera_funding.py", "analista_ia.py", "coinglass.py", "calendario_macro.py")

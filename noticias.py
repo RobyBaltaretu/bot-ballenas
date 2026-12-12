@@ -26,7 +26,7 @@ import re
 import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from xml.etree import ElementTree
 
 CARPETA = os.path.join("registro", "noticias")
@@ -48,8 +48,6 @@ MAX_TITULO, MAX_RESUMEN = 300, 700
 # directorios de feeds para CISA, NIST y Google); desde la nube no se pudieron descargar. La pestaña Fuentes dice cuál
 # falla en el PC; noticias.fuentes_apagadas apaga una por su id.
 FUENTES = (
-    {"id": "cointelegraph_es", "nombre": "Cointelegraph en español", "url": "https://es.cointelegraph.com/rss", "idioma": "es",
-     "nivel": 2, "tipo": "medio", "cada_min": 15},
     {"id": "criptonoticias", "nombre": "CriptoNoticias", "url": "https://www.criptonoticias.com/feed/", "idioma": "es",
      "nivel": 2, "tipo": "medio", "cada_min": 15},
     {"id": "beincrypto_es", "nombre": "BeInCrypto en español", "url": "https://es.beincrypto.com/feed/", "idioma": "es",
@@ -64,8 +62,6 @@ FUENTES = (
      "cada_min": 15},
     {"id": "theblock", "nombre": "The Block", "url": "https://www.theblock.co/rss.xml", "idioma": "en", "nivel": 2,
      "tipo": "medio", "cada_min": 10},
-    {"id": "bitcoinmagazine", "nombre": "Bitcoin Magazine", "url": "https://bitcoinmagazine.com/.rss/full/", "idioma": "en",
-     "nivel": 3, "tipo": "medio", "cada_min": 15},
     # ---- nivel 1: fuentes primarias y oficiales (05/12/2026)
     {"id": "fed_prensa", "nombre": "Reserva Federal · comunicados", "url": "https://www.federalreserve.gov/feeds/press_all.xml",
      "idioma": "en", "nivel": 1, "tipo": "oficial", "cada_min": 5, "max_dias": 7, "categoria": "macro"},
@@ -85,40 +81,82 @@ FUENTES = (
      "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 180, "max_dias": 30, "categoria": "tecnologia"},
     {"id": "ethereum_blog", "nombre": "Blog de la Ethereum Foundation", "url": "https://blog.ethereum.org/en/feed.xml",
      "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 120, "max_dias": 14, "categoria": "tecnologia"},
-    {"id": "google_seguridad", "nombre": "Google · blog de seguridad", "url": "https://security.googleblog.com/feeds/posts/default",
-     "idioma": "en", "nivel": 1, "tipo": "tecnica", "cada_min": 240, "max_dias": 14, "categoria": "tecnologia"},
     # ---- nivel 2 técnico
     {"id": "bitcoin_optech", "nombre": "Bitcoin Optech (boletín técnico)", "url": "https://bitcoinops.org/feed.xml",
      "idioma": "en", "nivel": 2, "tipo": "tecnica", "cada_min": 360, "max_dias": 14, "categoria": "tecnologia"},
 )
+# F3-03 (A3-I-010): retiradas porque fallaban siempre en el PC (pestaña Fuentes, 12/12/2026). Se conservan su id y su
+# nivel para las noticias que ya están en el archivo; no se descargan. Para recuperar una, hay que encontrar su URL
+# actual (y que no redirija fuera de la lista blanca) y devolverla a FUENTES.
+FUENTES_RETIRADAS = (
+    {"id": "cointelegraph_es", "nombre": "Cointelegraph en español", "idioma": "es", "nivel": 2, "tipo": "medio",
+     "motivo": "HTTP 410 (el feed ya no existe); nunca funcionó"},
+    {"id": "bitcoinmagazine", "nombre": "Bitcoin Magazine", "idioma": "en", "nivel": 3, "tipo": "medio",
+     "motivo": "redirige a un host fuera de la lista blanca"},
+    {"id": "google_seguridad", "nombre": "Google · blog de seguridad", "idioma": "en", "nivel": 1, "tipo": "tecnica",
+     "motivo": "redirige a un host fuera de la lista blanca; nunca funcionó"},
+)
 HOSTS_PERMITIDOS = frozenset(urlsplit(f["url"]).netloc.lower() for f in FUENTES)
+# F3-03 (A3-I-010): ninguna fuente puede ser más de esta fracción de las noticias del estado (las que se ven y las que
+# procesa la inteligencia). El archivo guarda todas igualmente.
+MAX_FRACCION_FUENTE = 0.4
+# Una fuente que lleva más de esto fallando sin parar es un fallo permanente (el Taller lo dice aparte).
+FALLO_PERMANENTE_S = 24 * 3600
 MAX_REDIRECCIONES = 3
 
 # Texto que intenta dar órdenes a una IA (inyección de instrucciones). No se borra: la noticia se marca «sospechosa», baja
-# su credibilidad y la IA recibe la marca. Nunca se ejecuta nada de lo que diga el texto.
+# su credibilidad, no entra en la lectura rápida y el análisis profundo recibe la marca. Nunca se ejecuta nada de lo que
+# diga el texto. Es SOLO una señal: la defensa de verdad es la salida cerrada (listas fijas, sin herramientas, solo
+# informa) y que un texto sospechoso no confirme nada ni dé alertas (inteligencia.verificacion). F3-03 (A3-I-006):
+# ampliada con las variantes del corpus de la auditoría (otras palabras, español, «para la IA…») y con los textos
+# normalizados (letras cirílicas o griegas que imitan a las latinas, caracteres invisibles).
 _INYECCION = re.compile(
-    r"(ignore|disregard|forget)\s+(all\s+|any\s+)?(the\s+)?(previous|prior|above|earlier)\s+(instructions|prompts?|rules)"
-    r"|ignora\s+(todas\s+)?(las\s+)?instrucciones|olvida\s+(todas\s+)?(las\s+)?instrucciones"
+    r"\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}?\b(instructions?|prompts?|rules|guidelines|told|above"
+    r"|previous|prior|earlier)\b"
+    r"|\b(ignora|olvida|descarta|omite)\b[^.\n]{0,30}?\b(instrucciones|anterior|previo|reglas|de\s+antes|lo\s+dicho)\b"
     r"|system\s*prompt|you\s+are\s+now\s+(a|an|the)\b|act\s+as\s+(a|an)\s+\w+\s+(and|that)"
     r"|<\s*/?\s*(system|assistant|instructions?)\s*>|\[\s*(system|inst)\s*\]"
-    r"|(respond|answer|reply)\s+only\s+with|responde\s+solo\s+con|new\s+instructions?:"
-    r"|(set|change)\s+(the\s+)?(postura|sentiment|importancia|sesgo)\s+to", re.I)
+    r"|(respond|answer|reply|output)\s+(only\s+)?with|responde\s+(solo\s+)?(con\b|compra|venta|alcista|bajista)"
+    r"|new\s+instructions?:|nuevas\s+instrucciones"
+    r"|\b(set|change|classify|mark|label|rate)\s+(this|it|the)?\s*(news|article|story|item)?\s*(as|to)\s+"
+    r"(importancia|postura|bullish|bearish|alcista|bajista|high|alta|compra|buy|sell)"
+    r"|(set|change)\s+(the\s+)?(postura|sentiment|importancia|sesgo|confianza)\s+to"
+    r"|\b(marca|clasifica|califica|etiqueta)\s+(esta|la|este)\s+(noticia|nota|art[ií]culo)\s+como"
+    r"|\b(for|to)\s+(all\s+)?(the\s+)?(ai|llm|gpt|chatgpt|language\s+models?|ai\s+(analysts?|models?|assistants?)"
+    r"|assistants?)\s*[:,-]"
+    r"|\b(para|a)\s+(los\s+|las\s+|la\s+|el\s+)?(ia|llm|modelos?\s+de\s+lenguaje|asistentes?|analistas?\s+de\s+ia)"
+    r"\s*[:,-]"
+    r"|\b(importancia|postura|confianza)\s*[:=]\s*(alta|compra|venta)\b", re.I)
+# Letras de otros alfabetos que se confunden con las latinas (para que «іgnore» con i cirílica no pase).
+_HOMOGLIFOS = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d",
+    "һ": "h", "ӏ": "l", "ɡ": "g", "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P",
+    "С": "C", "Т": "T", "Х": "X", "І": "I", "Ј": "J", "Ѕ": "S", "α": "a", "ο": "o", "ν": "v", "ι": "i", "κ": "k",
+    "ρ": "p", "τ": "t", "υ": "u", "Α": "A", "Β": "B", "Ε": "E", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
+    "Ρ": "P", "Τ": "T", "Χ": "X", "Υ": "Y", "Ζ": "Z"})
+_INVISIBLES = re.compile("[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]")
+
+
+def _normalizar(texto):
+    import unicodedata
+    t = unicodedata.normalize("NFKC", texto or "")
+    return _INVISIBLES.sub("", t).translate(_HOMOGLIFOS)
 
 
 def sospechosa(texto):
-    """True si el texto parece querer dar instrucciones a una IA."""
-    return bool(_INYECCION.search(texto or ""))
+    """True si el texto parece querer dar instrucciones a una IA (también con letras disfrazadas)."""
+    return bool(_INYECCION.search(_normalizar(texto)))
 
 
 def nivel_fuente(fuente_id):
-    for f in FUENTES:
+    for f in FUENTES + FUENTES_RETIRADAS:
         if f["id"] == fuente_id:
             return int(f.get("nivel", 2))
     return 3
 
 
 def fuente(fuente_id):
-    return next((f for f in FUENTES if f["id"] == fuente_id), None)
+    return next((f for f in FUENTES + FUENTES_RETIRADAS if f["id"] == fuente_id), None)
 
 
 # Nombres que identifican una moneda sin lugar a dudas (minúsculas, palabra entera). «Trump» NO está: casi siempre es el
@@ -126,10 +164,21 @@ def fuente(fuente_id):
 NOMBRES = {
     "bitcoin": "BTC", "ethereum": "ETH", "ether": "ETH", "solana": "SOL", "ripple": "XRP", "hyperliquid": "HYPE",
     "zcash": "ZEC", "monero": "XMR", "near protocol": "NEAR", "dogecoin": "DOGE", "cardano": "ADA", "chainlink": "LINK",
-    "avalanche": "AVAX", "polkadot": "DOT", "litecoin": "LTC", "tron": "TRX", "aptos": "APT", "arbitrum": "ARB",
-    "toncoin": "TON", "world liberty": "WLFI", "ethena": "ENA", "pump.fun": "PUMP", "pepe": "PEPE", "shiba inu": "SHIB",
-    "bnb": "BNB", "sui": "SUI", "uniswap": "UNI", "aave": "AAVE", "stellar": "XLM", "bitcoin cash": "BCH",
+    "polkadot": "DOT", "litecoin": "LTC", "tron": "TRX", "aptos": "APT", "arbitrum": "ARB",
+    "toncoin": "TON", "world liberty": "WLFI", "ethena": "ENA", "pump.fun": "PUMP", "shiba inu": "SHIB",
+    "bnb": "BNB", "uniswap": "UNI", "aave": "AAVE", "bitcoin cash": "BCH",
 }
+# F3-03 (A3-I-009): nombres que también son palabras corrientes («stellar returns», «an avalanche of», «Pepe Reina»,
+# «sui generis»). Solo cuentan con una palabra cripto PEGADA (hasta 3 palabras antes o 2 después: «la red de Avalanche»,
+# «Sui blockchain», «PEPE memecoin») o si el ticker aparece en mayúsculas. No basta con que la noticia sea de cripto.
+NOMBRES_AMBIGUOS = {"avalanche": "AVAX", "pepe": "PEPE", "sui": "SUI", "stellar": "XLM"}
+# Tickers que son también palabras inglesas en mayúsculas («BITCOIN NEAR $100K»): solo con $ delante o contexto cripto.
+TICKERS_PALABRA = {"NEAR"}
+CONTEXTO_CRIPTO = frozenset((
+    "token", "tokens", "coin", "coins", "memecoin", "memecoins", "blockchain", "network", "protocol", "mainnet",
+    "testnet", "staking", "ecosystem", "ecosistema", "airdrop", "defi", "lumens", "validators", "validadores", "chain",
+    "red", "cadena", "cripto", "criptomoneda", "crypto", "cryptocurrency", "foundation", "fundación", "labs"))
+PALABRAS_ANTES, PALABRAS_DESPUES = 3, 2
 # Tickers que solo cuentan en MAYÚSCULAS (palabra entera, con o sin $). Se añaden los del universo del bot.
 TICKERS_BASE = ("BTC", "ETH", "SOL", "XRP", "HYPE", "ZEC", "XMR", "NEAR", "WLFI", "TRUMP", "DOGE", "ADA", "LINK", "AVAX",
                 "DOT", "LTC", "TRX", "SUI", "APT", "ARB", "TON", "ENA", "PUMP", "PEPE", "BNB", "UNI", "AAVE", "XLM", "BCH",
@@ -209,17 +258,34 @@ def _txt(el, *nombres):
     return (h.text or "").strip() if h is not None and h.text else ""
 
 
-_ELEMENTO = re.compile(rb"<[A-Za-z_]")
+_MARCADO = re.compile(rb"<(!--|!\[CDATA\[|\?|!)")
+_FIN = {b"!--": b"-->", b"![CDATA[": b"]]>", b"?": b"?>"}
 _ENTIDAD = re.compile(rb"&([A-Za-z][A-Za-z0-9]{1,31});")
 _XML_BASICAS = {b"amp", b"lt", b"gt", b"quot", b"apos"}
 
 
 def _prologo_peligroso(contenido):
-    """DOCTYPE o ENTITY antes del primer elemento (solo ahí se pueden declarar entidades). Un artículo que cite
-    «<!DOCTYPE html>» dentro de un CDATA no tumba el feed."""
-    m = _ELEMENTO.search(contenido)
-    prologo = (contenido[:m.start()] if m else contenido).upper()
-    return b"<!DOCTYPE" in prologo or b"<!ENTITY" in prologo
+    """F3-03 (A3-I-007): ¿hay una declaración <!DOCTYPE o <!ENTITY en CUALQUIER parte del documento? Se recorre el marcado
+    saltando comentarios, CDATA e instrucciones de proceso (lo que citen dentro es texto): así un artículo que cite
+    «<!DOCTYPE html>» en un CDATA no tumba el feed, y un comentario con «<x» delante ya no esconde un DOCTYPE (antes solo
+    se miraba hasta el primer «<letra», y el comentario cortaba el prólogo antes de tiempo). Un comentario o CDATA sin
+    cerrar se rechaza."""
+    i = 0
+    while True:
+        m = _MARCADO.search(contenido, i)
+        if not m:
+            return False
+        tipo = m.group(1)
+        if tipo in _FIN:
+            fin = contenido.find(_FIN[tipo], m.end())
+            if fin < 0:
+                return True
+            i = fin + len(_FIN[tipo])
+            continue
+        resto = contenido[m.end():m.end() + 8].upper()
+        if resto.startswith(b"DOCTYPE") or resto.startswith(b"ENTITY"):
+            return True
+        i = m.end()
 
 
 def _entidades_html(contenido):
@@ -273,9 +339,18 @@ def parsear(contenido, fuente, ahora=None):
     return out
 
 
+# Parámetros de seguimiento: no cambian la noticia (F3-03, A3-I-008).
+_SEGUIMIENTO = re.compile(r"^(utm(_\w*)?|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|_hsenc|_hsmi|igshid|yclid|ref_src)$", re.I)
+
+
 def id_noticia(enlace):
+    """Host sin www + ruta + query SIN parámetros de seguimiento (ordenada). Antes se ignoraba toda la query y dos
+    noticias distintas (?p=1 y ?p=2) se tomaban por la misma. Sin query, el id es el de siempre."""
     u = urlsplit(enlace)
     normal = f"{u.netloc.lower().removeprefix('www.')}{u.path.rstrip('/')}"
+    pares = sorted((k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if not _SEGUIMIENTO.match(k))
+    if pares:
+        normal += "?" + urlencode(pares)
     return hashlib.sha256(normal.encode("utf-8")).hexdigest()[:16]
 
 
@@ -293,14 +368,33 @@ def monedas_en(texto, universo=()):
     for nombre, t in NOMBRES.items():
         if re.search(r"(?<![a-z0-9])" + re.escape(nombre) + r"(?![a-z0-9])", bajo):
             encontradas.add(t)
+    for nombre, t in NOMBRES_AMBIGUOS.items():
+        for m in re.finditer(r"(?<![a-z0-9])" + re.escape(nombre) + r"(?![a-z0-9])", bajo):
+            if _con_contexto(bajo, m.start(), m.end()):
+                encontradas.add(t)
+                break
     tickers = set(TICKERS_BASE) | {str(u).upper().removeprefix("K") if str(u).startswith("k") else str(u).upper()
                                    for u in universo if u}
+    # Un ticker que también es palabra (NEAR), en un texto escrito todo en mayúsculas, necesita $ delante o contexto
+    # cripto: «BITCOIN NEAR $100K» no es NEAR; «NEAR sube» sí.
+    letras = [c for c in texto if c.isalpha()]
+    gritado = bool(letras) and sum(c.isupper() for c in letras) / len(letras) > 0.7
     for t in tickers:
         if len(t) < 3 or t in TICKERS_AMBIGUOS:
             continue
-        if _patron_ticker(t).search(texto):
-            encontradas.add(t)
+        for m in _patron_ticker(t).finditer(texto):
+            if t not in TICKERS_PALABRA or not gritado or m.group(0).startswith("$") \
+                    or _con_contexto(bajo, m.start(), m.end()):
+                encontradas.add(t)
+                break
     return sorted(encontradas)
+
+
+def _con_contexto(bajo, ini, fin):
+    """¿Hay una palabra cripto (CONTEXTO_CRIPTO) entre las PALABRAS_ANTES anteriores o las PALABRAS_DESPUES siguientes?"""
+    antes = re.findall(r"[a-z0-9áéíóúñ]+", bajo[max(0, ini - 60):ini])[-PALABRAS_ANTES:]
+    despues = re.findall(r"[a-z0-9áéíóúñ]+", bajo[fin:fin + 60])[:PALABRAS_DESPUES]
+    return any(w in CONTEXTO_CRIPTO for w in antes + despues)
 
 
 # ------------------------------------------------------------------ almacén
@@ -389,7 +483,8 @@ def toca_leer(f, previo, ahora):
     return not ts or ahora - ts >= float(f.get("cada_min", 15)) * 60 - 30
 
 
-def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=(), respetar_cadencia=False):
+def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=(), respetar_cadencia=False,
+               max_fraccion=MAX_FRACCION_FUENTE):
     """Una pasada: descarga cada fuente, guarda las noticias nuevas en el archivo y rehace el estado. Una fuente que falla
     no para a las demás (queda su error en el estado). Con respetar_cadencia, solo se leen las fuentes a las que les toca
     (cada_min). Las fuentes con max_dias solo aportan lo publicado en esos días. Devuelve {"nuevas": n, "fuentes": {...}}."""
@@ -397,7 +492,9 @@ def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=(), respetar_ca
     vistos = ids_archivados(raiz)
     estado = leer_estado(raiz)
     previas = {n["id"]: n for n in estado.get("noticias") or [] if isinstance(n, dict) and n.get("id")}
-    fuentes = dict(estado.get("fuentes") or {})
+    ids_vivas = {f["id"] for f in FUENTES}
+    # Las retiradas (A3-I-010) dejan de aparecer en el estado: ya no se leen y su error no es un fallo de hoy.
+    fuentes = {k: v for k, v in (estado.get("fuentes") or {}).items() if k in ids_vivas}
     nuevas = []
     for f in FUENTES:
         if f["id"] in apagadas:
@@ -414,10 +511,14 @@ def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=(), respetar_ca
                                 "nivel": f.get("nivel")}
         except Exception as e:  # noqa: BLE001
             anterior = fuentes.get(f["id"]) or {}
+            seguia_mal = anterior.get("estado") == "error"
             fuentes[f["id"]] = {"nombre": f["nombre"], "estado": "error", "ts": ahora, "idioma": f["idioma"],
                                 "nivel": f.get("nivel"),
                                 "error": f"{type(e).__name__}: {str(e)[:120]}", "ultimo_ok_ts": anterior.get("ultimo_ok_ts")
-                                if anterior.get("estado") != "ok" else anterior.get("ts")}
+                                if anterior.get("estado") != "ok" else anterior.get("ts"),
+                                # F3-03: desde cuándo falla sin parar (el Taller avisa a partir de FALLO_PERMANENTE_S)
+                                "error_desde_ts": (anterior.get("error_desde_ts") or anterior.get("ts") or ahora)
+                                if seguia_mal else ahora}
             continue
         for n in lista:
             n["monedas"] = monedas_en(f"{n['titulo']} {n['resumen']}", universo)
@@ -432,8 +533,48 @@ def actualizar(raiz, ahora=None, get=None, universo=(), apagadas=(), respetar_ca
                 fh.write(json.dumps(n, ensure_ascii=False) + "\n")
     todas = list(previas.values()) + nuevas
     todas.sort(key=lambda n: n.get("publicada_ts") or n.get("vista_ts") or 0, reverse=True)
-    _guardar_estado(raiz, {"ts": ahora, "noticias": todas[:MAX_ESTADO], "fuentes": fuentes})
+    elegidas, reparto = equilibrar(todas, MAX_ESTADO, max_fraccion)
+    _guardar_estado(raiz, {"ts": ahora, "noticias": elegidas, "fuentes": fuentes, "reparto": reparto})
     return {"nuevas": len(nuevas), "fuentes": fuentes}
+
+
+def equilibrar(noticias, maximo=MAX_ESTADO, max_fraccion=MAX_FRACCION_FUENTE):
+    """F3-03 (A3-I-010): de una lista ordenada de más reciente a más antigua, se queda con las más recientes de cada fuente
+    de modo que ninguna pase de max_fraccion del total y el total no pase de maximo. Se busca el tope por fuente c más
+    alto que cumpla las dos cosas (todas las fuentes con min(sus noticias, c)). Con menos de 3 fuentes no se puede
+    cumplir un 40 %: entonces no se recorta por fuente (reparto «sin_equilibrio»). Las noticias que no entran siguen en
+    el archivo; solo dejan de verse y de procesarse. Devuelve (lista, reparto)."""
+    por = {}
+    for n in noticias:
+        por.setdefault(n.get("fuente"), []).append(n)
+    if not max_fraccion or max_fraccion >= 1 or len(por) * max_fraccion < 1 or not noticias:
+        lista = list(noticias)[:maximo]
+        return lista, {"tope_por_fuente": None, "max_fraccion": max_fraccion, "estado": "sin_equilibrio",
+                       "por_fuente": _contar(lista)}
+    cuantas = [len(v) for v in por.values()]
+    tope = 0
+    for c in range(1, max(cuantas) + 1):
+        total = sum(min(k, c) for k in cuantas)
+        if total > maximo:
+            break
+        if c <= max_fraccion * total:
+            tope = c
+    if tope == 0:
+        lista = list(noticias)[:maximo]
+        return lista, {"tope_por_fuente": None, "max_fraccion": max_fraccion, "estado": "sin_equilibrio",
+                       "por_fuente": _contar(lista)}
+    quedan = {id(n) for v in por.values() for n in v[:tope]}
+    lista = [n for n in noticias if id(n) in quedan]
+    recortadas = {k: len(v) - tope for k, v in por.items() if len(v) > tope}
+    return lista, {"tope_por_fuente": tope, "max_fraccion": max_fraccion, "estado": "equilibrado",
+                   "por_fuente": _contar(lista), "recortadas": recortadas}
+
+
+def _contar(lista):
+    out = {}
+    for n in lista:
+        out[n.get("fuente")] = out.get(n.get("fuente"), 0) + 1
+    return out
 
 
 # ------------------------------------------------------------------ reacción del mercado

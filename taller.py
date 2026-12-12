@@ -435,9 +435,20 @@ def _noticias(carpeta, cfg, ahora):
         edad = ahora - float(est["ts"])
         fuentes = est.get("fuentes") or {}
         malas = sorted((f.get("nombre") or k) for k, f in fuentes.items() if isinstance(f, dict) and f.get("estado") == "error")
+        # F3-03 (A3-I-010): una fuente que lleva más de 24 h fallando sin parar es un fallo permanente.
+        permanentes = sorted((f.get("nombre") or k) for k, f in fuentes.items()
+                             if isinstance(f, dict) and f.get("estado") == "error"
+                             and ahora - float(f.get("error_desde_ts") or f.get("ts") or ahora) > 24 * 3600)
         if edad > 3 * intervalo:
             out.append(c("noticias", "datos", tit, "aviso", f"Sin leer desde hace {humano(edad)}.", det,
                          pasos=["El lector de noticias vive en el proceso del panel: reinicia el panel (o abre INICIAR.bat)."]))
+        elif permanentes:
+            out.append(c("noticias", "datos", tit, "aviso",
+                         f"{len(permanentes)} fuente(s) llevan más de 24 h fallando sin parar: {', '.join(permanentes[:5])}"
+                         + ("…" if len(permanentes) > 5 else "") + ".", det,
+                         pasos=["Mira el error de cada una en Noticias → Fuentes.",
+                                "Una fuente que no vuelve se apaga con su id en noticias.fuentes_apagadas (o se retira "
+                                "del código con su motivo en noticias.FUENTES_RETIRADAS)."]))
         elif malas:
             out.append(c("noticias", "datos", tit, "aviso",
                          f"{len(malas)} de {len(fuentes)} fuentes fallan: {', '.join(malas[:5])}"

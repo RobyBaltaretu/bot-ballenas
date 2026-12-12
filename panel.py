@@ -1254,9 +1254,9 @@ def datos_noticias():
     precios = liga.PreciosArchivo(os.path.join(AQUI, "datos_archivo"))
     ahora = time.time()
     filas = []
-    for n in (est.get("noticias") or [])[:150]:
-        if not isinstance(n, dict):
-            continue
+    # F3-03 (A3-I-010): ninguna fuente pasa del 40 % de lo que se enseña.
+    vistas, reparto = noticias.equilibrar([n for n in (est.get("noticias") or []) if isinstance(n, dict)], 150)
+    for n in vistas:
         m = set(n.get("monedas") or [])
         try:
             reac = noticias.reaccion(n, precios, ahora)
@@ -1268,7 +1268,7 @@ def datos_noticias():
                           en_agresiva=sorted(m & seg["agresiva"]), en_piloto=sorted(m & seg["piloto"])))
     return {"ts": est.get("ts"), "ahora": ahora, "activa": bool(cfg.get("activa", True)),
             "intervalo_min": cfg.get("intervalo_min", 15), "noticias": filas,
-            "fuentes": est.get("fuentes") or {},
+            "fuentes": est.get("fuentes") or {}, "reparto": reparto,
             "lista_fuentes": [{"id": f["id"], "nombre": f["nombre"], "idioma": f["idioma"]} for f in noticias.FUENTES],
             "seguidas": {k: sorted(v) for k, v in seg.items()},
             "ia_estado": noticias_ia.resumen(AQUI, cfg.get("ia") or {}, ahora),
@@ -1330,6 +1330,7 @@ def datos_inteligencia(max_eventos=200):
     return {"ts": est.get("ts"), "ahora": ahora, "activa": bool((cfg.get("inteligencia") or {}).get("activa", True)),
             "acontecimientos": filas, "total": len(eventos), "por_estado": estados,
             "contexto": ctx, "alertas": alertas, "catalizadores": intel.catalizadores(ahora, 45),
+            "calendario_cobertura": intel.cobertura_calendario(ahora, 45),
             "stablecoins": est.get("stablecoins") or {},
             "evaluacion": intel.leer_json(AQUI, intel.EVALUACION, {}),
             "ia_estado": noticias_ia.resumen(AQUI, cfg.get("ia") or {}, ahora),

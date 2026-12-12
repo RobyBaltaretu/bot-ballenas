@@ -281,8 +281,10 @@ class AnalistaNoticias(unittest.TestCase):
         self.assertEqual(env["headers"]["Authorization"], f"Bearer {self.CLAVE}")
         enviadas = json.loads(env["json"]["messages"][1]["content"])["noticias"]
         self.assertEqual(enviadas[0]["id"], "id5")                       # primero la que nombra una moneda «tuya»
-        self.assertEqual(set(enviadas[0]), {"id", "fuente", "idioma", "titulo", "resumen"})   # solo texto público
-        self.assertLessEqual(len(enviadas[0]["resumen"]), noticias_ia.RESUMEN_ENVIADO)
+        # solo texto público (y la marca «sospechosa», F3-03)
+        self.assertEqual(set(enviadas[0]), {"id", "fuente", "idioma", "titulo", "resumen", "sospechosa"})
+        # el resumen recortado, más las etiquetas que lo delimitan (F3-03)
+        self.assertLessEqual(len(enviadas[0]["resumen"]), noticias_ia.RESUMEN_ENVIADO + len(noticias_ia.externo("")))
         a = noticias_ia.leer_estado(self.raiz)["analisis"]["id5"]
         # F3-02 (A3-I-016): ETH no sale en la noticia («Bitcoin rallies»): se descarta y queda anotado
         self.assertEqual((a["sesgo"], a["importancia"], a["monedas"]), ("alcista", "media", ["BTC"]))

@@ -354,8 +354,14 @@ export function resumen(d, irA) {
       {t: "Bajistas", v: (x) => x.bajistas, der: true}], c.monedas)) : null,
     c.mercado ? h("p", {clase: "tenue"}, `BTC ${c.mercado.por_encima ? "por encima" : "por debajo"} de su media de 200 velas de 4 h · ` +
       `24 h ${conSigno(c.mercado.cambio_24h_pct, 2, " %")} · 7 d ${conSigno(c.mercado.cambio_7d_pct, 2, " %")}`) : null,
-    seccion("Próximos catalizadores", calendarioTabla((d.catalizadores || []).slice(0, 3), d)),
+    seccion("Próximos catalizadores", avisoCalendario(d), calendarioTabla((d.catalizadores || []).slice(0, 3), d)),
   ];
+}
+
+// F3-03 (A3-I-015): si las fechas copiadas se acaban, la tabla vacía no significa «no hay citas».
+function avisoCalendario(d) {
+  const c = d.calendario_cobertura;
+  return c && !c.cubre && c.aviso ? h("p", {clase: "aviso"}, c.aviso) : null;
 }
 
 function calendarioTabla(filas, d) {
@@ -370,7 +376,7 @@ function calendarioTabla(filas, d) {
 export function calendario(d) {
   const prog = (d.acontecimientos || []).filter((e) => e.programado);
   return [
-    seccion("Próximas citas (45 días)", calendarioTabla(d.catalizadores || [], d),
+    seccion("Próximas citas (45 días)", avisoCalendario(d), calendarioTabla(d.catalizadores || [], d),
       h("p", {clase: "muy-tenue"}, "FOMC e IPC de EE. UU. copiados de federalreserve.gov y bls.gov. Sin previsiones de consenso integradas: " +
         "la sorpresa frente a lo esperado no se puede medir y no se inventa.")),
     prog.length ? seccion("Noticias de citas programadas", h("div", {clase: "intel-lista"}, prog.map((e) => tarjetaEvento(e, d)))) : null,

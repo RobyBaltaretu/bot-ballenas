@@ -209,6 +209,10 @@ class ContextoExterno:
                         continue
                     if m not in por_fuente[lec.nombre]:
                         por_fuente[lec.nombre][m] = fila
+                # F3-03 (A3-I-012): si el precio de esta fuente vuelve a cuadrar para la moneda, se quita la marca
+                # (antes se quedaba hasta reiniciar). Solo informa.
+                for m in por_fuente[lec.nombre]:
+                    self.no_coincide.pop((lec.nombre, m), None)
                 fallos = dict(getattr(lec, "fallos", None) or {})
                 detalle = f"{len(por_fuente[lec.nombre])} monedas"
                 if fallos:

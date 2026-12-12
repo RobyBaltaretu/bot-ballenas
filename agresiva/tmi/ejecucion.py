@@ -126,7 +126,7 @@ class CuentaTMI:
             motivo = f"tope de {self.c['max_abiertas']} órdenes y posiciones a la vez"
         tam = None
         if motivo is None:
-            tam = self._tamano(arm["trig"], dist, mercado, marcas)
+            tam = self._tamano(arm["trig"], dist, mercado, marcas, lado=arm["lado"])
             if not tam["ok"]:
                 motivo = tam["motivo"]
         if motivo:
@@ -149,7 +149,7 @@ class CuentaTMI:
             return f"freno diario ({self.c['freno_diario_pct']:g} % perdido hoy)"
         return None
 
-    def _tamano(self, px, dist, mercado, marcas):
+    def _tamano(self, px, dist, mercado, marcas, lado=None):
         c = self.c
         eq = self.equity(marcas)
         riesgo = eq * c["riesgo_pct"] / 100
@@ -157,10 +157,10 @@ class CuentaTMI:
             return {"ok": False, "motivo": "cuenta sin saldo"}
         stop_frac = dist / px
         notional = riesgo / (stop_frac + 2 * c["comision_taker_pct"] / 100)
-        apal = max(1, int(min(c["apalancamiento"], mercado.get("apal_max", 1))))
-        # la liquidación (margen aislado ≈ 1/apal del precio) tiene que quedar más allá del stop
-        while apal > 1 and 1 / apal * 0.8 <= stop_frac:
-            apal -= 1
+        apal_max = mercado.get("apal_max", 1)
+        # F2-06 (A1-G-102): la liquidación, con el margen de MANTENIMIENTO de Hyperliquid (mitad del inicial al máximo de
+        # la moneda), tiene que quedar al menos un 10 % más lejos que el stop (antes: 0,8/apal, sin mantenimiento).
+        apal = logica.apal_con_stop(max(1, int(min(c["apalancamiento"], apal_max))), apal_max, stop_frac * 100, lado)
         tope = eq * c["margen_total_max_pct"] / 100 - self.margen_usado() - self._margen_ordenes()
         if tope <= 0:
             return {"ok": False, "motivo": f"margen comprometido al máximo ({c['margen_total_max_pct']:g} %)"}

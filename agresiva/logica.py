@@ -256,7 +256,26 @@ def nueva_referencia(det, c, t_ms):
                         REFERENCIA_NOTIONAL_USD, reparto=c["reparto_objetivos"])
 
 
+def nueva_control(det, c, t_ms, control, stop_pct):
+    """F2-06 (A1-G-107): pierna de CONTROL de una señal que la versión actual operaría (solo medición, 1x, 1 000 $):
+    «contrario» = la misma moneda y el mismo momento en el lado contrario; «azar» = otra moneda del universo elegida al
+    azar, en el mismo momento y el mismo lado. Las dos con el MISMO stop en % que la señal y las mismas salidas: si la
+    señal no les gana, no aporta ni dirección ni elección de moneda."""
+    lado = -det["lado"] if control == "contrario" else det["lado"]
+    entrada = det["precio"] * (1 + lado * c["desliz_pct"] / 100)
+    pl = plan_pct(lado, entrada, stop_pct, c)
+    sz = REFERENCIA_NOTIONAL_USD / entrada
+    return nueva_pierna("control", lado, entrada, sz, 1, 1, pl, sz * entrada * c["comision_taker_pct"] / 100, t_ms,
+                        REFERENCIA_NOTIONAL_USD, reparto=c["reparto_objetivos"])
+
+
 # ================================================================ plan, tamaño y liquidación
+def plan_pct(lado, entrada, stop_pct, c):
+    """Plan con un stop en % dado (los controles copian el de la señal)."""
+    d = entrada * stop_pct / 100
+    return {"stop": entrada - lado * d, "stop_pct": round(stop_pct, 4), "objetivos": [entrada + lado * k * d for k in c["objetivos_r"]]}
+
+
 def plan(lado, entrada, atr_v, c):
     stop_pct = min(max(c["stop_atr"] * atr_v / entrada * 100, c["stop_min_pct"]), c["stop_max_pct"])
     d = entrada * stop_pct / 100
@@ -277,15 +296,39 @@ def apal_tramos(apal, apal_max_mercado, tramos, notional):
     return max(1, int(a))
 
 
-def tamano_agresiva(equity, libre, margen_abierto, px, stop_pct, sz_dec, apal_max_mercado, tramos, c):
+LIQ_MARGEN_STOP = 1.1         # F2-06: la liquidación, al menos un 10 % más lejos que el stop
+
+
+def distancia_liquidacion_pct(apal, apal_max_mercado, lado=None):
+    """% de la entrada hasta la liquidación (margen aislado, fórmula de precio_liquidacion). Sin lado, el peor de los
+    dos (el corto: denominador 1 + mmr)."""
+    mmr = mmr_de(apal_max_mercado)
+    disponible = 1 / max(apal, 1e-9) - mmr
+    if disponible <= 0:
+        return 0.0
+    return 100 * disponible / (1 - mmr * lado if lado else 1 + mmr)
+
+
+def apal_con_stop(apal, apal_max_mercado, stop_pct, lado=None, margen=LIQ_MARGEN_STOP):
+    """F2-06 (A1-G-111): baja el apalancamiento hasta que la liquidación quede MÁS ALLÁ del stop, con un margen (× 1,1):
+    con 20x y un stop del 2,6–3 %, la liquidación (≈ 2,56 %) llegaba antes que el stop."""
+    a = max(1, int(apal))
+    while a > 1 and distancia_liquidacion_pct(a, apal_max_mercado, lado) <= stop_pct * margen:
+        a -= 1
+    return a
+
+
+def tamano_agresiva(equity, libre, margen_abierto, px, stop_pct, sz_dec, apal_max_mercado, tramos, c, lado=None):
     """Riesgo fijo: el tamaño sale de riesgo_pct % de la cuenta hasta el stop (con comisión de ida y vuelta); el
-    apalancamiento (pedido, recortado al de la moneda y a sus tramos) solo decide el margen aislado. Si el margen no cabe
-    en los topes (por operación y total), se recorta el tamaño: el riesgo real queda por debajo del pedido."""
+    apalancamiento (pedido, recortado al de la moneda y a sus tramos, y desde F2-06 al que deja la liquidación más allá
+    del stop) solo decide el margen aislado. Si el margen no cabe en los topes (por operación y total), se recorta el
+    tamaño: el riesgo real queda por debajo del pedido."""
     riesgo = equity * c["riesgo_pct"] / 100
     if riesgo <= 0 or stop_pct <= 0:
         return {"ok": False, "motivo": "cuenta sin saldo"}
     notional = riesgo / (stop_pct / 100 + 2 * c["comision_taker_pct"] / 100)
-    apal = apal_tramos(c["apalancamiento"], apal_max_mercado, tramos, notional)
+    apal = apal_con_stop(apal_tramos(c["apalancamiento"], apal_max_mercado, tramos, notional), apal_max_mercado,
+                         stop_pct, lado)
     tope = min(equity * c["margen_max_pct"] / 100, equity * c["margen_total_max_pct"] / 100 - margen_abierto)
     if tope <= 0:
         return {"ok": False, "motivo": f"margen comprometido al máximo ({c['margen_total_max_pct']:g} % de la cuenta)"}
@@ -314,6 +357,8 @@ def tamano_gemela(equity, libre, px, stop_pct, sz_dec, apal_max_mercado, c):
     if sz <= 0 or sz * px < c["min_orden_usd"]:
         return {"ok": False, "motivo": f"orden de menos de {c['min_orden_usd']:g} $ (mínimo de Hyperliquid)"}
     return {"ok": True, "sz": sz, "apal": apal, "margen_usd": sz * px / apal, "notional_usd": sz * px}
+
+
 
 
 def mmr_de(apal_max_mercado):

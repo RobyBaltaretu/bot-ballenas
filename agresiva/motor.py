@@ -22,6 +22,7 @@ aplica en su siguiente pasada.
 
 import json
 import os
+import random
 import sys
 import time
 
@@ -62,12 +63,19 @@ def _info(carga, post):
     """Única puerta de salida a la red: solo /info y solo consultas de la lista blanca."""
     if carga.get("type") not in PERMITIDOS:
         raise ErrorApi(f"consulta no permitida: {carga.get('type')}")
-    r = post(URL_INFO, json=carga, timeout=30)
+    # A2-S-011: un corte de red o una respuesta que no es JSON son un ErrorApi más (se salta esa moneda, no la pasada).
+    try:
+        r = post(URL_INFO, json=carga, timeout=30)
+    except requests.RequestException as e:
+        raise ErrorApi(f"red: {type(e).__name__} en {carga.get('type')}") from e
     if r.status_code == 429:
         raise ErrorLimite("HTTP 429: demasiadas consultas")
     if r.status_code != 200:
         raise ErrorApi(f"HTTP {r.status_code} en {carga.get('type')}")
-    return r.json()
+    try:
+        return r.json()
+    except ValueError as e:
+        raise ErrorApi(f"respuesta no JSON en {carga.get('type')}") from e
 
 
 def simbolo_binance(coin):
@@ -88,15 +96,21 @@ def velas_binance_1m(simbolo, desde_ms, hasta_ms, get, paginas=4):
     for _ in range(paginas):
         if t >= hasta_ms:
             break
-        r = get(URL_BINANCE, params={"symbol": simbolo, "interval": "1m", "startTime": t, "endTime": int(hasta_ms), "limit": 1500},
-                timeout=30)
+        try:
+            r = get(URL_BINANCE, params={"symbol": simbolo, "interval": "1m", "startTime": t, "endTime": int(hasta_ms),
+                                         "limit": 1500}, timeout=30)
+        except requests.RequestException as e:
+            raise ErrorApi(f"Binance, red: {type(e).__name__}") from e
         if r.status_code == 400:
             raise SimboloDesconocido(f"Binance no tiene {simbolo}")
         if r.status_code in (418, 429):
             raise ErrorLimite(f"Binance HTTP {r.status_code}")
         if r.status_code != 200:
             raise ErrorApi(f"Binance HTTP {r.status_code}")
-        lote = r.json() or []
+        try:
+            lote = r.json() or []
+        except ValueError as e:
+            raise ErrorApi("Binance: respuesta no JSON") from e
         if not lote:
             break
         out += [{"t": int(k[0]), "o": float(k[1]), "h": float(k[2]), "l": float(k[3]), "c": float(k[4])} for k in lote]
@@ -360,11 +374,28 @@ class MotorAgresiva:
         """A-03 (liga): avanza las piernas de referencia de la moneda con sus velas de 15 min cerradas y, si la última
         da señal de la regla base, abre una nueva (ruptura_15m sin filtros). Solo mide: no toca la cuenta."""
         for fila in self.cuenta.avanzar_referencias(coin, velas, fin):
-            self.registro.anotar("referencia_cerrada", **fila)
+            self.registro.anotar("control_cerrado" if fila.get("control") else "referencia_cerrada", **fila)
         if detectar:
             ref = logica.detectar_referencia(velas, self.c)
             if ref:
-                self.cuenta.abrir_referencia(coin, ref, fin)
+                base = self.cuenta.abrir_referencia(coin, ref, fin)
+                if base and ref.get("pasa_filtros"):
+                    self._controles(coin, ref, base, fin)
+
+    def _controles(self, coin, ref, base, fin):
+        """F2-06 (A1-G-107): por cada señal que la versión actual operaría, dos piernas de control que solo miden: el
+        lado contrario en la misma moneda y el mismo lado en otra moneda del universo elegida al azar (con semilla fija
+        por señal), entre las que ya tienen su vela de 15 min recién cerrada. Mismo stop en % y mismas salidas."""
+        self.cuenta.abrir_referencia(coin, ref, fin, control="contrario", base=base)
+        otras = sorted(m for m, vs in self.velas15.items()
+                       if m != coin and len(vs) >= logica.MIN_VELAS and vs[-1]["t"] == ref["t"])
+        if not otras:
+            return
+        otra = random.Random(f"{coin}-{ref['t']}").choice(otras)
+        ind = logica.indicadores(self.velas15[otra])
+        det = {"regla": ref["regla"], "lado": ref["lado"], "precio": ind["cl"][-1], "atr": ind["atr"][-1], "t": ref["t"],
+               "pasa_filtros": True, "filtro": None}
+        self.cuenta.abrir_referencia(otra, det, fin, control="azar", base=base)
 
     def _llenador(self, coin):
         libro = {}
@@ -448,9 +479,10 @@ class MotorAgresiva:
         for coin, g in self.graf.items():
             self._referencias(coin, g.get("15m") or [], fin_ms, detectar=False)
         for fila in self.cuenta.caducar_referencias(fin_ms):
-            self.registro.anotar("referencia_cerrada", **fila)
+            self.registro.anotar("control_cerrado" if fila.get("control") else "referencia_cerrada", **fila)
         self._funding(ahora)
         self._gestionar(ahora)
+        self._sesgo_disparo(marcas)
         for ev in self.cuenta.frenos(ahora, marcas):
             self.registro.anotar(ev.pop("tipo"), **ev)
         self._senales(self.reloj(), marcas)
@@ -462,6 +494,29 @@ class MotorAgresiva:
         out = self._estado(ahora, "activo", None, marcas, duracion=time.time() - t0)
         self._tmi(marcas)
         return out
+
+    def _sesgo_disparo(self, marcas):
+        """F2-06 (A1-G-112): ¿la vela de disparo (el extremo en contra MENOS extremo entre Hyperliquid y Binance) se
+        parece al precio de marca de Hyperliquid? En cada pasada, por posición abierta, compara con el último minuto
+        cerrado: (marca − cierre de Hyperliquid) y (cierre de Binance − cierre de Hyperliquid), en R de su stop y con el
+        signo del lado (> 0 = a favor de la posición: el stop salta de menos). Solo mide; el resultado va en el estado
+        (sesgo_disparo) y en el registro una vez al día."""
+        acc = self.cuenta.d.setdefault("sesgo_disparo", {"n": 0, "marca_r": 0.0, "binance_r": 0.0, "n_binance": 0})
+        for coin, s in self.cuenta.d["abiertas"].items():
+            g = self.graf.get(coin) or {}
+            ult = (g.get("1m") or [])[-1:]
+            marca = (marcas or {}).get(coin)
+            p = s.get("agresiva") or s.get("gemela") or {}
+            r_unidad = abs(p.get("entrada", 0) - p.get("stop0", 0))
+            if not ult or not marca or not r_unidad:
+                continue
+            v, lado = ult[0], s["lado"]
+            acc["n"] += 1
+            acc["marca_r"] += lado * (marca - v["c"]) / r_unidad
+            ref = (g.get("ref") or {}).get(v["t"])
+            if ref:
+                acc["n_binance"] += 1
+                acc["binance_r"] += lado * (ref["c"] - v["c"]) / r_unidad
 
     def _tmi(self, marcas):
         """The Mathematical Indicator, después de lo de la agresiva y con lo que ella ya leyó (mercado, universo, velas de
@@ -495,9 +550,42 @@ class MotorAgresiva:
                     "ultimas_senales": self.ultimas_senales[::-1], "descartadas": self.descartadas[::-1],
                     "alertas": self.alertas[::-1], "reinicio_pedido": os.path.exists(self.ruta_reinicio),
                     "sin_binance": sorted(self.sin_binance),
-                    "historia": _leer_json(os.path.join(self.raiz, "agresiva_historia.json"), None)})
+                    "sesgo_disparo": sesgo_disparo(self.cuenta.d.get("sesgo_disparo")),
+                    "historia": _leer_json(os.path.join(self.raiz, "agresiva_historia.json"), None),
+                    "historia_variantes": {k: _resumen_historia(_leer_json(os.path.join(self.raiz, archivo), None))
+                                           for k, archivo in ARCHIVOS_HISTORIA.items() if k != "base"}})
         _escribir_json(self.ruta_estado, out)
         return out
+
+
+# F2-06 (A1-G-106 y A1-G-110): cada variante de la prueba con historia en su archivo; el panel enseña las cifras juntas.
+ARCHIVOS_HISTORIA = {"base": "agresiva_historia.json", "hl": "agresiva_historia_hl.json",
+                     "sin_techo": "agresiva_historia_sin_techo.json", "hl_sin_techo": "agresiva_historia_hl_sin_techo.json"}
+
+
+def archivo_historia(universo="binance", sin_techo=False):
+    clave = "_".join(x for x in ("hl" if universo == "hl" else "", "sin_techo" if sin_techo else "") if x) or "base"
+    return ARCHIVOS_HISTORIA[clave]
+
+
+def _resumen_historia(x):
+    """Lo justo de una variante de la historia para compararla con la principal (sin velas ni etapas)."""
+    if not isinstance(x, dict):
+        return None
+    return {k: x.get(k) for k in ("generado", "desde", "hasta", "dias", "fuente_universo", "sin_techo_stop", "universo_diario",
+                                   "operaciones", "quiebras", "total", "limitaciones")} | {"monedas_n": len(x.get("monedas") or [])}
+
+
+def sesgo_disparo(acc):
+    """F2-06 (A1-G-112): medias en R de (marca − Hyperliquid) y (Binance − Hyperliquid) en el último minuto cerrado, con
+    el signo del lado de la posición (> 0 = a favor: el stop de la vela de disparo salta de menos). Objetivo: |·| < 0,02 R."""
+    if not acc or not acc.get("n"):
+        return {"n": 0}
+    return {"n": acc["n"], "marca_menos_hl_r": round(acc["marca_r"] / acc["n"], 4),
+            "n_binance": acc.get("n_binance", 0),
+            "binance_menos_hl_r": round(acc["binance_r"] / acc["n_binance"], 4) if acc.get("n_binance") else None,
+            "objetivo": "|sesgo| < 0,02 R por operación", "nota": "aproximación: marca de la pasada frente al cierre del "
+                                                                  "último minuto (hasta un minuto de diferencia)"}
 
 
 def _resumen_pierna(p):
@@ -594,8 +682,28 @@ def resumen_panel(cuenta, marcas, c, ahora):
                                          "horas_max", "reglas", "reglas_archivadas", "excluir_regla_lado", "stop_min_operar_pct",
                                          "universo_n", "volumen_min_usd", "cuenta_inicial_usd")},
         "cambios_reglas": d.get("cambios_reglas") or [],
+        "por_version": por_version(cer, d.get("cambios_reglas") or [], d.get("creado"), d.get("version")),
         "nombres_reglas": logica.NOMBRES,
     }
+
+
+def por_version(cerradas, cambios, creado=None, version_actual=None):
+    """F2-06 (A1-G-109): cada versión de reglas con su fecha de registro y SOLO las operaciones abiertas después de esa fecha
+    y antes de la siguiente versión. Así ninguna versión se juzga con datos que vio al elegirse. Una cuenta que nació ya en
+    una versión cuenta desde su creación; si no consta la creación, su versión inicial cuenta desde el principio y se marca
+    «sin_registro»."""
+    hitos = sorted((float(x.get("ts") or 0), int(x["version"])) for x in cambios if x.get("version"))
+    inicial = hitos[0][1] - 1 if hitos else int(version_actual or 1)     # la versión con la que nació la cuenta
+    tramos = [(float(creado or 0), inicial, not creado)] if inicial >= 1 else []
+    tramos += [(ts, v, False) for ts, v in hitos]
+    out = []
+    for i, (desde, v, sin_registro) in enumerate(tramos):
+        hasta = tramos[i + 1][0] if i + 1 < len(tramos) else None
+        filas = [f for f in cerradas if f.get("abierta_ms") is not None and f["abierta_ms"] >= desde * 1000
+                 and (hasta is None or f["abierta_ms"] < hasta * 1000)]
+        out.append({"version": v, "registrada": desde or None, "hasta": hasta, "sin_registro": sin_registro,
+                    "gemela": _stats(filas, "gemela"), "agresiva": _stats(filas, "agresiva")})
+    return out
 
 
 def bucle(raiz=AQUI):

@@ -333,6 +333,25 @@ function porRegla(d) {
 // base NO tienen resultado: no se siguen.
 const FILTRO = {"lado excluido": "lado excluido (cortos)", "stop corto": "stop demasiado corto", "regla apagada": "regla apagada"};
 
+/** F2-06 (A1-G-107): la señal que se opera frente a dos controles que solo miden (lado contrario y moneda al azar, mismo
+ * stop y salidas, 1×). Emparejado por señal, con el IC90 de la diferencia por días. */
+function controlesSenal(c) {
+  const tit = titulo("¿Aporta la señal?", "Controles de la señal",
+    "Por cada señal que la versión actual opera se abren, sin dinero, dos piernas de control con el mismo stop y las mismas salidas: el lado contrario en la misma moneda y el mismo lado en otra moneda elegida al azar.",
+    "Si la señal no les gana con claridad, no aporta ni dirección ni elección de moneda. Con menos de 30 días distintos no es concluyente.");
+  if (!c || !c.senal?.n) return seccion(tit, vacio("Aún no hay controles cerrados: empiezan a medirse con la versión 6 de la cuenta."));
+  const fila = (etq, x, dif) => {
+    const ic = (dif || {}).ic_dias;
+    return [etq, x?.n ? `${conSigno(x.r_media, 3)} R en ${num(x.n, 0)}` : "—",
+      dif?.n ? `${conSigno(dif.r_media, 3)} R` + (ic ? ` (IC90 ${conSigno(ic.inferior, 3)} a ${conSigno(ic.superior, 3)}` +
+        `${ic.concluyente ? "" : ", no concluyente"})` : "") : "—"];
+  };
+  return seccion(tit, tabla([{t: "", v: (f) => h("strong", {}, f[0])}, {t: "R medio", v: (f) => f[1], der: true},
+    {t: "La señal le saca", v: (f) => f[2], der: true}],
+  [fila("La señal (lo que se opera)", c.senal, null), fila("Lado contrario", c.contrario, c.senal_menos_contrario),
+    fila("Moneda al azar", c.azar, c.senal_menos_azar)]));
+}
+
 function sombra(d) {
   const s = d.sombra || {};
   const g = s.grupos || {};
@@ -360,6 +379,7 @@ function sombra(d) {
         ["R medio", s.total?.n ? conSigno(s.total.r_media, 3) : "—", s.total?.n ? `acierto ${pct(s.total.acierto_pct)}` : "sin cierres"],
         ["Descartadas", num(s.n_descartes || 0, 0), "señales no abiertas"]]
         .map(([k, v, pie]) => h("div", {role: "listitem"}, h("span", {}, k), h("b", {clase: "num"}, v), h("small", {}, pie))))),
+    controlesSenal(d.controles),
     seccion(titulo("Ventas (cortos) en sombra", "Por qué se miden las ventas",
       "Desde la v4 la cuenta no abre cortos de ruptura (lado excluido). La regla base los sigue igual, sin dinero, para tener evidencia de las ventas que no se operan.",
       "Si los cortos empezaran a ganar con claridad (muestra suficiente y t alto), sería motivo para revisar el filtro; hoy solo se miden."),
@@ -445,7 +465,48 @@ function historia(d) {
       "Se sortean al azar, con reposición, los días reales de la prueba (lo que ganó o perdió la cuenta cada día, en %) y se encadenan miles de veces.",
       "Da una idea de lo probable que es quebrar si el futuro se parece a la prueba. No es una promesa: si el mercado cambia, cambia todo."),
     h("div", {clase: "agr-mcs"}, mc(x.monte_carlo?.agresiva, "Cuenta agresiva"), mc(x.monte_carlo?.gemela, "Gemela (tamaño normal)"))),
+    variantesHistoria(x, d.historia_variantes || {}),
   ];
+}
+
+// F2-06 (A1-G-106 y A1-G-110): la misma prueba con el universo elegido por el volumen de Hyperliquid (como en vivo) y sin
+// el techo del stop. Cada una sale de su propio comando; aquí solo se ponen juntas.
+const VARIANTES = {base: "Principal", hl: "Universo por volumen de Hyperliquid", sin_techo: "Sin techo de stop",
+  hl_sin_techo: "Hyperliquid y sin techo de stop"};
+const COMANDO = {hl: "--universo hl", sin_techo: "--sin-techo-stop", hl_sin_techo: "--universo hl --sin-techo-stop"};
+
+function variantesHistoria(base, variantes) {
+  const filas = [{clave: "base", x: base}, ...Object.keys(COMANDO).map((k) => ({clave: k, x: variantes[k]}))];
+  return seccion(titulo("Variantes de la prueba", "Por qué hay variantes",
+    "La principal elige cada día las monedas por el volumen de Binance; en vivo se eligen por el de Hyperliquid con un mínimo de volumen. La variante sin techo deja el stop a 1,5 × ATR aunque pase del 3 %.",
+    "Cada variante se lanza aparte (python -m agresiva.historia con la opción de la tabla). Mientras no se lance, sale «sin pasar»."),
+  tabla([
+    {t: "Variante", v: (f) => h("strong", {}, VARIANTES[f.clave])},
+    {t: "Universo", v: (f) => (f.x ? (f.x.fuente_universo === "hl" ? "Hyperliquid" : f.x.fuente_universo === "binance" ? "Binance" : (f.x.fuente_universo || "Binance")) : "—")},
+    {t: "Operaciones", v: (f) => (f.x ? num(f.x.operaciones, 0) : h("span", {clase: "muy-tenue"}, `sin pasar (${COMANDO[f.clave]})`)), der: true},
+    {t: "R medio (gemela)", v: (f) => (f.x ? conSigno(f.x.total?.gemela?.r_media, 3) : "—"), der: true},
+    {t: "Agresiva $", v: (f) => (f.x ? resultado(f.x.total?.agresiva?.pnl_usd, 2, " $") : "—"), der: true},
+    {t: "Quiebras", v: (f) => (f.x ? num(f.x.quiebras, 0) : "—"), der: true},
+    {t: "Periodo", v: (f) => (f.x ? `${f.x.desde} a ${f.x.hasta}` : "—")},
+  ], filas));
+}
+
+// F2-06 (A1-G-109): cada versión de reglas con su fecha de registro, juzgada SOLO con lo que se abrió después.
+function porVersion(d) {
+  const filas = (d.por_version || []).slice().reverse();
+  if (!filas.length) return null;
+  return seccion(titulo("Por versión de reglas", "Cada versión, solo con datos posteriores",
+    "Las reglas se cambiaron mirando resultados pasados. Para no premiar a una versión con lo mismo que sirvió para elegirla, cada una se mide solo con las operaciones que se abrieron después de registrarla y antes de la siguiente.",
+    "Con menos de 30 operaciones no se puede concluir nada. Una cuenta antigua no tiene fecha de registro para su primera versión: sale marcada."),
+  tabla([
+    {t: "Versión", v: (f) => h("strong", {}, `v${f.version}`)},
+    {t: "Registrada", v: (f) => (f.sin_registro ? "sin fecha de registro" : fecha(f.registrada))},
+    {t: "Hasta", v: (f) => (hay(f.hasta) ? fecha(f.hasta) : "vigente")},
+    {t: "Cerradas", v: (f) => num(f.gemela?.n || 0, 0), der: true},
+    {t: "R medio (gemela)", v: (f) => (f.gemela?.n ? conSigno(f.gemela.r_media, 3) : "—"), der: true},
+    {t: "Agresiva $", v: (f) => (f.agresiva?.n ? resultado(f.agresiva.pnl_usd, 2, " $") : "—"), der: true},
+    {t: "Lectura", v: (f) => ((f.gemela?.n || 0) < 30 ? "pocos casos" : "")},
+  ], filas));
 }
 
 // ---------------------------------------------------------------- reglas del juego
@@ -474,6 +535,7 @@ function juego(d) {
     ])),
     (d.cambios_reglas || []).length ? seccion("Cambios de reglas", h("ul", {clase: "lista-simple"},
       d.cambios_reglas.map((x) => h("li", {}, h("strong", {}, fecha(x.ts)), ` · ${x.texto}`)))) : null,
+    porVersion(d),
     seccion("Últimas señales", tabla([
       {t: "Cuándo", v: (x) => fechaMs(x.t + 900000)}, {t: "Moneda", v: (x) => h("strong", {}, x.coin)},
       {t: "Lado", v: (x) => (LADO[String(x.lado)] || ["?"])[0]}, {t: "Regla", v: (x) => nombreRegla(x.regla)},

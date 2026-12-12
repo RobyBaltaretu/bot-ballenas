@@ -186,20 +186,18 @@ def informe_b(cuenta, quiebras):
     com = sum(f["comisiones_usd"] for f in cer)
     fun = sum(f["funding_usd"] for f in cer)
     curva = cuenta.d["curva"]
-    # caída máxima sobre el resultado ACUMULADO (sin los reinicios tras quiebra), en $ y en % del saldo inicial
-    acum, pico, caida = 0.0, 0.0, 0.0
-    for f in sorted(cer, key=lambda f: f["t_salida"]):
-        acum += f["pnl_usd"]
-        pico = max(pico, acum)
-        caida = max(caida, pico - acum)
-    caida = caida / cuenta.d["inicial_usd"] * 100
+    por_etapa = caidas_por_etapa(cuenta)
+    caida = max((e["caida_max_pct"] for e in por_etapa), default=0.0)
     salidas = {}
     for f in cer:
         salidas[f["salida"]] = salidas.get(f["salida"], 0) + 1
     emparejadas = [(f["r"], f["r_indicador"]) for f in cer if f.get("r_indicador") is not None and f["r"] is not None]
     return {"operaciones": len(cer), "total_r": _stats(rs), "pnl_usd": round(pnl, 2), "comisiones_usd": round(com, 2),
             "funding_usd": round(fun, 2), "saldo_final_usd": round(cuenta.d["saldo_usd"], 2),
-            "inicial_usd": cuenta.d["inicial_usd"], "caida_max_pct": round(caida, 2), "quiebras": len(quiebras),
+            "inicial_usd": cuenta.d["inicial_usd"], "caida_max_pct": round(caida, 2), "caida_por_etapa": por_etapa,
+            "caida_nota": "la peor caída desde el máximo DENTRO de cada etapa (tras una quiebra la cuenta vuelve al saldo "
+                          "inicial y empieza otra); las quiebras van aparte",
+            "quiebras": len(quiebras),
             "quiebras_dias": [_iso(q) for q in quiebras], "etapas": cuenta.d.get("etapas", []),
             "dias_por_etapa": [round((e["fin_ms"] - e["inicio_ms"]) / DIA, 1) for e in cuenta.d.get("etapas", [])],
             "estado": cuenta.d["estado"], "contadores": cuenta.d["contadores"], "por_salida": salidas,
@@ -210,6 +208,25 @@ def informe_b(cuenta, quiebras):
             "por_anio": {a: _stats([f["r"] for f in cer if _iso(f["t_entrada"])[:4] == a and f["r"] is not None])
                          for a in sorted({_iso(f["t_entrada"])[:4] for f in cer})},
             "curva": curva[:: max(1, len(curva) // 400)]}
+
+
+def caidas_por_etapa(cuenta):
+    """F2-06 (A1-G-103): caída máxima de la capa B por ETAPA, en % del máximo de esa etapa (≤ 100 %). Antes se medía
+    sobre el resultado acumulado de todas las etapas (con reinicios tras quiebra) y salía 182,8 %."""
+    d = cuenta.d
+    limites = [(e["inicio_ms"], e["fin_ms"]) for e in d.get("etapas", [])]
+    limites.append((d.get("etapa_inicio_ms", d.get("creada_ms", 0)), float("inf")))
+    out = []
+    for k, (ini, fin) in enumerate(limites, 1):
+        saldo = pico = float(d["inicial_usd"])
+        caida = 0.0
+        filas = sorted((f for f in d["cerradas"] if ini <= f["t_salida"] < fin), key=lambda f: f["t_salida"])
+        for f in filas:
+            saldo += f["pnl_usd"]
+            pico = max(pico, saldo)
+            caida = max(caida, (pico - saldo) / pico * 100 if pico > 0 else 0.0)
+        out.append({"etapa": k, "operaciones": len(filas), "caida_max_pct": round(min(caida, 100.0), 2)})
+    return out
 
 
 def pnl_diario(filas, clave_t, clave_pnl, desde, hasta):

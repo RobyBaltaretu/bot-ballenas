@@ -19,8 +19,12 @@ from agresiva import logica
 
 MAX_CERRADAS = 5000
 MAX_CURVA = 3000
-MAX_REFERENCIAS = 300          # A-03: piernas de referencia abiertas a la vez como mucho (solo medición)
-VERSION = 5
+MAX_REFERENCIAS = 600          # A-03 (y los controles de F2-06): piernas abiertas a la vez como mucho (solo medición)
+VERSION = 6
+CAMBIOS_V6 = ("Auditoría integral del 12/12/2026 (F2-06; Roberto decidió seguir midiendo): el apalancamiento de la agresiva "
+              "baja hasta que la liquidación quede al menos un 10 % más lejos que el stop (con 20x y stops del 2,6–3 % la "
+              "liquidación llegaba antes, A1-G-111). Las reglas de entrada y el riesgo del 5 % no cambian. Se añaden dos "
+              "controles que solo miden (lado contrario y moneda al azar, mismo stop) para saber si la señal aporta algo.")
 CAMBIOS_V5 = ("Decisión de Roberto del 01/12/2026: se apaga retroceso_15m (retroceso a la media) y queda ARCHIVADA por no "
               "pasar el filtro. En vivo, 24 cierres: cortos −0,01 R (16) y largos −0,53 R (8), −40,52 $ en total; en la "
               "historia pierde en las dos mitades. Solo se opera ruptura_15m en largo con stop ≥ 2 %. Las señales de "
@@ -68,6 +72,8 @@ def migrar_estado(d, ahora):
         nuevos.append({"ts": ahora, "version": 4, "texto": CAMBIOS_V4})
     if d.get("version", 1) < 5:
         nuevos.append({"ts": ahora, "version": 5, "texto": CAMBIOS_V5})
+    if d.get("version", 1) < 6:
+        nuevos.append({"ts": ahora, "version": 6, "texto": CAMBIOS_V6})
     d["version"] = max(d.get("version", 1), VERSION)
     d.setdefault("cambios_reglas", []).extend(nuevos)
     d["contadores"].setdefault("solo_agresiva", 0)
@@ -190,7 +196,7 @@ class Cuenta:
             a = self.d["agresiva"]
             eqa = self.equity_agresiva(marcas)
             ta = logica.tamano_agresiva(eqa, a["libre_usd"], self.margen_agresivo(), px_ref, pl_ref["stop_pct"], mercado["sz_dec"],
-                                        mercado["apal_max"], mercado.get("tramos"), c)
+                                        mercado["apal_max"], mercado.get("tramos"), c, lado=lado)
             if ta["ok"]:
                 agr = pierna("agresiva", ta["sz"], ta["apal"], eqa)
                 motivo = None if agr else "sin liquidez para el tamaño agresivo"
@@ -235,17 +241,24 @@ class Cuenta:
         return s
 
     # ------------------------------------------------------------ referencia de la liga (A-03, solo medición)
-    def abrir_referencia(self, coin, det, t_ms):
+    def abrir_referencia(self, coin, det, t_ms, control=None, base=None):
         """Una pierna de referencia por señal de la regla base (ruptura_15m sin filtros). No toca saldo, margen ni
-        cupos: es solo medición para la liga. Devuelve la referencia o None (repetida o tope alcanzado)."""
+        cupos: es solo medición para la liga. Devuelve la referencia o None (repetida o tope alcanzado).
+        F2-06 (A1-G-107): control = «contrario» o «azar» abre en cambio una pierna de CONTROL de la referencia «base»
+        (su id), con el mismo stop en %; también solo medición (y la liga no la cuenta como referencia)."""
         refs = self.d.setdefault("referencias", {})
-        rid = f"REF-{coin}-{det['t']}"
+        prefijo = {"contrario": "CTR", "azar": "AZA"}.get(control, "REF")
+        rid = f"{prefijo}-{coin}-{det['t']}" + (f"-{base['coin']}" if control == "azar" else "")
         if rid in refs or len(refs) >= MAX_REFERENCIAS:
             return None
-        refs[rid] = {"id": rid, "coin": coin, "regla": det["regla"], "lado": det["lado"], "t_senal": det["t"],
-                     "stop_pct": det.get("stop_pct"), "pasa_filtros": bool(det.get("pasa_filtros")),
-                     "filtro": det.get("filtro"), "siguiente_ms": det["t"] + logica.QUINCE_MIN_MS,
-                     "p": logica.nueva_referencia(det, self.c, t_ms)}
+        pierna = (logica.nueva_control(det, self.c, t_ms, control, base["stop_pct"]) if control
+                  else logica.nueva_referencia(det, self.c, t_ms))
+        refs[rid] = {"id": rid, "coin": coin, "regla": det["regla"], "lado": pierna["lado"], "t_senal": det["t"],
+                     "stop_pct": base["stop_pct"] if control else det.get("stop_pct"),
+                     "pasa_filtros": bool(det.get("pasa_filtros")),
+                     "filtro": det.get("filtro"), "siguiente_ms": det["t"] + logica.QUINCE_MIN_MS, "p": pierna}
+        if control:
+            refs[rid].update(control=control, base_id=base["id"])
         return refs[rid]
 
     def avanzar_referencias(self, coin, velas, fin_ms):
@@ -278,10 +291,13 @@ class Cuenta:
     @staticmethod
     def _fila_referencia(x):
         p = x["p"]
-        return {"id": x["id"], "coin": x["coin"], "regla": x["regla"], "lado": x["lado"], "t_senal": x["t_senal"],
+        fila = {"id": x["id"], "coin": x["coin"], "regla": x["regla"], "lado": x["lado"], "t_senal": x["t_senal"],
                 "stop_pct": x["stop_pct"], "pasa_filtros": x["pasa_filtros"], "filtro": x["filtro"],
                 "r": round(logica.resultado_r(p), 4) if p["sz"] <= 0 else None, "salida": p.get("salida"),
                 "cerrada_ms": p.get("cerrada_ms")}
+        if x.get("control"):
+            fila.update(control=x["control"], base_id=x["base_id"])
+        return fila
 
     def avanzar(self, coin, vela, disparo=None):
         """Pasa una vela por las dos piernas de la señal de esa moneda. Devuelve los eventos. disparo: vela con la que se

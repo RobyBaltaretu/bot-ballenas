@@ -40,7 +40,8 @@ function kpis(t) {
   return h("section", {clase: "embudo kpis"},
     kpi("Valor de la cuenta", usd(cu.equity_usd), `empezó con ${usd(cu.inicial_usd)} · caída máx. ${num(cu.caida_max_pct, 1)} %`),
     kpi("Ejecutable (capa B)", hay(r.r_media) ? `${conSigno(r.r_media, 3)} R` : "—", `${num(r.n || 0, 0)} cerradas · acierto ${hay(r.acierto_pct) ? `${num(r.acierto_pct, 1)} %` : "—"}`),
-    kpi("Indicador (capa A)", hay(ri.r_media) ? `${conSigno(ri.r_media, 3)} R` : "—", `${num(ri.n || 0, 0)} con R del indicador (sin costes)`),
+    kpi("Indicador (capa A, teórica)", hay(ri.r_media) ? `${conSigno(ri.r_media, 3)} R` : "—", `${num(ri.n || 0, 0)} con R del indicador (sin costes; ` +
+      "mira dentro de la vela: no es ejecutable)"),
     kpi("Señales", num((k.validas || 0) + (k.descartadas || 0), 0),
       `${num(k.ejecutadas || 0, 0)} ejecutadas · ${num(k.no_ejecutadas || 0, 0)} no · ${num(k.divergentes || 0, 0)} divergentes · ${num(k.rechazadas_global || 0, 0)} por límites`),
     kpi("Analista", num(ka.divergencias_analista || 0, 0), `divergencias (no cambian nada) · ${num(ka.analista_no_disponible || 0, 0)} fallos`));
@@ -102,7 +103,7 @@ function posiciones(t) {
 function cerradas(t) {
   return seccion(titulo("Cerradas", "Capa B frente a capa A",
     "R (B): lo que dio la cuenta con comisiones, deslizamiento, funding y órdenes reales (sin llenados hacia atrás).",
-    "R (A): lo que dice el propio indicador, sin costes, con sus hipótesis dentro de la vela. Si la orden se llenó pero el indicador canceló la entrada (rotura sin mecha previa), la fila sale como divergente."),
+    "R (A): lo que dice el propio indicador, sin costes. Es TEÓRICA: decide al cierre de la vela si la mecha llegó antes que la rotura, cosa que una orden real no puede saber al llenarse. La única medida de rentabilidad es la B. Si la orden se llenó pero el indicador canceló la entrada (rotura sin mecha previa), la fila sale como divergente."),
   tabla([
     {t: "Moneda", v: (f) => h("strong", {}, f.coin)}, {t: "Lado", v: (f) => lado(f.lado)},
     {t: "Entrada", v: (f) => fechaMs(f.t_entrada)}, {t: "Salida", v: (f) => SALIDA[f.salida] || f.salida},
@@ -157,10 +158,11 @@ function historia(t) {
   return [
     seccion(titulo("Prueba con historia", "Qué es",
       `Velas de 15 min de Binance (${x.desde} a ${x.hasta || "hoy"}), ${x.monedas} monedas; cada día las 20 de más volumen de los 7 días anteriores. Preset ORIGINAL, sin optimizar nada.`,
-      "A: el indicador tal cual (sin costes). B: lo que se habría podido ejecutar (comisiones, deslizamiento, funding, mínimos, sin llenados hacia atrás).",
+      "A: el indicador tal cual, sin costes; es teórica porque mira dentro de la vela al cerrarla. B: lo que se habría podido ejecutar (comisiones, deslizamiento, funding, mínimos, sin llenados hacia atrás); es la única medida de rentabilidad.",
       "Sensibilidad: B con la orden solo tras una mecha cerrada y con deslizamiento de 0,01 %. Informa; no elige nada."),
-    tabla(cols, [filaStats("A · teórica", A), filaStats("B · ejecutable", B), ...sens]),
-    h("p", {clase: "muy-tenue"}, `B: ${resultado(x.capa_b?.pnl_usd, 2, " $")} con ${usd(x.capa_b?.inicial_usd)} iniciales · ${num(x.capa_b?.quiebras || 0, 0)} quiebras · comisiones ${usd(x.capa_b?.comisiones_usd)}`)),
+    tabla(cols, [filaStats("A · teórica (mira dentro de la vela)", A), filaStats("B · ejecutable", B), ...sens]),
+    h("p", {clase: "muy-tenue"}, `B: ${resultado(x.capa_b?.pnl_usd, 2, " $")} con ${usd(x.capa_b?.inicial_usd)} iniciales · ${num(x.capa_b?.quiebras || 0, 0)} quiebras · ` +
+      `caída máx. dentro de una etapa ${hay(x.capa_b?.caida_max_pct) ? `${num(x.capa_b.caida_max_pct, 1)} %` : "—"} · comisiones ${usd(x.capa_b?.comisiones_usd)}`)),
     C ? seccion(titulo("Combinada con la agresiva (C)", "Qué es",
       `Las dos cuentas, cada una con su dinero y sus reglas, del ${C.desde} al ${C.hasta}. Se suman los resultados día a día.`, C.nota || ""),
     listaDef([["Agresiva", `${resultado(C.agresiva?.pnl_usd, 2, " $")} · ${num(C.agresiva?.operaciones, 0)} ops · ${num(C.agresiva?.quiebras, 0)} quiebras`],

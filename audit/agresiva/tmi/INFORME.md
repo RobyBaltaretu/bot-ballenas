@@ -9,7 +9,9 @@ Rama `desarrollo/mathematical-indicator`, 09/12/2026. Modo **PAPER** (cuenta sim
 - **La paridad con TradingView no está demostrada** (sección 3). La herramienta para demostrarla está hecha; falta
   exportar datos de TradingView.
 - Con el preset ORIGINAL, sin tocar nada, el indicador **pierde** en todos los cortes:
-  - capa A, R teórica: −0,13 R por operación (t −5,1) en 1 546 operaciones de 2023 a 2026;
+  - capa A, R teórica: −0,13 R por operación (t −5,1) en 1 546 operaciones de 2023 a 2026. Es **teórica**: decide al
+    cierre de la vela si la mecha llegó antes que la rotura, cosa que una orden real no sabe al llenarse (auditoría de
+    diciembre, A1-G-101). La única medida de rentabilidad es la capa B;
   - capa B, ejecución con costes: −0,49 R por operación y dos quiebras de la cuenta de 232 $.
 
   No se ha optimizado nada.
@@ -399,7 +401,35 @@ El indicador no admite cambios: siempre el preset ORIGINAL.
 
 | Requisito | Estado |
 |---|---|
-| Paridad con TradingView | **Sin verificar.** Herramienta lista (`paridad.py`); faltan datos exportados de TradingView |
+| Paridad con TradingView | **Sin verificar.** Herramienta lista (`paridad.py`); faltan datos exportados de TradingView (A1-G-114, en manos de Roberto) |
 | Analista de IA (LLM) | **No hecho como LLM.** Determinista con las reglas del prompt, por la regla del proyecto. Activarlo con Groq exigiría que Roberto cambie esa regla |
 | Funcionamiento en vivo durante días | **Sin verificar** (solo pruebas y una pasada de humo) |
 | Tamaño del registro en marcha | **Sin medir** |
+
+## 17. Auditoría integral de diciembre (F2-06, 12/12/2026)
+
+Roberto decidió seguir midiendo el TMI y la agresiva. Cambios en la ejecución y en las medidas; el preset ORIGINAL no se
+toca.
+
+- **A1-G-102** `ejecucion.CuentaTMI._tamano`: el apalancamiento baja hasta que la liquidación (con el margen de
+  mantenimiento de Hyperliquid, `agresiva.logica.apal_con_stop`) queda al menos un 10 % más lejos que el stop. Antes se
+  usaba 0,8/apal sin mantenimiento, y con stops largos la liquidación podía caer dentro del stop. El riesgo del 0,5 % no
+  cambia.
+- **A1-G-103** `historia.caidas_por_etapa`: la caída máxima de la capa B se mide por etapa (≤ 100 %). Antes salía
+  182,8 % porque se medía sobre el resultado acumulado de todas las etapas, incluidos los reinicios tras quiebra.
+- **A1-G-104** `analista.rr_objetivo`: con la operación abierta usa el objetivo del indicador (`trade.target`). Con un
+  nivel antes de 1R, el R:R es 1:1 (el Pine lo salta) y ya no «sin dato».
+- **A1-G-101** la capa A se rotula «teórica (mira dentro de la vela)» en el panel y en el resumen de arriba.
+- **A1-G-115, medida hecha** (`agresiva/tmi/divergencia.py`, resultado en `divergencia_2026-12-12.json`):
+  - Datos: velas de 15 min de Binance (data.binance.vision, públicas) de BTC, ETH, SOL, XRP y DOGE, del 01/01/2024 al
+    30/11/2026.
+  - Cortes: 6 por moneda, entre el 04/02/2025 y el 19/07/2026, con las 4 semanas siguientes a cada corte.
+  - Método: el indicador con TODA la historia frente al mismo indicador sembrado como en vivo (D/W/4 h/1 h con velas ya
+    cerradas y repaso de ~4 800 velas de 15 min).
+  - Resultado: 43 operaciones con historia completa y 43 con la cortada; las 43 coinciden en entrada, lado, salida y R
+    (**0 % distintas**).
+  - Límites:
+    - la siembra se hizo con velas agregadas de las mismas de 15 min, mientras que en vivo vienen de Hyperliquid;
+    - mide la sensibilidad a la historia corta, NO la paridad con TradingView (A1-G-114 sigue pendiente del CSV);
+    - 43 operaciones son pocas: muestran que el corte no cambia nada en estas monedas y fechas, no que no pueda cambiar
+      nunca.

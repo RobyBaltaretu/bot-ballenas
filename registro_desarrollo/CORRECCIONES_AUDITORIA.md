@@ -34,7 +34,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-01 | A1-Q-002 (y deja medible A1-Q-006) | hecha (la cifra frente a 1A_backtest.py no se pudo comparar en la nube: faltan sus datos) | 06461a8 | cambia (laboratorio.py, validacion.py, promocion.py) |
 | F2-02 | A1-Q-005 (la parte del breakeven de ruptura queda para Roberto) | hecha | 1e42f93 | cambia (estrategia.py, laboratorio.py) |
 | F2-04 | A1-Q-004 (A1-Q-003 ya en 0.3) y el resto de A1-Q-005 (estudio del sin pérdidas de ruptura) | hecha | a2caa01 | cambia (senales.py, motor.py, laboratorio.py, bot.py, liga.py, configuracion.py; `fuerza_escalonada` es config «sin efecto») |
-| F2-05 | A1-Q-010, A3-U-024 (parte del carry) | hecha (opción a de Roberto) | (este) | cambia (laboratorio.py, veredicto.py); carry/motor.py tiene su propia huella; panel y frontal «sin efecto» |
+| F2-05 | A1-Q-010, A3-U-024 (parte del carry) | hecha (opción a de Roberto) | 30757e1 | cambia (laboratorio.py, veredicto.py); carry/motor.py tiene su propia huella; panel y frontal «sin efecto» |
+| F2-06 | A1-G-101, A1-G-102, A1-G-103, A1-G-104, A1-G-106, A1-G-107, A1-G-109, A1-G-110, A1-G-111, A1-G-112, A1-G-115, A2-S-011 (A1-G-105, A1-G-113 y A1-G-114 quedan para Roberto) | hecha (las cifras de A1-G-106 y A1-G-110 se sacan en el PC) | pendiente | no (la agresiva y el TMI no están en la huella; su liga abre la versión 6 con muestra cero) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -77,7 +78,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04 y F2-05 hechas; sigue F2-06 (agresiva y TMI)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05 y F2-06 hechas; sigue F3-01
+  (rediseño del cerebro, decidido por Roberto)…
 
 ## Notas por tarea
 
@@ -580,3 +582,38 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - En el PC: el próximo laboratorio dará la cifra real. Con los funding de hoy (≈ 2–9 %/año) lo esperable es «no_evaluable»:
   0 ciclos.
 
+### F2-06 · Agresiva y TMI: seguir midiendo, con controles (decisión de Roberto)
+
+- **A1-G-111** `logica.apal_con_stop` / `tamano_agresiva(lado=)`: el apalancamiento baja hasta que la liquidación (con el
+  mantenimiento de Hyperliquid) queda al menos un 10 % más lejos que el stop. En una moneda de 20x máximo, con 20x y un
+  stop del 2,6–3 %, la liquidación (≈ 2,56 %) llegaba antes. El riesgo del 5 % no cambia: solo el margen. Cuenta
+  versión 6 (`cuenta.CAMBIOS_V6`; la liga abre versión nueva con muestra cero).
+- **A1-G-102** el TMI usa la misma función (antes 0,8/apal sin mantenimiento).
+- **A2-S-011** `motor._info` y `velas_binance_1m`: un corte de red o una respuesta que no es JSON son `ErrorApi` (se salta
+  esa moneda; la pasada sigue).
+- **A1-G-107** controles por cada señal que la versión actual operaría (solo miden, 1x, mismo stop en % y mismas
+  salidas): el lado contrario en la misma moneda (`CTR-…`) y el mismo lado en otra moneda del universo con su vela recién
+  cerrada, elegida al azar con semilla fija por señal (`AZA-…`). Eventos `control_cerrado` (la liga no los cuenta como
+  referencias). Panel → Agresiva → «¿Aporta la señal?» (`panel.controles_agresiva`): diferencia emparejada con IC90
+  por días. `MAX_REFERENCIAS` 300 → 600.
+- **A1-G-112** `motor._sesgo_disparo`: en cada pasada, por posición abierta, (marca − cierre de Hyperliquid) y (Binance −
+  Hyperliquid) del último minuto cerrado, en R y con el signo del lado; en el estado (`sesgo_disparo`). Solo mide.
+- **A1-G-106** `agresiva.historia --universo hl`: universo diario por volumen de Hyperliquid (velas diarias públicas de
+  `/info`, con el mínimo `volumen_min_usd` de 20 M$ como en vivo) en `agresiva_historia_hl.json`. El informe dice el
+  universo (`fuente_universo`, limitaciones) y el panel enseña las variantes juntas («Variantes de la prueba»).
+- **A1-G-110** `--sin-techo-stop`: la misma historia sin el techo del 3 % (stop = 1,5 × ATR), en su propio archivo
+  (`agresiva_historia_sin_techo.json` / `_hl_sin_techo.json`).
+- **A1-G-109** `motor.por_version`: cada versión de reglas con su fecha de registro y solo las operaciones abiertas
+  después (y antes de la siguiente). Panel → Agresiva → Reglas del juego → «Por versión de reglas».
+- **A1-G-103** caída de la capa B del TMI por etapa (≤ 100 %; antes 182,8 %). **A1-G-104** R:R con el objetivo del
+  indicador; nivel antes de 1R = 1:1. **A1-G-101** capa A rotulada «teórica (mira dentro de la vela)».
+- **A1-G-115, medido aquí** (`agresiva/tmi/divergencia.py`, `audit/agresiva/tmi/divergencia_2026-12-12.json`): BTC, ETH,
+  SOL, XRP y DOGE; 6 cortes entre 02/2025 y 07/2026 y 4 semanas después de cada uno. Con historia completa y cortada, 43 y
+  43 operaciones; coinciden todas (0 % distintas). Límites: la siembra se hizo con velas agregadas de las mismas de
+  15 min (en vivo vienen de Hyperliquid) y la muestra es corta. Detalle en `audit/agresiva/tmi/INFORME.md`, sección 17.
+- **Para Roberto:** A1-G-105 (la v5 no tiene ventaja: los controles lo medirán), A1-G-113 (riesgo del 5 %: solo
+  simulado, nunca real; sin cambios por su decisión) y A1-G-114 (exportar el CSV de TradingView y pasar `paridad.py`).
+- **En el PC (Binance devuelve 451 desde la nube):** `python -m agresiva.historia --universo hl` y
+  `python -m agresiva.historia --sin-techo-stop`. Sus cifras completan A1-G-106 y A1-G-110.
+- Pruebas: `tests/test_agresiva_controles.py` (24; las 24 fallan en `30757e1`). `tests/test_agresiva.py`: la migración
+  llega ya a la versión 6. Batería: 1694 OK.

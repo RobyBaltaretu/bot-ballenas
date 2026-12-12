@@ -517,13 +517,15 @@ def datos_agresiva():
     papel = leer_json("papel_agresiva.json", {}) or {}
     abiertas = []
     for x in (papel.get("referencias") or {}).values():
+        if x.get("control"):
+            continue                                       # F2-06: los controles van aparte (controles_agresiva)
         p = x.get("p") or {}
         abiertas.append({"id": x.get("id"), "coin": x.get("coin"), "regla": x.get("regla"), "lado": x.get("lado"),
                          "t_senal": x.get("t_senal"), "stop_pct": x.get("stop_pct"), "pasa_filtros": x.get("pasa_filtros"),
                          "filtro": x.get("filtro"), "entrada": p.get("entrada"), "stop": p.get("stop"),
                          "objetivos": p.get("objetivos"), "toc": p.get("toc")})
     abiertas.sort(key=lambda x: x.get("t_senal") or 0, reverse=True)
-    cerradas, descartes, version_desde = [], [], None
+    cerradas, descartes, version_desde, controles = [], [], None, []
     try:
         with open(ruta(os.path.join("registro", "agresiva.jsonl")), encoding="utf-8") as fh:
             for linea in fh:
@@ -535,6 +537,8 @@ def datos_agresiva():
                 if tipo == "referencia_cerrada":
                     cerradas.append({k: e.get(k) for k in ("id", "coin", "regla", "lado", "t_senal", "stop_pct", "pasa_filtros",
                                                             "filtro", "r", "salida", "cerrada_ms")})
+                elif tipo == "control_cerrado":
+                    controles.append({k: e.get(k) for k in ("id", "coin", "control", "base_id", "t_senal", "r")})
                 elif tipo == "senal_descartada":
                     descartes.append({"ts": e.get("ts"), "coin": e.get("coin"), "regla": e.get("regla"), "lado": e.get("lado"),
                                       "precio": e.get("precio"), "t": e.get("t"), "motivo": e.get("motivo"),
@@ -571,6 +575,7 @@ def datos_agresiva():
     d = dict(d)
     d["tmi"] = datos_tmi()
     d["referencia"] = comp
+    d["controles"] = controles_agresiva(cerradas, controles)
     d["sombra"] = {
         "referencias_abiertas": abiertas[:120], "n_referencias_abiertas": len(abiertas),
         "referencias_cerradas": cerradas[-150:][::-1], "n_referencias_cerradas": len(cerradas),
@@ -583,6 +588,26 @@ def datos_agresiva():
         "motor_mide_referencias": "referencias" in papel,
     }
     return d
+
+
+def controles_agresiva(referencias, controles):
+    """F2-06 (A1-G-107): la señal que la versión actual opera frente a sus dos controles (solo miden, 1x, mismo stop y
+    salidas): el lado contrario en la misma moneda y el mismo lado en una moneda al azar. Emparejado por señal; la
+    diferencia lleva su IC90 por días (los cierres de un mismo día no son independientes). Si la señal no les gana con
+    claridad, no aporta ni dirección ni elección de moneda."""
+    from validacion import dia_utc, ic_por_bloques
+    senal = {c["id"]: c for c in referencias if c.get("pasa_filtros") and c.get("r") is not None}
+    out = {"senal": _stats_r([c["r"] for c in senal.values()])}
+    for tipo in ("contrario", "azar"):
+        pares = [(senal[x["base_id"]], x) for x in controles
+                 if x.get("control") == tipo and x.get("r") is not None and x.get("base_id") in senal]
+        difs = [b["r"] - x["r"] for b, x in pares]
+        out[tipo] = _stats_r([x["r"] for _, x in pares])
+        out[f"senal_menos_{tipo}"] = dict(_stats_r(difs), ic_dias=ic_por_bloques(
+            difs, [dia_utc((b.get("t_senal") or 0) / 1000) for b, _ in pares]))
+    out["nota"] = ("diferencia > 0 = la señal gana a su control; «concluyente» solo con 30 días distintos o más. "
+                   "Solo mide: no cambia nada de la cuenta")
+    return out
 
 
 def estrategias_operativas():

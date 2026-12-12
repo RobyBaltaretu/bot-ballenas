@@ -44,6 +44,10 @@ def rr_objetivo(pk):
     """Antes del llenado: entrada = order.price, objetivo = primer nivel a 1R o más (next_ceiling/next_floor) con tope de
     3R. Devuelve (rr, objetivo, nota). rr None = no se puede calcular con lo que trae el paquete."""
     sd = _lado(pk)
+    # F2-06 (A1-G-104): con la operación ya abierta, el objetivo es el del Pine (trade.entry / stop / target).
+    te, ts, tt = _f(_g(pk, "trade", "entry")), _f(_g(pk, "trade", "stop")), _f(_g(pk, "trade", "target"))
+    if sd and te is not None and ts is not None and tt is not None and te != ts:
+        return round((tt - te) * sd / abs(te - ts), 2), tt, f"objetivo del indicador ({_g(pk, 'trade', 'target_source') or '?'})"
     e, s = _f(_g(pk, "order", "price")), _f(_g(pk, "order", "stop_loss"))
     if sd == 0 or e is None or s is None or e == s:
         return None, None, "faltan el lado, el precio o el stop de la orden"
@@ -54,8 +58,10 @@ def rr_objetivo(pk):
         return TOPE_R, tope, "sin nivel siguiente en el paquete: tope de 3R (espacio abierto)"
     dist = (nivel - e) * sd / r
     if dist < 1:
-        return None, None, (f"el siguiente {'techo' if sd == 1 else 'suelo'} ({nivel:g}) está a {dist:.2f}R, antes de 1R; "
-                            "el paquete no trae el nivel de después")
+        # F2-06 (A1-G-104): el nivel del paquete se mide desde el CIERRE; el Pine fija el objetivo al llenarse con el
+        # primer nivel más allá de 1R (− 0,02R) o, si no hay, el 1:1. Un nivel antes de 1R no es un recorrido < 1R.
+        return 1.0, e + sd * r, (f"el siguiente {'techo' if sd == 1 else 'suelo'} ({nivel:g}) está a {dist:.2f}R; el "
+                                 "indicador lo salta y apunta al primer nivel más allá de 1R (como mínimo 1:1)")
     if dist >= TOPE_R:
         return TOPE_R, tope, f"nivel a {dist:.2f}R: tope de 3R"
     tf = _g(pk, "zone", "next_ceiling_tf" if sd == 1 else "next_floor_tf") or "?"

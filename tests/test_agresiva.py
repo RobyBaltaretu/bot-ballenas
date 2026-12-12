@@ -339,9 +339,10 @@ class CuentaYFrenos(unittest.TestCase):
         d["version"] = 1
         d["contadores"].pop("solo_agresiva")
         cambios = migrar_estado(d, 5.0)
-        self.assertEqual(len(cambios), 4)                       # v2 (25/11), v3 (patrones), v4 (estudio) y v5 (01/12)
-        self.assertEqual(d["version"], 5)
+        self.assertEqual(len(cambios), 5)       # v2 (25/11), v3 (patrones), v4 (estudio), v5 (01/12) y v6 (12/12, F2-06)
+        self.assertEqual(d["version"], 6)
         self.assertIn("ARCHIVADA", d["cambios_reglas"][3]["texto"])
+        self.assertIn("liquidación", d["cambios_reglas"][4]["texto"])
         self.assertIn("riesgo fijo", d["cambios_reglas"][0]["texto"])
         self.assertIn("retroceso_15m", d["cambios_reglas"][1]["texto"])
         self.assertEqual(migrar_estado(d, 6.0), [])

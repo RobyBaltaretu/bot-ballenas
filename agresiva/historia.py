@@ -2,11 +2,16 @@
 15 min de Binance (datos públicos de futuros, solo lectura, sin cuenta ni claves), y después miles de secuencias al azar
 de sus resultados por DÍAS para estimar la probabilidad de quebrar.
 
-    python -m agresiva.historia [--dias 120] [--monedas 20]
+    python -m agresiva.historia [--dias 120] [--monedas 20] [--universo binance|hl] [--sin-techo-stop]
 
 Universo por fecha (auditoría del 25/11/2026, F9): cada día se operan las --monedas de más volumen en Binance de los 7 días
 anteriores, elegidas entre todas las monedas que cotizan a la vez en Hyperliquid (también las ya retiradas) y en Binance.
 Así no se elige con el volumen de HOY lo que habría que haber elegido hace meses.
+Con --universo hl (auditoría de diciembre, A1-G-106) el orden y el mínimo de volumen (volumen_min_usd, 20 M$ de media en esos
+7 días) salen de las velas diarias PÚBLICAS de Hyperliquid, como en vivo; las velas de 15 min siguen siendo de Binance. Las
+monedas retiradas de Hyperliquid suelen no tener velas allí: con hl entran menos retiradas (más sesgo de supervivencia).
+Con --sin-techo-stop (A1-G-110) se repite sin el techo stop_max_pct (el stop queda a stop_atr × ATR aunque pase del 3 %):
+al comparar las dos se ve qué cambia el recorte del stop.
 
 Diferencias con el vivo (para no engañarnos):
   - precios de Binance, no de Hyperliquid (muy parecidos en monedas grandes, no idénticos); stop y liquidación con esa
@@ -15,9 +20,11 @@ Diferencias con el vivo (para no engañarnos):
   - entrada a la apertura de la vela siguiente con deslizamiento fijo (desliz_pct), sin libro real;
   - funding de Binance (cada 8 h, mismo total aproximado que el horario de Hyperliquid), no el de Hyperliquid;
   - el apalancamiento máximo y los tramos de cada moneda son los de HOY en Hyperliquid;
-  - el universo diario se ordena por el volumen de Binance (en vivo, por el de Hyperliquid con un mínimo de 20 M$);
+  - el universo diario se ordena por el volumen de Binance (en vivo, por el de Hyperliquid con un mínimo de 20 M$) salvo
+    con --universo hl;
   - tras una quiebra la cuenta vuelve a empezar sola (en vivo solo a mano) para poder contar cuántas veces quiebra.
-Escribe agresiva_historia.json (lo muestra el panel). Nada de esto opera.
+Escribe agresiva_historia.json (las variantes, agresiva_historia_hl.json, _sin_techo.json y _hl_sin_techo.json); el panel las
+muestra juntas. Nada de esto opera.
 """
 
 import argparse
@@ -31,11 +38,12 @@ import requests
 
 from agresiva import logica
 from agresiva.cuenta import Cuenta, estado_nuevo
-from agresiva.motor import AQUI, _escribir_json, _info, _stats, simbolo_binance, tramos_margen
+from agresiva.motor import AQUI, _escribir_json, _info, _stats, archivo_historia, simbolo_binance, tramos_margen
 
 DIR = os.path.join(AQUI, "datos_backtest", "agresiva_15m")
 DIR_DIA = os.path.join(AQUI, "datos_backtest", "agresiva_1d")
 DIR_FUNDING = os.path.join(AQUI, "datos_backtest", "agresiva_funding")
+DIR_DIA_HL = os.path.join(AQUI, "datos_backtest", "agresiva_1d_hl")
 BINANCE = "https://fapi.binance.com/fapi/v1/klines"
 BINANCE_INFO = "https://fapi.binance.com/fapi/v1/exchangeInfo"
 BINANCE_FUNDING = "https://fapi.binance.com/fapi/v1/fundingRate"
@@ -112,17 +120,55 @@ def funding_binance(simbolo, desde_ms, hasta_ms, get=None, carpeta=DIR_FUNDING):
     return {k // Q * Q: v for k, v in guardados.items() if desde_ms <= k <= hasta_ms}
 
 
-def universo_por_dia(diarias, n, dias_vol=7):
-    """diarias: {coin: [velas de 1 día con v en USDT]}. Devuelve {inicio_del_día_ms: set(monedas)}: las n de más volumen en
-    los dias_vol días ANTERIORES (nunca el propio día: sería mirar el futuro). Una moneda necesita esos dias_vol días."""
+def universo_por_dia(diarias, n, dias_vol=7, min_vol_dia=0.0):
+    """diarias: {coin: [velas de 1 día con v en USD]}. Devuelve {inicio_del_día_ms: set(monedas)}: las n de más volumen en
+    los dias_vol días ANTERIORES (nunca el propio día: sería mirar el futuro). Una moneda necesita esos dias_vol días y, si
+    min_vol_dia > 0, una media diaria de al menos min_vol_dia en ellos (el mínimo de 20 M$ del vivo)."""
     vol = {coin: {v["t"]: v["v"] for v in vs} for coin, vs in diarias.items()}
     dias = sorted({t for vs in vol.values() for t in vs})
     out = {}
     for d in dias:
         previos = [d - k * DIA for k in range(1, dias_vol + 1)]
         filas = [(sum(vol[c][p] for p in previos), c) for c in vol if all(p in vol[c] for p in previos)]
+        filas = [(s, c) for s, c in filas if s >= min_vol_dia * dias_vol]
         out[d] = {c for _, c in sorted(filas, reverse=True)[:n]}
     return out
+
+
+def diarias_hl(velas):
+    """Velas diarias de candleSnapshot de Hyperliquid -> [{t, v}] con v en USD (volumen en moneda × cierre, aproximado)."""
+    out = []
+    for x in velas or []:
+        try:
+            out.append({"t": int(x["t"]), "v": float(x.get("v", 0) or 0) * float(x["c"])})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return sorted(out, key=lambda v: v["t"])
+
+
+def velas_hl_dia(coin, desde_ms, hasta_ms, post=None, carpeta=DIR_DIA_HL):
+    """Velas diarias públicas de Hyperliquid (solo /info candleSnapshot), con caché. [] si la moneda no tiene velas."""
+    post = post or requests.post
+    ruta = os.path.join(carpeta, f"{coin.replace('/', '_')}.json")
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            guardadas = {v["t"]: v for v in json.load(fh)}
+    except (OSError, ValueError):
+        guardadas = {}
+    falta = max([desde_ms] + [k + DIA for k in guardadas if k >= desde_ms])
+    if falta < hasta_ms:
+        try:
+            lote = _info({"type": "candleSnapshot", "req": {"coin": coin, "interval": "1d", "startTime": int(falta),
+                                                                "endTime": int(hasta_ms)}}, post)
+        except Exception:                                       # moneda retirada o fallo de red: sin velas
+            lote = []
+        for v in diarias_hl(lote if isinstance(lote, list) else []):
+            guardadas[v["t"]] = v
+        time.sleep(0.3)
+    if guardadas:
+        os.makedirs(carpeta, exist_ok=True)
+        _escribir_json(ruta, [guardadas[k] for k in sorted(guardadas)])
+    return [guardadas[k] for k in sorted(guardadas) if desde_ms <= k and k + DIA <= hasta_ms]
 
 
 def simular(series, mercado, c, inicial=None, funding=None, universo=None):
@@ -218,7 +264,12 @@ def rendimientos_diarios(cerradas, cual, desde_ms, hasta_ms):
     return [por_dia[d] for d in sorted(por_dia)]
 
 
-def informe(cuenta, quiebras, series, c, dias, desde_ms, hasta_ms, universo=None, funding=None):
+TEXTO_UNIVERSO = {"binance": "universo diario por volumen de Binance de los 7 días previos",
+                  "hl": "universo diario por volumen de Hyperliquid de los 7 días previos (mínimo volumen_min_usd, como en vivo)"}
+
+
+def informe(cuenta, quiebras, series, c, dias, desde_ms, hasta_ms, universo=None, funding=None, fuente_universo="binance",
+            sin_techo_stop=False):
     cer = cuenta.d["cerradas"]
     por_regla = {r: {"nombre": logica.NOMBRES[r], "agresiva": _stats([f for f in cer if f["regla"] == r], "agresiva"),
                      "gemela": _stats([f for f in cer if f["regla"] == r], "gemela")} for r in c["reglas"]}
@@ -230,6 +281,7 @@ def informe(cuenta, quiebras, series, c, dias, desde_ms, hasta_ms, universo=None
     duraciones = [round((e["fin"] - e["inicio"]) / 86400, 1) for e in cuenta.d["reinicios"] if e.get("fin")]
     distintas = sorted({x for s in (universo or {}).values() for x in s}) if universo else sorted(series)
     return {"generado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "fuente": "Binance futuros (velas de 15 min, públicas)",
+            "fuente_universo": fuente_universo if universo else "volumen_de_hoy", "sin_techo_stop": bool(sin_techo_stop),
             "dias": dias, "desde": time.strftime("%Y-%m-%d", time.gmtime(desde_ms / 1000)),
             "hasta": time.strftime("%Y-%m-%d", time.gmtime(hasta_ms / 1000)), "monedas": distintas,
             "universo_diario": max((len(s) for s in (universo or {}).values()), default=len(series)),
@@ -248,8 +300,17 @@ def informe(cuenta, quiebras, series, c, dias, desde_ms, hasta_ms, universo=None
                              "recorrido supuesto dentro de cada vela de 15 min", "entrada a la apertura siguiente con deslizamiento fijo",
                              "funding de Binance (cada 8 h), no el horario de Hyperliquid" if funding else "sin funding",
                              "apalancamiento máximo de hoy",
-                             "universo diario por volumen de Binance de los 7 días previos" if universo else "monedas elegidas con el volumen de hoy",
-                             "tras quebrar vuelve a empezar sola para contar quiebras"]}
+                             TEXTO_UNIVERSO.get(fuente_universo, fuente_universo) if universo else "monedas elegidas con el volumen de hoy",
+                             "tras quebrar vuelve a empezar sola para contar quiebras"]
+                            + (["SIN techo de stop (stop_max_pct): variante de comparación, no la regla que se opera"]
+                               if sin_techo_stop else [])}
+
+
+def sin_techo(c):
+    """Copia de la config sin el techo de stop (A1-G-110): solo para comparar en la historia, nunca para operar."""
+    c = dict(c)
+    c["stop_max_pct"] = 100.0
+    return c
 
 
 def _simbolos_binance(get):
@@ -262,9 +323,16 @@ def principal(argv=None):
     ap = argparse.ArgumentParser(description="Prueba con historia de 15 min de la cuenta agresiva (solo lectura de datos públicos)")
     ap.add_argument("--dias", type=int, default=120)
     ap.add_argument("--monedas", type=int, default=20, help="monedas operables cada día (las de más volumen de los 7 días previos)")
+    ap.add_argument("--universo", choices=("binance", "hl"), default="binance",
+                    help="volumen con el que se elige el universo de cada día (hl = como en vivo, con el mínimo de volumen)")
+    ap.add_argument("--sin-techo-stop", action="store_true",
+                    help="variante sin el techo stop_max_pct (escribe agresiva_historia_sin_techo.json)")
+    # Cada combinación escribe su archivo (agresiva.motor.ARCHIVOS_HISTORIA); la principal sigue en agresiva_historia.json.
     args = ap.parse_args(argv)
     c = logica.cfg(**(json.load(open(os.path.join(AQUI, "agresiva_config.json"), encoding="utf-8"))
                       if os.path.exists(os.path.join(AQUI, "agresiva_config.json")) else {}))
+    if args.sin_techo_stop:
+        c = sin_techo(c)
     get = lambda url, p: requests.get(url, params=p, timeout=30)
     meta, _ = _info({"type": "metaAndAssetCtxs"}, requests.post)
     tramos = tramos_margen(meta)
@@ -276,10 +344,14 @@ def principal(argv=None):
     print(f"{len(candidatas)} monedas en Hyperliquid y en Binance: volumen diario para elegir el universo de cada día…", flush=True)
     diarias = {}
     for coin, sim in sorted(candidatas.items()):
-        vs = velas_binance(sim, desde - 8 * DIA, hasta, get=get, carpeta=DIR_DIA, intervalo="1d")
+        if args.universo == "hl":
+            vs = velas_hl_dia(coin, desde - 8 * DIA, hasta)
+        else:
+            vs = velas_binance(sim, desde - 8 * DIA, hasta, get=get, carpeta=DIR_DIA, intervalo="1d")
         if vs:
             diarias[coin] = vs
-    universo = {d: s for d, s in universo_por_dia(diarias, args.monedas).items() if desde <= d < hasta}
+    min_vol = float(c.get("volumen_min_usd") or 0) if args.universo == "hl" else 0.0
+    universo = {d: s for d, s in universo_por_dia(diarias, args.monedas, min_vol_dia=min_vol).items() if desde <= d < hasta}
     elegidas = sorted({x for s in universo.values() for x in s})
     print(f"{len(elegidas)} monedas entran algún día en el universo: velas de 15 min y funding…", flush=True)
     series, mercado, funding = {}, {}, {}
@@ -295,8 +367,9 @@ def principal(argv=None):
         print(f"  {coin}: {len(velas)} velas · {sum(1 for s in universo.values() if coin in s)} días en el universo · "
               f"máx. {mercado[coin]['apal_max']}×", flush=True)
     cuenta, quiebras = simular(series, mercado, c, funding=funding, universo=universo)
-    out = informe(cuenta, quiebras, series, c, args.dias, desde, hasta, universo=universo, funding=funding)
-    _escribir_json(os.path.join(AQUI, "agresiva_historia.json"), out)
+    out = informe(cuenta, quiebras, series, c, args.dias, desde, hasta, universo=universo, funding=funding,
+                  fuente_universo=args.universo, sin_techo_stop=args.sin_techo_stop)
+    _escribir_json(os.path.join(AQUI, archivo_historia(args.universo, args.sin_techo_stop)), out)
     t, g = out["total"]["agresiva"], out["total"]["gemela"]
     print(f"\n{out['operaciones']} operaciones en {args.dias} días · {out['quiebras']} quiebras de la cuenta agresiva")
     print(f"gemela: R medio {g.get('r_media')} · acierto {g.get('acierto_pct')} % · {g.get('pnl_usd')} $")

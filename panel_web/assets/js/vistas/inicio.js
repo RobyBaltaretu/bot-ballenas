@@ -206,15 +206,19 @@ function decisiones(d) {
   tarjetas.length ? h("div", {clase: "decisiones"}, tarjetas) : h("p", {clase: "vacio"}, "Nada pendiente. El bot sigue acumulando evidencia."));
 }
 
-/** Resumen del informe diario del analista (las cifras las calcula código; la IA solo las comenta). */
-function informeDia() {
+/** Resumen del informe diario del analista (las cifras las calcula código; la IA solo las comenta).
+ * F1-04 (A3-U-015): se fecha con sus DATOS (último cierre contado), no con la hora del cálculo. */
+function informeDia(d) {
   const inf = lento.objetivo?.analista;
+  const viejo = d && d.bot?.ts && !d.bot_vivo;
+  const fechaDatos = inf?.datos_ts ? `datos hasta ${fecha(inf.datos_ts)}` : "sin cierres";
   const hall = (inf?.hallazgos || []).slice(0, 3);
   return seccion(titulo("Informe del día", "Informe del día",
     "Cifras de las operaciones cerradas calculadas por código, con su fuente. Ya no interviene ninguna IA (P01-T06)."),
   !lento.objetivo ? h("p", {clase: "cargando"}, "Cargando…")
     : hall.length ? [h("ul", {clase: "lista-simple"}, hall.map((x) => h("li", {}, typeof x === "string" ? x : x.texto))),
-      h("p", {}, h("a", {href: "#/objetivo"}, `Ver el informe completo (${fecha(inf.ts)}) →`))]
+      viejo ? h("p", {clase: "obsoleto-nota"}, `Sin datos recientes: la última foto del bot es de ${fecha(d.bot.ts)}.`) : null,
+      h("p", {}, h("a", {href: "#/objetivo"}, `Ver el informe completo (${fechaDatos}) →`))]
       : h("p", {clase: "vacio"}, "Aún no hay informe de hoy."));
 }
 
@@ -273,19 +277,25 @@ function tarjeta(etiqueta, clave, valor, pie) {
 
 function resumen(d) {
   const b = d.bot || {};
+  // F1-04 (A3-U-015): con el bot sin señales, nada se presenta como actual («Permitidas», «Hoy»…): se atenúa y se
+  // rotula con la hora del dato.
+  const viejo = Boolean(b.ts) && !d.bot_vivo;
   const pos = b.posiciones || [];
   const abiertos = pos.map((p) => p.pnl_no_realizado);
   const pnlAbierto = !pos.length ? 0 : abiertos.every(hay) ? abiertos.reduce((a, x) => a + x, 0) : null;
   const dia = b.limites?.dia || {};
   const hoyUsd = hay(b.saldo) && hay(b.saldo_inicio_dia) ? b.saldo - b.saldo_inicio_dia : null;
   const ra = b.limites?.riesgo_abierto || {};
-  return seccion("Resumen", h("div", {clase: "resumen"},
+  const cuerpo = h("div", {clase: ["resumen", viejo ? "obsoleto" : null]},
     tarjeta("Hoy (UTC)", "resultado_hoy", resultado(hoyUsd), hay(dia.valor_pct) ? `${pct(dia.valor_pct)} · límite ${pct(dia.limite_pct, 0)}` : null),
     tarjeta("Resultado abierto", "pnl_abierto", pos.length ? resultado(pnlAbierto) : h("span", {clase: "tenue"}, "sin posiciones"), null),
     b.modo === "shadow" ? null : tarjeta("Margen libre", "margen_libre", usd(b.libre), null),
     tarjeta("Riesgo abierto", "riesgo_abierto", pct(ra.valor_pct), hay(ra.limite_pct) ? `máximo ${pct(ra.limite_pct, 1)}` : null),
     tarjeta("Operaciones hoy", null, `${b.limites?.operaciones_hoy?.valor ?? "—"}`, hay(b.limites?.operaciones_hoy?.limite) ? `de ${b.limites.operaciones_hoy.limite}` : null),
-    tarjeta("Entradas", null, b.ts ? (b.operando ? "Permitidas" : "En pausa") : "—", (b.bloqueos || []).length ? `${b.bloqueos.length} bloqueo(s)` : null)));
+    tarjeta("Entradas", null, !b.ts ? "—" : viejo ? "Sin datos recientes" : (b.operando ? "Permitidas" : "En pausa"),
+      viejo ? `${b.operando ? "Permitidas" : "En pausa"} a las ${fecha(b.ts)}` : (b.bloqueos || []).length ? `${b.bloqueos.length} bloqueo(s)` : null));
+  return seccion("Resumen", viejo ? [h("p", {clase: "obsoleto-nota"},
+    `Sin datos recientes: cifras de la última foto del bot (${fecha(b.ts)}, ${hace(b.ts, d.ahora)}).`), cuerpo] : cuerpo);
 }
 
 function avisosRecientes(d) {
@@ -451,7 +461,7 @@ function pintar() {
       ["cuenta", "Detalle de la cuenta", () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d),
         tarjetaAgresiva()]],
       ["control", "Detalle técnico", () => [h("p", {}, h("a", {href: "#/aprendizaje"}, "Ver ideas, variantes y listón en Investigación →")),
-        h("div", {clase: "dos-columnas"}, decisiones(d), informeDia()), avisosRecientes(d),
+        h("div", {clase: "dos-columnas"}, decisiones(d), informeDia(d)), avisosRecientes(d),
         h("div", {clase: "grupo-plegables"}, limites(b), cerebro(b), caminoReal(b), acciones(b))]],
     ], "Secciones de inicio"),
     h("p", {clase: "muy-tenue"}, `Datos del bot de ${b.ts ? hace(b.ts, estado.error ? Date.now() / 1000 : d.ahora) : "—"} `,

@@ -1560,3 +1560,7 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
   .intel-barra-pista { grid-column: 1 / -1; grid-row: 2; }
   .intel-filtros select { flex: 1 1 140px; max-width: none; }
 }
+
+/* F1-04 (A3-U-015): con el bot sin señales, las cifras de la portada se atenúan y se rotulan con la hora del dato. */
+.resumen.obsoleto { opacity: .55; filter: grayscale(.6); }
+.obsoleto-nota { margin: 0 0 .5rem; padding: .35rem .6rem; border-left: 3px solid var(--ambar); color: var(--ambar); background: var(--ambar-fondo); font-size: .9em; }

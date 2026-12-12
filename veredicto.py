@@ -335,7 +335,10 @@ def resumen_determinista(cerradas, desde=None, ahora=None):
         hallazgos.append(f"Equivale a {conc['n_efectivo']:.1f} operaciones independientes (concentración).")
     if total["n"] < MIN_OPS_CONTRASTE:
         hallazgos.append(f"Con menos de {MIN_OPS_CONTRASTE} operaciones nada de esto es concluyente.")
+    cierres = [f.get("cerrada_ts") for f in filas if f.get("cerrada_ts")]
     return {"ts": ahora, "hallazgos": hallazgos, "total": total, "por_estrategia": en_vivo(filas),
+            # F1-04 (A3-U-015): la fecha de los DATOS (último cierre contado), no la del cálculo.
+            "datos_ts": max(cierres) if cierres else None,
             "concentracion": conc,
             "r_medio_sin_dos_mejores": sin_mejores,
             "ia": {"estado": "retirada"},

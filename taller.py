@@ -13,10 +13,11 @@ Solo LEE archivos de la carpeta del bot y no hace peticiones de red. De .env sol
 Un dato que no se puede comprobar es «desconocido», nunca «ok».
 """
 
-import json
 import os
 import shutil
 import time
+
+from compat import leer_json
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -35,11 +36,22 @@ REINICIAR = {"tipo": "comando", "cmd": "/aplicarconfig", "etiqueta": "Reiniciar 
 
 
 def _json(carpeta, nombre, defecto=None):
+    """F1-04 (A3-U-006): compat.leer_json suelta el archivo antes de interpretarlo; con json.load(fh) el Taller tenía
+    abiertos cada 30 s archivos que el bot reescribe (riesgo del «WinError 5» del 05/12)."""
     try:
-        with open(os.path.join(carpeta, nombre), encoding="utf-8") as fh:
-            return json.load(fh)
+        return leer_json(os.path.join(carpeta, nombre))
     except (OSError, ValueError):
         return defecto
+
+
+def _config(carpeta):
+    """config.json con los valores por defecto fusionados (lo que de verdad rige)."""
+    dado = _json(carpeta, "config.json", {}) or {}
+    try:
+        from configuracion import DEFECTOS, _fusionar
+        return _fusionar(DEFECTOS, dado)
+    except Exception:  # noqa: BLE001  (sin configuracion.py el Taller sigue con lo que hay)
+        return dado
 
 
 def _edad_archivo(carpeta, nombre, ahora):
@@ -96,14 +108,85 @@ def _agresiva(carpeta, ahora):
                   pasos=["Abre INICIAR.bat: arranca la cuenta agresiva y su vigilante."])]
     edad = ahora - float(est["ts"])
     if est.get("estado") in ("apagado", "parado"):
-        return [c("agresiva", "motor", "La cuenta agresiva está viva", "ok",
-                  f"Parada a propósito ({est.get('motivo') or est.get('estado')}).", det)]
+        # F1-04 (A3-U-005): solo es «a propósito» si agresiva_config.json dice activo = false (el estado «apagado» solo
+        # lo escribe la agresiva en ese caso); «parado» por otra causa es un aviso.
+        if est.get("estado") == "apagado" or _agresiva_apagada(carpeta):
+            return [c("agresiva", "motor", "La cuenta agresiva está viva", "ok",
+                      f"Apagada a propósito ({est.get('motivo') or est.get('estado')}).", det)]
+        return [c("agresiva", "motor", "La cuenta agresiva está viva", "aviso",
+                  f"Parada: {est.get('motivo') or est.get('estado')}.", det,
+                  pasos=["Si la paraste tú, pon «activo»: false en agresiva_config.json para que conste.",
+                         "Si no, revisa el motivo: la agresiva solo funciona con config.json en modo simulado."])]
     if edad <= 300:
         return [c("agresiva", "motor", "La cuenta agresiva está viva", "ok", f"Última pasada hace {humano(edad)}.", det)]
     return [c("agresiva", "motor", "La cuenta agresiva está viva", "aviso" if edad <= 900 else "mal",
               f"Sin pasadas desde hace {humano(edad)}.", det,
               pasos=["Espera un minuto: el vigilante del lanzador la vuelve a arrancar.",
                      "Si sigue igual, cierra la ventana del bot y abre INICIAR.bat."])]
+
+
+def _agresiva_apagada(carpeta):
+    return (_json(carpeta, "agresiva_config.json", {}) or {}).get("activo") is False
+
+
+def _tmi(carpeta, ahora):
+    """F1-04 (A3-U-005): The Mathematical Indicator escribe tmi_estado.json en cada pasada de la agresiva."""
+    det = ("The Mathematical Indicator (estrategia simulada aparte dentro del proceso de la agresiva) escribe su estado en "
+           "cada pasada de la agresiva. Si deja de hacerlo, su pasada falla o el proceso se ha caído.")
+    tit = "Mathematical Indicator vivo"
+    ac = _json(carpeta, "agresiva_config.json", {}) or {}
+    if (ac.get("tmi") or {}).get("activo") is False or ac.get("activo") is False:
+        return [c("tmi", "motor", tit, "ok", "Apagado a propósito (agresiva_config.json).", det)]
+    est = _json(carpeta, "tmi_estado.json", None)
+    if not isinstance(est, dict) or not est.get("ts"):
+        return [c("tmi", "motor", tit, "pendiente", "Aún no ha escrito su estado.", det,
+                  pasos=["Abre INICIAR.bat: arranca la cuenta agresiva, que lleva dentro el indicador."])]
+    try:
+        intervalo = float(ac.get("intervalo_s") or 60)
+    except (TypeError, ValueError):
+        intervalo = 60.0
+    limite = max(300.0, 3 * intervalo)
+    edad = ahora - float(est["ts"])
+    if edad > limite:
+        return [c("tmi", "motor", tit, "aviso", f"Sin pasadas desde hace {humano(edad)}.", det,
+                  pasos=["Mira las alertas de la pestaña «Mathematical Indicator» en la agresiva.",
+                         "Si la agresiva también está parada, cierra la ventana del bot y abre INICIAR.bat."])]
+    if est.get("estado") != "activo":
+        return [c("tmi", "motor", tit, "aviso", f"Parado: {est.get('motivo') or est.get('estado')}.", det,
+                  pasos=["Si lo paraste tú, pon \"tmi\": {\"activo\": false} en agresiva_config.json para que conste."])]
+    return [c("tmi", "motor", tit, "ok", f"Última pasada hace {humano(edad)}.", det)]
+
+
+def _carry(bot, cfg, ahora):
+    """F1-04 (A3-U-005, RA-09): el hilo del carry dentro del bot. Vivo y con una pasada en los últimos 3 intervalos."""
+    det = ("El carry de funding (simulado, dos patas) corre en un hilo del bot cada carry.intervalo_s. Si el hilo muere o "
+           "deja de pasar, el carry deja de acreditar funding y de cerrar.")
+    tit = "Carry de funding en marcha"
+    cc = cfg.get("carry") or {}
+    if not cc.get("activa"):
+        return [c("carry", "motor", tit, "ok", "Apagado a propósito (carry.activa = false).", det)]
+    if (cfg.get("modo") or "simulado") != "simulado":
+        return [c("carry", "motor", tit, "ok", "Solo funciona en simulado.", det)]
+    res = bot.get("carry")
+    if not isinstance(res, dict):
+        return [c("carry", "motor", tit, "desconocido", "El bot no publica el estado del carry.", det)]
+    if not res.get("en_bot"):
+        if not cc.get("en_bot"):
+            return [c("carry", "motor", tit, "ok", "Corre fuera del bot (carry.en_bot = false).", det)]
+        return [c("carry", "motor", tit, "aviso", f"No arrancó: {res.get('motivo') or 'sin motivo'}.", det,
+                  arreglo=REINICIAR)]
+    if not res.get("vivo"):
+        return [c("carry", "motor", tit, "aviso", "El hilo del carry está parado.", det, arreglo=REINICIAR)]
+    intervalo = float(cc.get("intervalo_s") or 600)
+    ts = res.get("ts")
+    if not ts:
+        return [c("carry", "motor", tit, "pendiente", "Aún sin ninguna pasada.", det)]
+    edad = ahora - float(ts)
+    if edad > 3 * intervalo:
+        return [c("carry", "motor", tit, "aviso", f"Sin pasadas desde hace {humano(edad)}.", det, arreglo=REINICIAR)]
+    if res.get("estado") in ("fallo", "otro_proceso"):
+        return [c("carry", "motor", tit, "aviso", str(res.get("motivo") or res.get("estado"))[:200], det)]
+    return [c("carry", "motor", tit, "ok", f"Última pasada hace {humano(edad)} ({res.get('estado') or '?'}).", det)]
 
 
 def _motor(sis, ahora):
@@ -249,6 +332,9 @@ def _proteccion(sis, bot, ahora):
                      pasos=["Lee los motivos y comprueba la cuenta antes de darla por revisada."]))
     elif "parada" in bot:
         out.append(c("parada", "proteccion", "Sin parada experimental", "ok", "No hay ninguna parada activa.", det))
+    else:                                       # F1-04: sin el dato, nunca «ok» (un bot anterior a F1-02 no lo publica)
+        out.append(c("parada", "proteccion", "Sin parada experimental", "desconocido",
+                     "El bot no publica el estado de la parada.", det, arreglo=REINICIAR))
     bloq = bot.get("bloqueos") or []
     pausa = "pausa manual" in bloq
     det = "Un bloqueo impide abrir operaciones nuevas (pérdida diaria, caída máxima, datos viejos, pausa…). Las abiertas siguen protegidas."
@@ -326,6 +412,85 @@ def _cerebro(carpeta, bot, ahora):
     return out
 
 
+def _noticias(carpeta, cfg, ahora):
+    """F1-04 (A3-U-005): noticias e inteligencia corren en el proceso del panel. Frescura y fuentes que fallan."""
+    out = []
+    nc = cfg.get("noticias") or {}
+    det = ("Las noticias (RSS públicos) se leen en el proceso del panel cada noticias.intervalo_min. Solo informan: "
+           "nada del bot las usa para decidir.")
+    tit = "Noticias al día"
+    if not nc.get("activa", True):
+        return [c("noticias", "datos", tit, "ok", "Apagadas a propósito (noticias.activa = false).", det)]
+    est = _json(carpeta, os.path.join("registro", "noticias", "estado.json"), None)
+    if not isinstance(est, dict) or not est.get("ts"):
+        out.append(c("noticias", "datos", tit, "pendiente", "Aún no se ha leído ninguna noticia.", det,
+                     pasos=["Las lee el panel unos segundos después de arrancar; si no aparecen, reinicia el panel."]))
+    else:
+        try:
+            intervalo = max(300.0, float(nc.get("intervalo_min") or 5) * 60)
+        except (TypeError, ValueError):
+            intervalo = 300.0
+        edad = ahora - float(est["ts"])
+        fuentes = est.get("fuentes") or {}
+        malas = sorted((f.get("nombre") or k) for k, f in fuentes.items() if isinstance(f, dict) and f.get("estado") == "error")
+        if edad > 3 * intervalo:
+            out.append(c("noticias", "datos", tit, "aviso", f"Sin leer desde hace {humano(edad)}.", det,
+                         pasos=["El lector de noticias vive en el proceso del panel: reinicia el panel (o abre INICIAR.bat)."]))
+        elif malas:
+            out.append(c("noticias", "datos", tit, "aviso",
+                         f"{len(malas)} de {len(fuentes)} fuentes fallan: {', '.join(malas[:5])}"
+                         + ("…" if len(malas) > 5 else "") + ".", det,
+                         pasos=["Mira el error de cada una en Noticias → Fuentes.",
+                                "Si una falla siempre, apágala con su id en noticias.fuentes_apagadas."]))
+        else:
+            out.append(c("noticias", "datos", tit, "ok", f"Leídas hace {humano(edad)}; {len(fuentes)} fuentes sin error.", det))
+    ci = nc.get("inteligencia") or {}
+    det = ("El centro de inteligencia evalúa sus análisis cada inteligencia.evaluar_cada_min con los precios posteriores. "
+           "Solo informa.")
+    tit = "Inteligencia de mercado al día"
+    if not ci.get("activa", True):
+        out.append(c("inteligencia", "datos", tit, "ok", "Apagada a propósito (noticias.inteligencia.activa = false).", det))
+        return out
+    ev = _json(carpeta, os.path.join("registro", "noticias", "evaluacion.json"), None)
+    if not isinstance(ev, dict) or not ev.get("ts"):
+        out.append(c("inteligencia", "datos", tit, "pendiente", "Aún sin ninguna evaluación.", det))
+        return out
+    try:
+        cada = float(ci.get("evaluar_cada_min") or 30) * 60
+    except (TypeError, ValueError):
+        cada = 1800.0
+    edad = ahora - float(ev["ts"])
+    out.append(c("inteligencia", "datos", tit, "aviso" if edad > 3 * cada else "ok",
+                 f"Última evaluación hace {humano(edad)}.", det,
+                 pasos=[] if edad <= 3 * cada else ["Corre en el proceso del panel: reinicia el panel (o abre INICIAR.bat)."]))
+    return out
+
+
+def _liga(carpeta, cfg, ahora):
+    """F1-04 (A3-U-005): participantes de la liga BLOQUEADAS (fallo de integridad) o CADUCADAS."""
+    det = ("La liga de sombras mide cada estrategia por versiones. BLOQUEADA = fallo de integridad, contabilidad o "
+           "seguridad; CADUCADA = la versión pasó su fecha y vuelve a sombra tras el enfriamiento.")
+    tit = "Liga sin bloqueos ni caducadas"
+    if not (cfg.get("liga") or {}).get("activa", True):
+        return [c("liga", "cerebro", tit, "ok", "Liga apagada (liga.activa = false).", det)]
+    est = _json(carpeta, "liga_estado.json", None)
+    if not isinstance(est, dict):
+        return [c("liga", "cerebro", tit, "pendiente", "Aún sin evaluar.", det)]
+    malas = {"BLOQUEADA": [], "CADUCADA": []}
+    for pid, reg in sorted((est.get("participantes") or {}).items()):
+        ver = ((reg or {}).get("versiones") or {}).get((reg or {}).get("version_activa") or "") or {}
+        if ver.get("estado") in malas:
+            malas[ver["estado"]].append(pid)
+    if not any(malas.values()):
+        ult = est.get("ultima_evaluacion_ts")
+        return [c("liga", "cerebro", tit, "ok",
+                  f"{len(est.get('participantes') or {})} participantes; última evaluación hace {humano(ahora - ult)}."
+                  if ult else f"{len(est.get('participantes') or {})} participantes.", det)]
+    partes = [f"{k.lower()}s: {', '.join(v[:4])}" + ("…" if len(v) > 4 else "") for k, v in malas.items() if v]
+    return [c("liga", "cerebro", tit, "aviso", "; ".join(partes)[:300], det,
+              pasos=["Abre la Liga en el panel: cada participante dice su motivo."])]
+
+
 # ------------------------------------------------------------------------------------------------ almacén
 def _almacen(carpeta, sis, bot, env, ahora, validar_config):
     out = []
@@ -380,7 +545,10 @@ def revisar(carpeta=AQUI, ahora=None, validar_config=None, extras=None):
     sis = _json(carpeta, "estado_sistema.json", {}) or {}
     bot = _json(carpeta, "panel_datos.json", {}) or {}
     env = _env_con_valor(carpeta)
-    checks = (_motor(sis, ahora) + _agresiva(carpeta, ahora) + _datos(sis, bot, ahora) + _proteccion(sis, bot, ahora) + _cerebro(carpeta, bot, ahora)
+    cfg = _config(carpeta)
+    checks = (_motor(sis, ahora) + _agresiva(carpeta, ahora) + _tmi(carpeta, ahora) + _carry(bot, cfg, ahora)
+              + _datos(sis, bot, ahora) + _noticias(carpeta, cfg, ahora) + _proteccion(sis, bot, ahora)
+              + _cerebro(carpeta, bot, ahora) + _liga(carpeta, cfg, ahora)
               + _almacen(carpeta, sis, bot, env, ahora, validar_config) + list(extras or []))
     cuenta = {k: sum(1 for x in checks if x["estado"] == k) for k in ORDEN}
     peor = min(checks, key=lambda x: ORDEN[x["estado"]])["estado"] if checks else "desconocido"

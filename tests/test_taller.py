@@ -19,7 +19,9 @@ def sano():
            "posiciones": [{"moneda": "ENA", "stop_verificado": True}], "sin_stop": {}, "riesgo_liquidacion": {}, "bloqueos": [],
            "exposicion": {"riesgo_desconocido": []}, "cobertura_ballenas": {"elegidas": 10, "frescas": 9}, "modo": "simulado",
            "contexto_externo": {"activo": True, "fuentes": {"binance": {"estado": "correcto"}, "bybit": {"estado": "correcto"}}},
-           "cerebro": {"version": "cerebro-lab-1"}, "margen": {"fraccion_mantenimiento": 0.02}}
+           "cerebro": {"version": "cerebro-lab-1"}, "margen": {"fraccion_mantenimiento": 0.02},
+           "parada": {"activa": False},
+           "carry": {"en_bot": True, "vivo": True, "estado": "esperando", "ts": AHORA - 60}}
     return sis, bot
 
 

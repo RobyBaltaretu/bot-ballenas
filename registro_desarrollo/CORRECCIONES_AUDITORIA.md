@@ -22,7 +22,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F0-02 + F0-04 | A2-S-004, A3-U-017, A2-S-001 | hecha (un solo commit: tocan las mismas líneas de `panel.py`) | 8c4ba31 | no (panel.py y panel.hosts_permitidos son «sin efecto») |
 | F1-01 | A2-E-001, A3-U-023 | hecha | 68737fb | cambia (gestor.py, bot.py, config `ordenes`) |
 | F1-02 | A2-E-008, A2-E-014, A3-U-025, A2-S-007 | hecha | 33db0b0 | cambia (bot.py, parada_experimental.py; panel.py, taller.py y alertas.py son «sin efecto») |
-| F1-03 | A2-E-002, A2-E-003, A2-E-004, A2-E-005, A2-E-006, A2-E-007, A1-Q-021 | hecha | (este commit) | cambia (gestor.py, ledger.py, bot.py, papel.py) |
+| F1-03 | A2-E-002, A2-E-003, A2-E-004, A2-E-005, A2-E-006, A2-E-007, A1-Q-021 | hecha | cbbe47d | cambia (gestor.py, ledger.py, bot.py, papel.py) |
+| F1-04 | A3-U-005, A3-U-006, A3-U-015 | hecha | (este commit) | no (taller.py, veredicto.py y el panel son «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -61,7 +62,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01, F1-02 y F1-03 hechas; siguiente F1-04 (Taller), según el orden del handoff (F1-02 → F1-04 → F1-05).
+- Fase 1: F1-01 a F1-04 hechas; siguiente F1-05 («¿por qué no opera?»), según el orden del handoff (F1-02 → F1-04 → F1-05 → F5-01).
 
 ## Notas por tarea
 
@@ -171,4 +172,35 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   diferencia, y no está en el criterio de la ficha.
 - No reduce entradas: adopta lo que antes congelaba.
 - Pruebas: `tests/test_persistencia_cortes.py` (9; con el código anterior fallan las 9). Batería: 1579 OK.
+
+### F1-04 · Que el Taller vigile lo que dice vigilar
+
+- Antes: el Taller no tenía comprobación del carry, del TMI, de noticias e inteligencia ni de la liga; la agresiva
+  «parada» salía en verde («Parada a propósito») por cualquier motivo; sin el dato de la parada no decía nada; leía los
+  JSON con `json.load(fh)`. En la portada, con la foto del 29/11 servida el 12/12 (panel de prueba con la copia, sin
+  bot), «Entradas: Permitidas» y «Hoy +0,65 $» sin rotular, y el informe fechado con la hora del cálculo.
+- Comprobaciones nuevas (`taller.py`):
+  - **carry** (Motor): hilo vivo (`panel_datos.carry.vivo`), última pasada ≤ 3 × `carry.intervalo_s`, sin «fallo»;
+    sin el dato, «desconocido»; apagado en la config, ok;
+  - **tmi** (Motor): `tmi_estado.ts` ≤ máx(300 s, 3 × intervalo de la agresiva) y estado «activo»; apagado en
+    `agresiva_config.json`, ok;
+  - **noticias** y **inteligencia** (Datos): `registro/noticias/estado.json` ≤ 3 × intervalo y fuentes en error
+    (las nombra); `evaluacion.json` ≤ 3 × `evaluar_cada_min`;
+  - **liga** (Cerebro): participantes cuya versión activa está BLOQUEADA o CADUCADA;
+  - **parada**: sin el dato, «desconocido» (antes no aparecía).
+  - La parada y el código de salida del laboratorio ya estaban (F1-02 y F0-01).
+- Agresiva: «parado» es aviso salvo `activo: false` en `agresiva_config.json` («apagado» solo lo escribe ella en ese
+  caso, así que sigue siendo ok).
+- `taller._json` usa `compat.leer_json` (A3-U-006); `taller._config` fusiona los valores por defecto.
+- Portada (`inicio.js`): con el bot sin señales, el resumen se atenúa (`.resumen.obsoleto`), lleva la nota «Sin datos
+  recientes: cifras de la última foto del bot (…)» y la tarjeta Entradas dice «Sin datos recientes» con «Permitidas a
+  las <hora>» debajo. El informe del día enlaza con «datos hasta <último cierre>» (`veredicto.resumen_determinista`
+  → `datos_ts`) y con el bot sin señales añade la nota. Comprobado con Playwright en el panel de prueba (sin errores de
+  consola); el Taller de ese panel da agresiva «mal», carry y parada «desconocido» con la foto vieja.
+- Criterio «parar el hilo del carry o el TMI pone el Taller en aviso en ≤ 2 revisiones»: el hilo parado da aviso en la
+  primera revisión; el TMI, en cuanto su estado pasa del límite (5 min con el intervalo de 60 s), es decir, en la
+  primera revisión tras ese límite.
+- No reduce entradas: solo informa.
+- Pruebas: `tests/test_taller_vigila.py` (15; con el código anterior fallan las 15). `tests/test_taller.py`: el dato
+  «sano» incluye ahora carry y parada. Batería: 1607 OK.
 

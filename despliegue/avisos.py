@@ -24,7 +24,7 @@ def enviar(texto):
         tg._llamar("sendMessage", chat_id=tg.chat_id, text=texto[:4000], disable_web_page_preview=True)
         return True
     except Exception as e:  # noqa: BLE001
-        print("No se pudo enviar el aviso:", type(e).__name__)
+        print("No se pudo enviar el aviso:", getattr(e, "codigo", None) or type(e).__name__)
         return False
 
 

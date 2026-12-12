@@ -96,6 +96,12 @@ MUTACIONES = [
      'r["sim"] = sim.a_dict()\n        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts',
      'r["sim"] = sim.a_dict()\n        r["tipo"] = "real"\n        r["muestreo"], r["ohlc_hasta"] = "ohlc_1h", ts',
      ["tests.test_liga"]),
+    # ---- F4-03 (A2-S-024): el filtro de chat es el único control de acceso a /pausa, /cerrartodo y /cerrarbot
+    ("telegram: comandos de cualquier chat", "notificaciones.py",
+     'if str(msg.get("chat", {}).get("id")) != self.chat_id:', 'if False:', ["tests.test_camino_real_f403"]),
+    ("real: el cliente firmante sin timeout", "bot.py",
+     'return clase(agente, url, vault_address=cuenta, timeout=TIMEOUT_API_SEG)',
+     'return clase(agente, url, vault_address=cuenta)', ["tests.test_camino_real_f403"]),
 ]
 
 

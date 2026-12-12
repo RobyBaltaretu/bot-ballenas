@@ -38,6 +38,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -188,8 +189,28 @@ def _ts(iso):
         return None
 
 
+# F4-03 (A2-S-009): las versiones exactas de las dependencias también deciden (el SDK de Hyperliquid firma y envía las
+# órdenes; eth-account firma). Actualizar una invalida aprobaciones y la confirmación local del piloto.
+ARCHIVOS_DEPENDENCIAS = ("requirements-bloqueado.txt",)
+
+
+def dependencias_normalizadas(texto):
+    """Líneas «paquete==versión» del entorno bloqueado, sin comentarios ni espacios, nombre en minúsculas con «-» y
+    ordenadas: reordenar o comentar el archivo no cambia la huella; cambiar una versión, sí."""
+    out = []
+    for linea in texto.replace("\r\n", "\n").split("\n"):
+        linea = linea.split("#", 1)[0].strip()
+        if not linea:
+            continue
+        nombre, sep, resto = linea.partition("==")
+        nombre = re.sub(r"[-_.]+", "-", nombre.strip().lower())
+        out.append(nombre + sep + resto.strip().split(";")[0].strip() if sep else nombre)
+    return "\n".join(sorted(out))
+
+
 def hash_codigo(carpeta=AQUI):
-    """Hash de todo el código que decide. Si falta un archivo, ErrorHuella (nunca un hash 'parecido')."""
+    """Hash de todo el código que decide y de las versiones de sus dependencias. Si falta un archivo, ErrorHuella
+    (nunca un hash 'parecido')."""
     h = hashlib.sha256()
     for nombre in ARCHIVOS_CODIGO:
         ruta = os.path.join(carpeta, nombre)
@@ -197,6 +218,12 @@ def hash_codigo(carpeta=AQUI):
             with open(ruta, "rb") as fh:
                 # Fin de línea normalizado: el mismo código en Windows y Linux da la misma huella.
                 h.update(nombre.encode() + b"\0" + fh.read().replace(b"\r\n", b"\n"))
+        except OSError as e:
+            raise ErrorHuella(f"falta {nombre}: {e}") from None
+    for nombre in ARCHIVOS_DEPENDENCIAS:
+        try:
+            with open(os.path.join(carpeta, nombre), encoding="utf-8") as fh:
+                h.update(nombre.encode() + b"\0" + dependencias_normalizadas(fh.read()).encode())
         except OSError as e:
             raise ErrorHuella(f"falta {nombre}: {e}") from None
     return h.hexdigest()[:16]

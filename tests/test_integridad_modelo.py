@@ -34,7 +34,7 @@ class IntegridadModelo(ConCarpeta):
                     "modelos": {"1h": dict(modelo_valido().a_dict(), estado_laboratorio="supera")}}
         self.escribir(self.doc)
         raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for f in pr.ARCHIVOS_CODIGO:
+        for f in pr.ARCHIVOS_CODIGO + pr.ARCHIVOS_DEPENDENCIAS:
             shutil.copy(os.path.join(raiz, f), os.path.join(self.dir, f))
 
     def escribir(self, doc, crudo=None):

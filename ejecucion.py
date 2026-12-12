@@ -35,6 +35,8 @@ ESTADOS_HL = {
 }
 FINALES = ("completada", "cancelada", "rechazada")
 INCIERTOS = ("desconocida", "no_confirmada")          # no se sabe si existe / qué pasó: NUNCA se reenvía a ciegas
+FUNDING_POR_PAGINA = 500        # F4-03: tope de registros por respuesta de userFunding (como fundingHistory)
+FUNDING_PAGINAS_MAX = 50
 ACTIVOS = ("abierta", "parcial", "disparada")
 
 # Órdenes que SOLO pueden reducir una posición. Enviarlas sin reduce_only es un fallo del bot: se bloquea.
@@ -418,13 +420,35 @@ class Ejecutor:
         return sorted(out, key=lambda f: f.get("time", 0))
 
     def funding(self, desde_ms, hasta_ms=None):
-        try:
-            r = self.info.user_funding_history(self.cuenta, desde_ms, hasta_ms)
-        except Exception as e:  # noqa: BLE001
-            self._fallo(f"funding: {e}")
-            return None
+        """Pagos de funding de la cuenta entre desde_ms y hasta_ms. F4-03 (A2-E-011): userFunding devuelve como mucho
+        FUNDING_POR_PAGINA registros desde startTime (de TODAS las monedas); se pide página tras página desde el último
+        pago recibido, sin duplicar, hasta que una página venga incompleta."""
+        out, vistos, desde = [], set(), int(desde_ms)
+        for _ in range(FUNDING_PAGINAS_MAX):
+            try:
+                r = self.info.user_funding_history(self.cuenta, desde, hasta_ms)
+            except Exception as e:  # noqa: BLE001
+                self._fallo(f"funding: {e}")
+                return None
+            r = list(r or [])
+            nuevos = 0
+            for x in r:
+                clave = (x.get("time"), (x.get("delta") or {}).get("coin") or x.get("coin"), x.get("hash"),
+                         str((x.get("delta") or {}).get("usdc")))
+                if clave not in vistos:
+                    vistos.add(clave)
+                    out.append(x)
+                    nuevos += 1
+            if len(r) < FUNDING_POR_PAGINA or not nuevos:
+                break
+            ultimo = max(int(x.get("time") or 0) for x in r)
+            if hasta_ms is not None and ultimo >= hasta_ms:
+                break
+            desde = ultimo                    # inclusivo: los del mismo instante se repiten y se descartan arriba
+        else:
+            self.log.warning("funding: %d páginas y aún quedan pagos; se usa lo leído", FUNDING_PAGINAS_MAX)
         self._exito_lectura()
-        return r
+        return sorted(out, key=lambda x: x.get("time") or 0)
 
 
 class EjecutorShadow:

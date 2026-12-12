@@ -15,7 +15,7 @@ class Diagnostico(ConCarpeta):
     def setUp(self):
         super().setUp()
         raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for f in promocion.ARCHIVOS_CODIGO:
+        for f in promocion.ARCHIVOS_CODIGO + promocion.ARCHIVOS_DEPENDENCIAS:
             shutil.copy(os.path.join(raiz, f), os.path.join(self.dir, f))
         with open(os.path.join(self.dir, "config.json"), "w", encoding="utf-8") as fh:
             json.dump({"version_config": 2, "modo": "simulado", "real": {"subcuenta": "0x" + "ab" * 20},

@@ -232,7 +232,7 @@ class Huella(ConCarpeta):
         self.e = {"clave": "ruptura_1h", "modulo": "ruptura", "intervalo": "1h", "version": "1", "params": {"n": 20},
                   "salida": {}, "barras_max": 30}
         raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for f in promocion.ARCHIVOS_CODIGO:
+        for f in promocion.ARCHIVOS_CODIGO + promocion.ARCHIVOS_DEPENDENCIAS:
             shutil.copy(os.path.join(raiz, f), os.path.join(self.dir, f))
         self.base = promocion.huella(self.e, self.c, codigo=promocion.hash_codigo(self.dir))
 

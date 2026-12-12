@@ -114,6 +114,9 @@ def cargar_papel(ruta, log=None):
     return d
 
 
+FUNDING_POR_PAGINA = 500       # tope de userFunding por respuesta (como Hyperliquid)
+
+
 class CuentaPapel:
     def __init__(self, info_real, ruta, saldo_inicial, comision_maker, comision_taker, log=None):
         self.info = info_real
@@ -766,7 +769,10 @@ class CuentaPapel:
         return list(reversed(self.d["fills"]))
 
     def user_funding_history(self, start_ms, end_ms=None):
-        return [f for f in self.d["funding"] if f["time"] >= start_ms and (end_ms is None or f["time"] <= end_ms)]
+        # F4-03 (A2-E-011): como la API, como mucho 500 registros desde start_ms (así las pruebas ejercitan la paginación).
+        sel = sorted((f for f in self.d["funding"] if f["time"] >= start_ms and (end_ms is None or f["time"] <= end_ms)),
+                     key=lambda f: f["time"])
+        return sel[:FUNDING_POR_PAGINA]
 
     def user_fees(self):
         return {"userAddRate": str(self.maker), "userCrossRate": str(self.taker), "simulado": True}

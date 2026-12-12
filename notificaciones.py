@@ -31,6 +31,15 @@ API = "https://api.telegram.org/bot{token}/{metodo}"
 # Severidades que NUNCA se silencian (aunque sea horario de silencio): un aviso o un error del bot (stop sin
 # confirmar, liquidación cerca, bloqueo...) y la respuesta a un comando que acabas de mandar.
 NUNCA_SILENCIAR = ("aviso", "error", "respuesta")
+RETRY_AFTER_MAX_S = 60            # F4-03: espera máxima ante un 429 de Telegram antes de reintentar
+
+
+class ErrorTelegram(Exception):
+    """F4-03 (A2-S-006): Telegram respondió, pero RECHAZÓ la petición (HTTP ≥ 400 u «ok»: false)."""
+
+    def __init__(self, codigo, descripcion, retry_after=None):
+        self.codigo, self.descripcion, self.retry_after = codigo, descripcion, retry_after
+        super().__init__(f"Telegram rechazó la petición ({codigo}): {descripcion}")
 
 
 class ControlRuido:
@@ -95,25 +104,72 @@ class Telegram:
         self.offset = None
         self.ultimo_error = {}
         self.cola = queue.Queue()
+        self.fallos, self.enviados, self.ultimo_fallo, self.ultimo_ok_ts = 0, 0, None, 0.0
         if self.activo:
             threading.Thread(target=self._enviar_en_fondo, daemon=True).start()
 
     def _llamar(self, metodo, **datos):
+        """Llama a la API de Telegram. F4-03 (A2-S-006): un rechazo (HTTP ≥ 400 u «ok»: false) lanza ErrorTelegram en
+        vez de darse por bueno; la descripción va enmascarada (nunca el token)."""
         r = requests.post(API.format(token=self.token, metodo=metodo), json=datos, timeout=15)
-        return r.json()
+        try:
+            res = r.json()
+        except ValueError:
+            res = {}
+        codigo = getattr(r, "status_code", 200)
+        if not isinstance(res, dict) or codigo >= 400 or not res.get("ok", False):
+            res = res if isinstance(res, dict) else {}
+            from observabilidad import ocultar_secretos
+            desc = ocultar_secretos(str(res.get("description") or "respuesta sin «ok»"))[:200]
+            if self.token:
+                desc = desc.replace(self.token, "<oculto>")
+            retry = (res.get("parameters") or {}).get("retry_after")
+            raise ErrorTelegram(res.get("error_code") or codigo, desc, retry)
+        return res
+
+    def _anotar_fallo(self, e):
+        """Rastro de un envío fallido: contador, último fallo (lo lee el bot para el panel) y una línea en el log."""
+        self.fallos += 1
+        self.ultimo_fallo = {"ts": time.time(), "codigo": getattr(e, "codigo", None),
+                             "motivo": getattr(e, "descripcion", None) or type(e).__name__}
+        if self.log:
+            self.log.warning("Telegram: no se pudo enviar el aviso (%s)", self.ultimo_fallo["motivo"]
+                             if isinstance(e, ErrorTelegram) else type(e).__name__)
+
+    def _enviar_uno(self, texto, dormir=time.sleep):
+        """Hasta 3 intentos. Un 429 espera lo que diga Telegram (retry_after, como mucho 60 s); otro rechazo
+        (token revocado, chat erróneo…) no se reintenta: se anota. Devuelve True si salió."""
+        for intento in range(3):
+            try:
+                self._llamar("sendMessage", chat_id=self.chat_id, text=texto[:4000], disable_web_page_preview=True)
+                self.enviados += 1
+                self.ultimo_ok_ts = time.time()
+                return True
+            except ErrorTelegram as e:
+                if e.codigo == 429 and intento < 2:
+                    dormir(min(float(e.retry_after or 3), RETRY_AFTER_MAX_S))
+                    continue
+                self._anotar_fallo(e)
+                return False
+            except Exception as e:  # noqa: BLE001
+                if intento == 2:
+                    self._anotar_fallo(e)
+                    return False
+                dormir(3)
+        return False
 
     def _enviar_en_fondo(self):
         while True:
-            texto = self.cola.get()
-            for intento in range(3):
-                try:
-                    self._llamar("sendMessage", chat_id=self.chat_id, text=texto[:4000],
-                                 disable_web_page_preview=True)
-                    break
-                except Exception as e:  # noqa: BLE001
-                    if intento == 2 and self.log:
-                        self.log.warning("Telegram: no se pudo enviar el aviso (%s)", e)
-                    time.sleep(3)
+            self._enviar_uno(self.cola.get())
+
+    def estado(self):
+        """(estado, detalle) para el registro del sistema: degradado si el último envío falló y no ha salido otro."""
+        if not self.activo:
+            return "desactivado", "Telegram no configurado"
+        f = self.ultimo_fallo
+        if f and f["ts"] >= self.ultimo_ok_ts:
+            return "degradado", f"Telegram rechaza los avisos ({f.get('codigo') or 'red'}: {f.get('motivo')}); {self.fallos} fallos"
+        return "correcto", "Telegram activo"
 
     def enviar(self, texto, severidad="info"):
         """Envía sin bloquear el bot. Si Telegram falla, el bot sigue igual. severidad: info | aviso | error |
@@ -137,6 +193,9 @@ class Telegram:
             if self.offset is not None:
                 datos["offset"] = self.offset
             res = self._llamar("getUpdates", **datos)
+        except ErrorTelegram as e:
+            self._anotar_fallo(e)
+            return []
         except Exception:  # noqa: BLE001
             return []
         cmds = []

@@ -17,7 +17,7 @@ class Confirmacion(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
         import promocion
-        for f in promocion.ARCHIVOS_CODIGO:                       # copia del código que decide (para alterarlo)
+        for f in promocion.ARCHIVOS_CODIGO + promocion.ARCHIVOS_DEPENDENCIAS:                       # copia del código que decide (para alterarlo)
             shutil.copy(os.path.join(RAIZ, f), os.path.join(self.dir, f))
         self.c = config()
 

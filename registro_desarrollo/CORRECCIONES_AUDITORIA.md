@@ -43,6 +43,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F3-03 | A3-I-006, A3-I-007, A3-I-008, A3-I-009, A3-I-010, A3-I-012, A3-I-013, A3-I-015 | hecha (las fechas de 2027 del calendario macro quedan para Roberto: no se pudieron descargar de las fuentes oficiales) | cb913b1 | cambia solo por `contexto_externo.py` (quitar la marca de precio que no cuadra, solo informa); noticias, noticias_ia, inteligencia, calendario_macro, taller, panel y frontal «sin efecto» |
 | F4-01 | A2-S-017, A2-S-018, A2-S-019, A2-S-020, A2-S-021, A2-S-022, A2-S-023 | hecha (sin probar en una máquina Linux real; la regla de bloqueo del cubo de R2 la pone Roberto) | c7e020c | cambia (investigacion.py, laboratorio_semanal.py: comprueban su ficha); el resto son scripts de despliegue |
 | F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | fb40309 | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
+| F4-03 | A2-E-009, A2-E-011, A2-S-006, A2-S-009, A2-S-024 | hecha (sin probar contra Hyperliquid ni Telegram reales) | (pendiente) | cambia (bot, ejecucion, papel, promocion: la huella incluye ahora las versiones de requirements-bloqueado.txt) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -85,8 +86,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). F4-01 y F4-02
-  hechas; sigue F4-03…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). F4-01 a F4-03
+  hechas; sigue F4-04…
 
 ## Notas por tarea
 
@@ -827,3 +828,25 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   (`eventos_marca_ts`) y la recuperación no reaplica nada anterior; `_ya_aplicado` usa un conjunto en caché.
 - Pruebas: `tests/test_robustez_f402.py` (13). En `cc0fde0` fallan o dan error 12 (la 13.ª es el modo con espera, que
   ya existía).
+
+### F4-03 · Lo que solo importa en real
+
+- **A2-E-009** `bot.crear_exchange`: el cliente firmante del modo real se crea con `timeout=TIMEOUT_API_SEG` (20 s; el SDK
+  0.24.0 lo admite en `Exchange.__init__`). Antes, sin timeout, un envío colgado paraba el bucle hasta que el vigilante
+  mataba el proceso a los 20 min.
+- **A2-E-011** `Ejecutor.funding` pagina `userFunding` (500 por respuesta, desde el último pago recibido, sin duplicar,
+  como mucho 50 páginas); la cuenta simulada devuelve como mucho 500, como la API, para que las pruebas lo ejerciten.
+  Con menos de 500 pagos en la operación (todo el simulado de hoy) el resultado es el mismo.
+- **A2-S-006** Telegram: `_llamar` lanza `ErrorTelegram` si la respuesta es HTTP ≥ 400 u «ok»: false (descripción
+  enmascarada, nunca el token); un 429 espera `retry_after` (máx. 60 s) y reintenta; otro rechazo no se reintenta.
+  Cada fallo queda en `bot.log`, en `Telegram.fallos` / `ultimo_fallo` y el componente «notificaciones» del sistema pasa
+  a «degradado» (antes, «correcto» solo por haber token) hasta que salga otro aviso. `despliegue/avisos.py` imprime el código.
+- **A2-S-009** `promocion.hash_codigo` incluye `requirements-bloqueado.txt` normalizado (`dependencias_normalizadas`:
+  sin comentarios, ordenado, nombres en minúsculas): cambiar la versión del SDK o de eth-account invalida aprobaciones y la
+  confirmación local del piloto; reordenar o comentar, no. Si falta el archivo, `ErrorHuella`.
+- **A2-S-024** Pruebas de `Telegram.comandos()` con chat propio y ajeno, y mutaciones nuevas en `tests/mutaciones.py`
+  (filtro de chat y timeout del cliente firmante).
+- Pruebas: `tests/test_camino_real_f403.py` (15); las copias del código de cinco pruebas (también la de humo del
+  laboratorio) incluyen ahora
+  `ARCHIVOS_DEPENDENCIAS`. En `9a76518` fallan o dan error 12; las otras 3 describen lo que ya hacía bien (el filtro de
+  chat y el funding sin tope).

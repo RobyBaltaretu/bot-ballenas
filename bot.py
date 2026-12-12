@@ -2516,8 +2516,10 @@ class Bot:
             self.sistema.marcar("ciclo", "correcto" if ok else "degradado", f"último ciclo {time.time() - inicio:.1f} s")
             self.sistema.marcar("proceso", "correcto", "en marcha")
             self.vigilar_panel()
-            self.sistema.marcar("notificaciones", "correcto" if getattr(self.tg, "activo", False) else "desactivado",
-                                "Telegram activo" if getattr(self.tg, "activo", False) else "Telegram no configurado")
+            # F4-03 (A2-S-006): un rechazo de Telegram sale como «degradado» (antes, «correcto» solo por haber token).
+            est_tg = self.tg.estado() if hasattr(self.tg, "estado") else (
+                ("correcto", "Telegram activo") if getattr(self.tg, "activo", False) else ("desactivado", "Telegram no configurado"))
+            self.sistema.marcar("notificaciones", *est_tg)
             self.escribir_panel()
             self.sistema.escribir({"modo": self.modo, "version_config": conf.VERSION_CONFIG,
                                    "version_codigo": self._version_codigo()})
@@ -2690,6 +2692,14 @@ class Bot:
 
 
 # ====================================================================== main
+def crear_exchange(agente, url, cuenta, clase=None):
+    """Cliente firmante del modo real. F4-03 (A2-E-009): con timeout FINITO (sin él, requests puede esperar para
+    siempre y el bucle de un solo hilo se queda sin gestionar stops hasta que el vigilante mata el proceso)."""
+    if clase is None:
+        from hyperliquid.exchange import Exchange as clase
+    return clase(agente, url, vault_address=cuenta, timeout=TIMEOUT_API_SEG)
+
+
 def crear_cliente(c, entorno, estado):
     """Crea los clientes según el modo. En shadow NO se crea ningún cliente de órdenes."""
     from hyperliquid.info import Info
@@ -2738,8 +2748,7 @@ def crear_cliente(c, entorno, estado):
             c["comisiones"].update(maker_pct=float(fees["userAddRate"]) * 100, taker_pct=float(fees["userCrossRate"]) * 100)
         except Exception as e:  # noqa: BLE001
             raise ErrorArranque(f"no pude leer las comisiones de la cuenta: {e}") from None
-    from hyperliquid.exchange import Exchange
-    exchange = Exchange(agente, url, vault_address=cuenta)      # se crea el ÚLTIMO, tras todas las comprobaciones
+    exchange = crear_exchange(agente, url, cuenta)      # se crea el ÚLTIMO, tras todas las comprobaciones
     return info, Ejecutor(exchange, info, cuenta, ledger, "real", log_op, c["ordenes"],
                           c["riesgo"]["errores_seguidos_para_degradar"]), cuenta, url
 

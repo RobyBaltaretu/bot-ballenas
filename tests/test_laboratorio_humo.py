@@ -70,7 +70,7 @@ def copia_codigo(destino):
     """Solo el código y config.json: el laboratorio escribe en su carpeta y nunca puede tocar la del bot."""
     for n in os.listdir(AQUI):
         p = os.path.join(AQUI, n)
-        if n.endswith(".py") or n == "config.json":
+        if n.endswith(".py") or n in ("config.json", "requirements-bloqueado.txt"):   # F4-03: la huella la incluye
             shutil.copy2(p, destino)
         elif os.path.isdir(p) and n != "tests" and os.path.exists(os.path.join(p, "__init__.py")):
             shutil.copytree(p, os.path.join(destino, n), ignore=shutil.ignore_patterns("__pycache__"))

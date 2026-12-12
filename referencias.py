@@ -10,9 +10,10 @@ periodos ni universos distintos.
                   (si el régimen de una señal es desconocido, esa señal no entra).
 
 El exceso es emparejado: por cada señal, R de la política menos R de la referencia. Se publica la suma, la media, un
-IC bootstrap emparejado (semilla fija: reproducible) y la caída máxima acumulada de cada una.
+IC bootstrap emparejado por bloques de DÍAS (F2-03: validacion.ic_por_bloques; semilla fija, reproducible) y la caída
+máxima acumulada de cada una.
 """
-import random
+import validacion as vd
 
 REFERENCIAS = ("no_operar", "todas_validas", "regla_simple")
 
@@ -41,14 +42,14 @@ def caida_maxima(serie):
     return round(peor, 6)
 
 
-def ic_bootstrap(difs, iteraciones=2000, semilla=12345, nivel=0.95):
-    if len(difs) < 2:
+def ic_bootstrap(difs, dias, iteraciones=2000, semilla=12345, nivel=0.95):
+    """[inferior, superior] del IC de la media, remuestreando DÍAS enteros (F2-03, A1-Q-014): ya no remuestrea
+    observaciones una a una. dias: el día UTC (o marca de tiempo) de cada observación; sin días, None."""
+    dias = [vd.dia_utc(d) if isinstance(d, float) or (isinstance(d, int) and d > 10 ** 6) else d for d in dias]
+    r = vd.ic_por_bloques(difs, dias, nivel=nivel, iteraciones=iteraciones, semilla=semilla)
+    if not r or r["inferior"] is None:
         return None
-    rng = random.Random(semilla)
-    n = len(difs)
-    medias = sorted(sum(difs[rng.randrange(n)] for _ in range(n)) / n for _ in range(iteraciones))
-    a = (1 - nivel) / 2
-    return [round(medias[int(a * iteraciones)], 6), round(medias[int((1 - a) * iteraciones) - 1], 6)]
+    return [r["inferior"], r["superior"]]
 
 
 def comparar(senales, politica, iteraciones=2000, semilla=12345):
@@ -65,12 +66,14 @@ def comparar(senales, politica, iteraciones=2000, semilla=12345):
     for nombre in REFERENCIAS:
         ref = _serie(usables, lambda s, n=nombre: seleccion_referencia(n, s))
         difs = [p - r for p, r in zip(pol, ref)]
+        dias = [s.get("ts") for s in usables]
         out["referencias"][nombre] = {
             "n": sum(1 for s in usables if seleccion_referencia(nombre, s)), "r_total": round(sum(ref), 6),
             "caida_max_r": caida_maxima(ref),
             "exceso_r_total": round(sum(difs), 6),
             "exceso_r_medio": round(sum(difs) / len(difs), 6) if difs else None,
-            "ic95_exceso_medio": ic_bootstrap(difs, iteraciones, semilla)}
+            "ic95_exceso_medio": ic_bootstrap(difs, dias, iteraciones, semilla),
+            "ic_unidad": "día UTC de la señal"}
     return out
 
 
@@ -143,19 +146,29 @@ def comparar_cerebro(registros, iteraciones=2000, semilla=12345):
     dif = combinada(validos)
     ic = None
     if dif is not None:
-        rng = random.Random(semilla)
-        muestras = []
-        for _ in range(iteraciones):
-            est = {k: {"a": [rng.choice(v["a"]) for _ in v["a"]], "r": [rng.choice(v["r"]) for _ in v["r"]]}
-                   for k, v in validos.items()}
-            muestras.append(combinada(est))
-        muestras.sort()
-        ic = [round(muestras[int(0.025 * iteraciones)], 4), round(muestras[int(0.975 * iteraciones) - 1], 4)]
+        # F2-03 (A1-Q-014): se remuestrean DÍAS enteros (las del mismo día entran o salen juntas), no casos sueltos.
+        por_dia = {}
+        for r in dentro:
+            if (r.get("modulo") or "?") in validos:
+                por_dia.setdefault(vd.dia_utc(r.get("ts")), []).append(
+                    (r.get("modulo") or "?", bool(r["cerebro"].get("abrir")), r["resultado_r"]))
+
+        def est_dias(muestra):
+            est = {}
+            for d in muestra:
+                for mod, abrir, res in por_dia[d]:
+                    est.setdefault(mod, {"a": [], "r": []})["a" if abrir else "r"].append(res)
+            return combinada({k: v for k, v in est.items() if v["a"] and v["r"]})
+
+        lim = vd.bootstrap_dias([d for d in por_dia if d is not None], est_dias, 0.95, iteraciones, semilla) \
+            if None not in por_dia else None
+        ic = [round(lim[0], 4), round(lim[1], 4)] if lim else None
     homogenea = {"estratos": {k: {"n_aceptadas": len(v["a"]), "n_rechazadas": len(v["r"]),
                                   "diferencia": round(sum(v["a"]) / len(v["a"]) - sum(v["r"]) / len(v["r"]), 4)}
                               for k, v in sorted(validos.items())},
                  "n": sum(len(v["a"]) + len(v["r"]) for v in validos.values()),
-                 "diferencia": round(dif, 4) if dif is not None else None, "ic95": ic, "excluidas": excluidas}
+                 "diferencia": round(dif, 4) if dif is not None else None, "ic95": ic, "ic_unidad": "día UTC",
+                 "excluidas": excluidas}
     return {"bruta": bruta, "confusores": {"|".join(k): n for k, n in sorted(confusores.items())},
             "homogenea": homogenea, "nota": "correlación, no causalidad; con pocos casos por estrato no es concluyente"}
 
@@ -196,7 +209,7 @@ def concentracion(filas, valor="r_neto"):
 # ------------------------------------------------------------------ P07-T03: valor económico incremental del cerebro
 def uplift_cerebro(senales, iteraciones=2000, semilla=12345, bandas=4):
     """Valor económico del filtro del cerebro frente a «operar todas» sobre las MISMAS señales (emparejado).
-    senales: [{"r", "prediccion", "abrir" (bool), "riesgo_usd" opcional}] en orden temporal; las de abstención o sin R
+    senales: [{"r", "prediccion", "abrir" (bool), "ts", "riesgo_usd" opcional}] en orden temporal (sin "ts", sin IC); las de abstención o sin R
     no entran (se cuentan). La exactitud NO es la métrica principal: lo es el R (y USD) incremental neto con su IC.
       incremental por señal = R si la acepta − R si se operase todo = −R de las que rechaza."""
     usables = [s for s in senales if s.get("r") is not None and s.get("abrir") is not None]
@@ -220,7 +233,8 @@ def uplift_cerebro(senales, iteraciones=2000, semilla=12345, bandas=4):
                           "r_real_medio": round(sum(x["r"] for x in g) / len(g), 4), "n": len(g)})
     return {"n": len(usables), "fuera": fuera,
             "r_incremental_total": round(sum(inc), 4), "r_incremental_medio": round(sum(inc) / len(inc), 4),
-            "ic95_r_incremental_medio": ic_bootstrap(inc, iteraciones, semilla),
+            "ic95_r_incremental_medio": ic_bootstrap(inc, [s.get("ts") for s in usables], iteraciones, semilla),
+            "ic_unidad": "día UTC de la señal",
             "usd_incremental_total": round(sum(usd), 2) if usd else None,
             "caida_max_r": {"cerebro": caida_maxima(pol), "operar_todas": caida_maxima(todas)},
             "cobertura": round(len(acept) / len(usables), 4),
@@ -244,7 +258,7 @@ def main(argv=None):
     print("cerebro_aceptadas_rechazadas", json.dumps(comparar_cerebro(regs), ensure_ascii=False))
     juzg = sorted(juzgadas_del_cerebro(regs), key=lambda r: r.get("ts") or 0)
     print("cerebro_uplift", json.dumps(uplift_cerebro([{"r": r["resultado_r"], "abrir": bool(r["cerebro"].get("abrir")),
-                                                        "prediccion": r["cerebro"].get("prediccion")} for r in juzg]),
+                                                        "prediccion": r["cerebro"].get("prediccion"), "ts": r.get("ts")} for r in juzg]),
                                        ensure_ascii=False))
 
 

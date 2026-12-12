@@ -1539,13 +1539,16 @@ def main():
                 corte = reg_ho.visto_hasta(clave, iv) or part["holdout"][0]
                 trades_finales = [t for t in trades_finales if t["t"] < corte]
             mes = vd.meseta(combos, params, MODULOS[nombre]["rejilla"], inicio_pruebas, fin_oos)
-            # Fase 2 de la auditoría: exceso de mercado (CP-A01), Deflated Sharpe con el número REAL de pruebas y PBO
-            # de la rejilla (CP-A03). El fuera de muestra son los días; los intentos, las combinaciones de la rejilla.
+            # Fase 2 de la auditoría: exceso de mercado (CP-A01), Deflated Sharpe y PBO de la rejilla (CP-A03). El fuera
+            # de muestra son los días; los intentos, las combinaciones de la rejilla. F2-03 (A1-Q-011): el DSR usa el
+            # mismo número de pruebas que la liga (las familias, como el listón de t) y la misma utilidad por días.
             exceso = vd.exceso_mercado(oos, precio_iv, monedas_iv, alcista_iv, lab)
             series_rejilla = [vd.serie_diaria(tr, inicio_pruebas, fin_oos) for _, tr in combos]
-            dsr = vd.deflated_sharpe(list(vd.serie_diaria(oos).values()), reg_var.total(),
-                                     vd.varianza_sharpe(series_rejilla))
+            dsr = vd.dsr_por_dias([(t["t"], t["r"]) for t in oos], n_variantes, vd.varianza_sharpe(series_rejilla))
             pbo_res = vd.pbo(series_rejilla)
+            if pbo_res:          # F2-03: qué combinaciones de la rejilla gana dentro de muestra (las que dominan)
+                pbo_res["elegidos"] = {json.dumps(combos[int(k)][0], sort_keys=True, default=str): v
+                                       for k, v in pbo_res["elegidos"].items()}
             ver = vd.veredicto(oos, holdout, n_variantes, lab, baselines, None, vet, holdout_fresco=fresco,
                                escenarios=escenarios, cartera=vd.cartera_produccion(oos, c["riesgo"]),
                                meseta_params=mes, exceso=exceso, dsr=dsr, pbo_res=pbo_res)

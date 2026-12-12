@@ -15,8 +15,11 @@ import hashlib
 import json
 
 ID_POLITICA = "liga-puertas"
-VERSION_POLITICA = 1
-VIGENTE_DESDE = "2026-12-01"
+# v2 (12/12/2026, F2-03): los IC de las puertas (R neto y uplift) remuestrean DÍAS enteros (validacion.ic_por_bloques)
+# y el DSR es el del laboratorio (R por día, N = familias). Los umbrales no cambian; el intervalo es más ancho.
+VERSION_POLITICA = 2
+VIGENTE_DESDE = "2026-12-12"
+UNIDAD_IC = "dia_utc"
 
 # Topes duros de los niveles simulados de la liga (§15 del encargo P13). La configuración puede bajarlos, nunca subirlos.
 TOPES_NIVEL = {
@@ -61,7 +64,7 @@ DEFECTO = {
     "nivel_confianza": 0.90,
     "max_edad_datos_s": 900,
     "politica": {
-        "id": ID_POLITICA, "version": VERSION_POLITICA, "vigente_desde": VIGENTE_DESDE,
+        "id": ID_POLITICA, "version": VERSION_POLITICA, "vigente_desde": VIGENTE_DESDE, "unidad_ic": UNIDAD_IC,
         "familias": {
             "direccional": {
                 "promocionable": True,

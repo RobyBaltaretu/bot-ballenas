@@ -39,7 +39,7 @@ Generado por `python manual.py` a partir de `config.json` y del validador del bo
 ## Liga de estrategias (P13: solo niveles simulados)
 
 - Activa: True · autopromoción: True · evaluación: runtime cada 60 min
-- Política: liga-puertas v1 desde 2026-12-01 (hash 9679249228127fd2)
+- Política: liga-puertas v2 desde 2026-12-12 (hash f92d574928df5241)
 - Caducidad de una versión: 365 días · enfriamiento tras un cambio: 7 días · confianza IC90
 - Nunca promociona a testnet ni a real (estados_estrategia.TRANSICIONES_AUTOMATICAS)
 

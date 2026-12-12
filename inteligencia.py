@@ -38,6 +38,7 @@ import unicodedata
 from datetime import datetime, timezone
 
 import noticias
+import validacion as vd
 
 CARPETA = noticias.CARPETA
 ESTADO = "acontecimientos.json"
@@ -73,7 +74,7 @@ ESTADOS = ("detectado", "en_verificacion", "confirmado", "en_seguimiento", "actu
            "archivado")
 HORIZONTES_EVAL = (("5m", 300), ("15m", 900), ("1h", 3600), ("4h", 14400), ("24h", 86400), ("72h", 259200),
                    ("7d", 604800), ("30d", 2592000))
-MIN_CASOS = 30                  # por debajo, ninguna métrica es concluyente
+MIN_CASOS = 30                  # F2-03: concluyente solo con 30 DÍAS distintos (vd.MIN_DIAS_CONCLUYENTE), no 30 casos
 
 # Criterios de las puntuaciones (se enseñan en el panel). Son reglas fijadas de antemano, NO calibradas: la pestaña
 # Evaluación comprueba si los niveles de impacto separan de verdad movimientos más grandes (calibración por nivel).
@@ -1541,15 +1542,31 @@ def para_informe(raiz, ev_id, ahora=None, precios_h=None, datos=None, max_fuente
 HORIZONTE_PREVISTO = {"inmediato": "15m", "intradia": "4h", "corto": "72h", "medio": "30d"}
 
 
+def _ic_pct(valores, dias):
+    r = vd.ic_por_bloques(valores, dias, nivel=0.90)
+    return [round(r["inferior"] * 100, 2), round(r["superior"] * 100, 2)] if r and r["inferior"] is not None else None
+
+
 def _resumen(filas):
+    """F2-03 (A3-I-004): los casos del mismo día (y del mismo acontecimiento) no son independientes. La unidad es el día
+    UTC del análisis: IC por bloques de días y «concluyente» solo con MIN_CASOS días distintos."""
     n = len(filas)
     if not n:
-        return {"n": 0}
+        return {"n": 0, "dias": 0, "concluyente": False}
     ac = sum(1 for f in filas if f["favor"] > 0)
-    out = {"n": n, "acierto_pct": round(ac / n * 100, 1),
+    dias = [f.get("dia") for f in filas]
+    n_dias = len({d for d in dias if d is not None})
+    acierto = [1.0 if f["favor"] > 0 else 0.0 for f in filas]
+    frente = [(1.0 if f["favor"] > 0 else 0.0) - (1.0 if f["ret"] > 0 else 0.0) for f in filas]
+    out = {"n": n, "dias": n_dias, "acontecimientos": len({f.get("evento") for f in filas if f.get("evento")}),
+           "acierto_pct": round(ac / n * 100, 1),
            "siempre_alcista_pct": round(sum(1 for f in filas if f["ret"] > 0) / n * 100, 1),
            "mov_favor_pct": round(statistics.mean(f["favor"] for f in filas) * 100, 3),
-           "concluyente": n >= MIN_CASOS}
+           "ic_acierto_pct": _ic_pct(acierto, dias),
+           "frente_siempre_alcista_pp": round(sum(frente) / n * 100, 1),
+           "ic_frente_siempre_alcista_pp": _ic_pct(frente, dias),
+           "ic_mov_favor_pct": _ic_pct([f["favor"] for f in filas], dias),
+           "ic_unidad": "día UTC del análisis", "concluyente": n_dias >= MIN_CASOS}
     aj = [f["ajustado"] for f in filas if f.get("ajustado") is not None]
     if aj:
         out["mov_favor_ajustado_pct"] = round(statistics.mean(aj) * 100, 3)
@@ -1609,7 +1626,7 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
                 ret = p1 / p0 - 1
                 if h == "24h":
                     nivel = pr.get("nivel_impacto") or "?"
-                    imp_abs.setdefault(nivel, []).append(abs(ret))
+                    imp_abs.setdefault(nivel, []).append((abs(ret), vd.dia_utc(ts)))
                     if nivel in ("alto", "critico"):
                         tip = _tipica_24h(m, precios, ts, cache)
                         if tip is not None:
@@ -1624,7 +1641,7 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
                     if b1:
                         rb = b1 / btc0 - 1
                         ajustado = (ret - rb) * (1 if d == "alcista" else -1)
-                fila = {"ret": ret, "favor": favor, "ajustado": ajustado}
+                fila = {"ret": ret, "favor": favor, "ajustado": ajustado, "dia": vd.dia_utc(ts), "evento": pr.get("evento")}
                 por_h[h].append(fila)
                 if h == "24h":
                     grupos_cat.setdefault(pr.get("categoria") or "?", []).append(fila)
@@ -1663,8 +1680,9 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
         "por_fuente": {k: _resumen(v) for k, v in grupos_fuente.items()},
         "por_activo": dict(sorted(((k, _resumen(v)) for k, v in grupos_activo.items()), key=lambda kv: -kv[1]["n"])[:15]),
         "calibracion_confianza": {k: _resumen(v) for k, v in conf.items()},
-        "calibracion_impacto": {k: {"n": len(v), "mov_abs_medio_pct": round(statistics.mean(v) * 100, 2),
-                                    "concluyente": len(v) >= MIN_CASOS} for k, v in imp_abs.items()},
+        "calibracion_impacto": {k: {"n": len(v), "dias": len({d for _, d in v}),
+                                    "mov_abs_medio_pct": round(statistics.mean(x for x, _ in v) * 100, 2),
+                                    "concluyente": len({d for _, d in v}) >= MIN_CASOS} for k, v in imp_abs.items()},
         "falsos_positivos": {"altos_o_criticos": fp_altos, "sin_movimiento": fp,
                              "tasa_pct": round(fp / fp_altos * 100, 1) if fp_altos else None,
                              "criterio": "Impacto alto o crítico y, a 24 h, un movimiento menor que la mediana de los 30 "
@@ -1682,5 +1700,6 @@ def evaluar(raiz, precios_h=None, datos=None, ahora=None, unidades_dias=None):
                   "unidades_por_acontecimiento": round((unid_total or unid) / len(relevantes_30)) if relevantes_30 else None},
         "nota": "Precios de después del análisis (por minuto hasta 4 h si hay datos grabados; velas de 1 h después). "
                 "«Siempre alcista» es la referencia: si no se supera, las direcciones no aportan. «Ajustado» descuenta lo "
-                "que hizo BTC. Coincidencia en el tiempo no es causa. Con menos de 30 casos nada es concluyente.",
+                "que hizo BTC. Coincidencia en el tiempo no es causa. Los casos del mismo día no son independientes: el IC "
+                "remuestrea días y nada es concluyente con menos de 30 días distintos.",
     }

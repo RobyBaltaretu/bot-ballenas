@@ -164,17 +164,23 @@ function marcador(m) {
   const pct = (v) => (v == null ? "—" : `${String(v).replace(".", ",")} %`);
   const veredictoFila = (x) => {
     if (!x.evaluadas) return chip("sin casos aún", null, {punto: false});
-    if (x.evaluadas < 30) return chip(`${x.evaluadas} casos: no concluyente`, "aviso", {punto: false});
-    return x.acierto_pct > x.siempre_compra_pct ? chip("mejor que «siempre compra»", "ok", {punto: false})
-      : chip("no mejora a «siempre compra»", "mal", {punto: false});
+    // F2-03: la unidad es el día (las posturas del mismo día se mueven juntas); concluyente con 30 días distintos.
+    if (!x.concluyente) return chip(`${x.evaluadas} casos en ${x.dias ?? "?"} días: no concluyente`, "aviso", {punto: false});
+    const ic = x.ic_frente_siempre_compra_pp;
+    if (ic && ic[0] > 0) return chip("mejor que «siempre compra»", "ok", {punto: false});
+    if (ic && ic[1] < 0) return chip("peor que «siempre compra»", "mal", {punto: false});
+    return chip("no se distingue de «siempre compra»", "aviso", {punto: false});
   };
+  const icTxt = (v, ic) => (v == null ? "—" : `${conSigno(v, 1, " pp")}${ic ? ` [${conSigno(ic[0], 1)}; ${conSigno(ic[1], 1)}]` : ""}`);
   return [
     h("p", {clase: "tenue"}, `${m.registradas} posturas de compra o venta guardadas · ${m.pendientes} aún sin las primeras 24 h.`),
     tabla([
       {t: "Horizonte", v: (x) => x.hz.replace("h", " h")},
       {t: "Evaluadas", v: (x) => x.evaluadas, der: true},
+      {t: "Días", v: (x) => x.dias ?? "—", der: true},
       {t: "Acierta la dirección", v: (x) => pct(x.acierto_pct), der: true},
       {t: "«Siempre compra» acertaría", v: (x) => pct(x.siempre_compra_pct), der: true},
+      {t: "Diferencia (IC90 por días)", v: (x) => icTxt(x.frente_siempre_compra_pp, x.ic_frente_siempre_compra_pp), der: true},
       {t: "Movimiento medio a favor", v: (x) => (x.mov_medio_pct == null ? "—" : conSigno(x.mov_medio_pct, 2, " %")), der: true},
       {t: "Solo confianza alta", v: (x) => (x.confianza_alta?.evaluadas ? `${pct(x.confianza_alta.acierto_pct)} de ${x.confianza_alta.evaluadas}` : "—"), der: true},
       {t: "Lectura", v: veredictoFila},

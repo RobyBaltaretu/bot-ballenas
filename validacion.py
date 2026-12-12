@@ -159,6 +159,71 @@ def bootstrap_bloques(xs, bloque=10, iteraciones=1000, semilla=12345, nivel=0.90
     return {"nivel": nivel, "inferior": round(lo, 4), "superior": round(hi, 4)}
 
 
+# ------------------------------------------------------------------ F2-03: una sola utilidad de IC por DÍAS
+MIN_DIAS_CONCLUYENTE = 30          # «concluyente» exige 30 DÍAS distintos, no 30 observaciones
+
+
+def dia_utc(ts):
+    """Día UTC (entero) de una marca de tiempo en segundos (o en ms, si es enorme)."""
+    if ts is None:
+        return None
+    ts = float(ts)
+    return int((ts / 1000 if ts > 1e11 else ts) // 86400)
+
+
+def bootstrap_dias(dias, estadistico, nivel=0.90, iteraciones=2000, semilla=12345, bloque_dias=1):
+    """Bootstrap por bloques de DÍAS (F2-03): remuestrea con repetición días enteros (en bloques de `bloque_dias` días
+    seguidos de los que tienen datos), así las observaciones del mismo día (mismo cierre, mismo lado, mismo movimiento de
+    mercado) entran o salen juntas. estadistico(lista de días remuestreada) -> número o None. Devuelve (inferior,
+    superior) o None con menos de 2 días."""
+    ds = sorted(set(dias))
+    D = len(ds)
+    if D < 2:
+        return None
+    b = max(1, min(int(bloque_dias or 1), D))
+    rng = random.Random(semilla)
+    vals = []
+    for _ in range(iteraciones):
+        m = []
+        while len(m) < D:
+            i = rng.randrange(0, D - b + 1)
+            m.extend(ds[i:i + b])
+        v = estadistico(m[:D])
+        if v is not None:
+            vals.append(v)
+    if len(vals) < max(2, iteraciones // 2):
+        return None
+    vals.sort()
+    k = len(vals)
+    return vals[int((1 - nivel) / 2 * k)], vals[min(k - 1, int((1 + nivel) / 2 * k))]
+
+
+def ic_por_bloques(valores, dias, nivel=0.90, iteraciones=2000, semilla=12345, bloque_dias=1,
+                   min_dias=MIN_DIAS_CONCLUYENTE):
+    """ÚNICA utilidad para el IC de una media de observaciones que llegan en racimos (F2-03: liga, referencias,
+    marcadores de la IA, estudios). La unidad independiente es el DÍA UTC: se remuestrean días enteros y la media se
+    recalcula por observación (suma de las elegidas / número de ellas). valores y dias van emparejados (dias: día UTC,
+    p. ej. dia_utc(ts), o cualquier clave de agrupación). «concluyente» solo con min_dias días distintos o más.
+    Devuelve None con menos de 2 observaciones."""
+    pares = [(float(v), d) for v, d in zip(valores, dias) if v is not None and d is not None]
+    if len(pares) < 2:
+        return None
+    por_dia = {}
+    for v, d in pares:
+        s = por_dia.setdefault(d, [0.0, 0])
+        s[0] += v
+        s[1] += 1
+
+    def est(muestra):
+        n = sum(por_dia[d][1] for d in muestra)
+        return sum(por_dia[d][0] for d in muestra) / n if n else None
+
+    ic = bootstrap_dias(list(por_dia), est, nivel, iteraciones, semilla, bloque_dias)
+    return {"nivel": nivel, "inferior": round(ic[0], 6) if ic else None, "superior": round(ic[1], 6) if ic else None,
+            "media": round(sum(v for v, _ in pares) / len(pares), 6), "n": len(pares), "dias": len(por_dia),
+            "unidad": "día UTC", "concluyente": len(por_dia) >= min_dias}
+
+
 def escenarios_estres(trades, taker_pct, deslizamiento_pct, hueco_stop_r=0.15):
     """Escenarios ADVERSOS explícitos y reproducibles (cada uno resta su coste en R a cada operación):
       costes_x2         otra vez las comisiones taker y el deslizamiento de ida y vuelta (costes al doble)
@@ -1025,6 +1090,26 @@ def deflated_sharpe(xs, n_pruebas, var_sr=None):
             "observaciones": T, "asimetria": round(g3, 3), "curtosis": round(g4, 3)}
 
 
+def dsr_por_dias(observaciones, n_pruebas, var_sr=None):
+    """F2-03 (A1-Q-011): el MISMO Deflated Sharpe para el laboratorio y la liga. observaciones: [(ts, R)]; la serie es
+    el R sumado por día UTC con operaciones (como el t por días del laboratorio) y n_pruebas, el número de FAMILIAS
+    (RegistroVariantes.efectivas(), decisión de Roberto del 02/12). var_sr: varianza de los Sharpe de la rejilla del
+    módulo si se conoce (aproximación: los intentos de una rejilla están muy correlacionados); sin ella, la de una serie
+    sin ventaja, 1/(T-1). Lo dicen «unidad» y «varianza_origen»."""
+    serie = {}
+    for ts, r in observaciones:
+        if ts is None or r is None:
+            continue
+        d = dia_utc(ts)
+        serie[d] = serie.get(d, 0.0) + float(r)
+    res = deflated_sharpe([serie[d] for d in sorted(serie)], n_pruebas, var_sr)
+    if res is not None:
+        res["unidad"] = "R sumado por día UTC"
+        res["varianza_origen"] = ("rejilla de parámetros del módulo (aproximación)" if var_sr is not None and var_sr > 0
+                                  else "serie sin ventaja: 1/(T-1)")
+    return res
+
+
 def varianza_sharpe(series):
     """Varianza de los Sharpe de varias series (los intentos de una rejilla) con ≥ 10 observaciones; None si < 5."""
     srs = [sharpe(list(s.values())) for s in series if len(s) >= 10]
@@ -1040,6 +1125,7 @@ def pbo(series, n_bloques=8):
     forma de elegir la mitad como «dentro de muestra», se toma el mejor intento dentro y se mira su puesto fuera. PBO =
     fracción de veces en que el elegido queda en la mitad mala fuera de muestra. None si no hay ≥ 2 intentos o días."""
     import itertools
+    originales = [i for i, s in enumerate(series) if s]          # índice en la lista recibida (para «elegidos»)
     series = [s for s in series if s]
     dias = sorted({d for s in series for d in s})
     if len(series) < 2 or len(dias) < n_bloques * 2:
@@ -1052,16 +1138,24 @@ def pbo(series, n_bloques=8):
             M[c][bloque_de[d]] += r
     malas, total = 0, 0
     n = len(series)
+    elegidos = {}
     for dentro in itertools.combinations(range(n_bloques), n_bloques // 2):
         fuera = [b for b in range(n_bloques) if b not in dentro]
         is_ = [sum(M[c][b] for b in dentro) for c in range(n)]
         oos = [sum(M[c][b] for b in fuera) for c in range(n)]
         mejor = max(range(n), key=lambda c: is_[c])
+        elegidos[originales[mejor]] = elegidos.get(originales[mejor], 0) + 1
         puesto = sum(1 for c in range(n) if oos[c] <= oos[mejor])          # 1 = el peor, n = el mejor
         w = puesto / (n + 1)
         malas += int(math.log(w / (1 - w)) <= 0)
         total += 1
-    return {"pbo": round(malas / total, 3), "intentos": n, "bloques": n_bloques, "particiones": total}
+    # F2-03 (A1-Q-011): un PBO de 0 no implica ventaja. Con una rejilla heterogénea (p. ej. una combinación que pierde
+    # siempre) el mejor dentro de muestra cae siempre en la mitad buena fuera. «elegidos»: cuántas veces fue elegido cada
+    # intento (índice en `series`); pocos índices distintos = unas pocas combinaciones dominan.
+    return {"pbo": round(malas / total, 3), "intentos": n, "bloques": n_bloques, "particiones": total,
+            "elegidos": {str(k): v for k, v in sorted(elegidos.items(), key=lambda kv: -kv[1])},
+            "nota": "PBO bajo no es ventaja: solo dice que el mejor dentro de muestra no suele quedar en la mitad mala "
+                    "fuera. Mira el DSR y el exceso de mercado."}
 
 
 def exceso_mercado(trades, precio, monedas, alcista=None, cfg_lab=None):

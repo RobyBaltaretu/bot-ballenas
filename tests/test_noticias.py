@@ -570,7 +570,8 @@ class AnalisisSenior(unittest.TestCase):
         self.assertEqual(h24["siempre_compra_pct"], 50.0)                     # la referencia: solo SOL subió
         self.assertEqual(h24["confianza_alta"]["evaluadas"], 1)
         self.assertGreater(h24["mov_medio_pct"], 1)
-        self.assertEqual(m["horizontes"]["72h"], {"evaluadas": 0, "confianza_alta": {"evaluadas": 0}})
+        self.assertEqual(m["horizontes"]["72h"], {"evaluadas": 0, "dias": 0, "concluyente": False,
+                                                  "confianza_alta": {"evaluadas": 0, "dias": 0, "concluyente": False}})
         self.assertEqual(noticias_ia.marcador(est["posturas"], self.precios, self.ahora)["pendientes"], 2)
         self.assertNotIn(self.CLAVE, json.dumps(est))
 
@@ -616,7 +617,9 @@ class SinEfecto(unittest.TestCase):
         with open(os.path.join(RAIZ, "noticias_ia.py"), encoding="utf-8") as fh:
             texto = fh.read()
         importados = set(re.findall(r"(?m)^\s*(?:import|from)\s+(\w+)", texto))
-        self.assertLessEqual(importados, {"json", "os", "re", "time", "datetime", "noticias", "dotenv", "requests"})
+        # validacion: solo la utilidad estadística común (F2-03, IC por días del marcador); no lee nada del bot.
+        self.assertLessEqual(importados, {"json", "os", "re", "time", "datetime", "noticias", "dotenv", "requests",
+                                          "validacion"})
         for prohibido in ("hyperliquid", "/exchange", "config.json", "comandos_panel", "promociones", "liga_estado"):
             self.assertNotIn(prohibido, texto)
 

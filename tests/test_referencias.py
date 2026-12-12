@@ -32,8 +32,10 @@ class Referencias(unittest.TestCase):
         self.assertEqual(out["politica"]["caida_max_r"], 0.0)
 
     def test_ic_reproducible_y_contiene_la_media(self):
-        a = ref.comparar(SENALES * 10, POLITICA)["referencias"]["todas_validas"]["ic95_exceso_medio"]
-        b = ref.comparar(SENALES * 10, POLITICA)["referencias"]["todas_validas"]["ic95_exceso_medio"]
+        # F2-03: el IC remuestrea días; cada copia de las cuatro señales, un día distinto.
+        sen = [dict(s, ts=1_700_000_000 + i // 4 * 86400) for i, s in enumerate(SENALES * 10)]
+        a = ref.comparar(sen, POLITICA)["referencias"]["todas_validas"]["ic95_exceso_medio"]
+        b = ref.comparar(sen, POLITICA)["referencias"]["todas_validas"]["ic95_exceso_medio"]
         self.assertEqual(a, b)
         self.assertLessEqual(a[0], 0.5)
         self.assertGreaterEqual(a[1], 0.5)
@@ -146,8 +148,8 @@ class UpliftCerebro(unittest.TestCase):
         self.assertEqual([c["n"] for c in u["calibracion"]], [2, 2])
 
     def test_un_filtro_que_quita_lo_bueno_tiene_uplift_negativo(self):
-        s = [{"r": 1.0, "abrir": False, "prediccion": -0.1} for _ in range(30)] + \
-            [{"r": -0.2, "abrir": True, "prediccion": 0.1} for _ in range(30)]
+        s = [{"r": 1.0, "abrir": False, "prediccion": -0.1, "ts": 1_700_000_000 + i * 86400} for i in range(30)] + \
+            [{"r": -0.2, "abrir": True, "prediccion": 0.1, "ts": 1_700_000_000 + i * 86400} for i in range(30)]
         u = ref.uplift_cerebro(s)
         self.assertLess(u["r_incremental_medio"], 0)
         self.assertLess(u["ic95_r_incremental_medio"][1], 0)

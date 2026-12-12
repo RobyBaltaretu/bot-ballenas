@@ -527,28 +527,28 @@ class AnalisisProfundo(Base):
 
 # ====================================================================== evaluación
 class Evaluacion(Base):
-    def escribir_pred(self, n, direccion="alcista", ts0=AHORA - 40 * 86400, nivel="alto"):
+    def escribir_pred(self, n, direccion="alcista", ts0=AHORA - 40 * 86400, nivel="alto", paso=3600):
         filas = []
         for i in range(n):
-            filas.append({"evento": f"e{i}", "version": 1, "ts_analisis": ts0 + i * 3600, "ts_publicacion": ts0 + i * 3600 - 600,
-                          "ts_deteccion": ts0 + i * 3600 - 300, "categoria": "macro", "origen": "noticias",
+            filas.append({"evento": f"e{i}", "version": 1, "ts_analisis": ts0 + i * paso, "ts_publicacion": ts0 + i * paso - 600,
+                          "ts_deteccion": ts0 + i * paso - 300, "categoria": "macro", "origen": "noticias",
                           "fuente_principal": "fed_prensa", "nivel_impacto": nivel, "confianza": "alta",
                           "activos": [{"ticker": "ETH", "direccion": direccion}], "horizontes": ["corto"],
                           "precios": {"ETH": 100.0, "BTC": 100.0}})
         I._anexar(self.raiz, I.PREDICCIONES, filas)
 
     def test_acierto_referencia_y_sin_futuro(self):
-        self.escribir_pred(40)
+        self.escribir_pred(39, paso=86400)       # F2-03: 39 días distintos (concluyente exige 30 días, no 30 casos)
         # ETH sube 1 % por día desde el análisis; BTC plano
         precios = PreciosFn(lambda m, t: 100.0 if m == "BTC" or t < AHORA - 41 * 86400 else
                             100 * (1 + 0.01 * max(0, (t - (AHORA - 40 * 86400)) / 86400)))
         ev = I.evaluar(self.raiz, precios, None, AHORA)
         h24 = ev["por_horizonte"]["24h"]
-        self.assertEqual(h24["n"], 40)
+        self.assertEqual((h24["n"], h24["dias"]), (39, 39))
         self.assertEqual(h24["acierto_pct"], 100.0)
         self.assertTrue(h24["concluyente"])
         self.assertGreater(h24["mov_favor_ajustado_pct"], 0)
-        self.assertEqual(ev["por_horizonte"]["5m"], {"n": 0})       # sin datos por minuto no se inventa
+        self.assertEqual(ev["por_horizonte"]["5m"]["n"], 0)       # sin datos por minuto no se inventa
         self.assertFalse(ev["brier"]["aplica"])
         # cada precio pedido es del análisis en adelante (o del pasado solo para el «movimiento típico»)
         self.assertEqual(ev["latencia"]["deteccion_min"], 5.0)

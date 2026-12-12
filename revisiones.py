@@ -66,7 +66,7 @@ def revision_mensual(raiz, ahora=None):
         out["referencias_operadas"] = rf.comparar(senales, lambda s: s["operada"])
         juzg = sorted(rf.juzgadas_del_cerebro(regs), key=lambda r: r.get("ts") or 0)
         out["uplift_cerebro"] = rf.uplift_cerebro([{"r": r["resultado_r"], "abrir": bool(r["cerebro"].get("abrir")),
-                                                    "prediccion": r["cerebro"].get("prediccion")} for r in juzg])
+                                                    "prediccion": r["cerebro"].get("prediccion"), "ts": r.get("ts")} for r in juzg])
         out["concentracion_operadas"] = rf.concentracion(
             [{"r_neto": r.get("resultado_r"), "lado": r.get("lado"), "moneda": r.get("moneda"),
               "estrategia": r.get("modulo"), "cerrada_ts": r.get("cierre_ts")} for r in regs if r.get("tipo") == "real"])
@@ -117,10 +117,11 @@ def cuadro_mensual(raiz, desde_ts=None, ahora=None):
         mes = [o for o in ops.values() if o.get("estado") == "cerrada" and sumable_al_principal(o)
                and (iso_a_epoch(o.get("cerrada_ts")) or 0) >= desde_ts]
         rs = [o["r_neto"] for o in mes if o.get("r_neto") is not None]
+        dias_rs = [iso_a_epoch(o.get("cerrada_ts")) for o in mes if o.get("r_neto") is not None]
         fila("operaciones_cerradas", len(mes), "ledger (principal, FILL_REALISTA)")
         fila("pnl_neto_usd", round(sum(o["pnl_neto"] or 0 for o in mes), 2), "ledger")
         fila("r_medio", round(sum(rs) / len(rs), 4) if rs else None, "ledger")
-        fila("ic95_r_medio", rf.ic_bootstrap(rs), "bootstrap (referencias.ic_bootstrap)")
+        fila("ic95_r_medio", rf.ic_bootstrap(rs, dias_rs), "bootstrap por días de cierre (referencias.ic_bootstrap)")
         fila("caida_max_r", rf.caida_maxima(rs), "ledger")
         bruto = sum(abs(o.get("pnl_bruto") or 0) for o in mes)
         fila("costes_sobre_bruto", round(sum(o.get("comisiones") or 0 for o in mes) / bruto, 4) if bruto else None,
@@ -140,7 +141,7 @@ def cuadro_mensual(raiz, desde_ts=None, ahora=None):
         juzg = sorted((r for r in rf.juzgadas_del_cerebro(regs) if (r.get("ts") or 0) >= desde_ts),
                       key=lambda r: r.get("ts") or 0)
         u = rf.uplift_cerebro([{"r": r["resultado_r"], "abrir": bool(r["cerebro"].get("abrir")),
-                                "prediccion": r["cerebro"].get("prediccion")} for r in juzg])
+                                "prediccion": r["cerebro"].get("prediccion"), "ts": r.get("ts")} for r in juzg])
         fila("uplift_cerebro_r_medio", u.get("r_incremental_medio"), "aprendizaje.json (referencias.uplift_cerebro)")
         fila("uplift_cerebro_ic95", u.get("ic95_r_incremental_medio"), "aprendizaje.json")
     except (OSError, ValueError) as e:

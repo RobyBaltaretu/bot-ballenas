@@ -44,6 +44,7 @@ import time
 from datetime import datetime, timezone
 
 import noticias
+import validacion as vd
 
 URL_GROQ = "https://api.groq.com/openai/v1/chat/completions"
 MODELO_DEFECTO = "openai/gpt-oss-120b"
@@ -503,11 +504,16 @@ def _precio_ref(moneda, precios, ahora, mercado=None):
     return {"moneda": moneda, "serie": serie, "precio": p} if p else None
 
 
+def _ic_pct(valores, dias):
+    r = vd.ic_por_bloques(valores, dias, nivel=0.90)
+    return [round(r["inferior"] * 100, 2), round(r["superior"] * 100, 2)] if r and r["inferior"] is not None else None
+
+
 def marcador(posturas, precios, ahora=None, horizontes=HORIZONTES_MARCADOR):
     """¿Aciertan las posturas de la IA? Para cada horizonte (horas): de las posturas de compra o venta ya vencidas, cuántas
     acertaron la dirección (precio de la moneda h horas después frente al de cuando se analizó, velas de 1 h archivadas),
     el movimiento medio a favor en % y, como referencia, cuántas veces habría acertado decir SIEMPRE «compra». También
-    solo las de confianza alta. Con menos de 30 casos no es concluyente (lo dice la nota)."""
+    solo las de confianza alta. F2-03: IC por bloques de días y «concluyente» solo con 30 días distintos."""
     ahora = time.time() if ahora is None else ahora
     out = {}
     for hz in horizontes:
@@ -525,24 +531,32 @@ def marcador(posturas, precios, ahora=None, horizontes=HORIZONTES_MARCADOR):
             if not p1:
                 continue
             r = p1 / p["precio"] - 1
-            fila = (r * (1 if p["postura"] == "compra" else -1), r)
+            fila = (r * (1 if p["postura"] == "compra" else -1), r, vd.dia_utc(p.get("ts")))
             total.append(fila)
             if p.get("confianza") == "alta":
                 alta.append(fila)
 
         def resumir(filas):
+            # F2-03 (A3-I-004): posturas del mismo día comparten movimiento de mercado; la unidad es el día UTC.
             n = len(filas)
             if not n:
-                return {"evaluadas": 0}
-            return {"evaluadas": n, "aciertos": sum(1 for a, _ in filas if a > 0),
-                    "acierto_pct": round(sum(1 for a, _ in filas if a > 0) / n * 100, 1),
-                    "siempre_compra_pct": round(sum(1 for _, r in filas if r > 0) / n * 100, 1),
-                    "mov_medio_pct": round(sum(a for a, _ in filas) / n * 100, 2)}
+                return {"evaluadas": 0, "dias": 0, "concluyente": False}
+            dias = [d for _, _, d in filas]
+            n_dias = len(set(dias))
+            frente = [(1.0 if a > 0 else 0.0) - (1.0 if r > 0 else 0.0) for a, r, _ in filas]
+            return {"evaluadas": n, "dias": n_dias, "aciertos": sum(1 for a, _, _ in filas if a > 0),
+                    "acierto_pct": round(sum(1 for a, _, _ in filas if a > 0) / n * 100, 1),
+                    "siempre_compra_pct": round(sum(1 for _, r, _ in filas if r > 0) / n * 100, 1),
+                    "mov_medio_pct": round(sum(a for a, _, _ in filas) / n * 100, 2),
+                    "ic_acierto_pct": _ic_pct([1.0 if a > 0 else 0.0 for a, _, _ in filas], dias),
+                    "frente_siempre_compra_pp": round(sum(frente) / n * 100, 1),
+                    "ic_frente_siempre_compra_pp": _ic_pct(frente, dias),
+                    "ic_unidad": "día UTC de la postura", "concluyente": n_dias >= vd.MIN_DIAS_CONCLUYENTE}
         out[f"{hz}h"] = dict(resumir(total), confianza_alta=resumir(alta))
     pendientes = sum(1 for p in posturas or () if isinstance(p, dict) and (p.get("ts") or 0) + horizontes[0] * 3600 > ahora)
     return {"horizontes": out, "pendientes": pendientes, "registradas": len(posturas or ()),
-            "nota": "Dirección del precio de la moneda de la postura desde que se analizó, con velas de 1 h. Con menos de "
-                    "30 casos no es concluyente. «Decir siempre compra» es la referencia: si la IA no la supera, sus "
+            "nota": "Dirección del precio de la moneda de la postura desde que se analizó, con velas de 1 h. Las del mismo "
+                    "día no son independientes: el IC remuestrea días y con menos de 30 días distintos no es concluyente. «Decir siempre compra» es la referencia: si la IA no la supera, sus "
                     "posturas no aportan."}
 
 

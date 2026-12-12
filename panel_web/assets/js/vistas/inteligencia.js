@@ -369,18 +369,25 @@ export function alertas(d) {
 // ------------------------------------------------------------------ evaluación
 function resumenFila(x) {
   if (!x || !x.n) return chip("sin casos aún", null, {punto: false});
-  if (!x.concluyente) return chip(`${x.n} casos: no concluyente`, "aviso", {punto: false});
-  return x.acierto_pct > x.siempre_alcista_pct ? chip("mejor que «siempre alcista»", "ok", {punto: false})
-    : chip("no mejora a «siempre alcista»", "mal", {punto: false});
+  // F2-03: la unidad es el día del análisis; concluyente solo con 30 días distintos.
+  if (!x.concluyente) return chip(`${x.n} casos en ${x.dias ?? "?"} días: no concluyente`, "aviso", {punto: false});
+  const ic = x.ic_frente_siempre_alcista_pp;
+  if (ic && ic[0] > 0) return chip("mejor que «siempre alcista»", "ok", {punto: false});
+  if (ic && ic[1] < 0) return chip("peor que «siempre alcista»", "mal", {punto: false});
+  return chip("no se distingue de «siempre alcista»", "aviso", {punto: false});
 }
+
+const difIc = (v, ic) => (v == null ? "—" : `${conSigno(v, 1, " pp")}${ic ? ` [${conSigno(ic[0], 1)}; ${conSigno(ic[1], 1)}]` : ""}`);
 
 function tablaResumen(titulo, obj, nombre = "Grupo") {
   const filas = Object.entries(obj || {}).map(([k, x]) => ({k, ...x}));
   return tabla([
     {t: nombre, v: (x) => x.k},
     {t: "Casos", v: (x) => x.n, der: true},
+    {t: "Días", v: (x) => x.dias ?? "—", der: true},
     {t: "Acierta la dirección", v: (x) => pctTxt(x.acierto_pct), der: true},
     {t: "«Siempre alcista»", v: (x) => pctTxt(x.siempre_alcista_pct), der: true},
+    {t: "Diferencia (IC90 por días)", v: (x) => difIc(x.frente_siempre_alcista_pp, x.ic_frente_siempre_alcista_pp), der: true},
     {t: "Mov. a favor", v: (x) => (x.mov_favor_pct == null ? "—" : conSigno(x.mov_favor_pct, 2, " %")), der: true},
     {t: "Ajustado por BTC", v: (x) => (x.mov_favor_ajustado_pct == null ? "—" : conSigno(x.mov_favor_ajustado_pct, 2, " %")), der: true},
     {t: "Lectura", v: resumenFila},
@@ -393,13 +400,13 @@ export function evaluacion(d, marcadorViejo) {
   const fp = e.falsos_positivos || {}, fn = e.falsos_negativos || {}, lat = e.latencia || {}, co = e.coste || {};
   return [
     h("p", {clase: "tenue"}, `${e.predicciones} predicciones congeladas (cada análisis guarda lo que dijo y el precio conocido entonces). ` +
-      `Con menos de ${e.min_casos} casos nada es concluyente. Calculado ${hace(e.ts, d.ahora)}.`),
+      `Los casos del mismo día no son independientes: con menos de ${e.min_casos} días distintos nada es concluyente. Calculado ${hace(e.ts, d.ahora)}.`),
     tablaResumen("Por horizonte (precios POSTERIORES al análisis)", e.por_horizonte, "Horizonte"),
     tablaResumen("En el horizonte que dijo el análisis", {"su horizonte": e.en_su_horizonte}, "—"),
     plegable("Por categoría, fuente y activo", false, tablaResumen("Por categoría", e.por_categoria, "Categoría"),
       tablaResumen("Por fuente principal", e.por_fuente, "Fuente"), tablaResumen("Por activo", e.por_activo, "Activo")),
     plegable("Calibración", false, tablaResumen("Según la confianza que declaró la IA", e.calibracion_confianza, "Confianza"),
-      tabla([{t: "Nivel de impacto", v: (x) => x.k}, {t: "Casos", v: (x) => x.n, der: true},
+      tabla([{t: "Nivel de impacto", v: (x) => x.k}, {t: "Casos", v: (x) => x.n, der: true}, {t: "Días", v: (x) => x.dias ?? "—", der: true},
         {t: "Movimiento medio a 24 h (en valor absoluto)", v: (x) => pctTxt(x.mov_abs_medio_pct), der: true},
         {t: "Lectura", v: (x) => (x.concluyente ? "concluyente" : "no concluyente")}],
       Object.entries(e.calibracion_impacto || {}).map(([k, x]) => ({k, ...x})), {titulo: "¿Se mueve más lo que se puntúa con más impacto?", vacioTexto: "Sin casos."})),

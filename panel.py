@@ -628,7 +628,29 @@ def estrategias_operativas():
     return {"modo": modo, "filas": filas, "mercados": mercados, "regimen_btc": bool(reg.get("activo")),
             # 12/12/2026 (Roberto): estrategias fuera del filtro de régimen y qué se hace fuera del piloto.
             "regimen_excluidas": list(reg.get("excluir_estrategias") or []),
+            "regimen_validacion": validacion_regimen(),
             "fuera_del_piloto": sim.get("fuera_del_piloto", "sombra") if mercados else None}
+
+
+def validacion_regimen(ruta=None):
+    """F2-03 (A1-Q-016): ¿está validado el filtro de régimen de BTC o es de criterio? Solo con el estudio
+    (`python investigacion.py --estudio-regimen`) que da un IC por bloques de días por encima de 0."""
+    ruta = ruta or os.path.join(AQUI, "registro", "estudio_regimen_btc.json")
+    est = leer_json(ruta, None) if os.path.exists(ruta) else None
+    if not isinstance(est, dict):
+        return {"estado": "criterio", "texto": "de criterio: no hay estudio del filtro"}
+    ic = est.get("ic_diferencia_dias")
+    f = str(est.get("fecha") or "")[:10]
+    fecha_est = f"{f[8:10]}/{f[5:7]}/{f[:4]}" if len(f) == 10 else (f or "?")
+    if ic and est.get("validado"):
+        return {"estado": "validado", "fecha": fecha_est, "ic": ic,
+                "texto": f"validado por el estudio del {fecha_est} (IC por días por encima de 0)"}
+    if ic:
+        return {"estado": "criterio", "fecha": fecha_est, "ic": ic,
+                "texto": f"de criterio: en el estudio del {fecha_est} el IC por días no queda por encima de 0"}
+    return {"estado": "criterio", "fecha": fecha_est,
+            "texto": f"de criterio: el estudio del {fecha_est} solo tiene una prueba de signos sobre pares que no son "
+                     "independientes; hace falta repetirlo (python investigacion.py --estudio-regimen)"}
 
 
 def resumen_ampliaciones():

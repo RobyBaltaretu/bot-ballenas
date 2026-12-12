@@ -532,14 +532,16 @@ class EstudioRegimen(unittest.TestCase):
         r = investigacion.resumir_regimen([self.par("4h", -0.1, 0.1)] * 10)
         self.assertEqual((r["pares"], r["mejora_en"]), (10, 10))
         self.assertLess(r["p_signos"], 0.01)
-        self.assertIn("pista, no una estrategia", r["lectura"])
+        # F2-03: la prueba de signos sola no valida el filtro (los pares no son independientes)
+        self.assertIn("CRITERIO", r["lectura"])
+        self.assertFalse(r["validado"])
 
     def test_mezcla_no_se_lleva_a_investigacion(self):
         filas = [self.par("1h", -0.1, 0.1), self.par("1h", 0.1, -0.1)] * 3
         r = investigacion.resumir_regimen(filas)
         self.assertEqual(r["mejora_en"], 3)
         self.assertGreater(r["p_signos"], 0.5)
-        self.assertIn("no se lleva a investigación", r["lectura"])
+        self.assertIn("no validado", r["lectura"])
         self.assertEqual(r["por_intervalo"]["1h"]["pares"], 6)
 
     def test_sin_pares(self):

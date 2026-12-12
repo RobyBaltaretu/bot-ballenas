@@ -275,10 +275,10 @@ def btc_alcista_en(btc_ctx, t):
 
 
 # ============================================================ examen
-def simular_idea(defn, mercados, btc, c, fees, filtro_universo=None):
+def simular_idea(defn, mercados, btc, c, fees, filtro_universo=None, salida_fija=None):
     import laboratorio as lab
     from riesgo import costes_excesivos
-    salida, barras = salida_de(defn, c["salida"])
+    salida, barras = salida_fija or salida_de(defn, c["salida"])
     trades = []
     for m in mercados:
         ctx = m.ctx
@@ -586,13 +586,54 @@ def estudio_salidas(max_minutos=180, rapido=False, presupuesto=300):
 
 
 # ============================================================ estudio: ¿ayuda operar a favor de la tendencia de BTC?
-ESTUDIO_REGIMEN_SALIDA = "sin_objetivo"          # la salida que mejor salió en el estudio de salidas del 04/11
+ESTUDIO_REGIMEN_SALIDA = "produccion"   # F2-03 (A1-Q-016): la salida de producción (config «salida»); antes
+                                        # «sin_objetivo», elegida con el estudio de salidas sobre los mismos datos
+ESTUDIO_REGIMEN_BARRAS = 30             # tiempo máximo con la salida de producción (como la salida «media»)
 ESTUDIO_REGIMEN_SL = 2.0
 
 
-def resumir_regimen(filas):
+def ic_regimen(pares_ops, nivel=0.90, iteraciones=2000, semilla=12345):
+    """F2-03 (A1-Q-016): IC de la diferencia media «con filtro − sin filtro» remuestreando DÍAS enteros a la vez para
+    todos los pares (los 20 pares comparten monedas, periodo y efecto de mercado: no son 20 observaciones
+    independientes). pares_ops: [{"sin": [(día, R)], "con": [(día, R)]}]. Devuelve {inferior, superior, dias} o None."""
+    por_par = []
+    dias = set()
+    for p in pares_ops:
+        g = {}
+        for lado in ("sin", "con"):
+            for d, r in p[lado]:
+                x = g.setdefault(d, {"sin": [0.0, 0], "con": [0.0, 0]})[lado]
+                x[0] += r
+                x[1] += 1
+                dias.add(d)
+        por_par.append(g)
+
+    def est(muestra):
+        difs = []
+        for g in por_par:
+            t = {"sin": [0.0, 0], "con": [0.0, 0]}
+            for d in muestra:
+                if d in g:
+                    for lado in t:
+                        t[lado][0] += g[d][lado][0]
+                        t[lado][1] += g[d][lado][1]
+            if t["sin"][1] and t["con"][1]:
+                difs.append(t["con"][0] / t["con"][1] - t["sin"][0] / t["sin"][1])
+        return sum(difs) / len(difs) if difs else None
+
+    import validacion as vd
+    lim = vd.bootstrap_dias(list(dias), est, nivel, iteraciones, semilla)
+    if not lim:
+        return None
+    return {"nivel": nivel, "inferior": round(lim[0], 4), "superior": round(lim[1], 4), "dias": len(dias),
+            "unidad": "día UTC de entrada"}
+
+
+def resumir_regimen(filas, pares_ops=None):
     """Pares «sin filtro» / «con filtro a favor de BTC» del MISMO disparador, intervalo y salida. Responde una sola
-    pregunta fijada de antemano: ¿mejora el filtro de forma consistente? Prueba de signos de una cola (p) sobre los pares."""
+    pregunta fijada de antemano: ¿mejora el filtro de forma consistente? La prueba de signos (p) trata los pares como
+    independientes y no lo son; F2-03: la lectura la da el IC por bloques de días (ic_regimen) sobre la diferencia
+    agregada. «validado» solo si su extremo inferior es > 0."""
     if not filas:
         return {"pares": 0, "mejora_en": 0, "diferencia_media_r": None, "p_signos": None, "por_intervalo": {},
                 "lectura": "Sin pares evaluables (pocas operaciones)."}
@@ -608,14 +649,22 @@ def resumir_regimen(filas):
                       "r_sin": round(sum(f["r_sin"] for f in g) / len(g), 4), "r_con": round(sum(f["r_con"] for f in g) / len(g), 4),
                       "ops_sin": sum(f["n_sin"] for f in g), "ops_con": sum(f["n_con"] for f in g)}
     media = sum(dif) / n
-    lectura = (f"El filtro mejora el R medio en {mejora} de {n} pares ({media:+.3f} R de diferencia media; prueba de signos p = {p:.3f}). ")
-    lectura += ("Es una pista, no una estrategia: cualquier combinación elegida tendrá que pasar el examen normal de la investigación."
-                if p < 0.05 and media > 0 else "No hay mejora consistente: no se lleva a investigación.")
+    ic = ic_regimen(pares_ops) if pares_ops else None
+    validado = bool(ic and ic["inferior"] > 0)
+    lectura = (f"El filtro mejora el R medio en {mejora} de {n} pares ({media:+.3f} R de diferencia media; prueba de signos "
+               f"p = {p:.3f}, que trata los pares como independientes y no lo son). ")
+    if ic:
+        lectura += (f"IC{int(ic['nivel'] * 100)} por bloques de días ({ic['dias']} días): [{ic['inferior']:+.3f}; "
+                    f"{ic['superior']:+.3f}] R. ")
+        lectura += ("Con el IC por encima de 0, el filtro queda VALIDADO por este estudio (fuera de muestra, sin holdout)."
+                    if validado else "El IC no queda por encima de 0: el filtro es de CRITERIO, no validado.")
+    else:
+        lectura += "Sin IC por días (sin operaciones por día): el filtro es de CRITERIO, no validado."
     return {"pares": n, "mejora_en": mejora, "diferencia_media_r": round(media, 4), "p_signos": round(p, 4),
-            "por_intervalo": por_iv, "lectura": lectura}
+            "ic_diferencia_dias": ic, "validado": validado, "por_intervalo": por_iv, "lectura": lectura}
 
 
-def estudio_regimen_btc(max_minutos=120, rapido=False, presupuesto=300):
+def estudio_regimen_btc(max_minutos=120, rapido=False, presupuesto=300, salida=ESTUDIO_REGIMEN_SALIDA):
     """Cada disparador del estudio de salidas, con y sin el filtro «a favor de la tendencia de BTC» (BTC sobre su media de
     200 velas para largos, bajo ella para cortos). Solo fuera de muestra: no abre el holdout ni cuenta como variante,
     porque aquí no se elige ni se aprueba nada. Si sale una hipótesis, pasará después el examen normal."""
@@ -628,7 +677,8 @@ def estudio_regimen_btc(max_minutos=120, rapido=False, presupuesto=300):
     lab.configurar_globales(c)
     fees = (c["comisiones"]["taker_pct"] / 100, c["comisiones"]["maker_pct"] / 100)
     cfg = c["laboratorio"]
-    t0, filas, completo = time.time(), [], True
+    t0, filas, completo, pares_ops = time.time(), [], True, []
+    fija = (dict(c["salida"]), ESTUDIO_REGIMEN_BARRAS) if salida == "produccion" else None
     datos = lab.preparar_datos(c, Api(usar_cache=True, presupuesto=presupuesto), int(time.time() // 3600 * 3600) * 1000, rapido)
     inicio = time.time()          # el límite de minutos es para calcular: la descarga no cuenta (antes se lo comía entero)
     print(f"Datos listos en {(inicio - t0) / 60:.1f} min. Empiezo las comparaciones.", flush=True)
@@ -645,8 +695,9 @@ def estudio_regimen_btc(max_minutos=120, rapido=False, presupuesto=300):
                 break
             res = {}
             for nombre, filtros in (("sin", []), ("con", [{"tipo": "a_favor_btc"}])):
-                defn = {"disparador": disp, "filtros": filtros, "salida": ESTUDIO_REGIMEN_SALIDA, "sl_atr": ESTUDIO_REGIMEN_SL, "intervalo": iv}
-                trades, salida, barras = simular_idea(defn, ms, datos["btc"][iv], c, fees, datos["filtro_universo"][iv])
+                defn = {"disparador": disp, "filtros": filtros, "salida": salida if fija is None else "sin_objetivo",
+                        "sl_atr": ESTUDIO_REGIMEN_SL, "intervalo": iv}
+                trades, _, _ = simular_idea(defn, ms, datos["btc"][iv], c, fees, datos["filtro_universo"][iv], fija)
                 oos = vd.en_tramo_purgado(trades, ini, ho_ini, embargo)
                 res[nombre] = oos
             if len(res["sin"]) < MIN_OPS_ETAPA1 or len(res["con"]) < MIN_OPS_ETAPA1:
@@ -657,15 +708,16 @@ def estudio_regimen_btc(max_minutos=120, rapido=False, presupuesto=300):
                           "n_sin": len(res["sin"]), "n_con": len(res["con"]),
                           "r_sin": round(sum(x["r"] for x in res["sin"]) / len(res["sin"]), 4),
                           "r_con": round(sum(x["r"] for x in res["con"]) / len(res["con"]), 4)})
+            pares_ops.append({k: [(int(x["t"] // 86400), x["r"]) for x in res[k]] for k in ("sin", "con")})
             print(f"  {iv} {filas[-1]['disparo']}: sin filtro {filas[-1]['r_sin']:+.3f} R ({filas[-1]['n_sin']}), "
                   f"con filtro {filas[-1]['r_con']:+.3f} R ({filas[-1]['n_con']})", flush=True)
-    resumen = resumir_regimen(filas)
+    resumen = resumir_regimen(filas, pares_ops)
     if not completo and not filas:
         resumen["lectura"] = "Se acabó el tiempo antes de comparar ningún par: no dice nada del filtro. Relanzar con más minutos."
     elif not completo:
         resumen["lectura"] += " (Incompleto: se acabó el tiempo antes de probar todos los disparadores.)"
     res = dict(resumen, completo=completo, fecha=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               minutos_datos=round((inicio - t0) / 60, 1), minutos=round((time.time() - inicio) / 60, 1), salida=ESTUDIO_REGIMEN_SALIDA, sl_atr=ESTUDIO_REGIMEN_SL, filas=filas)
+               minutos_datos=round((inicio - t0) / 60, 1), minutos=round((time.time() - inicio) / 60, 1), salida=salida, sl_atr=ESTUDIO_REGIMEN_SL, filas=filas)
     os.makedirs(DIR_REGISTRO, exist_ok=True)
     with open(os.path.join(DIR_REGISTRO, "estudio_regimen_btc.json"), "w", encoding="utf-8") as fh:
         json.dump(res, fh, ensure_ascii=False, indent=1)
@@ -675,6 +727,7 @@ def estudio_regimen_btc(max_minutos=120, rapido=False, presupuesto=300):
 # Hipótesis fijada ANTES de mirar (22/11/2026): no abrir desde 12 h antes hasta 2 h después de una cita macro programada
 # de EE. UU. (FOMC o IPC) mejora el R medio. Una sola ventana: probar muchas y quedarse con la mejor sería trampa.
 ESTUDIO_MACRO_VENTANA = (12, 2)
+ESTUDIO_MACRO_SALIDA = "sin_objetivo"     # la del estudio del 22/11 (no cambia con F2-03)
 
 
 def estudio_macro(max_minutos=120, rapido=False, presupuesto=300):
@@ -708,7 +761,7 @@ def estudio_macro(max_minutos=120, rapido=False, presupuesto=300):
             if time.time() - inicio > max_minutos * 60:
                 completo = False
                 break
-            defn = {"disparador": disp, "filtros": [], "salida": ESTUDIO_REGIMEN_SALIDA, "sl_atr": ESTUDIO_REGIMEN_SL, "intervalo": iv}
+            defn = {"disparador": disp, "filtros": [], "salida": ESTUDIO_MACRO_SALIDA, "sl_atr": ESTUDIO_REGIMEN_SL, "intervalo": iv}
             trades, _, _ = simular_idea(defn, ms, datos["btc"][iv], c, fees, datos["filtro_universo"][iv])
             oos = vd.en_tramo_purgado(trades, ini, ho_ini, embargo)
             cerca = [x for x in oos if cal.en_ventana(x["t"], eventos, antes, despues)]

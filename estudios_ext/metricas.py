@@ -4,10 +4,8 @@ Los retornos son FRACCIONES DIARIAS del capital (0,01 = +1 %). Se anualiza con 3
 
 import itertools
 import math
-from statistics import NormalDist
 
 ANIO = 365.0
-_N = NormalDist()
 
 
 def media_desv(xs):
@@ -79,21 +77,14 @@ def asimetria_curtosis(xs):
 
 def sharpe_deflactado(xs, n_pruebas=1):
     """Probabilidad de que el Sharpe verdadero supere el que cabría esperar por azar tras `n_pruebas` intentos
-    (Bailey y López de Prado). Con n_pruebas=1 es la probabilidad de que el Sharpe sea > 0. Entre 0 y 1; > 0,95 es sólido."""
-    n = len(xs)
-    if n < 30:
+    (Bailey y López de Prado). Con n_pruebas=1 es la probabilidad de que el Sharpe sea > 0. Entre 0 y 1; > 0,95 es sólido.
+    F2-03 (A1-Q-011): delega en validacion.deflated_sharpe, la única implementación (antes calculaba el umbral con la
+    desviación de estimación del propio Sharpe en vez de la dispersión de los Sharpe entre pruebas)."""
+    if len(xs) < 30:
         return 0.0
-    m, s = media_desv(xs)
-    if s == 0:
-        return 0.0
-    sr = m / s                                   # Sharpe diario (sin anualizar)
-    asim, curt = asimetria_curtosis(xs)
-    var_sr = max(1e-12, (1 - asim * sr + (curt - 1) / 4 * sr * sr) / (n - 1))
-    sr0 = 0.0
-    if n_pruebas > 1:
-        g = 0.5772156649
-        sr0 = math.sqrt(var_sr) * ((1 - g) * _N.inv_cdf(1 - 1 / n_pruebas) + g * _N.inv_cdf(1 - 1 / (n_pruebas * math.e)))
-    return _N.cdf((sr - sr0) / math.sqrt(var_sr))
+    import validacion as vd
+    r = vd.deflated_sharpe(list(xs), n_pruebas)
+    return r["dsr"] if r else 0.0
 
 
 def pbo_cscv(series, bloques=8):

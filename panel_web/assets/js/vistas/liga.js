@@ -64,6 +64,7 @@ function ficha(f) {
     ["Operaciones cerradas", m.n_cerradas], ["Días naturales · efectivos", `${num(m.dias_naturales, 1)} · ${m.dias_efectivos ?? "—"}`],
     ["n efectivo", m.n_efectivo], ["R medio neto (bruto)", m.r_neto_medio != null ? `${conSigno(m.r_neto_medio, 3)} R (${conSigno(m.r_bruto_medio, 3)} R)` : null],
     [`Intervalo IC${Math.round((m.nivel_confianza || 0.9) * 100)}`, ic(m.ic_r_neto)],
+    ["Unidad del intervalo", m.ic_unidad ? `${m.ic_unidad} (${m.ic_dias ?? "?"} días; las operaciones del mismo día cuentan juntas)` : null],
     ["PnL hipotético (sombras)", m.pnl_hipotetico_r != null ? `${conSigno(m.pnl_hipotetico_r, 2)} R` : null],
     ["PnL simulado (cuenta ficticia)", m.pnl_simulado_usd != null ? `${conSigno(m.pnl_simulado_usd, 2)} $` : null],
     ["Caída máxima", m.caida_max_r != null ? `${num(m.caida_max_r, 2)} R` : (m.caida_max_pct != null ? `${num(m.caida_max_pct, 1)} %` : null)],

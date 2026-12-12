@@ -29,6 +29,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | 40aab67 | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
 | F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | 6059e0d | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
 | F1-08 | A2-S-003, A2-S-008 | hecha | 8246e79 | no (config_panel.py, panel.py y el frontal son «sin efecto») |
+| F2-03 | A1-Q-011, A1-Q-014, A1-Q-016, A3-I-004 (parte estadística) | hecha (el estudio de régimen hay que repetirlo en el PC) | (este commit) | cambia (validacion, laboratorio, liga, liga_metricas, liga_politica v2) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -67,7 +68,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Sigue la fase 2 (F2-03 → F3-02, luego F2-01…).
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03 hecha; sigue F3-02, luego F2-01…
 
 ## Notas por tarea
 
@@ -382,3 +383,45 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - Pruebas: `tests/test_restaurar_lista_blanca.py` (5; con el código anterior fallan las 5) y
   `test_config_panel.ApiConfig.test_restaurar_dice_lo_no_restaurado`. Batería: 1613 OK.
 - No cambia la huella. No cambia ninguna entrada del simulado.
+
+### F2-03 · Una sola utilidad estadística: IC por bloques de días y un solo DSR
+
+- Antes (`F2-03_antes.txt` en el scratchpad): con 60 operaciones en 6 días (racimos del mismo día) el IC90 de la liga
+  (`referencias.ic_bootstrap`, i.i.d. por operación) era [0,247; 0,437]; el laboratorio calculaba el DSR con
+  `reg_var.total()` = 1 098 pruebas y la liga con 27 familias y R por OPERACIÓN; `inteligencia._resumen` daba
+  «concluyente» con 30 casos aunque fueran de un día; el marcador de noticias no decía nada de días (el panel lo daba por
+  concluyente con 30); el estudio de régimen solo tenía una prueba de signos sobre 20 pares que no son independientes.
+- **Utilidad común** (`validacion`): `dia_utc`, `bootstrap_dias` (remuestrea días enteros, en bloques de días seguidos
+  si se pide) e `ic_por_bloques(valores, dias)` → {inferior, superior, media, n, dias, unidad, concluyente}; concluyente
+  solo con `MIN_DIAS_CONCLUYENTE` = 30 días distintos. `dsr_por_dias(observaciones, n_pruebas, var_sr)`: R sumado por
+  día y N = familias, con «unidad» y «varianza_origen».
+- **Liga**: `liga_metricas._ic(xs, dias, nivel)` usa `ic_por_bloques` (R neto y uplift, también los de la base sin filtro
+  y la agresiva en `liga.py`); publica `ic_unidad` e `ic_dias`; el DSR es `dsr_por_dias` con las familias. Con los
+  datos del ejemplo el IC90 pasa a [0,095; 0,626]. Política de puertas v2 (`liga_politica.VERSION_POLITICA` 2, vigente
+  desde el 12/12, `unidad_ic: dia_utc`): los umbrales no cambian; las puertas tardarán más en abrirse.
+  **Diferencia con el plan:** el plan dice que las participantes empiezan una versión nueva. No lo hago: las operaciones
+  medidas no cambian, solo cómo se juzgan, y la huella de las participantes (`liga.CODIGO_*`) no incluye el evaluador.
+  Las versiones vivas guardan la copia v1 de la política (mismos umbrales) y se juzgan ya con el IC por días.
+- **Laboratorio**: el DSR usa `n_variantes` (familias, el mismo N que la liga: 27) en vez de `reg_var.total()` (1 098).
+  Con menos pruebas el umbral de Sharpe baja (lo decidió Roberto el 02/12 para la liga, A-04; la auditoría pide el mismo N
+  en los dos sitios). El PBO dice qué combinaciones de la rejilla gana dentro de muestra (`elegidos`) y que un PBO bajo no
+  es ventaja. El bootstrap por bloques de 10 operaciones del veredicto del laboratorio no se toca (no es i.i.d.).
+- **Referencias y revisiones**: `referencias.ic_bootstrap(difs, dias, …)` delega en `ic_por_bloques` (sin generador
+  propio); `comparar`, `uplift_cerebro` y la comparación homogénea del cerebro remuestrean días; `revisiones` pasa el día
+  de cierre. `estudios_ext.metricas.sharpe_deflactado` delega en `validacion.deflated_sharpe` (era una tercera fórmula).
+- **Marcadores de la IA**: `inteligencia._resumen` y `noticias_ia.marcador` dan días, acontecimientos, IC por días del
+  acierto, la diferencia frente a «siempre alcista / siempre compra» con su IC y «concluyente» solo con 30 días. El panel
+  enseña «N casos en D días: no concluyente» y, con 30 días, «mejor / peor / no se distingue» según el IC de la
+  diferencia.
+- **Estudio de régimen** (`investigacion.ic_regimen`): IC por días de la diferencia agregada, remuestreando los mismos
+  días en los 20 pares; `validado` solo si el extremo inferior es > 0. La salida pasa a la de producción (config
+  `salida`, 30 velas; el estudio macro sigue con «sin_objetivo»). La ficha de Estrategias dice si el filtro está
+  validado o es de criterio (`panel.validacion_regimen`). **Hoy: de criterio**, porque el estudio del 13/11 solo tenía la
+  prueba de signos. Repetirlo necesita los datos del laboratorio, que no están en la nube: lo lanza Roberto con
+  `python investigacion.py --estudio-regimen` (o lo dejo para la entrega). No se toca el filtro.
+- Pruebas: `tests/test_ic_por_dias.py` (10; con el código anterior fallan las 10). Actualizadas: `test_referencias`
+  (las señales llevan su día), `test_inteligencia` (39 días distintos para ser concluyente), `test_noticias` (el marcador
+  lleva días; `noticias_ia` puede importar `validacion`, que solo es estadística), `test_veredicto_analista` (la prueba
+  de signos sola ya no valida). `CONFIGURACION_EFECTIVA.md` regenerado (política v2). Batería: 1623 OK.
+- No reduce entradas del simulado: hoy ninguna estrategia opera por un nivel de la liga (ruptura y fuerza operan por
+  configuración). Cambia la huella.

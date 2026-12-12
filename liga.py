@@ -30,6 +30,7 @@ import time
 import estados_estrategia as ee
 import liga_metricas as lm
 import liga_politica as lp
+import validacion as vd
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ESQUEMA = 1
@@ -704,7 +705,7 @@ class Liga:
             # Emparejado sobre TODAS las señales de la base: política = R si pasa el filtro, 0 si no; referencia = R.
             difs = [(p["r_neto"] if p["id"] in ids else 0.0) - p["r_neto"] for p in todas]
             m["uplift_medio"] = round(sum(difs) / len(difs), 4) if difs else None
-            m["ic_uplift"] = lm._ic(difs, nc)
+            m["ic_uplift"] = lm._ic(difs, [vd.dia_utc(p.get("ts_entrada")) for p in todas], nc)
             m["referencia_nota"] = "uplift frente a operar TODAS las señales de ruptura 4 h (mismos costes y salidas)"
         elif reg.get("referencia") == "mercado":
             con_ref = [p for p in muestra if p.get("r_neto") is not None and p.get("cierre_ts")
@@ -721,7 +722,7 @@ class Liga:
             refs = [x for x in ag.get("referencias") or () if x.get("_version") == ag.get("version") and x["t"] >= desde]
             difs = [(x["r"] if x["pasa"] else 0.0) - x["r"] for x in refs]
             m["uplift_medio"] = round(sum(difs) / len(difs), 4) if difs else None
-            m["ic_uplift"] = lm._ic(difs, self.lg.get("nivel_confianza", 0.90))
+            m["ic_uplift"] = lm._ic(difs, [vd.dia_utc(x["t"]) for x in refs], self.lg.get("nivel_confianza", 0.90))
             m["n_con_referencia"] = len(refs)
             m["referencia_nota"] = ("uplift frente a la regla base sin filtros (ruptura_15m en los dos lados y con "
                                     "cualquier stop), señal a señal, con las mismas velas, salidas y costes")

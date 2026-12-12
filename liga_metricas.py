@@ -109,8 +109,16 @@ def _media(xs):
     return sum(xs) / len(xs) if xs else None
 
 
-def _ic(xs, nivel, iteraciones=2000):
-    return rf.ic_bootstrap(xs, iteraciones=iteraciones, semilla=12345, nivel=nivel)
+UNIDAD_IC = "día UTC de entrada"
+
+
+def _ic(xs, dias, nivel, iteraciones=2000):
+    """F2-03 (A1-Q-014): IC de la media por bloques de DÍAS (validacion.ic_por_bloques), no remuestreando operaciones
+    una a una: las del mismo cierre y lado entran o salen juntas. Sigue devolviendo [inferior, superior] (o None)."""
+    r = vd.ic_por_bloques(xs, dias, nivel=nivel, iteraciones=iteraciones)
+    if not r or r["inferior"] is None:
+        return None
+    return [r["inferior"], r["superior"]]
 
 
 def _subperiodos(cerradas, k):
@@ -156,11 +164,18 @@ def metricas(propuestas, ahora, nivel_confianza=0.90, n_variantes=1, desde_ts=No
     mejores = {k: round(sum(ordenadas[:k]), 4) for k in (1, 2, 5)} if xs else {}
     top5_frac = (sum(max(0.0, x) for x in ordenadas[:5]) / total) if total > 0 else None
     refs = [referencia(p) if referencia else 0.0 for p in cerradas]
-    difs = [x - r for x, r in zip(xs, refs) if r is not None]
+    dias_x = [vd.dia_utc(p.get("ts_entrada") or p.get("cierre_ts")) for p in cerradas]
+    difs, dias_d = [], []
+    for x, r, d in zip(xs, refs, dias_x):
+        if r is not None:
+            difs.append(x - r)
+            dias_d.append(d)
     conc = rf.concentracion([{"r_neto": p["r_neto"], "lado": p.get("lado"), "moneda": p.get("moneda"),
                               "estrategia": p.get("participante"), "regimen_btc_alcista": p.get("regimen"),
                               "cerrada_ts": p.get("cierre_ts")} for p in cerradas]) if cerradas else None
-    dsr = vd.deflated_sharpe(xs, max(1, int(n_variantes or 1))) if len(xs) >= 3 else None
+    # F2-03 (A1-Q-011): el mismo DSR que el laboratorio (R sumado por día, N = familias).
+    dsr = vd.dsr_por_dias([(p.get("ts_entrada") or p.get("cierre_ts"), p["r_neto"]) for p in cerradas],
+                          max(1, int(n_variantes or 1))) if len(xs) >= 3 else None
     dsr = dsr.get("dsr") if isinstance(dsr, dict) else dsr
     buenas = sum(1 for p in todas if p.get("calidad") == "buena")
     return {
@@ -170,7 +185,8 @@ def metricas(propuestas, ahora, nivel_confianza=0.90, n_variantes=1, desde_ts=No
         "dias_naturales": dias_nat, "dias_efectivos": len(fechas), "n_efectivo": n_ef,
         "r_bruto_medio": round(_media(brutos), 4) if brutos else None,
         "r_neto_medio": round(_media(xs), 4) if xs else None,
-        "nivel_confianza": nivel_confianza, "ic_r_neto": _ic(xs, nivel_confianza),
+        "nivel_confianza": nivel_confianza, "ic_r_neto": _ic(xs, dias_x, nivel_confianza),
+        "ic_unidad": UNIDAD_IC, "ic_dias": len({d for d in dias_x if d is not None}),
         "pnl_hipotetico_r": round(sum(p["r_neto"] for p in cerradas if p["tipo"] == "hipotetica"), 4),
         "pnl_simulado_usd": round(sum(p.get("pnl_simulado_usd") or 0 for p in cerradas if p["tipo"] == "simulada"), 2),
         "caida_max_r": rf.caida_maxima(xs) if xs else 0.0,
@@ -178,7 +194,7 @@ def metricas(propuestas, ahora, nivel_confianza=0.90, n_variantes=1, desde_ts=No
         "costes_r": round(sum(costes_r), 4),
         "costes_sobre_bruto": round(sum(costes_r) / bruto_total, 4) if bruto_total and bruto_total > 0 else None,
         "uplift_medio": round(_media(difs), 4) if difs else None,
-        "ic_uplift": _ic(difs, nivel_confianza),
+        "ic_uplift": _ic(difs, dias_d, nivel_confianza),
         "acierto_pct": round(len(ganadoras) / len(xs) * 100, 1) if xs else None,
         "payoff": round(_media(ganadoras) / abs(_media(perdedoras)), 3) if ganadoras and perdedoras else None,
         "subperiodos_r": _subperiodos(cerradas, 3), "por_mes": por_mes(cerradas),

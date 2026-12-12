@@ -163,10 +163,21 @@ class Promocion(ConCarpeta):
         with self.assertRaises(ValueError):
             self.reg.aprobar("ruptura_1h", "apta_revision", "R", self.h)
         for nombre, resumen, texto in (
-                ("fuera_ic", {"estado": "supera", "ic": {"inferior": 0.8, "superior": 1.5}, "exceso_mercado_pct": 0.4},
+                ("fuera_ic", {"estado": "supera", "poblacion_produccion": {
+                    "estado": "supera", "ic": {"inferior": 0.8, "superior": 1.5}, "exceso_mercado_pct": 0.4}},
                  "intervalo de confianza"),
-                ("sin_exceso", {"estado": "supera", "ic": {"inferior": 0.05, "superior": 0.6}, "exceso_mercado_pct": -0.1},
-                 "exceso de mercado")):
+                ("sin_exceso", {"estado": "supera", "poblacion_produccion": {
+                    "estado": "supera", "ic": {"inferior": 0.05, "superior": 0.6}, "exceso_mercado_pct": -0.1}},
+                 "exceso de mercado"),
+                # F2-01: la regla sin filtros supera, pero la población que se opera no (o no se calculó)
+                ("produccion_no_supera", {"estado": "supera", "ic": {"inferior": 0.05, "superior": 0.6},
+                                          "exceso_mercado_pct": 0.4, "poblacion_produccion": {
+                                              "estado": "no_supera", "ic": {"inferior": 0.05, "superior": 0.6},
+                                              "exceso_mercado_pct": 0.4}},
+                 "población como se opera"),
+                ("lab_sin_poblacion", {"estado": "supera", "ic": {"inferior": 0.05, "superior": 0.6},
+                                       "exceso_mercado_pct": 0.4},
+                 "población como se opera")):
             reg = Registro(os.path.join(self.dir, f"{nombre}.json"))
             evidencia_para_apta(reg, "ruptura_1h", self.h)
             reg.registrar_evidencia("ruptura_1h", "laboratorio", self.h, "lab-2", resumen)

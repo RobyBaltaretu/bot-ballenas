@@ -30,7 +30,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | 6059e0d | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
 | F1-08 | A2-S-003, A2-S-008 | hecha | 8246e79 | no (config_panel.py, panel.py y el frontal son «sin efecto») |
 | F2-03 | A1-Q-011, A1-Q-014, A1-Q-016, A3-I-004 (parte estadística) | hecha (el estudio de régimen hay que repetirlo en el PC) | 4846cd8 | cambia (validacion, laboratorio, liga, liga_metricas, liga_politica v2) |
-| F3-02 | A3-I-004 (presentación), A3-U-013, A3-I-005, A3-I-016, A3-I-017 | hecha (sin probar contra Groq desde la nube) | (pendiente) | cambia solo por `configuracion.py` (default y validación de `noticias.ia.franjas`); noticias_ia, inteligencia y el frontal son «sin efecto» |
+| F3-02 | A3-I-004 (presentación), A3-U-013, A3-I-005, A3-I-016, A3-I-017 | hecha (sin probar contra Groq desde la nube) | c45c9be | cambia solo por `configuracion.py` (default y validación de `noticias.ia.franjas`); noticias_ia, inteligencia y el frontal son «sin efecto» |
+| F2-01 | A1-Q-002 (y deja medible A1-Q-006) | hecha (la cifra frente a 1A_backtest.py no se pudo comparar en la nube: faltan sus datos) | (pendiente) | cambia (laboratorio.py, validacion.py, promocion.py) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -69,7 +70,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03 y F3-02 hechas; sigue F2-01…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02 y F2-01 hechas; sigue F2-02…
 
 ## Notas por tarea
 
@@ -467,4 +468,39 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   no sale si la noticia no lo nombra; el marcador lleva `por_modelo`; `noticias_ia` puede importar `math`) y
   `test_inteligencia` (BNB por «Binance» se descarta). Batería: 1640 OK.
 - Ninguna entrada cambia: la IA no decide nada y ningún módulo de decisión lee sus archivos.
+
+### F2-01 · El laboratorio valida la población que se opera
+
+- Antes: `laboratorio.simular` solo aplicaba `sl_min`/`sl_max` y el filtro de costes. El veredicto, el IC que usaba
+  `promocion.requisitos_apta` y el exceso de mercado eran de la regla SIN los filtros del bot ni su cartera.
+- **Filtro de producción** (`laboratorio.FiltroProduccion`, misma regla que `bot.procesar_candidatas`): mercados del
+  piloto real; régimen de BTC con su media (las estrategias de `excluir_estrategias` no pasan; sin dato de BTC, no
+  entra); funding en contra de las 8 h anteriores ≤ `funding_max_en_contra_pct`; volatilidad extrema (la última vela de
+  1 h cerrada > `volatilidad_extrema_atr` ATR, con las velas de 1 h que ya descarga el laboratorio). `simular(…,
+  filtro=)` descarta la señal ANTES de simularla, sin ocupar la moneda (como en vivo).
+- **Población** (`laboratorio.poblacion_produccion`): los MISMOS parámetros por tramo del walk-forward (y los finales en
+  el holdout, respetando lo sellado), con el filtro, y luego la cartera del piloto (`riesgo.limites_efectivos` en modo
+  real: 3 huecos, 1 % por operación, 3 % abierto, uno por moneda, mismo lado, por día y frenos con lo realizado). El
+  veredicto usa las reglas de siempre (sin líneas base, que son de la regla sin filtros), la cartera, el exceso de
+  mercado, el DSR por días, la meseta de los parámetros elegidos y la misma puerta de comparaciones múltiples. Queda en
+  `estrategia_elegida.json → resultados.<clave>.poblacion_produccion`, con descartes por filtro, IC por días y la lista de
+  lo que NO reproduce (horquilla, libro, persecución, enfriamiento y monedas ocupadas por otras estrategias, margen…).
+- **Orden dentro de la vela** (A3): `validacion.cartera_produccion(…, semilla=)`: a igualdad de vela y fuerza, orden al
+  azar reproducible (semilla del laboratorio) y horquilla del R medio con 20 órdenes al azar (`orden_en_la_vela`). Sin
+  semilla, el orden de siempre.
+- **Promoción**: `registrar_evidencias` guarda `poblacion_produccion` (estado, n, días, R, IC, exceso) y
+  `requisitos_apta` exige «población como se opera … SUPERADA», y contrasta el R en vivo con SU IC y SU exceso de
+  mercado. Una evidencia de un laboratorio anterior no lo trae: no cumple (falla cerrado).
+- Panel: ficha de cada estrategia → «Cómo se opera» (veredicto, operaciones y días frente a la regla sin filtros, R, IC
+  por días, horquilla por el orden y descartes).
+- Con los datos sintéticos de la prueba de humo: ruptura 47 operaciones fuera de muestra → 27 como se opera (descartes
+  por régimen), sin errores informativos. Con datos reales lo dirá el laboratorio del domingo.
+- **No comprobado:** el criterio «coincide con `1A_backtest.py` (población prod) dentro de ±0,02 R» necesita las velas de
+  15 min de Binance agregadas por el auditor, que no están en la nube. Los dos cálculos no son idénticos de todos modos
+  (el auditor usa velas y funding de Binance; el laboratorio, Hyperliquid y su historia externa).
+- Pruebas: `tests/test_poblacion_produccion.py` (6; con el código anterior fallan las 6), casos nuevos en
+  `test_validacion_promocion` (la población no supera o falta → no apta) y la prueba de humo exige el bloque en cada
+  estrategia. Batería: 1646 OK.
+- No cambia ninguna entrada del simulado (el filtro solo se usa en esta medición; la promoción no abre nada). Cambia la
+  huella (laboratorio, validacion, promocion).
 

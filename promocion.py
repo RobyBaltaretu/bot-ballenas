@@ -536,15 +536,22 @@ class Registro:
         out.append({"regla": f"≥ {q['min_fechas_distintas']} fechas distintas con evidencia (muestra efectiva)",
                     "cumple": len(a["dias"]) >= q["min_fechas_distintas"], "valor": len(a["dias"])})
         res_lab = (lab or {}).get("resumen") or {}
-        ic = res_lab.get("ic") or {}
+        # F2-01 (A1-Q-002): lo que se contrasta es la población que se OPERA (filtros de entrada, mercados del piloto
+        # y su cartera de 3 huecos), no la regla sin filtros. Una evidencia antigua sin ese bloque no cumple.
+        pp = res_lab.get("poblacion_produccion") or {}
+        out.append({"regla": "población como se opera (filtros + mercados del piloto + 3 huecos) en el laboratorio: "
+                             "SUPERADA", "cumple": pp.get("estado") == "supera",
+                    "valor": pp.get("estado") or "sin calcular (laboratorio anterior a F2-01)"})
+        ic = pp.get("ic") or {}
         dentro = (media is not None and ic.get("inferior") is not None and ic.get("superior") is not None
                   and ic["inferior"] <= media <= ic["superior"])
-        out.append({"regla": "R medio en vivo dentro del intervalo de confianza del laboratorio",
+        out.append({"regla": "R medio en vivo dentro del intervalo de confianza del laboratorio (población que se opera)",
                     "cumple": bool(dentro), "valor": {"r_vivo": None if media is None else round(media, 3),
                                                       "ic_laboratorio": [ic.get("inferior"), ic.get("superior")]}})
-        ex = res_lab.get("exceso_mercado_pct")
-        out.append({"regla": f"exceso de mercado del laboratorio ≥ {q['exceso_mercado_min_pct']} % (frente al universo "
-                             f"del mismo lado)", "cumple": ex is not None and ex >= q["exceso_mercado_min_pct"], "valor": ex})
+        ex = pp.get("exceso_mercado_pct")
+        out.append({"regla": f"exceso de mercado del laboratorio ≥ {q['exceso_mercado_min_pct']} % (población que se "
+                             f"opera, frente al universo del mismo lado)",
+                    "cumple": ex is not None and ex >= q["exceso_mercado_min_pct"], "valor": ex})
         out.append({"regla": "evidencia inválida descartada (informativo)", "cumple": True, "valor": a["invalidas"]})
         return out
 

@@ -372,6 +372,7 @@ export const detalle = {
         "Una estrategia robusta gana en la mayoría de meses, no solo en uno o dos."),
       cur.meses ? [h("p", {clase: "tenue"}, `${cur.meses_positivos} de ${cur.meses_total} meses en positivo`), meses(cur.meses)]
         : h("p", {clase: "vacio"}, "Aparece cuando el laboratorio guarde los meses de esta estrategia.")),
+      comoSeOpera(lab.poblacion_produccion, oos),
       seccion("En vivo (simulado)", listaDef([
         ["Operadas", viv.operadas?.n ? `${viv.operadas.n} · ${conSigno(viv.operadas.r_medio, 2)} R de media` : "ninguna"],
         ["En sombra", viv.sombra?.n ? `${viv.sombra.n} · ${conSigno(viv.sombra.r_medio, 2)} R de media` : "ninguna"],
@@ -382,6 +383,33 @@ export const detalle = {
         h("div", {clase: "cuerpo"}, h("pre", {clase: "json"}, JSON.stringify(d, null, 1)))) : null);
   },
 };
+
+/** F2-01 (A1-Q-002): la población que se opera (filtros de entrada, mercados del piloto y 3 huecos). Es la que exige la
+ * promoción; la de arriba es la regla sin filtros. */
+function comoSeOpera(pp, oos) {
+  const tituloSec = titulo("Cómo se opera", "Cómo se opera", "La misma estrategia y los mismos parámetros, pero solo con las " +
+    "operaciones que el bot podría abrir: régimen de BTC, funding en contra, volatilidad extrema, los mercados del piloto y " +
+    "su cartera de 3 huecos.", "Es la población que se juzga para promocionar. Lo de arriba es la regla sin filtros.");
+  if (!pp) return seccion(tituloSec, h("p", {clase: "vacio"}, "Aparece tras el próximo laboratorio."));
+  if (pp.error) return seccion(tituloSec, h("p", {clase: "vacio"}, `No se pudo calcular en el último laboratorio: ${pp.error}`));
+  const fm = pp.fuera_de_muestra || {};
+  const ic = pp.ic_dias || {};
+  const orden = pp.orden_en_la_vela || {};
+  const descartes = Object.entries(pp.descartes_filtros || {}).map(([k, v]) => `${k}: ${v}`).join(" · ");
+  return seccion(tituloSec,
+    h("p", {}, veredicto(pp.estado), " ", h("span", {clase: "tenue"}, (pp.veredicto || {}).motivo || "")),
+    listaDef([
+      ["Operaciones", `${num(pp.n, 0)} en ${num(pp.dias, 0)} días (sin filtros: ${num(oos.n, 0)})`],
+      ["R medio", hay(fm.r_medio) ? `${conSigno(fm.r_medio, 3)} R` : "—"],
+      ["IC90 por días", hay(ic.inferior) ? `${conSigno(ic.inferior, 3)} a ${conSigno(ic.superior, 3)} R` +
+        (ic.concluyente ? "" : " (no concluyente: menos de 30 días)") : "—"],
+      ["Orden dentro de la vela", hay(orden.r_medio_min) ? `con ${orden.semillas_probadas} órdenes al azar, R medio entre ` +
+        `${conSigno(orden.r_medio_min, 3)} y ${conSigno(orden.r_medio_max, 3)}` : "—"],
+      ["Descartes de los filtros", descartes || "ninguno"],
+    ]),
+    h("details", {clase: "plegable"}, h("summary", {}, "Lo que esta simulación no reproduce"),
+      h("div", {clase: "cuerpo"}, h("ul", {clase: "lista-simple"}, (pp.no_reproduce || []).map((x) => h("li", {}, x))))));
+}
 
 export const vista = {
   async entrar(el) { raiz = el; reemplazar(el, h("p", {clase: "cargando"}, "Cargando…")); await pintar(); },

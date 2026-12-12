@@ -115,6 +115,15 @@ class HumoLaboratorio(unittest.TestCase):
         self.assertTrue(doc["resultados"])
         for r in doc["resultados"].values():
             self.assertNotIn("validacion_con_aprendizaje", r)
+        # F2-01: cada estrategia simulada trae la población que se opera, con su veredicto
+        estrategias = [r for r in doc["resultados"].values() if r.get("modulo") and r.get("intervalo") == "4h"
+                       and "veredicto" in r]
+        self.assertTrue(estrategias)
+        for r in estrategias:
+            pp = r["poblacion_produccion"]
+            self.assertIn(pp["estado"], ("supera", "no_supera", "no_evaluable", "exploratorio"), pp)
+            self.assertLessEqual(pp["n"], r["fuera_de_muestra"]["n"] if r["fuera_de_muestra"].get("n") else 10 ** 9)
+            self.assertIn("no_reproduce", pp)
         self.assertTrue(os.path.exists(os.path.join(self.dir, "cerebro_modelo.json")))
 
     def test_un_attributeerror_en_lo_que_decide_hace_fallar_la_prueba(self):

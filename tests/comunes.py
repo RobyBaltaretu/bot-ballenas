@@ -108,9 +108,11 @@ def evidencia_para_apta(reg, clave, huella, n=30, r=0.3):
     """Evidencia que cumple TODOS los requisitos de 'apta_revision' (laboratorio superado reciente + 30
     operaciones paper válidas repartidas en más de 14 días). Solo para pruebas."""
     import time
+    pob = {"estado": "supera", "ic": {"inferior": 0.05, "superior": 0.6}, "exceso_mercado_pct": 0.4}   # F2-01
     reg.registrar_evidencia(clave, "laboratorio", huella, "lab-1", {"estado": "supera",
                                                                     "ic": {"inferior": 0.05, "superior": 0.6},
-                                                                    "exceso_mercado_pct": 0.4})
+                                                                    "exceso_mercado_pct": 0.4,
+                                                                    "poblacion_produccion": pob})
     for i in range(n):
         reg.registrar_evidencia(clave, "paper", huella, f"t{i}", {"r_neto": r + (0.2 if i % 2 else -0.2),
                                                                   "r_bruto": r + 0.25, "pnl_neto": 1.0})

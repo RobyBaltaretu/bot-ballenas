@@ -407,19 +407,27 @@ LIMITES_NO_MODELADOS = ("exposición por moneda, bruta, neta y ponderada por bet
                         "valoración diaria a mercado (solo resultados realizados)")
 
 
-def cartera_produccion(trades, riesgo_cfg, equity=1.0):
+def cartera_produccion(trades, riesgo_cfg, equity=1.0, semilla=None, con_operaciones=False):
     """Recorre las operaciones en orden temporal aplicando los límites de producción: máximo de posiciones,
     una por moneda, máximo del mismo lado, riesgo por operación, riesgo abierto máximo, operaciones por día y
     los bloqueos por pérdida diaria/semanal y caída desde el pico (con lo REALIZADO). Los cierres se aplican por
     orden de cierre (determinista). Las operaciones que siguen abiertas al final se CENSURAN (no se componen
     como si hubieran cerrado). Devuelve el resultado compuesto, qué se descartó por cada límite y qué límites del
-    bot NO se modelan (LIMITES_NO_MODELADOS)."""
+    bot NO se modelan (LIMITES_NO_MODELADOS).
+    F2-01: dentro de una misma vela el orden decide quién se queda los huecos. Por defecto, la señal más fuerte primero
+    (y a igualdad, por moneda); con `semilla`, a igualdad de vela y fuerza, al azar reproducible. con_operaciones
+    devuelve también las operaciones tomadas en «_operaciones»."""
     abiertas, saldo, maximo, caida = [], equity, equity, 0.0
     hechas, descartes, por_dia = [], {}, {}
     inicio_dia, inicio_semana = {}, {}
     r_total, dias_invertidos = 0.0, set()
     rpo = riesgo_cfg["riesgo_por_operacion_pct"] / 100
-    orden = sorted(trades, key=lambda x: (x["t"], -x.get("fuerza", 0), str(x.get("moneda")), x.get("lado", "")))
+    if semilla is None:
+        orden = sorted(trades, key=lambda x: (x["t"], -x.get("fuerza", 0), str(x.get("moneda")), x.get("lado", "")))
+    else:
+        rng = random.Random(semilla)
+        azar = {id(x): rng.random() for x in sorted(trades, key=lambda x: (x["t"], str(x.get("moneda")), x.get("lado", "")))}
+        orden = sorted(trades, key=lambda x: (x["t"], -x.get("fuerza", 0), azar[id(x)]))
     ultimo_t = orden[-1]["t"] if orden else 0
     for t in orden:
         for a in sorted((a for a in abiertas if a["cierre_ts"] <= t["t"]), key=lambda a: (a["cierre_ts"], a["t"])):
@@ -465,7 +473,8 @@ def cartera_produccion(trades, riesgo_cfg, equity=1.0):
             "caida_max_pct": round(caida * 100, 2), "descartadas": descartes, "dias_invertidos": len(dias_invertidos),
             "abiertas_al_final_censuradas": len(censuradas),
             "limites_aplicados": list(LIMITES_CARTERA), "limites_no_modelados": list(LIMITES_NO_MODELADOS),
-            "nota": "riesgo fijo por operación y solo resultados realizados: aproximación, no la curva real del bot"}
+            "nota": "riesgo fijo por operación y solo resultados realizados: aproximación, no la curva real del bot",
+            **({"_operaciones": hechas} if con_operaciones else {})}
 
 
 def diferencia_emparejada(oos, base, cfg_lab):

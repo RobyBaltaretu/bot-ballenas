@@ -172,7 +172,10 @@ COSTE_CFG = None                     # config para el filtro de costes (el mismo
 SL_MIN_PCT, SL_MAX_PCT = 0.25, 8.0   # los mismos que usa el bot (config motor.sl_min_pct / sl_max_pct)
 
 
-def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, btc=None, flujo=None, rasgos=False):
+def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, btc=None, flujo=None, rasgos=False,
+            filtro=None):
+    """filtro (F2-01): función (mercado, i, señal) -> motivo o None; una señal con motivo se descarta ANTES de
+    simularla y no ocupa la moneda (en vivo, una señal que el bot no abre tampoco bloquea la siguiente)."""
     ctx, tf = mercado.ctx, mercado.min * 60
     fee_taker, fee_maker = fees
     trades, ocupado = [], -1
@@ -184,6 +187,8 @@ def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, bt
             continue
         if COSTE_CFG is not None and costes_excesivos(COSTE_CFG, s["sl_pct"]):
             continue                 # el bot la descartaría: stop demasiado corto para lo que cuesta operar
+        if filtro is not None and filtro(mercado, i, s):
+            continue
         j, lado = i + 1, s["lado"]
         sg = 1 if lado == "L" else -1
         res = simular_entrada(mercado, j, lado, s["sl_pct"], salida, barras_max, fees)
@@ -256,6 +261,166 @@ def simulador_base(mercados, salida, barras, fees):
         # la línea base no use precios de otra partición.
         return {"r": round(res[0], 3), "cierre_ts": res[1].cierre_ts} if res else None
     return simular_en
+
+
+# ---------------------------------------------------------------- F2-01: la población que se opera
+NO_REPRODUCIDO_PRODUCCION = (
+    "horquilla, profundidad del libro e impacto (no hay libro histórico)",
+    "persecución: precio ya movido más de 0,3 R desde la señal (se entra en la apertura de la vela siguiente)",
+    "enfriamiento tras un cierre y monedas ocupadas por OTRAS estrategias (cada estrategia se mide sola)",
+    "margen libre, apalancamiento y tramos de margen (riesgo fijo por operación)",
+    "parada experimental, pausas manuales y fallos de datos o de conexión",
+    "funding medido con la serie del laboratorio (Hyperliquid o la externa si no hay), no la tasa del instante")
+
+
+class FiltroProduccion:
+    """F2-01 (A1-Q-002): los filtros de entrada del bot que se pueden reproducir con datos históricos, con la MISMA
+    regla que bot.procesar_candidatas: mercados del piloto real, régimen de BTC (media de `regimen_btc.media` velas;
+    las estrategias de `excluir_estrategias` no pasan; sin dato de BTC, no entra), funding en contra de las 8 h
+    anteriores ≤ `funding_max_en_contra_pct` y volatilidad extrema (última vela de 1 h cerrada > `volatilidad_extrema_atr`
+    ATR). Llamado con (mercado, i, señal) devuelve el motivo del descarte o None, y cuenta los descartes."""
+
+    def __init__(self, c, clave, btc=None, mercados_1h=None):
+        f, r = c.get("filtros_entrada") or {}, c.get("riesgo") or {}
+        reg = f.get("regimen_btc") or {}
+        self.regimen = bool(reg.get("activo")) and clave not in (reg.get("excluir_estrategias") or [])
+        self.media = int(reg.get("media", 200))
+        self.funding_max = f.get("funding_max_en_contra_pct")
+        self.vol_max = r.get("volatilidad_extrema_atr", 4)
+        mercados = list((c.get("piloto_real") or {}).get("mercados") or [])
+        self.todo = "*" in mercados
+        self.piloto = {str(m).upper() for m in mercados}
+        self.btc = btc
+        self.m1h = {m.moneda: m for m in (mercados_1h or ())}
+        self.descartes = {}
+
+    def en_piloto(self, moneda):
+        return self.todo or str(moneda).upper() in self.piloto
+
+    def motivo(self, mercado, i, s):
+        ctx, tf = mercado.ctx, mercado.min * 60
+        lado = s["lado"]
+        if not self.en_piloto(mercado.moneda):
+            return "fuera de los mercados del piloto"
+        if self.regimen:
+            alcista = btc_alcista_en(self.btc.ctx if self.btc else None, ctx.t[i], self.media)
+            if alcista is None:
+                return "régimen de BTC desconocido"
+            if (lado == "L") != alcista:
+                return "contra el régimen de BTC"
+        if self.funding_max is not None:
+            fc = funding_contra(1 if lado == "L" else -1, mercado.funding, ctx.t[i] + tf)
+            if fc is not None and fc > self.funding_max:
+                return "funding en contra"
+        m1 = self.m1h.get(mercado.moneda)
+        if m1 is not None and self.vol_max:
+            j = m1.idx_t.get(ctx.t[i] + tf - 3600)             # la última vela de 1 h cerrada al cerrar la señal
+            if j is not None and m1.ctx.atr[j]:
+                if (m1.ctx.h[j] - m1.ctx.l[j]) / m1.ctx.atr[j] > self.vol_max:
+                    return "volatilidad extrema"
+        return None
+
+    def __call__(self, mercado, i, s):
+        m = self.motivo(mercado, i, s)
+        if m:
+            self.descartes[m] = self.descartes.get(m, 0) + 1
+        return m
+
+
+def operaciones_filtradas(nombre, params, salida, ms, fees, umbrales_por_param, filtro, filtro_universo=None):
+    """Todas las operaciones de una combinación de parámetros con el filtro de producción aplicado (una por moneda)."""
+    trades = []
+    extras = extras_modulo(nombre, params, ms, umbrales_por_param)
+    for m in ms:
+        fn = extras.get(m.moneda)
+        if fn is None:
+            continue
+        trades += simular(m, nombre, params, salida, barras_max(nombre, params), fees, fn, filtro=filtro)
+    if filtro_universo:     # el piloto es una lista fija: sus monedas no dependen del universo líquido del momento
+        trades = [t for t in trades if filtro.en_piloto(t["moneda"]) and not filtro.todo
+                  or filtro_universo(t["moneda"], t["t"])]
+    return sorted(trades, key=lambda t: t["t"])
+
+
+def limites_piloto(c):
+    """Límites con los que operaría el piloto real (los del bloque riesgo recortados por piloto_real y los techos)."""
+    from riesgo import limites_efectivos
+    return limites_efectivos(dict(c, modo="real"))
+
+
+def poblacion_produccion(nombre, clave, elecciones, params_finales, part, embargo_seg, ms, c, fees, umbrales_por_param,
+                         btc=None, mercados_1h=None, filtro_universo=None, holdout_hasta=None, holdout_fresco_desde=None,
+                         n_variantes=1, lab=None, semillas=20, exceso_fn=None, n_total=None, meseta_params=None):
+    """F2-01 (A1-Q-002): la MISMA estrategia y los MISMOS parámetros por tramo del walk-forward, pero solo con las
+    operaciones que el bot podría abrir: filtros de entrada reproducibles (FiltroProduccion) y la cartera del piloto
+    (3 huecos, riesgo abierto, una por moneda, mismo lado, por día y frenos con lo realizado). El orden en que se
+    recorren las señales de una misma vela decide quién se queda los huecos y es arbitrario (A3): se fija con la semilla
+    del laboratorio y se informa la horquilla con `semillas` órdenes al azar. El veredicto usa las reglas de siempre
+    (sin líneas base: son de la regla sin filtros) y la misma puerta de comparaciones múltiples; la meseta es la de los
+    parámetros elegidos (los mismos)."""
+    lab = lab or {}
+    filtro = FiltroProduccion(c, clave, btc, mercados_1h)
+    cache = {}
+
+    def ops(params):
+        k = json.dumps(params, sort_keys=True, default=str)
+        if k not in cache:
+            cache[k] = operaciones_filtradas(nombre, params, salida_de(nombre, c), ms, fees, umbrales_por_param, filtro,
+                                             filtro_universo)
+        return cache[k]
+
+    oos = []
+    for (ini, fin), el in zip(part["pliegues"], elecciones):
+        oos += vd.en_tramo_purgado(ops(el["params"]), ini, fin, embargo_seg)
+    ini_h = part["holdout"][0]
+    holdout = vd.en_tramo_purgado(ops(params_finales), ini_h, float("inf"))
+    if holdout_hasta is not None:
+        holdout = [t for t in holdout if t["t"] < holdout_hasta]          # lo sellado no se mira
+    lim = limites_piloto(c)
+    semilla = int(lab.get("semilla", 12345))
+    cart = vd.cartera_produccion(oos, lim, semilla=semilla, con_operaciones=True)
+    hechas = cart.pop("_operaciones")
+    cart_ho = vd.cartera_produccion(holdout, lim, semilla=semilla, con_operaciones=True)
+    hechas_ho = cart_ho.pop("_operaciones")
+    fresco = None if holdout_fresco_desde is None else [t for t in hechas_ho if t["t"] >= holdout_fresco_desde]
+    rs = []
+    for k in range(semillas):
+        x = vd.cartera_produccion(oos, lim, semilla=semilla + 1 + k, con_operaciones=True)["_operaciones"]
+        if x:
+            rs.append(sum(t["r"] for t in x) / len(x))
+    exceso = exceso_fn(hechas) if exceso_fn else None
+    dsr = vd.dsr_por_dias([(t["t"], t["r"]) for t in hechas], n_variantes) if hechas else None
+    ver = vd.veredicto(hechas, hechas_ho, n_variantes, dict({"bloque_bootstrap": 10, "bootstrap_iteraciones": 1000,
+                                                             "semilla": semilla}, **lab),
+                       holdout_fresco=fresco, exceso=exceso, dsr=dsr, meseta_params=meseta_params,
+                       cartera=cart)
+    ver = vd.exigir_ajuste_multiple(ver, n_total or n_variantes, n_variantes)        # la misma puerta (P04-T03)
+    ic = vd.ic_por_bloques([t["r"] for t in hechas], [vd.dia_utc(t["t"]) for t in hechas])
+    return {"descripcion": "Lo que el bot habría abierto: filtros de entrada reproducibles, mercados del piloto real y su "
+                           "cartera (3 huecos). Es la población que se juzga para promocionar.",
+            "filtros": {"mercados_piloto": "*" if filtro.todo else sorted(filtro.piloto),
+                        "regimen_btc": filtro.regimen, "funding_max_en_contra_pct": filtro.funding_max,
+                        "volatilidad_extrema_atr": filtro.vol_max if filtro.m1h else None},
+            "limites": {k: lim.get(k) for k in ("max_posiciones_abiertas", "riesgo_por_operacion_pct",
+                                                 "riesgo_abierto_max_pct", "max_mismo_lado", "max_operaciones_dia")},
+            "descartes_filtros": dict(filtro.descartes),
+            "descartes_nota": "señales descartadas por cada filtro en TODA la historia simulada, sumando cada juego de "
+                              "parámetros del walk-forward (no solo fuera de muestra)",
+            "candidatas_fuera_de_muestra": len(oos),
+            "cartera": cart, "cartera_holdout": cart_ho,
+            "n": len(hechas), "dias": len({vd.dia_utc(t["t"]) for t in hechas}),
+            "fuera_de_muestra": estadisticas(hechas), "holdout": estadisticas(hechas_ho),
+            "ic_dias": ic, "exceso_mercado": exceso, "deflated_sharpe": dsr,
+            "orden_en_la_vela": {"criterio": "fuerza de la señal y, a igualdad, orden al azar con semilla",
+                                 "semilla": semilla, "semillas_probadas": len(rs),
+                                 "r_medio_min": round(min(rs), 4) if rs else None,
+                                 "r_medio_max": round(max(rs), 4) if rs else None},
+            "veredicto": ver, "estado": ver["estado"],
+            "no_reproduce": list(NO_REPRODUCIDO_PRODUCCION) + list(vd.LIMITES_NO_MODELADOS)}
+
+
+def salida_de(nombre, c):
+    return dict(c["salida"], **MODULOS[nombre]["salida"])
 
 
 def extra_funding(mercado, params, umbrales):
@@ -1204,9 +1369,22 @@ def registrar_evidencias(c, resultados, run_id):
             # CP-M21: lo que promocion.requisitos_apta contrasta con lo visto en vivo.
             "ic": (r.get("veredicto") or {}).get("ic_bootstrap"),
             "exceso_mercado_pct": ((r.get("exceso_mercado") or {}).get("universo_mismo_lado") or {}).get("media_pct"),
-            "n_efectivo": r.get("n_efectivo")})
+            "n_efectivo": r.get("n_efectivo"),
+            # F2-01: la población que se opera (filtros + piloto + 3 huecos); requisitos_apta la exige.
+            "poblacion_produccion": resumen_poblacion(r.get("poblacion_produccion"))})
     reg.guardar()
     print("Evidencia añadida a promociones.json (no cambia ninguna etapa; ver: python promocion.py estado).")
+
+
+def resumen_poblacion(p):
+    """Lo que la promoción necesita de poblacion_produccion (o None si no se calculó o falló)."""
+    if not isinstance(p, dict) or p.get("error") or not p.get("veredicto"):
+        return None
+    fm = p.get("fuera_de_muestra") or {}
+    ver = p["veredicto"]
+    return {"estado": ver.get("estado"), "n": p.get("n"), "dias": p.get("dias"), "r_medio": fm.get("r_medio"),
+            "ic": ver.get("ic_bootstrap"), "ic_dias": {k: (p.get("ic_dias") or {}).get(k) for k in ("inferior", "superior")},
+            "exceso_mercado_pct": ((p.get("exceso_mercado") or {}).get("universo_mismo_lado") or {}).get("media_pct")}
 
 
 ERRORES_INFORMATIVOS = []      # F0-01: bloques «solo informe» que fallaron en esta ejecución
@@ -1533,6 +1711,7 @@ def main():
             solo_hl = [t for t in oos if t["t"] >= ini_hl.get(t["moneda"], 0)]
             # Holdout ACUMULATIVO: la parte aún no mirada queda SELLADA (ni se ve ni se marca) hasta que reúne
             # suficientes operaciones; solo entonces se abre, cuenta como confirmación independiente y se marca.
+            visto_previo = reg_ho.visto_hasta(clave, iv)            # F2-01: lo que ya estaba mirado antes de hoy
             fresco_total = reg_ho.fresco(holdout, clave, iv)
             holdout, fresco, sello = vd.sellar_holdout(holdout, fresco_total, vd.min_holdout())
             if not sello["abierto"]:
@@ -1607,6 +1786,15 @@ def main():
                 "experimento_regimen": informativo("experimento_regimen", experimento_regimen, trades_finales, oos,
                                                    inicio_pruebas, embargo[iv], f_reg),
                 "veredicto": ver, "supera": ok, "estado_evaluacion": ver["estado"],
+                # F2-01 (A1-Q-002): la población que se opera (filtros, piloto y 3 huecos). La exige la promoción.
+                "poblacion_produccion": informativo(
+                    "poblacion_produccion", poblacion_produccion, nombre, clave, elecciones, params, part, embargo[iv],
+                    ms, c, fees, umbrales_por_param, btc=btc[iv], mercados_1h=mercados.get("1h"),
+                    filtro_universo=filtro_universo[iv],
+                    holdout_hasta=None if sello["abierto"] else (visto_previo or part["holdout"][0]),
+                    holdout_fresco_desde=(visto_previo or part["holdout"][0]) if sello["abierto"] else float("inf"),
+                    n_variantes=n_variantes, lab=lab, n_total=reg_var.total(), meseta_params=mes,
+                    exceso_fn=lambda tr: vd.exceso_mercado(tr, precio_iv, monedas_iv, alcista_iv, lab)),
             }
             try:
                 resultados[clave]["estudio_salidas"] = estudio_salidas(nombre, params, salida, bm, ms, fees, btc[iv],

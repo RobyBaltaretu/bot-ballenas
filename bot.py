@@ -1256,6 +1256,15 @@ class Bot:
                 motivos.append("ya hay una posición en esa moneda (este ciclo)")
             if motivos:
                 self.metricas["rechazadas"] += 1
+                # F2-07 (A1-Q-008): si el hueco lo ocupan posiciones que hoy ya no podrían abrirse (vías o estrategias
+                # archivadas, heredadas de antes de un cambio de configuración), se dice y se anota aparte. Solo texto:
+                # no cambia qué se descarta.
+                heredadas = self._heredadas() if any(m.startswith("máximo de posiciones") for m in motivos) else []
+                if heredadas:
+                    motivos = [m + " · hueco ocupado por posiciones heredadas: " + ", ".join(
+                        f"{x['moneda']} ({x['motivo']})" for x in heredadas) if m.startswith("máximo de posiciones") else m
+                        for m in motivos]
+                    decision["huecos_heredados"] = heredadas
                 decision.update(aprobada=False, motivos=motivos)
                 self.ledger.registrar("decision", tid, self.origen, moneda=moneda, lado=lado, estrategia=plan["estrategia"],
                                       **decision)
@@ -1467,6 +1476,27 @@ class Bot:
         posiciones = [d for d in self.estado["posiciones"].values() if d.get("trade_id") != excluir] + \
                      list(self.estado["shadow_abiertas"].values())
         return comprobar_salto({"lado": lado, "riesgo_salto_usd": salto_nueva}, posiciones, eq, self.c, lim)
+
+    def _heredadas(self):
+        """F2-07 (A1-Q-008): posiciones abiertas del bot que hoy ya NO podrían abrirse: cartera de funding (archivada),
+        exploración amplia (solo mide desde ADR-001) o una estrategia cuyo estado actual no opera en este modo. Siguen
+        hasta su salida y ocupan hueco; aquí solo se identifican."""
+        out = []
+        for d in self.estado["posiciones"].values():
+            clave = d.get("estrategia") or ""
+            if d.get("cartera_funding") or clave.startswith("cartera_funding"):
+                motivo = "cartera de funding archivada"
+            elif d.get("exploracion_amplia"):
+                motivo = "exploración amplia: solo mide"
+            elif clave in estados_estrategia.ARCHIVADAS:
+                motivo = "estrategia archivada"
+            elif clave and self.modo != "real" and not estados_estrategia.puede_operar(estados_estrategia.estado_efectivo(
+                    self.c, clave, self.modo, liga=self.liga_niveles if self.modo != "real" else None), self.modo):
+                motivo = "su estrategia ya no opera"
+            else:
+                continue
+            out.append({"moneda": d.get("moneda"), "estrategia": clave or None, "motivo": motivo})
+        return out
 
     @staticmethod
     def _resumen_riesgo(d):

@@ -41,13 +41,18 @@ NIVELES = ("universo", "con_limites", "reglas_real")
 # distancia a la liquidación (≥ 47 % con 20×), y 4 decimales de tamaño apenas cambian el nocional.
 APAL_MAX_MERCADO = 20
 SZ_DECIMALES = 4
+# F2-07 (A1-Q-009): escenario fijo de desplome. comprobar_salto supone que cada stop llena a su precio límite (disparo ±
+# 10 %); un salto mayor no está cubierto. La réplica MIDE (no descarta) cuánto se perdería si el precio saltara este % en
+# contra de todas las posiciones del mismo lado a la vez.
+SALTO_FIJO_PCT = 20.0
 DESCARTES = ("piloto_parado", "perdida_diaria", "perdida_semanal", "caida_maxima", "max_operaciones_dia", "pausa_racha",
              "sin_hueco", "mismo_lado", "riesgo_abierto", "exposicion", "tamano", "sin_stop")
 NO_REPLICA = [
     "lo no realizado: los frenos del día, de la semana, la caída máxima y la parada solo ven lo ya cerrado (no hay "
     "precios de cada instante); el real usa el valor de la cuenta con lo abierto, así que frenaría antes en una racha",
     "el funding previsto y la horquilla en el cálculo del tamaño (el real los suma al coste y abre algo más pequeño)",
-    "el límite de desplome conjunto (riesgo.comprobar_salto) y la exposición ponderada por beta frente a BTC",
+    "el límite de desplome conjunto (riesgo.comprobar_salto) y la exposición ponderada por beta frente a BTC (el "
+    "escenario de un salto fijo del 20 % se mide aparte, en «salto_fijo»)",
     "los filtros de entrada que no son de riesgo (costes excesivos, datos frescos, conciliación, enfriamiento…)",
     "el precio, el deslizamiento y las comisiones: son los del simulado, sin calibrar con ejecuciones reales",
     "con otros límites el bot habría tenido otros huecos libres y quizá habría abierto operaciones que aquí no aparecen",
@@ -177,7 +182,7 @@ def _motivo_agregado(texto):
 
 def _recorrer(filas, lim, c_real, r):
     """Recorre en orden cronológico aplicando el tamaño, los controles y los frenos del real.
-    Devuelve (aceptadas, descartes, parado_ts)."""
+    Devuelve (aceptadas, descartes, parado_ts, salto_fijo)."""
     capital = lim["capital_usd"] or 0.0
     perdida_max = lim["perdida_max_usd"]
     aceptadas, abiertas = [], []
@@ -275,11 +280,24 @@ def _recorrer(filas, lim, c_real, r):
                  pnl_piloto=(f["r_neto"] * riesgo_stop) if f["r_neto"] is not None else None)
         aceptadas.append(a)
         abiertas.append(a)
+        mismo = [b for b in abiertas if b["lado"] == f["lado"]]
+        taker = ((c_real.get("comisiones") or {}).get("taker_pct") or 0) / 100
+        perdida = sum(b["notional"] * (SALTO_FIJO_PCT / 100 + taker * (1 - SALTO_FIJO_PCT / 100)) for b in mismo)
+        pct = perdida / eq * 100 if eq else None
+        if pct is not None:
+            st["salto_max_pct"] = max(st.get("salto_max_pct") or 0.0, pct)
+            limite = r.get("riesgo_salto_max_pct")
+            if limite and pct > limite + 1e-9:
+                st["salto_excede"] = st.get("salto_excede", 0) + 1
     cerrar_hasta(math.inf)                        # la parada también puede llegar después de la última apertura
-    return aceptadas, descartes, st["parado_ts"]
+    salto = {"salto_pct": SALTO_FIJO_PCT, "peor_perdida_pct": round(st.get("salto_max_pct") or 0.0, 2),
+             "limite_pct": r.get("riesgo_salto_max_pct"), "aperturas_por_encima": st.get("salto_excede", 0),
+             "nota": f"si el precio saltara un {SALTO_FIJO_PCT:g} % en contra de todas las posiciones del mismo lado a la "
+                     "vez (sin que llenen sus stops), en el peor momento; solo mide: el real no tiene este control"}
+    return aceptadas, descartes, st["parado_ts"], salto
 
 
-def _nivel(lista, campo_pnl, descartes=None, parado_ts=None):
+def _nivel(lista, campo_pnl, descartes=None, parado_ts=None, salto=None):
     por_via, por_moneda = {}, {}
     for o in lista:
         por_via.setdefault(o["via"], []).append(o)
@@ -297,6 +315,8 @@ def _nivel(lista, campo_pnl, descartes=None, parado_ts=None):
         salida["reducidas_apalancamiento"] = sum(1 for o in lista if o.get("reducida_apalancamiento"))
         salida["cerradas_por_parada"] = sum(1 for o in lista if o.get("cerrada_por") == "parada_piloto")
         salida["parado_ts"] = parado_ts
+    if salto is not None:
+        salida["salto_fijo"] = salto
     return salida
 
 
@@ -309,9 +329,9 @@ def calcular(ops, piloto, techos, promovidas=(), desde=0.0, cfg=None):
     filas = _filas(ops, desde)
     dentro = [f for f in filas if _en_universo(f["moneda"], lim["mercados"])]
     fuera = [f for f in filas if not _en_universo(f["moneda"], lim["mercados"])]
-    con_lim, desc, parado = _recorrer(dentro, lim, c_real, r)
+    con_lim, desc, parado, salto = _recorrer(dentro, lim, c_real, r)
     elegibles = [f for f in dentro if f["via"] in VIAS_REAL and f["estrategia"] in set(promovidas)]
-    real, desc_r, parado_r = _recorrer(elegibles, lim, c_real, r)
+    real, desc_r, parado_r, salto_r = _recorrer(elegibles, lim, c_real, r)
     fechas = [f["abierta_ts"] for f in filas]
     return {"desde": desde or None, "primera_ts": min(fechas) if fechas else None,
             "ultima_ts": max(fechas) if fechas else None, "limites": lim,
@@ -319,8 +339,8 @@ def calcular(ops, piloto, techos, promovidas=(), desde=0.0, cfg=None):
             "simulado_total": _estadistica(filas, "pnl_simulado"),
             "fuera_universo": _estadistica(fuera, "pnl_simulado"),
             "universo": _nivel(dentro, "pnl_simulado"),
-            "con_limites": _nivel(con_lim, "pnl_piloto", desc, parado),
-            "reglas_real": dict(_nivel(real, "pnl_piloto", desc_r, parado_r),
+            "con_limites": _nivel(con_lim, "pnl_piloto", desc, parado, salto),
+            "reglas_real": dict(_nivel(real, "pnl_piloto", desc_r, parado_r, salto_r),
                                 fuera_por_via=sum(1 for f in dentro if f["via"] not in VIAS_REAL),
                                 fuera_por_promocion=sum(1 for f in dentro if f["via"] in VIAS_REAL
                                                         and f["estrategia"] not in set(promovidas))),

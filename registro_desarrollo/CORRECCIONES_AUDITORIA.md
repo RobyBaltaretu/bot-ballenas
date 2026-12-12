@@ -36,7 +36,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-04 | A1-Q-004 (A1-Q-003 ya en 0.3) y el resto de A1-Q-005 (estudio del sin pérdidas de ruptura) | hecha | a2caa01 | cambia (senales.py, motor.py, laboratorio.py, bot.py, liga.py, configuracion.py; `fuerza_escalonada` es config «sin efecto») |
 | F2-05 | A1-Q-010, A3-U-024 (parte del carry) | hecha (opción a de Roberto) | 30757e1 | cambia (laboratorio.py, veredicto.py); carry/motor.py tiene su propia huella; panel y frontal «sin efecto» |
 | F2-06 | A1-G-101, A1-G-102, A1-G-103, A1-G-104, A1-G-106, A1-G-107, A1-G-109, A1-G-110, A1-G-111, A1-G-112, A1-G-115, A2-S-011 (A1-G-105, A1-G-113 y A1-G-114 quedan para Roberto) | hecha (las cifras de A1-G-106 y A1-G-110 se sacan en el PC) | b83d9d2 | no (la agresiva y el TMI no están en la huella; su liga abre la versión 6 con muestra cero) |
-| F3-01 | A3-I-002, A3-I-003, A3-I-014 | hecha (el juicio real sale del próximo laboratorio) | pendiente | cambia (cerebro.py, cerebro_vivo.py, mercado_unificado.py con VERSION_RASGOS 2, laboratorio.py): el modelo vigente deja de cargarse hasta el laboratorio; la liga de las direccionales empieza versión nueva (todas en Sombra: no quita entradas) |
+| F3-01 | A3-I-002, A3-I-003, A3-I-014 | hecha (el juicio real sale del próximo laboratorio) | a20f0e8 | cambia (cerebro.py, cerebro_vivo.py, mercado_unificado.py con VERSION_RASGOS 2, laboratorio.py): el modelo vigente deja de cargarse hasta el laboratorio; la liga de las direccionales empieza versión nueva (todas en Sombra: no quita entradas) |
+| F2-07 | A1-Q-009 (réplica), A1-Q-008 | hecha (el control de salto fijo en el bot real queda para Roberto) | pendiente | cambia (bot.py: solo el texto del descarte y `huecos_heredados`); replica_piloto.py, panel y frontal «sin efecto» |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -79,8 +80,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05 y F2-06 hechas; F3-01 hecha;
-  sigue F2-07 (frenos del real solo en la réplica)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05, F2-06 y F2-07 hechas;
+  F3-01 hecha; sigue F2-08 (realismo del simulado y paridad automática)…
 
 ## Notas por tarea
 
@@ -647,3 +648,21 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   juicio es del laboratorio.
 - Pruebas: `tests/test_cerebro_rediseno.py` (9; las 9 fallan en `b83d9d2`); `tests/test_cerebro.py` y
   `tests/test_ablaciones.py` sin `dif_funding8h`.
+
+### F2-07 · Frenos del real en la réplica y huecos heredados
+
+- **A1-Q-009** La réplica del piloto (nivel 2) ya aplicaba desde RA-03 la pérdida diaria (el más prudente entre
+  `piloto_real` y `TECHOS_REAL`, 3 %) y la parada por `perdida_max_usd` (46 $); se comprueba en la prueba nueva. Nuevo:
+  `replica_piloto.SALTO_FIJO_PCT` (20 %) mide, en cada apertura aceptada, cuánto se perdería si el precio saltara un 20 %
+  en contra de todas las posiciones del mismo lado (`con_limites.salto_fijo` y `reglas_real.salto_fijo`: peor pérdida,
+  límite y aperturas por encima). Solo mide: no descarta nada. Panel → Operaciones → Piloto real → «Si el precio saltara
+  un 20 %».
+- **Para Roberto:** llevar ese escenario al control `riesgo.comprobar_salto` del bot (en real o también en simulado) es
+  una decisión suya. En simulado reduciría entradas; no se ha hecho.
+- **A1-Q-008** (opción b del hallazgo, la que no reduce entradas): `bot._heredadas` identifica las posiciones abiertas
+  que hoy ya no podrían abrirse (cartera de funding archivada, exploración amplia, estrategia archivada o cuyo estado no
+  opera; en real no se evalúa el estado). Si una propuesta se descarta por «máximo de posiciones» y hay heredadas, el
+  motivo dice «hueco ocupado por posiciones heredadas: TRUMP (cartera de funding archivada), …» y la decisión del ledger
+  lleva `huecos_heredados`. `panel.motivo_corto` lo agrupa aparte («sin hueco: ocupado por posiciones heredadas») antes
+  de los patrones de sombra (su texto dice «archivada»). No cambia qué se descarta.
+- Pruebas: `tests/test_frenos_replica_heredadas.py` (6; 5 fallan en `a20f0e8`, la sexta comprueba los frenos de RA-03).

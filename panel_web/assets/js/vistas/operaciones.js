@@ -14,7 +14,7 @@ import {bot, estado, preferencias} from "../estado.js";
 import {conSigno, corto, duracion, fecha, hace, hay, iso, lado, nombreDia, num, pct, precio, resultado, usd} from "../formato.js";
 import {ticket} from "../componentes.js";
 import {graficoLinea, graficoVelas} from "../grafico.js";
-import {info} from "../info.js";
+import {info, titulo} from "../info.js";
 
 const ESTADOS = {senal: "señal", aprobada: "aprobada", rechazada: "rechazada", enviada: "orden enviada", abierta: "abierta",
   parcial: "parcial", completada: "completada", cerrando: "cerrando", cerrada: "cerrada", error: "error",
@@ -933,6 +933,15 @@ function pestanaPiloto() {
         `Nivel 3: ${rr.fuera_por_via ?? 0} operaciones entraron por vías que no existen en real (exploración, cartera de funding o liga) `
         + `y ${rr.fuera_por_promocion ?? 0} eran de estrategias sin promoción a real.`
         + (cl.cerradas_por_parada ? ` Nivel 2: ${cl.cerradas_por_parada} seguían abiertas al llegar a la pérdida máxima y se dan por cerradas en ese momento (resultado desconocido).` : "")),
+      // F2-07 (A1-Q-009): escenario de salto fijo, solo medido (el real no tiene este control).
+      cl.salto_fijo ? seccion(titulo("Si el precio saltara un 20 %", "Escenario de desplome fijo",
+        "El control de desplome del bot supone que cada stop llena a su precio límite (como mucho un 10 % peor que el disparo). Aquí se mide un salto mayor: un " + `${num(cl.salto_fijo.salto_pct, 0)} %` + " en contra de todas las posiciones del mismo lado a la vez.",
+        "Solo mide: ni el simulado ni el real tienen hoy este control. Decide Roberto."),
+      listaDef([
+        ["Peor pérdida en ese escenario", `${num(cl.salto_fijo.peor_perdida_pct, 1)} % de la cuenta`],
+        ["Límite de desplome del bot", hay(cl.salto_fijo.limite_pct) ? `${num(cl.salto_fijo.limite_pct, 0)} %` : "—"],
+        ["Aperturas que lo habrían pasado", String(cl.salto_fijo.aperturas_por_encima ?? 0)],
+      ])) : null,
       (d.no_replica || []).length ? seccion("Lo que esta réplica no reproduce",
         h("ul", {}, ...(d.no_replica || []).map((t) => h("li", {clase: "muy-tenue"}, t)))) : null,
       seccion("Operaciones en los mercados del piloto", tabla([

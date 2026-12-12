@@ -1036,6 +1036,10 @@ DIAS_SIN_ENTRADAS_AVISO = 3     # días sin entradas, con entradas permitidas, p
 def motivo_corto(texto):
     """(grupo, frase corta) de un motivo de descarte: «sombra» (por diseño) u «operable» (rechazo de verdad)."""
     t = str(texto or "")
+    if "posiciones heredadas" in t:
+        # F2-07 (A1-Q-008): el hueco lo ocupan posiciones de vías o estrategias que hoy ya no abrirían. Va antes de los
+        # patrones de sombra: su texto nombra «archivada», pero la propuesta descartada SÍ podía operar.
+        return "operable", "sin hueco: ocupado por posiciones heredadas"
     for patron, frase in MOTIVOS_SOMBRA:
         if re.search(patron, t, re.I):
             return "sombra", frase

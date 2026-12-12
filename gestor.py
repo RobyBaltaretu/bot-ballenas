@@ -31,6 +31,10 @@ ENTRADA
     que está cancelada (o completada). Solo entonces, y solo por lo que falte según la POSICIÓN REAL y los fills,
     se completa con una IOC. Si la cancelación no se confirma (sigue abierta, parcial o desconocida), NO se envía
     nada más: el mercado se congela, se protege el tamaño real y la conciliación lo resuelve.
+  - F4-02 (A2-E-013): el ciclo no espera. Con la orden en el libro la operación queda en «entrada_pendiente» y cada
+    conciliación la consulta UNA vez; se resuelve al llenarse (del todo o en parte) o al vencer la espera. Un llenado
+    parcial queda sin stop hasta el ciclo siguiente (~segundos_entre_ciclos) en vez de ~2 s. Con
+    ordenes.entrada_sin_bloqueo = false se vuelve a la espera dentro del ciclo.
   - El trigger del exchange usa el precio de MARCA (mark). El stop dinámico local usa el precio configurado
     (salida.precio_trailing: "mid" o "mark"). Un stop se dispara a un precio y se ejecuta a otro (deslizamiento).
 """
@@ -214,6 +218,7 @@ class Gestor:
         self.externas_vistas = set()
         self.sin_stop = {}               # moneda -> motivo (bloquea entradas mientras no se resuelva)
         self.ultimo_informe = None
+        self.al_abrir = None             # F4-02: función(op) al abrirse una entrada límite que esperaba en el libro
         self.al_cerrar = None            # función(op, resultado) opcional: el bot la usa para registrar evidencia
         self.riesgo_liquidacion = {}     # moneda -> motivo (bloquea entradas): liquidación demasiado cerca o desconocida
         self.margen = {}                 # foto de margen/mantenimiento (para el panel y los bloqueos)
@@ -369,6 +374,11 @@ class Gestor:
         cuenta = self.leer()
         if cuenta is None:
             return None
+        # F4-02: entradas límite que esperan en el libro (una consulta cada una; nunca se espera aquí).
+        if self._avanzar_entradas_pendientes():
+            cuenta = self.leer()
+            if cuenta is None:
+                return None
         # Entradas a medias o inciertas (el proceso cayó, o la orden de entrada no se pudo confirmar): la cuenta
         # y el estado CONFIRMADO de las órdenes deciden qué se ejecutó. Nunca se reenvía nada.
         for op in [o for o in list(self.ops.values()) if o.get("estado") in ("enviada", "desconocido")]:
@@ -380,13 +390,24 @@ class Gestor:
             cuenta = self.leer()
             if cuenta is None:
                 return None
-        pendientes = {m: o for m, o in self.ops.items() if o.get("estado") in ("enviada", "desconocido")}
+        pendientes = {m: o for m, o in self.ops.items() if o.get("estado") in ("enviada", "desconocido",
+                                                                              "entrada_pendiente")}
         # Órdenes de entrada que siguen vivas en una operación ya abierta (p. ej. tras una entrada incierta): son
         # del bot y se cancelan (verificado) para que la posición no siga creciendo sin protección.
         for op in [o for o in self.ops.values() if o.get("estado") == "abierta"]:
             self._cancelar_entradas_vivas(op, cuenta)
         self._adoptar_ordenes_propias(cuenta)
         inf = conciliar({m: o for m, o in self.ops.items() if m not in pendientes}, cuenta)
+        # F4-02: la orden límite de una entrada pendiente es del bot (no una orden «desconocida» que congele).
+        de_pendientes = {cl for o in pendientes.values() if o.get("estado") == "entrada_pendiente"
+                         for cl in o.get("ordenes", {})}
+        oids_pend = {x.get("oid") for o in pendientes.values() if o.get("estado") == "entrada_pendiente"
+                     for x in o.get("ordenes", {}).values() if x.get("oid") is not None}
+        suyas = [o for o in inf["ordenes_externas"] if o.get("cloid") in de_pendientes or o.get("oid") in oids_pend]
+        inf["externas"] = [p for p in inf["externas"] if pendientes.get(p["moneda"], {}).get("estado") != "entrada_pendiente"]
+        if suyas:
+            inf["ordenes_bot"] += suyas
+            inf["ordenes_externas"] = [o for o in inf["ordenes_externas"] if o not in suyas]
         self.ultimo_informe = inf
         for moneda in inf["cerradas"]:
             op = self.ops.get(moneda)
@@ -1119,7 +1140,6 @@ class Gestor:
         self.ops[moneda] = op
         self.guardar()
         cfg = self.c["ordenes"]
-        ejecutado = 0.0
         if cfg["entrada_limite"]:
             try:
                 libro = self.info.l2_snapshot(moneda)["levels"]
@@ -1129,11 +1149,15 @@ class Gestor:
             px = redondear_precio(px, dec)
             res = self.ej.enviar(tid, "entrada", moneda, comprar, plan["tam"], px, {"limit": {"tif": "Alo"}})
             self._registrar_orden(op, "entrada", res, plan["tam"], px)
-            orden = op["ordenes"][res["cloid"]]
             if res["estado"] in INCIERTOS:
                 return self._entrada_incierta(op, plan, "no se sabe si la orden límite de entrada llegó al exchange")
+            if res["estado"] in ("abierta", "parcial") and cfg.get("entrada_sin_bloqueo", True):
+                # F4-02 (A2-E-013): el ciclo no espera a que la orden límite se llene. La operación queda en
+                # «entrada_pendiente» y conciliar() la consulta en cada ciclo hasta que se llene, se llene en parte o
+                # venza la espera; entonces se cancela lo que quede y se protege lo ejecutado (_terminar_entrada).
+                return self._dejar_pendiente(op, plan, res, px)
+            final = None
             if res["estado"] in ("abierta", "parcial"):
-                final = None
                 for _ in range(max(1, int(cfg["espera_limite_seg"] // 2))):     # una consulta cada 2 s
                     self.esperar(2)
                     n = self.ej.consultar(cloid=res["cloid"])
@@ -1142,21 +1166,79 @@ class Gestor:
                         # ejecutado (la ventana sin stop queda en ~2 s en vez de toda la espera).
                         final = n["estado"]
                         break
-                if final != "completada":
-                    # Cancelar y CONFIRMAR con el exchange. Un ACK no basta: se re-consulta el estado.
-                    can = self.ej.cancelar_confirmada(tid, "entrada", moneda, res.get("oid"), res["cloid"])
-                    cambiar_estado(orden, can["estado"], self.log)
-                    if not can["confirmado"]:
-                        return self._entrada_incierta(
-                            op, plan, f"la orden límite de entrada no se pudo confirmar cancelada (estado: {can['estado']})")
-                else:
-                    cambiar_estado(orden, "completada", self.log)
-            # La orden de entrada está en un estado FINAL confirmado. Lo ejecutado lo dicen la POSICIÓN REAL y los
-            # fills (y deben coincidir): así un parcial nunca se cuenta dos veces ni se completa de más.
-            ejecutado = self._ejecutado_confirmado(op)
-            if ejecutado is None:
-                return self._entrada_incierta(op, plan, "lo ejecutado según la cuenta y según los fills no coincide "
-                                                        "(o no se pudo leer)")
+            else:
+                final = res["estado"]
+            return self._terminar_entrada(op, plan, res["cloid"], res.get("oid"), final,
+                                          esperaba=res["estado"] in ("abierta", "parcial"))
+        return self._reserva_a_mercado(op, plan, 0.0)
+
+    def _dejar_pendiente(self, op, plan, res, px):
+        """F4-02: la orden límite de entrada sigue en el libro; se anota y se vuelve al ciclo sin esperar. Mientras
+        tanto la operación cuenta con el riesgo y el stop DEL PLAN (nunca como riesgo desconocido)."""
+        s = 1 if op["lado"] == "L" else -1
+        ahora = time.time()
+        op.update(estado="entrada_pendiente",
+                  entrada_pendiente={"cloid": res["cloid"], "oid": res.get("oid"), "px": px, "desde": ahora,
+                                     "hasta": ahora + float(self.c["ordenes"]["espera_limite_seg"])},
+                  plan_entrada={"tam": plan["tam"], "precio_ref": plan["precio_ref"], "riesgo_usd": plan.get("riesgo_usd")},
+                  riesgo_usd=plan.get("riesgo_usd"), sl_plan=plan["precio_ref"] * (1 - s * plan["sl_pct"] / 100))
+        self.log.info("%s: orden límite de entrada en el libro a %s; se resuelve en los próximos ciclos.", op["moneda"], px)
+        self.guardar()
+        return op
+
+    def _avanzar_entradas_pendientes(self):
+        """F4-02: una consulta por entrada límite pendiente y ciclo. Se resuelve al llenarse (del todo o en parte) o
+        al vencer la espera; si no, se deja para el ciclo siguiente. Devuelve True si resolvió alguna."""
+        hecho = False
+        for op in [o for o in list(self.ops.values()) if o.get("estado") == "entrada_pendiente"]:
+            pend = op.get("entrada_pendiente") or {}
+            n = self.ej.consultar(cloid=pend.get("cloid"))
+            final = n["estado"] if n and (n["estado"] in FINALES or n["estado"] == "parcial") else None
+            if final is None and time.time() < float(pend.get("hasta") or 0):
+                continue
+            plan = dict(op.pop("plan_entrada", None) or {"tam": op.get("tam_plan") or 0.0,
+                                                          "precio_ref": op.get("precio_ref"),
+                                                          "riesgo_usd": op.get("riesgo_plan_usd")})
+            op.pop("entrada_pendiente", None)
+            op.pop("sl_plan", None)
+            op["estado"] = "enviada"
+            op["entrada_espera_s"] = round(time.time() - float(pend.get("desde") or time.time()), 1)
+            res = self._terminar_entrada(op, plan, pend.get("cloid"), pend.get("oid"), final, esperaba=True)
+            hecho = True
+            if res is not None and callable(getattr(self, "al_abrir", None)):
+                try:
+                    self.al_abrir(res)
+                except Exception as e:  # noqa: BLE001
+                    self.log.warning("aviso de apertura fallido: %s", e)
+        return hecho
+
+    def _terminar_entrada(self, op, plan, cloid, oid, final, esperaba):
+        """Cierra el ciclo de una entrada límite: cancela y CONFIRMA lo que quede, mide lo ejecutado de verdad y, si
+        procede, completa a mercado (reserva IOC) y protege."""
+        tid, moneda = op["trade_id"], op["moneda"]
+        orden = op["ordenes"][cloid]
+        if esperaba:
+            if final != "completada":
+                # Cancelar y CONFIRMAR con el exchange. Un ACK no basta: se re-consulta el estado.
+                can = self.ej.cancelar_confirmada(tid, "entrada", moneda, oid, cloid)
+                cambiar_estado(orden, can["estado"], self.log)
+                if not can["confirmado"]:
+                    return self._entrada_incierta(
+                        op, plan, f"la orden límite de entrada no se pudo confirmar cancelada (estado: {can['estado']})")
+            else:
+                cambiar_estado(orden, "completada", self.log)
+        # La orden de entrada está en un estado FINAL confirmado. Lo ejecutado lo dicen la POSICIÓN REAL y los
+        # fills (y deben coincidir): así un parcial nunca se cuenta dos veces ni se completa de más.
+        ejecutado = self._ejecutado_confirmado(op)
+        if ejecutado is None:
+            return self._entrada_incierta(op, plan, "lo ejecutado según la cuenta y según los fills no coincide "
+                                                    "(o no se pudo leer)")
+        return self._reserva_a_mercado(op, plan, ejecutado)
+
+    def _reserva_a_mercado(self, op, plan, ejecutado):
+        cfg = self.c["ordenes"]
+        tid, moneda = op["trade_id"], op["moneda"]
+        comprar, dec = op["lado"] == "L", self._dec(moneda)
         falta = redondear_tamano_abajo(plan["tam"] - ejecutado, dec)
         if falta > 0 and falta * plan["precio_ref"] >= NOTIONAL_MINIMO_HL and (cfg["reserva_a_mercado"] or not cfg["entrada_limite"]):
             try:

@@ -101,19 +101,21 @@ def abrir_par(coin, notional_usd, perp, spot, libro_spot, precio_ref, c, registr
             return {"estado": "desequilibrio", "motivo": f"corto: {e}; deshacer: {e2}", "patas_abiertas": 1, "congelar": coin,
                     "estado_par": "DESEQUILIBRIO", "exposicion_desnuda_usd": exposicion_desnuda_usd(f_spot["sz"], 0, precio_ref)}
     sz_perp = f_perp["sz"]
+    com_igualar = 0.0
     if abs(f_spot["sz"] - sz_perp) / max(sz_perp, 1e-12) > TOLERANCIA_PATAS:
         try:                                                    # el perpetuo manda: se iguala el contado a lo llenado
             if f_spot["sz"] > sz_perp:
-                spot.ejecutar(coin, "venta", f_spot["sz"] - sz_perp, libro_spot, c["comision_spot_pct"], sz_decimales, max_deslizamiento_pct=5.0)
+                ig = spot.ejecutar(coin, "venta", f_spot["sz"] - sz_perp, libro_spot, c["comision_spot_pct"], sz_decimales, max_deslizamiento_pct=5.0)
             else:
-                spot.ejecutar(coin, "compra", sz_perp - f_spot["sz"], libro_spot, c["comision_spot_pct"], sz_decimales, max_deslizamiento_pct=5.0)
+                ig = spot.ejecutar(coin, "compra", sz_perp - f_spot["sz"], libro_spot, c["comision_spot_pct"], sz_decimales, max_deslizamiento_pct=5.0)
+            com_igualar = float((ig or {}).get("comision") or 0.0)   # F4-02 (A2-S-013): también es coste de abrir
         except ErrorSpot as e:
             registro.anotar("carry_alerta", coin=coin, grave=True, mensaje=f"DESEQUILIBRIO: patas de distinto tamaño y no pude igualarlas ({e}).")
             return {"estado": "desequilibrio", "motivo": f"igualar: {e}", "patas_abiertas": 2, "congelar": coin,
                     "estado_par": "DESEQUILIBRIO",
                     "exposicion_desnuda_usd": exposicion_desnuda_usd(f_spot["sz"], sz_perp, precio_ref)}
     pos = {"coin": coin, "abierta_ts": ahora, "entrada_perp": f_perp["px"], "entrada_spot": f_spot["px"], "sz": sz_perp,
-           "notional_usd": notional_usd, "comisiones_apertura": f_perp["comision"] + f_spot["comision"],
+           "notional_usd": notional_usd, "comisiones_apertura": f_perp["comision"] + f_spot["comision"] + com_igualar,
            "deslizamiento_apertura_usd": abs(f_spot["px"] - f_spot["px_ref"]) * f_spot["sz"]}
     registro.anotar("carry_apertura", **pos)
     return {"estado": "abierto", "posicion": pos, "estado_par": "DOS_PATAS", "exposicion_desnuda_usd": 0.0}

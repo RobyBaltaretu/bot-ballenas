@@ -415,6 +415,9 @@ class ErrorLiga(RuntimeError):
     pass
 
 
+# F4-02 (A2-S-015): ids de eventos que se guardan en liga_estado.json (lo anterior queda tras la marca de agua).
+MAX_EVENTOS_APLICADOS = 2000
+
 class Liga:
     def __init__(self, raiz=AQUI, cfg=None, reloj=time.time):
         self.raiz = raiz
@@ -447,9 +450,14 @@ class Liga:
         est.setdefault("eventos_aplicados", [])
         # Recuperación: eventos escritos que no llegaron al estado (corte entre las dos escrituras).
         aplicados = set(est["eventos_aplicados"])
+        marca = est.get("eventos_marca_ts")
+        eventos = leer_jsonl(self.ruta_eventos)
         # A-09: TODOS los IDs escritos cuentan como aplicados (también «nueva_version» y «etiqueta»): así registrar() no
         # vuelve a escribir la misma línea tras un corte; las transiciones, además, se reaplican al estado.
-        for ev in leer_jsonl(self.ruta_eventos):
+        # F4-02 (A2-S-015): lo anterior a la marca de agua ya estaba aplicado (su id se podó de la lista).
+        for ev in eventos:
+            if marca is not None and isinstance(ev.get("ts"), (int, float)) and ev["ts"] <= marca:
+                continue
             if ev.get("id") and ev["id"] not in aplicados:
                 v = (est["participantes"].get(ev.get("participante")) or {}).get("versiones", {}).get(ev.get("version"))
                 if ev.get("tipo") in ("promocion", "degradacion", "bloqueo", "desbloqueo", "caducidad", "rechazo",
@@ -459,7 +467,29 @@ class Liga:
                     v["ultima_transicion"] = {k: ev.get(k) for k in ("id", "tipo", "de", "a", "ts", "motivo")}
                 est["eventos_aplicados"].append(ev["id"])
                 aplicados.add(ev["id"])
+        self._podar_aplicados(est, eventos)
         return est
+
+    @staticmethod
+    def _podar_aplicados(est, eventos):
+        """F4-02 (A2-S-015): eventos_aplicados se queda en los MAX_EVENTOS_APLICADOS ids más recientes. Lo que sale pasa
+        a una marca de agua (eventos_marca_ts: hora del evento podado más reciente): la recuperación no reaplica nada
+        de antes de la marca, así que una transición antigua no puede volver a aplicarse."""
+        lista = est["eventos_aplicados"]
+        if len(lista) <= MAX_EVENTOS_APLICADOS:
+            return
+        ts_de = {e.get("id"): e.get("ts") for e in eventos if e.get("id")}
+        fuera = lista[:-MAX_EVENTOS_APLICADOS]
+        tss = [t for t in (ts_de.get(i) for i in fuera) if isinstance(t, (int, float))]
+        if len(tss) < len(fuera):
+            return                    # sin la hora de todos los podados no se puede fijar la marca con seguridad
+        nueva = max(tss)
+        quedan = lista[-MAX_EVENTOS_APLICADOS:]
+        # Un evento que se queda pero es anterior a la marca seguiría fuera de la recuperación: no pasa nada, ya está
+        # aplicado. Uno escrito después de la marca y sin aplicar se recupera.
+        est["eventos_marca_ts"] = max(nueva, est.get("eventos_marca_ts") or nueva)
+        est["eventos_aplicados"] = quedan
+        est["eventos_podados"] = int(est.get("eventos_podados") or 0) + len(fuera)
 
     def guardar(self):
         if getattr(self, "solo_memoria", False):
@@ -477,12 +507,21 @@ class Liga:
                 pass
         os.replace(tmp, self.ruta)
 
+    def _ya_aplicado(self, ev_id):
+        """F4-02 (A2-S-015): el conjunto se rehace solo si la lista cambió por fuera (antes: set() en cada evento)."""
+        lista = self.estado["eventos_aplicados"]
+        cache = getattr(self, "_cache_aplicados", None)
+        if cache is None or cache[0] is not lista or cache[1] != len(lista):
+            cache = (lista, len(lista), set(lista))
+            self._cache_aplicados = cache
+        return ev_id in cache[2]
+
     def _evento(self, ev):
         """Añade un evento de auditoría si no existe ya (idempotente). Devuelve True si es nuevo."""
-        if ev["id"] in set(self.estado["eventos_aplicados"]):
+        if self._ya_aplicado(ev["id"]):
             return False
         if getattr(self, "solo_memoria", False):
-            self.estado["eventos_aplicados"].append(ev["id"])
+            self._anotar_aplicado(ev["id"])
             self.estado.setdefault("_eventos_memoria", []).append(ev)
             return True
         os.makedirs(os.path.dirname(self.ruta_eventos), exist_ok=True)
@@ -490,8 +529,15 @@ class Liga:
             fh.write(json.dumps(ev, ensure_ascii=False, default=str) + "\n")
             fh.flush()
             os.fsync(fh.fileno())
-        self.estado["eventos_aplicados"].append(ev["id"])
+        self._anotar_aplicado(ev["id"])
         return True
+
+    def _anotar_aplicado(self, ev_id):
+        self.estado["eventos_aplicados"].append(ev_id)
+        cache = getattr(self, "_cache_aplicados", None)
+        if cache is not None and cache[0] is self.estado["eventos_aplicados"]:
+            cache[2].add(ev_id)
+            self._cache_aplicados = (cache[0], len(cache[0]), cache[2])
 
     def _tomar_lock(self):
         if getattr(self, "solo_memoria", False):

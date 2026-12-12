@@ -339,6 +339,7 @@ class Bot:
             self.gestor = Gestor(c, ejecutor, info, cuenta, ledger, self.estado, self.meta, log_op, self.origen,
                                  self.avisar, self.guardar, self.memoria)
             self.gestor.al_cerrar = self._evidencia_cierre
+            self.gestor.al_abrir = self._al_abrir
         self._seleccion_pendiente, self._hilo_seleccion = None, None
         self._ultimo_despertar = 0.0
         self.despertar = threading.Event()
@@ -1291,11 +1292,12 @@ class Bot:
                                       estado="error")
                 self.ej.congelar(moneda, f"error inesperado al abrir: {e}", "ambigua", tid)
                 continue
-            if op:
-                self.metricas["abiertas"] += 1
-                self.estado["ops_hoy"] = self.estado.get("ops_hoy", 0) + 1
-                self.avisar(f"🟢 ABIERTA {nombre_op(lado, moneda)} {op['tam']} a {op['entrada']} · stop {op.get('sl')} · "
-                            f"{plan['estrategia']} · riesgo ≈ {op.get('riesgo_usd') or 0:.2f} USD", "info", tid)
+            if op and op.get("estado") == "entrada_pendiente":
+                # F4-02: la orden límite espera en el libro; se cuenta y se avisa cuando se llene (gestor.al_abrir).
+                log_op.info("ENTRADA LÍMITE EN EL LIBRO %s [%s]: se resuelve en los próximos ciclos",
+                            nombre_op(lado, moneda), plan["estrategia"])
+            elif op:
+                self._al_abrir(op)
             self.guardar()
 
     def _cobertura_ballenas(self, ahora):
@@ -1498,9 +1500,18 @@ class Bot:
             out.append({"moneda": d.get("moneda"), "estrategia": clave or None, "motivo": motivo})
         return out
 
+    def _al_abrir(self, op):
+        """Una entrada del bot quedó abierta (al momento o, F4-02, al llenarse una orden límite que esperaba)."""
+        self.metricas["abiertas"] += 1
+        self.estado["ops_hoy"] = self.estado.get("ops_hoy", 0) + 1
+        self.avisar(f"🟢 ABIERTA {nombre_op(op['lado'], op['moneda'])} {op['tam']} a {op['entrada']} · stop {op.get('sl')} · "
+                    f"{op.get('estrategia')} · riesgo ≈ {op.get('riesgo_usd') or 0:.2f} USD", "info", op.get("trade_id"))
+
     @staticmethod
     def _resumen_riesgo(d):
         notional = (d.get("tam") or 0) * (d.get("entrada") or d.get("precio") or 0)
+        if d.get("estado") == "entrada_pendiente":          # F4-02: aún en el libro, cuenta lo del plan
+            notional = (d.get("tam_plan") or 0) * (d.get("precio_ref") or 0)
         return {"moneda": d["moneda"], "lado": d["lado"], "notional": notional, "riesgo_usd": riesgo_posicion(d)}
 
     # ------------------------------------------------------------ shadow (sin órdenes)
@@ -2649,6 +2660,14 @@ class Bot:
         """Apagado ordenado: no se abren más operaciones, se guarda todo, se intenta conciliar una última vez
         y se CONSERVAN los stops y objetivos en el exchange (no se cancela nada)."""
         log_sis.info("Apagando: dejo de abrir, guardo el estado y conservo stops y objetivos en el exchange.")
+        # F4-02 (A2-S-012): el carry termina su pasada antes de salir (os._exit no la corta a medias).
+        carry = getattr(self, "carry", None)
+        if carry is not None:
+            try:
+                if not carry.detener(30.0):
+                    log_sis.warning("El hilo del carry no terminó en 30 s: su última pasada puede quedar a medias.")
+            except Exception as e:  # noqa: BLE001
+                log_sis.warning("No pude parar el hilo del carry: %s", e)
         try:
             if self.gestor:
                 self.gestor.conciliar(self.mids)

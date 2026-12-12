@@ -1502,7 +1502,39 @@ class Limite:
             return True
 
 
+# F4-02 (A2-S-005): como mucho estas conexiones a la vez; las demás se cierran al llegar (no se crea un hilo por cada una).
+MAX_CONEXIONES = 64
+
+
+class ServidorPanel(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, *a, max_conexiones=MAX_CONEXIONES, **k):
+        self._cupo = threading.BoundedSemaphore(max_conexiones)
+        self.rechazadas = 0
+        super().__init__(*a, **k)
+
+    def process_request(self, request, client_address):
+        if not self._cupo.acquire(blocking=False):
+            self.rechazadas += 1
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._cupo.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._cupo.release()
+
+
 class Manejador(BaseHTTPRequestHandler):
+    # F4-02 (A2-S-005): una conexión que no manda nada (o se queda a medias) se cierra a los 30 s y suelta su hilo.
+    timeout = 30
     clave = ""
     token = secrets.token_urlsafe(24)
     comandos_habilitados = True
@@ -2029,7 +2061,7 @@ def main():
     threading.Thread(target=latido_panel, daemon=True).start()
     threading.Thread(target=bucle_veredicto, daemon=True).start()
     threading.Thread(target=bucle_noticias, daemon=True).start()
-    servidor =ThreadingHTTPServer((host, puerto), Manejador)
+    servidor = ServidorPanel((host, puerto), Manejador)
     if "--abrir" in sys.argv:
         import webbrowser
         threading.Timer(1.0, webbrowser.open, [f"http://localhost:{puerto}"]).start()

@@ -15,7 +15,8 @@ HILOS = {
         ("latido_externo", "bot", "cada 5 min", "—", "daemon", "sistema: latido_externo"),
     ],
     "archivo.py": [("_fotos", "archivo", "por ciclo", "solo una a la vez", "daemon", "registro de libro (archivo)")],
-    "carry/motor.py": [("carry", "carry", "carry.intervalo_s", "carry_hilo.lock + bot.parar", "parar (Event)",
+    "carry/motor.py": [("carry", "carry", "carry.intervalo_s", "carry.lock + bot.parar",
+                        "parar (Event); bot.apagar espera hasta 30 s a que termine la pasada (HiloCarry.detener)",
                         "carry_estado.json")],
     "contexto_externo.py": [("_leer", "contexto_externo", "cada pocos minutos", "solo una lectura a la vez", "daemon",
                              "contexto_externo.resumen")],
@@ -24,7 +25,7 @@ HILOS = {
     "notificaciones.py": [("_enviar_en_fondo", "telegram", "cola de avisos", "cola", "daemon", "avisos")],
     "panel.py": [("latido_panel", "panel", "cada pocos s", "—", "daemon", "panel_latido.json"),
                  ("bucle_veredicto", "panel", "cada 10 min", "—", "daemon", "veredicto (solo archiva)"),
-                 ("bucle_noticias", "panel", "cada noticias.intervalo_min (15 min)", "—", "daemon",
+                 ("bucle_noticias", "panel", "cada noticias.intervalo_min (5 min por defecto)", "—", "daemon",
                   "registro/noticias/estado.json → fuentes (panel → Noticias → Fuentes)")],
 }
 

@@ -44,6 +44,16 @@ class Base(ConCarpeta):
                 "estrategia": "prueba_1h", "version": "1", "precio_ref": self.m.precios[moneda], "riesgo_usd": 4.0,
                 "motivo": "prueba"}
 
+    def abrir(self, plan):
+        """Abre y, si la orden límite queda esperando en el libro (F4-02), vence la espera y concilia una vez, como
+        haría el ciclo siguiente del bot."""
+        op = self.gestor.abrir(plan)
+        if op and op.get("estado") == "entrada_pendiente":
+            op["entrada_pendiente"]["hasta"] = 0
+            self.gestor.conciliar(self.m.precios)
+            op = self.estado["posiciones"].get(plan["moneda"])
+        return op
+
     def stops(self, moneda="ETH"):
         return [o for o in self.papel.d["ordenes"] if o["coin"] == moneda and o["tipo"] == "stop"]
 
@@ -56,7 +66,7 @@ class CarreraCancelacion(Base):
         # La cancelación "responde" pero la orden sigue viva en el exchange.
         self.papel.cancel_by_cloid = lambda *a, **k: {"status": "ok"}
         self.papel.cancel = lambda *a, **k: {"status": "ok"}
-        op = self.gestor.abrir(self.plan())
+        op = self.abrir(self.plan())
         self.assertNotIn("Ioc", self.tifs())                     # nunca se completa a mercado
         self.assertIn("ETH", self.gestor.ej.congelados)
         self.assertEqual(op["estado"], "desconocido")
@@ -68,14 +78,14 @@ class CarreraCancelacion(Base):
             self.setUp()
             self.gestor.ej.cancelar_confirmada = lambda *a, e=estado, **k: {"estado": e, "ejecutado": None,
                                                                                "px_medio": None, "confirmado": False}
-            self.gestor.abrir(self.plan())
+            self.abrir(self.plan())
             self.assertNotIn("Ioc", self.tifs(), estado)
             self.assertIn("ETH", self.gestor.ej.congelados, estado)
 
     def test_entrada_incierta_que_luego_se_llena_queda_protegida_con_el_tamano_real(self):
         self.papel.cancel_by_cloid = lambda *a, **k: {"status": "ok"}
         self.papel.cancel = lambda *a, **k: {"status": "ok"}
-        self.gestor.abrir(self.plan(tam=0.05))
+        self.abrir(self.plan(tam=0.05))
         mover(self.papel, self.m, "ETH", 3990.0)                 # la orden límite se llena más tarde
         self.papel.procesar()
         self.gestor.conciliar(self.m.precios)
@@ -90,7 +100,7 @@ class CarreraCancelacion(Base):
     def test_cancelacion_confirmada_completa_solo_lo_que_falta(self):
         # La ALO cruzaría (se rechaza): lo ejecutado es 0 confirmado -> IOC por el plan completo, una sola vez.
         self.m.l2_snapshot = lambda moneda: {"levels": [[{"px": "4001", "sz": "1000"}], [{"px": "4000", "sz": "1000"}]]}
-        op = self.gestor.abrir(self.plan(tam=0.05))
+        op = self.abrir(self.plan(tam=0.05))
         self.assertEqual(self.tifs().count("Ioc"), 1)
         self.assertAlmostEqual(op["tam"], 0.05)
         self.assertAlmostEqual(self.stops()[0]["sz"], 0.05)

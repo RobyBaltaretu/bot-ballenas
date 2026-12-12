@@ -23,7 +23,8 @@ from compat import reemplazar
 AQUI =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL_INFO = "https://api.hyperliquid.xyz/info"
 RUTA_SALIDA = os.path.join(AQUI, "datos_mercado", "spot_hl.json")
-PERMITIDOS = ("spotMetaAndAssetCtxs", "metaAndAssetCtxs", "l2Book", "fundingHistory")        # solo consultas públicas de lectura
+# Solo consultas públicas de lectura. candleSnapshot (F4-02, A2-S-013): precio de la hora de cada pago de funding.
+PERMITIDOS = ("spotMetaAndAssetCtxs", "metaAndAssetCtxs", "l2Book", "fundingHistory", "candleSnapshot")
 
 BASE_MAX_PCT = 0.5            # |spot / perpetuo - 1| máximo
 VOL_MIN_USD = 1_000_000       # volumen de 24 h mínimo del par

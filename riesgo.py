@@ -329,6 +329,9 @@ def riesgo_salto(p, cfg):
             return None
         return v if math.isfinite(v) and v > 0 else None
     tam, ent, sl = num(p.get("tam")), num(p.get("entrada")), num(p.get("sl"))
+    if p.get("estado") == "entrada_pendiente":
+        # F4-02: la orden límite aún espera en el libro; cuenta con el tamaño, el precio y el stop DEL PLAN.
+        tam, ent, sl = num(p.get("tam_plan")), num(p.get("precio_ref")), num(p.get("sl_plan"))
     if tam is None or ent is None or sl is None or p.get("lado") not in ("L", "S"):
         return None
     s = 1 if p["lado"] == "L" else -1

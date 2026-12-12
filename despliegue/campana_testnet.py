@@ -58,9 +58,24 @@ def escenarios(gestor_nuevo, precio, moneda, c):
         out.append({"escenario": nombre, "ok": bool(ok), "detalle": detalle})
         LOG.info("%s %s · %s", "OK " if ok else "MAL", nombre, detalle)
 
+    def resolver(o):
+        """F4-02: la entrada límite puede quedar esperando en el libro; el bot la resuelve en ciclos siguientes. Aquí
+        se concilia cada 2 s hasta que se resuelva (y, si el reloj no avanza, como en la cuenta simulada, se vence la
+        espera al final)."""
+        for i in range(16):
+            if not o or o.get("estado") != "entrada_pendiente":
+                return o
+            if i == 15:
+                o["entrada_pendiente"]["hasta"] = 0
+            else:
+                g.esperar(2)
+            g.conciliar({moneda: precio()})
+            o = estado["posiciones"].get(moneda)
+        return o
+
     def entrada():
         nonlocal op
-        op = g.abrir(_plan(moneda, precio(), salida=salida))
+        op = resolver(g.abrir(_plan(moneda, precio(), salida=salida)))
         return op is not None and op.get("entrada") is not None, (
             f"entrada a {op.get('entrada')} ({'límite' if (op or {}).get('entrada_maker') else 'IOC de reserva o límite'})"
             if op else "no abrió")
@@ -103,7 +118,7 @@ def escenarios(gestor_nuevo, precio, moneda, c):
             "cerrada, sin órdenes sueltas"
 
     def emergencia():
-        o2 = g.abrir(_plan(moneda, precio(), salida=salida))
+        o2 = resolver(g.abrir(_plan(moneda, precio(), salida=salida)))
         if not o2:
             return False, "no abrió la segunda"
         ok = all(g.cerrar(x, "campaña: cierre de emergencia") for x in list(estado["posiciones"].values()))

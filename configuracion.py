@@ -110,7 +110,7 @@ DEFECTOS = {
         "politica_riesgo_desconocido": "bloquear",  # posiciones (del bot o externas) sin liquidación conocida en real
     },
     "comisiones": {"maker_pct": 0.015, "taker_pct": 0.045, "fuente": "config"},
-    "ordenes": {"entrada_limite": True, "espera_limite_seg": 20, "reserva_a_mercado": True,
+    "ordenes": {"entrada_limite": True, "espera_limite_seg": 20, "entrada_sin_bloqueo": True, "reserva_a_mercado": True,
                 "persecucion_max_pct": 0.5, "deslizamiento_max": 0.01, "max_consultas_estado": 3,
                 "politica_sin_stop": "reponer_y_alertar",
                 # Precio límite de la orden hija del stop tras dispararse (% peor que el trigger). Hyperliquid usa 10 %

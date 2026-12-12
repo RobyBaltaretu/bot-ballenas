@@ -112,6 +112,27 @@ class MotorCarry:
     def _info(self, carga):
         return terreno._info(carga, self.post)
 
+    def _precios_funding(self, coin, registros, ahora):
+        """F4-02 (A2-S-013): {ms del pago: precio} para los pagos pendientes de más de 30 min (tras un parón puede haber
+        varias horas): apertura de la vela de 1 h del perpetuo que empieza en cada pago. El de la hora en curso se
+        valora con la marca de ahora. Si falla la consulta, {} (se valora con la marca, como antes)."""
+        viejos = [r["time"] for r in self.perp.pendientes(self.cartera["perp"].get(coin), registros)
+                  if r["time"] < (ahora - 1800) * 1000]
+        if not viejos:
+            return {}
+        try:
+            velas = self._info({"type": "candleSnapshot", "req": {"coin": coin, "interval": "1h",
+                                "startTime": int(min(viejos) - 3600_000), "endTime": int(max(viejos) + 3600_000)}})
+        except Exception:  # noqa: BLE001
+            return {}
+        out = {}
+        for t in viejos:
+            hora = t - t % 3600_000
+            v = next((x for x in velas or () if int(x.get("t", -1)) == hora), None)
+            if v and float(v.get("o") or 0) > 0:
+                out[t] = float(v["o"])
+        return out
+
     def _terreno(self, ahora):
         ruta = terreno.RUTA_SALIDA if self.raiz == AQUI else os.path.join(self.raiz, "datos_mercado", "spot_hl.json")
         datos = _leer_json(ruta, {})
@@ -218,7 +239,9 @@ class MotorCarry:
                     bases[coin] = b
         for coin in list(self.cartera["perp"]):                           # funding real cobrado
             if coin in marcas:
-                cobro = self.perp.acreditar_funding(coin, self._cache_funding.get(coin, (0, []))[1], marcas[coin])
+                regs = self._cache_funding.get(coin, (0, []))[1]
+                cobro = self.perp.acreditar_funding(coin, regs, marcas[coin],
+                                                    self._precios_funding(coin, regs, ahora))
                 if abs(cobro) > 0:
                     self.cartera["posiciones"][coin]["funding_usd"] = self.cartera["perp"][coin]["funding_usd"]
                     self.registro.anotar("carry_funding", coin=coin, usd=round(cobro, 6),
@@ -493,6 +516,15 @@ class HiloCarry:
             if self.parar.wait(espera):
                 break
         self.soltar()
+
+    def detener(self, espera_s=30.0):
+        """F4-02 (A2-S-012): para el hilo y ESPERA a que termine la pasada en curso (el contado y la cartera se guardan
+        en dos archivos: cortar entre los dos dejaría el contado comprado sin la pata en la cartera). Devuelve True si
+        el hilo ha terminado."""
+        self.parar.set()
+        if self.hilo is not None and self.hilo.is_alive() and self.hilo is not threading.current_thread():
+            self.hilo.join(espera_s)
+        return not (self.hilo is not None and self.hilo.is_alive())
 
     def soltar(self):
         try:

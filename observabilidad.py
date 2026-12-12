@@ -58,6 +58,9 @@ PATRONES_SECRETOS = [
     (re.compile(r"(?i)(password|contrase[ñn]a|token|secret|api[_-]?key|private[_-]?key)\s*[=:]\s*\S+"), r"\1=<oculto>"),
     (re.compile(r"(?i)authorization:\s*\S+(\s+\S+)?"), "Authorization: <oculto>"),
     (re.compile(r"(?i)(hc-ping\.com/)[0-9a-z-]{8,}"), r"\1<oculto>"),                        # URL de Healthchecks
+    # F4-02 (A2-S-010): claves de Groq y credenciales dentro de una URL (https://usuario:clave@host).
+    (re.compile(r"gsk_[A-Za-z0-9]{20,}"), "gsk_<oculto>"),
+    (re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/@\s:]+:[^/@\s]+@"), r"\1<oculto>@"),
     # Direcciones de cuentas (0x + 40 hex): se enmascaran en registros, avisos, panel y exportaciones ordinarias
     (re.compile(r"0x([0-9a-fA-F]{4})[0-9a-fA-F]{32}([0-9a-fA-F]{4})(?![0-9a-fA-F])"), "0x\\1…\\2"),
 ]

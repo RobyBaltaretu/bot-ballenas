@@ -42,6 +42,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-09 | A1-Q-013, A1-Q-015, A1-Q-017, A1-Q-018, A1-Q-020, A1-Q-022 | hecha (el prerregistro no se edita: fe de erratas; la elección point-in-time de ballenas espera a tener fotos del ranking) | 55b52b6 | cambia (preregistro.py, seleccion.py, laboratorio.py, validacion.py, manifiesto_datos.py, bot.py: solo guarda la foto del ranking); experimentos.py, investigacion.py, panel y frontal «sin efecto» |
 | F3-03 | A3-I-006, A3-I-007, A3-I-008, A3-I-009, A3-I-010, A3-I-012, A3-I-013, A3-I-015 | hecha (las fechas de 2027 del calendario macro quedan para Roberto: no se pudieron descargar de las fuentes oficiales) | cb913b1 | cambia solo por `contexto_externo.py` (quitar la marca de precio que no cuadra, solo informa); noticias, noticias_ia, inteligencia, calendario_macro, taller, panel y frontal «sin efecto» |
 | F4-01 | A2-S-017, A2-S-018, A2-S-019, A2-S-020, A2-S-021, A2-S-022, A2-S-023 | hecha (sin probar en una máquina Linux real; la regla de bloqueo del cubo de R2 la pone Roberto) | c7e020c | cambia (investigacion.py, laboratorio_semanal.py: comprueban su ficha); el resto son scripts de despliegue |
+| F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | (pendiente) | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -84,8 +85,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). F4-01 hecha;
-  sigue F4-02…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). F4-01 y F4-02
+  hechas; sigue F4-03…
 
 ## Notas por tarea
 
@@ -798,3 +799,31 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   caracteres de control en .bat/.ps1/.sh/unidades.
 - Pruebas: `tests/test_despliegue.py` (clase `DespliegueF401`, 6) y `tests/test_codificacion.py` (1). En `e518386`
   fallan 13 de las de esos dos archivos.
+
+### F4-02 · Robustez de procesos e hilos
+
+- **A2-E-013** La entrada con orden límite ya no bloquea el ciclo (antes, hasta 10 esperas de 2 s por entrada dentro de
+  `gestor.abrir`). Con la orden en el libro la operación queda en `entrada_pendiente` (`gestor._dejar_pendiente`) y cada
+  `conciliar()` hace UNA consulta (`_avanzar_entradas_pendientes`): al llenarse (del todo o en parte) o al vencer
+  `espera_limite_seg`, `_terminar_entrada` cancela y confirma lo que quede, mide lo ejecutado y completa a mercado como
+  antes. Mientras espera cuenta con el riesgo, el tamaño y el stop DEL PLAN (`riesgo.riesgo_salto`, `bot._resumen_riesgo`),
+  nunca como riesgo desconocido (eso bloquearía entradas); su orden es del bot (no congela) y su posición parcial no es
+  «externa». El aviso «ABIERTA» y el contador del día llegan al abrirse (`gestor.al_abrir` → `bot._al_abrir`).
+  Coste: un llenado parcial queda sin stop hasta el ciclo siguiente (~`segundos_entre_ciclos`) en vez de ~2 s.
+  `ordenes.entrada_sin_bloqueo: false` vuelve a la espera dentro del ciclo. No cambia cuántas entradas se intentan.
+  `test_ordenes_seguras` y `campana_testnet.py` resuelven la entrada pendiente como el ciclo siguiente (los 10 escenarios
+  siguen pasando en la cuenta simulada).
+- **A2-S-005** Panel: `Manejador.timeout = 30` (una conexión a medias se cierra a los 30 s) y `panel.ServidorPanel` con
+  como mucho 64 conexiones a la vez (las demás se cierran al llegar; contador `rechazadas`).
+- **A2-S-010** `observabilidad.PATRONES_SECRETOS` enmascara `gsk_…` (Groq) y `usuario:clave@` dentro de una URL: los 7
+  casos de la prueba 2B.
+- **A2-S-012** `HiloCarry.detener(30)` para el hilo y espera a que termine la pasada en curso; `Bot.apagar` lo llama antes
+  de nada (aviso en el log si no termina).
+- **A2-S-013** Carry: cada pago de funding de más de 30 min se valora con la apertura de la vela de 1 h de su hora
+  (`MotorCarry._precios_funding`, `candleSnapshot` en la lista blanca de lectura; si falla, la marca, como antes); la
+  comisión de la venta/compra de igualación de patas entra en `comisiones_apertura`.
+- **A2-S-014** `supervisor.HILOS`: `carry.lock`, la espera del apagado y noticias cada 5 min por defecto.
+- **A2-S-015** Liga: `eventos_aplicados` se queda en los 2 000 más recientes; lo podado pasa a una marca de agua
+  (`eventos_marca_ts`) y la recuperación no reaplica nada anterior; `_ya_aplicado` usa un conjunto en caché.
+- Pruebas: `tests/test_robustez_f402.py` (13). En `cc0fde0` fallan o dan error 12 (la 13.ª es el modo con espera, que
+  ya existía).

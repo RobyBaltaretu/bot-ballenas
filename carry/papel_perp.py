@@ -94,17 +94,25 @@ class PerpCortoPapel:
         pos = self.c["perp"].get(coin) or self.c.get("_ultimo_cierre", {}).get(coin)
         return float(pos["funding_usd"]) if pos else 0.0
 
-    def acreditar_funding(self, coin, registros, marca):
-        """registros: [{"time": ms, "fundingRate": "0.0000125"}]. Acredita lo posterior a lo ya cobrado y devuelve los USD."""
+    @staticmethod
+    def pendientes(pos, registros):
+        """Pagos de funding aún no acreditados de una posición (ordenados)."""
+        if not pos:
+            return []
+        desde = max(pos.get("funding_ms", 0), pos.get("abierta_ms", 0))
+        return [r for r in sorted(registros, key=lambda x: x["time"]) if r["time"] > desde]
+
+    def acreditar_funding(self, coin, registros, marca, precios=None):
+        """registros: [{"time": ms, "fundingRate": "0.0000125"}]. Acredita lo posterior a lo ya cobrado y devuelve los USD.
+        F4-02 (A2-S-013): precios {ms del pago: precio} valora cada pago con el precio de SU hora (apertura de la vela de
+        1 h que empieza en el pago); sin él (o sin ese pago), la marca de ahora, como antes."""
         pos = self.c["perp"].get(coin)
         if not pos:
             return 0.0
-        desde = max(pos.get("funding_ms", 0), pos.get("abierta_ms", 0))
         total = 0.0
-        for r in sorted(registros, key=lambda x: x["time"]):
-            if r["time"] <= desde:
-                continue
-            total += pos["sz"] * marca * float(r["fundingRate"])      # corto: cobra con tasa positiva, paga con negativa
+        for r in self.pendientes(pos, registros):
+            px = (precios or {}).get(r["time"]) or marca
+            total += pos["sz"] * px * float(r["fundingRate"])      # corto: cobra con tasa positiva, paga con negativa
             pos["funding_ms"] = r["time"]
         pos["funding_usd"] += total
         self.c["libre_usd"] += total

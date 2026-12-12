@@ -30,6 +30,38 @@ RUTA_BLOQUEO = os.path.join(AQUI, "laboratorio_semanal.lock")
 BLOQUEO_MAX_SEG = 12 * 3600      # el laboratorio ya tarda ~4,7 h (283 min el 08/11) y crece cada semana
 
 
+REINTENTO_TRAS_FALLO_SEG = 20 * 3600     # F0-01: si el último falló, la agenda lo repite al día siguiente
+
+
+def ultima_ejecucion(carpeta=AQUI):
+    """F0-01 (auditoría integral 12/2026): la última fila de registro/laboratorio_semanal.jsonl ({ts, codigo, log…}) o
+    None. La agenda reintenta si su código no es 0 y el Taller lo enseña. Una línea cortada se ignora."""
+    ruta = os.path.join(carpeta, "registro", "laboratorio_semanal.jsonl")
+    try:
+        with open(ruta, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 65536))
+            lineas = fh.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for linea in reversed(lineas):
+        try:
+            fila = json.loads(linea)
+        except ValueError:
+            continue
+        if isinstance(fila, dict) and "codigo" in fila:
+            return fila
+    return None
+
+
+def toca_reintento(fila, ultimo_intento_ts, ahora):
+    """¿Repetir ya un laboratorio que falló? Sí si el último terminó con código distinto de 0 y han pasado
+    REINTENTO_TRAS_FALLO_SEG desde el último intento (uno al día como mucho; nunca en bucle)."""
+    if not fila or fila.get("codigo") == 0:
+        return False
+    return ahora - (ultimo_intento_ts or 0) >= REINTENTO_TRAS_FALLO_SEG
+
+
 def estados(ruta=RUTA_ELEGIDA):
     """{estrategia: 'supera' | 'no_supera' | 'no_evaluable'} del último laboratorio."""
     try:

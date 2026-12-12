@@ -242,14 +242,24 @@ def _cerebro(carpeta, bot, ahora):
     en_marcha = (lock_lab is not None and lock_lab < 12 * 3600) or (lock_inv is not None and lock_inv < 12 * 3600)
     edad = _edad_archivo(carpeta, "estrategia_elegida.json", ahora)
     det = "El laboratorio prueba las estrategias con años de datos cada domingo. Sin laboratorio reciente, el veredicto de cada una envejece."
+    import laboratorio_semanal
+    fila = laboratorio_semanal.ultima_ejecucion(carpeta)       # F0-01: el código de salida del último laboratorio
+    lanzar = {"tipo": "comando", "cmd": "/laboratorio", "etiqueta": "Lanzar el laboratorio ahora",
+              "confirma": "Tarda varias horas y trabaja en segundo plano. El bot sigue operando con normalidad."}
     if lock_lab is not None and lock_lab < 12 * 3600:
         out.append(c("laboratorio", "cerebro", "Laboratorio semanal", "ok", f"En marcha desde hace {humano(lock_lab)}.", det))
+    elif fila and fila.get("codigo") != 0:
+        out.append(c("laboratorio", "cerebro", "Laboratorio semanal", "mal",
+                     f"El último laboratorio FALLÓ (código de salida {fila.get('codigo')}, {fila.get('ts', '—')}).",
+                     det + f" Su salida completa está en registro/{fila.get('log', 'laboratorio_semanal_*.log')}. La agenda "
+                     "lo repite al día siguiente.", arreglo=None if en_marcha else lanzar))
     elif edad is None:
         out.append(c("laboratorio", "cerebro", "Laboratorio semanal", "desconocido", "Sin resultados guardados.", det,
                      arreglo={"tipo": "comando", "cmd": "/laboratorio", "etiqueta": "Lanzar el laboratorio ahora",
                               "confirma": "Tarda varias horas y trabaja en segundo plano. El bot sigue operando con normalidad."}))
     elif edad <= 9 * 86400:
-        out.append(c("laboratorio", "cerebro", "Laboratorio semanal", "ok", f"Último resultado hace {humano(edad)}.", det))
+        out.append(c("laboratorio", "cerebro", "Laboratorio semanal", "ok", f"Último resultado hace {humano(edad)}"
+                     + (f" (código de salida {fila.get('codigo')})." if fila else "."), det))
     else:
         out.append(c("laboratorio", "cerebro", "Laboratorio semanal", "aviso" if edad <= 15 * 86400 else "mal",
                      f"Último resultado hace {humano(edad)}: toca uno nuevo.", det,

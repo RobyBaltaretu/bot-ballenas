@@ -136,9 +136,7 @@ class Motor:
                     "duracion_min": (r["barras_max"] if r else barras_max(nombre, params)) * INTERVALOS[iv],
                     "activa": estrategia_activa(self.c, clave),
                     "validada": bool(r and r.get("supera")),
-                    # Si solo supera con el filtro de aprendizaje, se muestra ese resultado (es el que cuenta).
-                    "validacion": (r or {}).get("validacion_con_aprendizaje" if (r or {}).get("supera_solo_con_aprendizaje")
-                                                else "validacion"),
+                    "validacion": (r or {}).get("validacion"),
                 })
         info["validadas"] = (sum(e["validada"] for e in estrategias) + int(info["ballenas_validada"])
                              + len(info["extra_validadas"]))

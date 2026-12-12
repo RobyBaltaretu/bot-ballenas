@@ -47,6 +47,7 @@ import curva_valor
 import estados_estrategia
 import alertas
 import experimentos
+import laboratorio_semanal
 import revisiones
 import liga as liga_mod
 import liga_politica
@@ -1768,6 +1769,11 @@ class Bot:
         lab = ultima("laboratorio", os.path.join("registro", "laboratorio_semanal.jsonl"))
         inv = ultima("investigacion", os.path.join("registro", "investigacion_informe.json"))
         if (t.tm_wday == 6 and t.tm_hour >= 4 and lab < inicio_dia + 4 * 3600) or ahora - lab > 8 * 86400:
+            return self.lanzar_laboratorio()
+        # F0-01 (auditoría integral 12/2026): si el último laboratorio terminó con error, se repite al día siguiente
+        # (antes el registro del fallo contaba como «hecho» y no se volvía a intentar hasta el domingo siguiente).
+        if laboratorio_semanal.toca_reintento(laboratorio_semanal.ultima_ejecucion(AQUI), lab, ahora):
+            log_sis.warning("El último laboratorio terminó con error: se repite.")
             return self.lanzar_laboratorio()
         toca_inv = (t.tm_wday != 6 and (t.tm_hour, t.tm_min) >= (2, 30) and inv < inicio_dia + 2.5 * 3600) \
             or ahora - inv > 36 * 3600

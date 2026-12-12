@@ -875,21 +875,6 @@ def cartera(trades, max_pos=2, riesgo=0.01):
     return {"operaciones": hechas, "resultado_pct": round((saldo - 1) * 100, 1), "caida_max_pct": round(caida * 100, 1)}
 
 
-def con_aprendizaje(clave, todos, corte, c):
-    """Simula el filtro de aprendizaje del bot sin mirar el futuro: cada operación de validación se decide
-    con la memoria de las operaciones ANTERIORES ya cerradas (entrenamiento + validación previa)."""
-    from aprendizaje import Memoria
-    mem = Memoria(None, c["aprendizaje"], c["salida"], (0, 0, 0))
-    mem.datos["registros"] = [{"tipo": "backtest", "moneda": t["moneda"], "lado": t["lado"], "modulo": clave,
-                               "rasgos": t["rasgos"], "ballenas": [], "resultado_r": t["r"], "cierre_ts": t["cierre_ts"]}
-                              for t in todos]
-    filtradas = []
-    for t in todos:
-        if t["t"] >= corte and mem.valorar(t["moneda"], t["rasgos"], ahora=t["t"], modulo=clave)["abrir"]:
-            filtradas.append(t)
-    return filtradas
-
-
 # ================================================================ ballenas
 HORIZONTE_BALLENAS = 4      # velas de 1 h que se miran después de que una ballena cargue
 MIN_EVENTOS_BALLENA = 8
@@ -1224,6 +1209,33 @@ def registrar_evidencias(c, resultados, run_id):
     print("Evidencia añadida a promociones.json (no cambia ninguna etapa; ver: python promocion.py estado).")
 
 
+ERRORES_INFORMATIVOS = []      # F0-01: bloques «solo informe» que fallaron en esta ejecución
+
+
+def informativo(nombre, fn, *a, **k):
+    """F0-01 (auditoría integral 12/2026): un bloque que SOLO INFORMA nunca tumba el laboratorio. Si falla, se anota
+    (consola, ERRORES_INFORMATIVOS y estrategia_elegida.json → errores_informativos) y el laboratorio sigue. Los bloques
+    que deciden (simulación, walk-forward, veredicto, evidencia de promoción) no pasan por aquí: si fallan, fallan en
+    voz alta y el laboratorio termina con código distinto de 0."""
+    try:
+        return fn(*a, **k)
+    except Exception as e:  # noqa: BLE001
+        err = f"{type(e).__name__}: {e}"
+        ERRORES_INFORMATIVOS.append({"bloque": nombre, "error": err})
+        print(f"\n(⚠️ bloque informativo «{nombre}» no disponible: {err}; el laboratorio sigue)")
+        return {"error": err}
+
+
+def escribir_csv_validacion(todos_val):
+    """Operaciones fuera de muestra de los módulos que superan (solo informe)."""
+    with open(os.path.join(AQUI, "laboratorio_validacion.csv"), "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["t", "fecha", "modulo", "moneda", "lado", "r", "salida"])
+        w.writeheader()
+        for t in sorted(todos_val, key=lambda x: x["t"]):
+            w.writerow({"t": int(t["t"]), "fecha": fecha(t["t"]), "modulo": t["modulo"], "moneda": t["moneda"],
+                        "lado": t["lado"], "r": t["r"], "salida": t["salida"]})
+
+
 def linea(nombre, st):
     if not st.get("n"):
         return f"  {nombre:<22} sin operaciones"
@@ -1413,6 +1425,7 @@ def main():
                     help="peso de peticiones por minuto (Hyperliquid admite 1200 en total; con el bot en marcha usa ~300)")
     ap.add_argument("--acciones", action="store_true", help="prueba también acciones e índices (mercados HIP-3, solo informe)")
     args = ap.parse_args()
+    ERRORES_INFORMATIVOS.clear()
 
     c, _ = conf.migrar(conf.cargar(os.path.join(AQUI, "config.json")))
     c = conf.validar(c, entorno={})          # el laboratorio no opera: solo necesita una configuración coherente
@@ -1552,9 +1565,11 @@ def main():
             regimen_por_iv[iv] = f_reg
             ok = ver["estado"] == "supera"
             st_oos, st_ho = estadisticas(oos), estadisticas(holdout)
-            # Memoria de aprendizaje: rasgos de las operaciones con los parámetros finales (solo para preentrenar).
+            # Memoria de aprendizaje: rasgos de las operaciones con los parámetros finales (solo para preentrenar con
+            # --guardar-memoria). F0-01 (auditoría integral 12/2026): fuera «validacion_con_aprendizaje», que llamaba a
+            # Memoria.valorar (retirado el 30/11, P01-T08) y tumbaba el laboratorio entero desde entonces.
             todos = []
-            if args.guardar_memoria or c["aprendizaje"].get("activo", True):
+            if args.guardar_memoria:
                 extras = extras_modulo(nombre, params, ms, umbrales_por_param)
                 for m in ms:
                     fn = extras.get(m.moneda)
@@ -1564,15 +1579,12 @@ def main():
                 todos.sort(key=lambda t: t["t"])
                 if not sello["abierto"]:
                     todos = [t for t in todos if t["t"] < corte]      # lo sellado tampoco entra en la memoria
-            val_ap = con_aprendizaje(clave, todos, inicio_pruebas, c) if todos else []
-            val_ap = [t for t in val_ap if t["t"] < part["holdout"][0]]
             resultados[clave] = {
                 "modulo": nombre, "intervalo": iv, "version": MODULOS[nombre].get("version"), "params": params,
                 "salida": salida, "barras_max": bm, "variantes": len(combos),
                 "elecciones_por_tramo": elecciones, "fuera_de_muestra": st_oos, "holdout": st_ho,
                 "validacion": st_oos,   # nombre antiguo (el panel y el motor lo leen)
                 "entrenamiento": estadisticas(vd.entrenamiento_purgado(trades_finales, part["holdout"][0], embargo[iv])),
-                "validacion_con_aprendizaje": estadisticas(val_ap),
                 "validacion_veteranas": estadisticas(vet),
                 "fuera_de_muestra_solo_hyperliquid": estadisticas(solo_hl),
                 "lineas_base": {k: estadisticas(v) for k, v in baselines.items()},
@@ -1589,7 +1601,8 @@ def main():
                 "por_mercado": vd.desglose(oos, lambda t: t["moneda"]),
                 "por_lado": vd.desglose(oos, lambda t: t["lado"]),
                 "por_regimen": vd.desglose(oos, lambda t: f_reg(t["t"])),
-                "experimento_regimen": experimento_regimen(trades_finales, oos, inicio_pruebas, embargo[iv], f_reg),
+                "experimento_regimen": informativo("experimento_regimen", experimento_regimen, trades_finales, oos,
+                                                   inicio_pruebas, embargo[iv], f_reg),
                 "veredicto": ver, "supera": ok, "estado_evaluacion": ver["estado"],
             }
             try:
@@ -1645,6 +1658,7 @@ def main():
                                                   embargo[iv], reg_ho, reg_var.efectivas(), lab, c)
         except Exception as e:  # noqa: BLE001  (el cerebro es informe: nunca tumba el laboratorio)
             informe_cerebro[iv] = {"error": f"{type(e).__name__}: {e}"}
+            ERRORES_INFORMATIVOS.append({"bloque": f"cerebro_{iv}", "error": informe_cerebro[iv]["error"]})
             print(f"\n(No se pudo evaluar el cerebro en {iv}: {e})")
 
     # ---------------------------------------------------------------- estudios comparativos (solo informe)
@@ -1708,25 +1722,25 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"\n(No se pudo probar el carry realista: {e})")
     if mercados["1h"]:
-        investigacion["libro_1h"] = probar_libro(mercados["1h"], fees)
+        investigacion["libro_1h"] = informativo("libro_1h", probar_libro, mercados["1h"], fees)
         r = investigacion["libro_1h"]
         print("\n================ INVESTIGACIÓN: desequilibrio del libro de órdenes ================")
-        print(f"  {r['motivo']}" if r.get("motivo") else
+        print(f"  {r.get('motivo') or r.get('error')}" if (r.get("motivo") or r.get("error")) else
               f"  correlación {r['correlacion']} · tras desequilibrio comprador {r['ret_1h_tras_desequilibrio_comprador_bps']} pb, "
               f"vendedor {r['ret_1h_tras_desequilibrio_vendedor_bps']} pb · coste ida y vuelta {r['coste_ida_vuelta_bps']} pb")
     if mercados["1h"]:
-        investigacion["binance_bybit_1h"] = probar_externo(mercados["1h"], fees)
+        investigacion["binance_bybit_1h"] = informativo("binance_bybit_1h", probar_externo, mercados["1h"], fees)
         r = investigacion["binance_bybit_1h"]
         print("\n================ INVESTIGACIÓN: datos de Binance y Bybit (funding e interés abierto) ================")
-        if r.get("motivo"):
-            print(f"  {r['motivo']}")
+        if r.get("motivo") or r.get("error"):
+            print(f"  {r.get('motivo') or r.get('error')}")
         else:
             for k in ("dif_funding_h_pct", "oi_externo_cambio_1h_pct"):
                 x = r.get(k) or {}
                 print(f"  {k}: " + (x.get("motivo") or f"correlación {x.get('correlacion')} · quintil alto "
                                      f"{x.get('ret_1h_quintil_alto_bps')} pb, bajo {x.get('ret_1h_quintil_bajo_bps')} pb"))
             print(f"  coste ida y vuelta {r['coste_ida_vuelta_bps']} pb")
-    preregistro_inf = evaluar_preregistro(combos_prereg, carry_por_params, mercados, c)
+    preregistro_inf = informativo("preregistro", evaluar_preregistro, combos_prereg, carry_por_params, mercados, c)
     investigacion["pendientes"] = {
         "carry_funding": "modelado como investigación (carry_cubierto); falta medir el riesgo de base y qué monedas "
                          "tienen spot en Hyperliquid antes de poder operarlo",
@@ -1843,6 +1857,7 @@ def main():
                                  for iv, p in particiones.items()},
                  "holdout_visto": {k: v for k, v in usos.items()},
                  "variantes_esta_ejecucion": n_esta,
+                 "errores_informativos": [x["bloque"] for x in ERRORES_INFORMATIVOS],
                  "historia_externa": d.get("historia_externa") or {},
                  "limitaciones": ["universo reconstruido SOLO con monedas que existen hoy: faltan las retiradas "
                                   "(sesgo de supervivencia; la reconstrucción del universo histórico NO es completa)",
@@ -1869,7 +1884,8 @@ def main():
                                 "correccion": "familias (módulo/disparador × intervalo) desde el 19/11/2026",
                                 "min_ops_fuera_de_muestra": 30, "anterior": CRITERIO},
                    "elegidos": elegidos, "resultados": resultados,
-                   "ballenas_predictivas": predictivas, "puntuacion_ballenas": puntuaciones, "acciones": acciones}
+                   "ballenas_predictivas": predictivas, "puntuacion_ballenas": puntuaciones, "acciones": acciones,
+                   "errores_informativos": list(ERRORES_INFORMATIVOS)}
     salida_json["veteranas"] = sorted(veteranas)
     modelos = {iv: r["_modelo"] for iv, r in informe_cerebro.items() if isinstance(r, dict) and r.get("_modelo")}
     if modelos:
@@ -1896,12 +1912,7 @@ def main():
         fh.write(json.dumps(ejecucion, ensure_ascii=False, default=str) + "\n")
     registrar_evidencias(c, resultados, run_id)
     if todos_val:
-        with open(os.path.join(AQUI, "laboratorio_validacion.csv"), "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=["t", "fecha", "modulo", "moneda", "lado", "r", "salida"])
-            w.writeheader()
-            for t in sorted(todos_val, key=lambda x: x["t"]):
-                w.writerow({"t": int(t["t"]), "fecha": fecha(t["t"]), "modulo": t["modulo"], "moneda": t["moneda"],
-                            "lado": t["lado"], "r": t["r"], "salida": t["salida"]})
+        informativo("laboratorio_validacion.csv", escribir_csv_validacion, todos_val)
 
     if args.guardar_memoria and casos_memoria:
         from aprendizaje import ruta_lab

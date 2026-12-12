@@ -44,7 +44,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F4-01 | A2-S-017, A2-S-018, A2-S-019, A2-S-020, A2-S-021, A2-S-022, A2-S-023 | hecha (sin probar en una máquina Linux real; la regla de bloqueo del cubo de R2 la pone Roberto) | c7e020c | cambia (investigacion.py, laboratorio_semanal.py: comprueban su ficha); el resto son scripts de despliegue |
 | F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | fb40309 | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
 | F4-03 | A2-E-009, A2-E-011, A2-S-006, A2-S-009, A2-S-024 | hecha (sin probar contra Hyperliquid ni Telegram reales) | 1e65a81 | cambia (bot, ejecucion, papel, promocion: la huella incluye ahora las versiones de requirements-bloqueado.txt) |
-| F4-04 | A2-S-016 | hecha | (pendiente) | no (solo pruebas) |
+| F4-04 | A2-S-016 | hecha | 829f687 | no (solo pruebas) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)

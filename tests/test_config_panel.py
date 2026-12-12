@@ -131,3 +131,19 @@ class ApiConfig(tpo.Panel):
         rutas = {c["ruta"] for c in d["campos"]}
         self.assertIn("filtros_ballenas.numero_ballenas", rutas)
         self.assertFalse(any(r.split(".")[0] in cp.PROHIBIDOS for r in rutas))
+
+    def test_restaurar_dice_lo_no_restaurado(self):
+        # F1-08 (A2-S-003): el endpoint aplica solo la lista blanca y nombra lo demás.
+        c = cfg_base()
+        copia = json.loads(json.dumps(c))
+        copia["universo"]["max_monedas"] = c["universo"]["max_monedas"] + 2
+        copia["piramide"]["activa"] = not c["piramide"]["activa"]
+        os.makedirs(os.path.join(self.dir, cp.DIR_COPIAS), exist_ok=True)
+        with open(os.path.join(self.dir, cp.DIR_COPIAS, "config-20260101T000000Z.json"), "w", encoding="utf-8") as fh:
+            json.dump(copia, fh)
+        st, r = self.post({"copia": "config-20260101T000000Z.json"}, ruta="/api/config/restaurar")
+        self.assertEqual(st, 202, r)
+        self.assertIn("piramide.activa", r["no_restauradas"])
+        self.assertIn("piramide.activa", r["mensaje"])
+        with open(os.path.join(self.dir, "config.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["piramide"]["activa"], c["piramide"]["activa"])

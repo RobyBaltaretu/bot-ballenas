@@ -1836,12 +1836,17 @@ class Manejador(BaseHTTPRequestHandler):
     def _restaurar(self, cuerpo):
         _, claves = esquema_config()
         try:
-            copia, lista = config_panel.restaurar(AQUI, str(cuerpo.get("copia", ""))[:64], self._origen_txt(), claves)
+            copia, lista, omitidas = config_panel.restaurar(AQUI, str(cuerpo.get("copia", ""))[:64], self._origen_txt(), claves)
         except config_panel.ErrorCambio as e:
             return self._json(400, {"ok": False, "error": "; ".join(e.errores)})
         cid = self._pedir_aplicar()
+        # F1-08 (A2-S-003): solo la lista blanca; lo demás en que difería la copia se dice, no se aplica.
+        aviso = (f" No se restauraron {len(omitidas)} ajuste(s) fuera de lo que el panel puede cambiar: "
+                 + ", ".join(omitidas[:8]) + ("…" if len(omitidas) > 8 else "") + "." if omitidas else "")
         return self._json(202, {"ok": True, "id": cid, "cambios": lista, "copia_anterior": copia,
-                                "mensaje": "Copia restaurada. El bot la valida y se reinicia para aplicarla."})
+                                "no_restauradas": omitidas,
+                                "mensaje": "Copia restaurada (solo lo que el panel puede cambiar). El bot la valida y se "
+                                           "reinicia para aplicarla." + aviso})
 
     def _reconocer(self, cuerpo):
         if not self.puede_mandar():

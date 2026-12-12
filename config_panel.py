@@ -330,7 +330,7 @@ def aplicar_cambios(cfg, cambios, estrategias=(), entorno=None):
     try:
         validado = conf.validar(copy.deepcopy(nuevo), entorno=entorno)
     except conf.ErrorConfig as e:
-        raise ErrorCambio([str(x) for x in e.args[0]] if e.args and isinstance(e.args[0], list) else [str(e)]) from None
+        raise ErrorCambio(_mensaje_error(e)) from None
     if validado.get("modo") != cfg.get("modo"):
         raise ErrorCambio(["el modo no se puede cambiar desde el panel"])
     return nuevo, lista
@@ -349,7 +349,7 @@ def _sello():
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
-def guardar(carpeta, nuevo, lista, origen, motivo="cambio desde el panel"):
+def guardar(carpeta, nuevo, lista, origen, motivo="cambio desde el panel", extra=None):
     """Copia de seguridad del config.json actual, escritura atómica del nuevo y registro del cambio."""
     ruta_cfg = os.path.join(carpeta, "config.json")
     copias = os.path.join(carpeta, DIR_COPIAS)
@@ -368,7 +368,7 @@ def guardar(carpeta, nuevo, lista, origen, motivo="cambio desde el panel"):
     _escribir_atomico(ruta_cfg, nuevo)
     os.makedirs(os.path.join(carpeta, "registro"), exist_ok=True)
     fila = {"ts": time.time(), "fecha": datetime.now(timezone.utc).isoformat(timespec="seconds"), "origen": origen,
-            "motivo": motivo, "copia_anterior": nombre, "cambios": lista}
+            "motivo": motivo, "copia_anterior": nombre, "cambios": lista, **(extra or {})}
     with open(os.path.join(carpeta, "registro", "cambios_config.jsonl"), "a", encoding="utf-8") as fh:
         fh.write(json.dumps(fila, ensure_ascii=False, default=str) + "\n")
     return nombre
@@ -396,8 +396,35 @@ def historial(carpeta, n=50):
     return list(reversed(filas[-n:]))
 
 
+def _mensaje_error(e):
+    """El mismo texto que aplicar_cambios: ErrorConfig lleva una lista de errores o una cadena (antes, al unir una
+    cadena con «; » salía troceada letra a letra: A2-S-008)."""
+    errores = getattr(e, "errores", None)
+    return [str(x) for x in errores] if errores else [str(e)]
+
+
+def diferencias(a, b, prefijo=""):
+    """Rutas «a.b.c» de todas las hojas que difieren entre dos JSON (las listas se comparan enteras)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = []
+        for k in sorted(set(a) | set(b), key=str):
+            out += diferencias(a.get(k, _FALTA), b.get(k, _FALTA), f"{prefijo}.{k}" if prefijo else str(k))
+        return out
+    return [] if a == b else [prefijo]
+
+
+_FALTA = object()
+
+
+def _cubre(rutas_blancas, ruta):
+    return any(ruta == r or ruta.startswith(r + ".") for r in rutas_blancas)
+
+
 def restaurar(carpeta, nombre, origen, estrategias=(), entorno=None):
-    """Vuelve a una copia anterior: solo si existe, es válida y NO cambia lo prohibido (modo, real, panel...)."""
+    """Vuelve a una copia anterior: solo si existe, es válida y NO cambia lo prohibido (modo, real, panel...).
+    F1-08 (A2-S-003): solo se restauran los campos de la LISTA BLANCA (los que el panel deja cambiar), aplicados sobre la
+    config ACTUAL. Lo demás en que la copia difiera no se toca: va en la respuesta y en el registro como «no
+    restaurado», con su ruta. Devuelve (copia_anterior, cambios, no_restauradas)."""
     if not re.match(r"^config-\d{8}T\d{6}Z\.json$", str(nombre)):
         raise ErrorCambio(["copia no válida"])
     ruta = os.path.join(carpeta, DIR_COPIAS, nombre)
@@ -411,14 +438,25 @@ def restaurar(carpeta, nombre, origen, estrategias=(), entorno=None):
     for k in PROHIBIDOS:
         if actual.get(k) != copia.get(k):
             raise ErrorCambio([f"esa copia cambia «{k}»: eso solo se puede hacer a mano en config.json"])
-    try:
-        conf.validar(copy.deepcopy(copia), entorno=entorno)
-    except conf.ErrorConfig as e:
-        raise ErrorCambio(["la copia no es válida con esta versión: " + "; ".join(map(str, e.args[0]))]) from None
-    lista = []
+    nuevo = copy.deepcopy(actual)
+    lista, blancas = [], []
     for c in campos(estrategias):
+        blancas.append(c["ruta"])
         a, d = _leer(actual, c["ruta"]), _leer(copia, c["ruta"])
-        if a != d:
+        if a != d and d is not None:              # sin el campo en la copia, se deja el actual
+            _poner(nuevo, c["ruta"], copy.deepcopy(d))
             lista.append({"ruta": c["ruta"], "etiqueta": c["etiqueta"], "seccion": c["seccion"],
                           "antes": _mostrar(c, a), "despues": _mostrar(c, d), "sube_riesgo": None})
-    return guardar(carpeta, copia, lista, origen, motivo=f"restaurada la copia {nombre}"), lista
+    no_restauradas = [r for r in diferencias(actual, copia) if not _cubre(blancas, r)]
+    try:
+        conf.validar(copy.deepcopy(nuevo), entorno=entorno)
+    except conf.ErrorConfig as e:
+        raise ErrorCambio(["la copia no es válida con esta versión: " + "; ".join(_mensaje_error(e))]) from None
+    if not lista:
+        raise ErrorCambio(["esa copia no cambia nada de lo que el panel puede restaurar"
+                           + (f" (difiere en {len(no_restauradas)} ajuste(s) que solo se cambian a mano en config.json: "
+                              + ", ".join(no_restauradas[:8]) + ("…" if len(no_restauradas) > 8 else "") + ")"
+                              if no_restauradas else "")])
+    copia_anterior = guardar(carpeta, nuevo, lista, origen, motivo=f"restaurada la copia {nombre}",
+                             extra={"no_restauradas": no_restauradas})
+    return copia_anterior, lista, no_restauradas

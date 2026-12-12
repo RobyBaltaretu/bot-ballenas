@@ -27,7 +27,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-05 | A3-U-003, A3-U-022 (G05 con A1-Q-022) | hecha | 10da4d4 | no (panel.py y el frontal son «sin efecto») |
 | F1-06 | A3-U-001, A1-Q-007, A3-U-008, A3-U-019, A3-U-007 | hecha | c863c3b | cambia (ledger.py: precio y deslizamiento de entrada sin la ampliación) |
 | F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | 40aab67 | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
-| F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | (pendiente) | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
+| F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | 6059e0d | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
+| F1-08 | A2-S-003, A2-S-008 | hecha | (este commit) | no (config_panel.py, panel.py y el frontal son «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -66,7 +67,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 a F1-07 y F5-01 (portada) hechas; sigue F1-08.
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Sigue la fase 2 (F2-03 → F3-02, luego F2-01…).
 
 ## Notas por tarea
 
@@ -362,3 +363,22 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   1607 OK.
 - Cambia la huella (ledger.py, bot.py).
 
+### F1-08 · Restaurar la configuración solo dentro de la lista blanca
+
+- Antes (`f108_antes.txt` en el scratchpad): `piramide` y `simulado.solo_mercados_piloto` no están en la lista blanca
+  del panel. Restaurar una copia con `universo.max_monedas` 33 y `piramide.activa` distinta devolvía solo
+  `universo.max_monedas`, pero escribía la copia ENTERA: `piramide.activa` pasaba de False a True sin aparecer ni en la
+  respuesta ni en `registro/cambios_config.jsonl`. El error de validación salía troceado letra a letra («C; o; n; f; …»):
+  se unía con «; » el texto de la excepción, no su lista de errores.
+- `config_panel.restaurar` parte de la config ACTUAL y aplica solo los campos de la lista blanca en que difiere la copia
+  (si la copia no tiene el campo, se deja el actual). `config_panel.diferencias` saca todas las hojas que difieren; las que
+  no cuelgan de un campo de la lista blanca son `no_restauradas`: se devuelven, van en la fila del registro
+  (`guardar(..., extra=)`) y el historial del panel las enseña. Si la copia solo difiere fuera de la lista blanca, se
+  rechaza diciendo en qué. Lo prohibido (modo, real, panel…) sigue rechazándose antes.
+- `_mensaje_error` usa `ErrorConfig.errores` (la lista): el mensaje es el de `configuracion.validar`, sin trocear. También
+  en `aplicar_cambios`, que antes devolvía el texto entero con «Configuración no válida:» delante.
+- `panel._restaurar` devuelve `no_restauradas` y lo dice en el mensaje; el diálogo explica que solo se restaura lo que el
+  panel puede cambiar.
+- Pruebas: `tests/test_restaurar_lista_blanca.py` (5; con el código anterior fallan las 5) y
+  `test_config_panel.ApiConfig.test_restaurar_dice_lo_no_restaurado`. Batería: 1613 OK.
+- No cambia la huella. No cambia ninguna entrada del simulado.

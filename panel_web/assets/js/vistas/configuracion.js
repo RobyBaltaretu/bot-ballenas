@@ -103,10 +103,12 @@ async function historial() {
   try { hst = (await obtener("/api/config/historial")).cambios || []; } catch (e) { abrirDialogo("Historial", errorCarga(e.message)); return; }
   abrirDialogo("Historial de cambios", hst.length ? tabla([
     {t: "Fecha", v: (x) => fecha(iso(x.ts) ?? x.ts)}, {t: "Origen", v: (x) => x.origen || "—"},
-    {t: "Cambios", v: (x) => (x.cambios || []).map((c) => `${c.etiqueta}: ${valorTexto(c.antes)} → ${valorTexto(c.despues)}`).join(" · ")},
+    {t: "Cambios", v: (x) => (x.cambios || []).map((c) => `${c.etiqueta}: ${valorTexto(c.antes)} → ${valorTexto(c.despues)}`).join(" · ")
+      + ((x.no_restauradas || []).length ? ` · sin restaurar (fuera del panel): ${x.no_restauradas.join(", ")}` : "")},
     {t: "", v: (x) => x.copia_anterior && x.copia_disponible && st.puede ? h("button", {type: "button", onClick: () => {
       abrirDialogo("¿Restaurar la configuración anterior a este cambio?",
-        h("p", {}, `Se vuelve a la copia ${x.copia_anterior}. El bot la valida y se reinicia de forma ordenada.`),
+        h("p", {}, `Se vuelve a la copia ${x.copia_anterior} solo en los ajustes que el panel puede cambiar; lo demás `
+          + "(se cambia a mano en config.json) no se toca y se dice cuál era distinto. El bot la valida y se reinicia de forma ordenada."),
         h("div", {clase: "acciones"}, h("button", {type: "button", clase: "primario", onClick: async (e) => {
           e.currentTarget.disabled = true;
           const r = await enviar("/api/config/restaurar", {copia: x.copia_anterior});

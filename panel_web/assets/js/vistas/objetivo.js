@@ -148,7 +148,7 @@ export const vista = {
       reemplazar(el, errorCarga(`No se pudo leer el objetivo: ${e.message}`));
       return;
     }
-    reemplazar(el, h("div", {clase: "titulo-vista"}, h("h1", {}, "Objetivo y analista")),
+    reemplazar(el, h("div", {clase: "titulo-vista"}, h("h1", {}, "Objetivo")),
       pestanasVista("objetivo", [
         ["veredicto", "Veredicto", () => [cabecera(d.veredicto, d.alarmas_activas), criterios(d.veredicto)]],
         ["semanas", "Semanas", () => [semanas(d.veredicto), todasLasSemanas(d.semanas, d.veredicto?.objetivo), contraMercado(d.veredicto)]],

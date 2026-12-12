@@ -88,7 +88,9 @@ function canal(p, esc, k, elegido, alElegir) {
   const relleno = hay(n.ahora) ? h("span", {clase: ["fd-relleno", r >= 0 ? "sube" : "baja"],
     estilo: {top: y(Math.max(r, 0)), height: `${Math.abs(r) / (esc.max - esc.min) * 100}%`}}) : null;
   const marca = (rr, cls, txt) => (hay(rr) ? h("i", {clase: ["fd-marca", cls], estilo: {top: y(rr)}, title: txt}) : null);
-  const explora = p.fuera_piloto ? "fuera del piloto" : p.cartera_funding ? "cartera" : p.exploracion_amplia || p.explorando ? "explora" : null;
+  // F1-07: con estado de la estrategia, la abrió ese estado (el cerebro solo mide): no se rotula «explora».
+  const explora = p.fuera_piloto ? "fuera del piloto" : p.cartera_funding ? "cartera"
+    : !p.estado_estrategia && (p.exploracion_amplia || p.explorando) ? "explora" : null;
   return h("button", {type: "button", clase: ["canal", p.lado === "S" ? "corto" : "largo", cerca ? "cerca" : null,
     !p.stop_verificado ? "sin-stop" : null], "aria-pressed": String(elegido), estilo: {"--k": String(k)},
   "aria-label": `${p.moneda} ${lado(p.lado)}: ${hay(n.ahora) ? `${conSigno(n.ahora, 2)} R` : "sin precio"}, ${dist !== null ? `a ${pct(dist, 1)} del stop` : ""}. Ver sus datos`,
@@ -113,7 +115,8 @@ function canal(p, esc, k, elegido, alElegir) {
 
 function hojaPosicion(p) {
   const n = nivelesCanal(p);
-  const via = (p.cartera_funding ? "cartera de funding" : p.exploracion_amplia ? "exploración amplia" : p.explorando ? "exploración" : p.via || "estrategia")
+  const via = (p.nivel_liga ? `liga (nivel ${p.nivel_liga})` : p.estado_estrategia ? `configuración (estado ${p.estado_estrategia})`
+    : p.cartera_funding ? "cartera de funding" : p.exploracion_amplia ? "exploración amplia" : p.explorando ? "exploración" : p.via || "estrategia")
     + (p.fuera_piloto ? " · fuera de los mercados del piloto (contada aparte)" : "");
   const ahoraTs = p.precio_mark_ts ? hace(p.precio_mark_ts, estado.datos?.ahora) : null;
   const abierta = p.abierta_ts ? hace(iso(p.abierta_ts) ?? p.abierta_ts, estado.datos?.ahora) : null;
@@ -469,8 +472,11 @@ function lineaEvento(ev) {
   if (t === "senal") { titulo = "Señal detectada"; partes = [ev.motivo, ev.precio ? `precio ${precio(ev.precio)}` : null]; }
   else if (t === "decision") {
     titulo = ev.aprobada ? "Decisión: APROBADA" : "Decisión: rechazada"; clase = ev.aprobada ? "ok" : null;
-    partes = [(ev.motivos || []).join(" · ") || null, ev.cerebro?.prediccion != null ? `cerebro ${num(ev.cerebro.prediccion, 3)} R esperados` : null,
-      ev.cerebro?.exploracion ? "exploración (simulado)" : null,
+    // F1-07: con estado de la estrategia (desde ADR-001), el cerebro solo midió: se dice así.
+    const midio = Boolean(ev.plan?.estado_estrategia);
+    partes = [(ev.motivos || []).join(" · ") || null, ev.plan?.estado_estrategia ? `estado ${ev.plan.estado_estrategia}` : null,
+      ev.cerebro?.prediccion != null ? `cerebro${midio ? " (solo mide)" : ""} ${num(ev.cerebro.prediccion, 3)} R esperados` : null,
+      !midio && ev.cerebro?.exploracion ? "exploración (simulado)" : null,
       ev.plan?.riesgo_usd != null ? `riesgo previsto ${usd(ev.plan.riesgo_usd)}` : null];
   } else if (t === "orden_enviada") { titulo = `Orden de ${rol} enviada`; partes = [`tamaño ${num(ev.sz, 4)}`, ev.px ? `límite ${precio(ev.px)}` : null, ev.trigger ? `trigger ${precio(ev.trigger)}` : null, ev.reduce_only ? "reduce-only" : null]; }
   else if (t === "orden_estado") { const [txt, c] = ESTADO_ORDEN[ev.estado] || [`Orden: ${ev.estado}`, null]; titulo = `${txt} · ${rol || ""}`; clase = c; partes = [ev.ejecutado != null ? `ejecutado ${num(ev.ejecutado, 4)}` : null, ev.detalle]; }
@@ -776,6 +782,9 @@ function numerosOperacion(op, p) {
   const cer = op.decision?.cerebro || {};
   const prediccion = hay(cer.prediccion) ? `${conSigno(cer.prediccion, 2)} R esperados`
     : cer.abstencion ? "se abstuvo" : "sin predicción";
+  // F1-07: si decidió el estado de la estrategia, el cerebro solo midió: su opinión va como «habría dicho…».
+  const soloMide = ["configuracion", "liga", "promocion"].includes(op.via);
+  const estadoE = op.decision?.plan?.estado_estrategia;
   const datos = [
     dato("Cantidad", hay(tam) ? `${num(tam, 4)} ${moneda}` : "—",
       hay(tamAmp) && tamAmp > 0 ? `${num(Number(op.tam_entrada || tam) - tamAmp, 4)} al abrir + ${num(tamAmp, 4)} ampliadas` : (corta ? "vendidas en corto" : "compradas")),
@@ -797,8 +806,9 @@ function numerosOperacion(op, p) {
   }
   datos.push(dato("Comisiones", usd(op.comisiones, 4)), dato("Funding", usd(op.funding_total, 4), "positivo = cobrado"),
     dato("Duración", hay(ini) ? duracion((hay(fin) ? fin : ahora) - ini) : "—", fin ? "abierta → cerrada" : "abierta desde hace"),
-    dato("Quién decidió", decide),
-    dato("Predicción del cerebro", prediccion, cer.hash_modelo ? `modelo ${String(cer.hash_modelo).slice(0, 8)}` : null));
+    dato("Quién decidió", decide, soloMide && estadoE ? `estado ${estadoE}` : null),
+    soloMide ? dato("El cerebro habría dicho", op.cerebro_habria || "—", `solo mide · ${prediccion}`)
+      : dato("Predicción del cerebro", prediccion, cer.hash_modelo ? `modelo ${String(cer.hash_modelo).slice(0, 8)}` : null));
   if (amp) {
     datos.push(dato("Ampliación", `+${num(amp.tam, 4)} a ${precio(amp.precio)}`,
       hay(amp.pnl_ampliacion) ? `aportó ${conSigno(amp.pnl_ampliacion, 2, " $")} · sin ella ${conSigno(amp.pnl_sin_ampliacion, 2, " $")} (estimado)`
@@ -808,7 +818,11 @@ function numerosOperacion(op, p) {
 }
 
 // ---------------------------------------------------------------- resultado por vía de decisión
+// F1-07 (A3-U-002): desde ADR-001 (30/11/2026) abre el ESTADO de la estrategia; el cerebro solo mide. Las vías del
+// cerebro quedan para las operaciones anteriores (mismos nombres que ledger.VIAS).
 const NOMBRE_VIA = {
+  configuracion: "configuración (estrategia en validación simulada)", liga: "liga (nivel simulado ganado por evidencia)",
+  promocion: "promoción a real (aprobada por Roberto)",
   cerebro: "cerebro (modelo aprobado)", cerebro_exploracion: "cerebro en exploración",
   exploracion_amplia: "exploración amplia (riesgo reducido)", cartera_funding: "cartera de funding",
   memoria: "sin cerebro (memoria)", fuera_piloto: "fuera de los mercados del piloto (experimento aparte)",
@@ -836,9 +850,10 @@ function pestanaVias() {
     reemplazar(zona,
       h("div", {clase: "encabezado"}, h("h2", {}, "Resultado por vía de decisión")),
       h("p", {clase: "muy-tenue"},
-        "Cada operación entra por un camino distinto: el cerebro con un modelo aprobado, el cerebro en exploración "
-        + "(decide aunque su modelo aún no supere el laboratorio), la exploración amplia (lo que el cerebro NO quería, a "
-        + "riesgo pequeño), la cartera de funding o, sin cerebro, la memoria. Son evidencias distintas: no se suman para "
+        "Desde el 30/11 lo que abre lo decide el estado de cada estrategia: la configuración (las que Roberto puso en "
+        + "validación simulada) o un nivel simulado de la liga; el cerebro, la memoria y la exploración solo miden. Las "
+        + "operaciones anteriores conservan su vía de entonces (cerebro aprobado o en exploración, exploración amplia, "
+        + "cartera de funding, memoria). Son evidencias distintas: no se suman para "
         + `juzgar si algo funciona. ${d.desde ? `Desde la puesta a cero del ${fecha(d.desde)}. ` : ""}`
         + "Con menos de 30 cerradas por grupo nada es concluyente; t mide si el R medio se aleja de 0 (≥ 2 empieza a contar)."),
       h("div", {clase: "kpis-ops"},
@@ -915,7 +930,7 @@ function pestanaPiloto() {
         {t: "Nivel", v: (x) => x.nivel}, {t: "Motivo", v: (x) => x.motivo}, {t: "Operaciones", v: (x) => String(x.n), der: true},
       ], descartes)) : null,
       h("p", {clase: "muy-tenue"},
-        `Nivel 3: ${rr.fuera_por_via ?? 0} operaciones entraron por vías que no existen en real (exploración o cartera de funding) `
+        `Nivel 3: ${rr.fuera_por_via ?? 0} operaciones entraron por vías que no existen en real (exploración, cartera de funding o liga) `
         + `y ${rr.fuera_por_promocion ?? 0} eran de estrategias sin promoción a real.`
         + (cl.cerradas_por_parada ? ` Nivel 2: ${cl.cerradas_por_parada} seguían abiertas al llegar a la pérdida máxima y se dan por cerradas en ese momento (resultado desconocido).` : "")),
       (d.no_replica || []).length ? seccion("Lo que esta réplica no reproduce",

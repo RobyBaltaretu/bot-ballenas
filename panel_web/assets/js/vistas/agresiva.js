@@ -308,9 +308,9 @@ function porRegla(d) {
   const barras = barrasDiv(filas.map((x) => ({etq: x.nombre, sub: `${x.n} cerradas${x.n && x.n < 30 ? " · pocos casos" : ""}`,
     v: x.a.n ? x.a.r_media : null, nota: x.a.n ? `acierto ${pct(x.a.acierto_pct)} · ${x.a.n} en la cuenta` : null})), {formato: (v) => `${conSigno(v, 3)} R`, etiqueta: "R medio por regla (cuenta agresiva)"});
   return seccion(titulo("Por regla de entrada", "Cada regla, por separado",
-    "Ruptura con volumen: cierre por encima del máximo (o debajo del mínimo) de las 20 velas previas con volumen alto y la media de 50 a favor.",
-    "Retroceso a la media: en tendencia, la vela baja hasta la media de 20 y cierra por encima (al revés en cortos).",
-    "Giro tras exceso: RSI por debajo de 25 (o encima de 75) y vuelta, con el precio aún lejos de la media de 50.",
+    "Ruptura con volumen: cierre por encima del máximo (o debajo del mínimo) de las 20 velas previas con volumen alto y la media de 50 a favor. Desde las reglas v5 (01/12) es la única que opera, solo en largo y con stop ≥ 2 %.",
+    "Retroceso a la media: en tendencia, la vela baja hasta la media de 20 y cierra por encima (al revés en cortos). Archivada en la v5: se detecta y se anota, no opera.",
+    "Las cifras de reglas retiradas (como el giro tras exceso, fuera desde la v4) son de su historia.",
     "Con menos de 30 cerradas por regla no es concluyente; lo serio empieza hacia las 100."),
   barras,
   tabla([
@@ -455,7 +455,8 @@ function juego(d) {
     seccion("Reglas del juego", listaDef([
       ["Cuenta", `${usd(c.cuenta_inicial_usd, 0)} ficticios, aparte de todo lo demás`],
       ["Velas", "15 min (las de 5 min se comen en comisiones)"],
-      ["Monedas", `las ${c.universo_n} de más volumen en Hyperliquid (mínimo ${num(c.volumen_min_usd / 1e6, 0)} M$ al día): ${(d.universo || []).join(", ") || "—"}`],
+      // F1-07 (A3-U-010): «hasta» N: hoy pueden ser menos las que pasan el mínimo de volumen.
+      ["Monedas", `hasta ${c.universo_n} de más volumen en Hyperliquid con un mínimo de ${num(c.volumen_min_usd / 1e6, 0)} M$ al día; hoy ${(d.universo || []).length}: ${(d.universo || []).join(", ") || "—"}`],
       ["Agresiva", `riesgo fijo del ${c.riesgo_pct} % de la cuenta hasta el stop (con comisiones). El apalancamiento (${c.apalancamiento}×, recortado al máximo de cada moneda y a sus tramos) solo decide el margen aislado: como mucho ${c.margen_max_pct} % por operación y ${c.margen_total_max_pct} % en total; si no cabe, se arriesga menos. Máx. ${c.max_abiertas} abiertas.`],
       ["Órdenes", `mínimo ${usd(c.min_orden_usd, 0)} por orden, como en Hyperliquid; cantidades redondeadas a lo que admite cada moneda`],
       ["Reglas de entrada", (c.reglas || []).map(nombreRegla).join(" · ")],

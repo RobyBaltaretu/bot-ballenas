@@ -26,7 +26,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-04 | A3-U-005, A3-U-006, A3-U-015 | hecha | 9204cb9 | no (taller.py, veredicto.py y el panel son «sin efecto») |
 | F1-05 | A3-U-003, A3-U-022 (G05 con A1-Q-022) | hecha | 10da4d4 | no (panel.py y el frontal son «sin efecto») |
 | F1-06 | A3-U-001, A1-Q-007, A3-U-008, A3-U-019, A3-U-007 | hecha | c863c3b | cambia (ledger.py: precio y deslizamiento de entrada sin la ampliación) |
-| F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | (pendiente) | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
+| F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | 40aab67 | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
+| F1-07 | A3-U-002, A1-Q-012, A3-U-010 (y A3-I-011) | hecha | (pendiente) | cambia (ledger.py: vías nuevas; bot.py: opinión del cerebro y sin marca «explorando»; replica_piloto.py es «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -65,7 +66,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 a F1-06 y F5-01 (portada) hechas; siguen F1-07 y F1-08.
+- Fase 1: F1-01 a F1-07 y F5-01 (portada) hechas; sigue F1-08.
 
 ## Notas por tarea
 
@@ -325,4 +326,39 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   `fecha`/`nombreDia` en UTC con el reloj en Madrid y `textoES`). Con el código anterior fallan las 10. Se actualizan
   `tests/test_taller.py` («2,0 h») y `tests/test_por_que_no_opera.py` (el aviso vive en `atenciones.js`) y la prueba
   manual del navegador `tests/web/pruebas_estados.js` (umbral 600 s y caso «retrasado»). Batería: 1598 OK.
+
+### F1-07 · Quitar la etiqueta «cerebro» donde el cerebro no decide
+
+- Antes: la HYPE del 03/12 (`op-20261203081359-2671de`, `ruptura_4h`, abierta por su estado SIMULADO_VALIDACION)
+  salía en el panel en vivo con la vía `cerebro_exploracion`; Taller, Inicio y Estrategias decían que el cerebro
+  «decide qué propuestas se operan»; las posiciones abiertas se rotulaban «exploración» porque `bot.py` marcaba
+  `plan["explorando"]` cuando el cerebro en exploración diría «entrar».
+- **Vías nuevas** (`ledger.via_decision`): con `plan.estado_estrategia` (entró en el mismo commit que
+  `plan.cerebro.solo_mide`, así que marca justo las decisiones posteriores a ADR-001) la vía es «liga» (nivel simulado),
+  «promocion» (PILOTO_REAL) o «configuracion» (SIMULADO_VALIDACION), por delante del bloque del cerebro. Lo anterior a
+  ADR-001 conserva su vía de entonces.
+- **Opinión del cerebro aparte**: `ledger.opinion_cerebro` → `op["cerebro_habria"]` («entraría» / «no entraría» / «se
+  abstuvo»), del nuevo campo `cerebro.abrir` que guarda `bot.py` o, en registros anteriores, del texto «cerebro (solo
+  mide): …». La ficha dice «Quién decidió: configuración (estado …)» y «El cerebro habría dicho: …»; el registro de la
+  decisión, «cerebro (solo mide)».
+- `bot.py` ya no marca `explorando` (solo se usaba para rotular); las posiciones exportan `estado_estrategia` y
+  `nivel_liga`, y la portada no rotula «explora» lo que abrió el estado. No cambia qué se abre ni con qué tamaño.
+- `replica_piloto.VIAS_REAL` admite «configuracion» y «promocion» (en real abre la estrategia promovida por su estado);
+  la liga no existe en real.
+- **Textos** (A3-U-002): Taller, Inicio («Cerebro: solo mide (no abre, no veta ni cambia tamaños)», columna «Decide: no:
+  solo mide»), Estrategias, «Por vía» y el comentario de `bot.py`. `python bot.py --validar-config` avisa de las claves
+  sin efecto (A3-I-011: `cerebro.decide`, `cerebro.exploracion_simulado`, `exploracion_amplia.activa`, `aprendizaje.*`);
+  no se borra ninguna de `config.json`.
+- **Textos obsoletos** (A3-U-010): carry (corre en un hilo del bot: reinicio ordenado, no `python -m carry.motor`);
+  «tras el laboratorio del 22/11» → «cuando el laboratorio la guarde»; hipótesis prerregistradas con su número real;
+  agresiva con las reglas v5 (sin «Giro») y «hasta N monedas; hoy M»; ballenas (solo observación) y liquidaciones
+  (apagada) en las explicaciones; «Noticias e inteligencia», «Objetivo» (sin analista) y «Taller» en el menú. En «Más»
+  faltaban los iconos «actividad» y «estrategias» (2 errores de consola, ya existían): añadidos.
+- Comprobado con el recorrido de la auditoría (Más, Inicio, Estrategias, Operaciones, Objetivo, Sistema): sin errores de
+  consola ni de página.
+- Pruebas: `tests/test_quien_decide.py` (9: la HYPE como «configuracion» con «entraría», liga y promoción, lo anterior a
+  ADR-001 sin cambios, opinión con `abrir`, réplica, el bot guarda `abrir` y no marca `explorando`, avisos de
+  `--validar-config`, grep de textos prohibidos e iconos de «Más»). Con el código anterior fallan 8 de 9. Batería:
+  1607 OK.
+- Cambia la huella (ledger.py, bot.py).
 

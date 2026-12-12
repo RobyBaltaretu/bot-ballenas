@@ -209,7 +209,7 @@ function bloqueAtencion(d, at) {
 }
 
 function filaPosicion(p, b, ahora) {
-  const explora = p.exploracion_amplia || p.explorando;
+  const explora = !p.estado_estrategia && (p.exploracion_amplia || p.explorando);   // F1-07: el cerebro solo mide
   return h("li", {}, h("a", {clase: "fila", href: `#/operacion/${encodeURIComponent(p.trade_id)}`,
     "aria-label": `${p.moneda}, ${lado(p.lado)}: ver la operación`},
     h("span", {clase: ["avatar", p.lado === "L" ? "largo" : p.lado === "S" ? "corto" : null], "aria-hidden": "true"}, String(p.moneda || "?").slice(0, 4)),
@@ -302,16 +302,16 @@ function limites(b) {
 function cerebro(b) {
   const c = b.cerebro || {};
   const modelos = Object.entries(c.modelos || {});
-  return plegable("Cerebro: quién decide qué se opera", false,
+  // F1-07 (A3-U-002): desde ADR-001 (30/11/2026) el cerebro solo MIDE; lo que abre lo decide el estado de cada estrategia.
+  return plegable("Cerebro: solo mide (no abre, no veta ni cambia tamaños)", false,
     c.error ? h("p", {clase: "aviso"}, c.error) : null,
     modelos.length ? tabla([
       {t: "Velas", v: ([iv]) => iv},
       {t: "Veredicto del laboratorio", v: ([, m]) => chip(m.estado_laboratorio || "sin veredicto", m.estado_laboratorio === "supera" ? "ok" : "aviso")},
-      {t: "Decide en este modo", v: ([iv, m]) => m.estado_laboratorio === "supera" ? "sí"
-        : (c.exploracion || []).includes(iv) ? "solo exploración (simulado)" : "no (se abstiene)"},
+      {t: "Decide", v: () => "no: solo mide"},
       {t: "Entrenado hasta", v: ([, m]) => fecha(m.entrenado_hasta)},
       {t: "Identidad", v: ([iv]) => h("span", {clase: "mono"}, (c.identidades || {})[iv] || "—")},
-    ], modelos) : vacio("Sin modelo del cerebro: no entra ninguna operación decidida por él."),
+    ], modelos) : vacio("Sin modelo del cerebro: no se mide su opinión (las entradas no dependen de él)."),
     h("p", {clase: "muy-tenue"}, `Desde el arranque: ${c.contadores?.entra ?? 0} entra · ${c.contadores?.no_entra ?? 0} no entra · ${c.contadores?.abstiene ?? 0} se abstiene. `,
       info("laboratorio_estado", "veredicto")));
 }

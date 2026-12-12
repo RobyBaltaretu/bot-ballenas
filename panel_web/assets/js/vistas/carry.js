@@ -78,13 +78,14 @@ function chipHilo(hilo) {
 function cuerpo(d) {
   if (!d || !d.ts) {
     return [queEs(), d && d.hilo ? h("p", {}, chipHilo(d.hilo)) : null,
-      vacio("El motor del carry aún no ha escrito nada. Arranca con INICIAR.bat o con: python -m carry.motor")];
+      // F1-07 (A3-U-010): desde el 29/11 el carry corre en un hilo del bot; el proceso aparte compite por carry.lock.
+      vacio("El carry aún no ha escrito nada. Corre dentro del bot (hilo): si el hilo está parado, haz un reinicio ordenado del bot (/aplicarconfig). No lances python -m carry.motor aparte.")];
   }
   const edad = Date.now() / 1000 - d.ts;
   const vivo = d.estado === "activo" && edad < 3 * (d.intervalo_s || 600);
   const cuenta = d.cuenta || {}, res = d.resumen || {};
   const estado = d.estado === "activo"
-    ? (vivo ? chip("Motor en marcha", "ok") : chip(`Motor parado desde ${fecha(d.ts)}`, "aviso", {titulo: "Se arranca con INICIAR.bat o python -m carry.motor"}))
+    ? (vivo ? chip("Motor en marcha", "ok") : chip(`Motor parado desde ${fecha(d.ts)}`, "aviso", {titulo: "Corre dentro del bot: reinicio ordenado (/aplicarconfig). No lances python -m carry.motor aparte."}))
     : chip(`${d.estado}: ${d.motivo || ""}`, "aviso");
   return [
     queEs(),

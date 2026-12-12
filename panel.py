@@ -354,9 +354,9 @@ def _estadistica(filas):
 
 def resumen_vias(modo):
     """Resultado de las operaciones cerradas SEPARADO por la vía que decidió abrirlas (ledger.via_decision) y, dentro
-    de cada vía, por estrategia. Mezclarlas escondía qué funciona: lo que el cerebro elige no es lo mismo que lo que la
-    exploración amplia opera a riesgo pequeño precisamente porque el cerebro NO lo quería. En simulado cuenta desde la
-    última puesta a cero, como el saldo. Solo describe; no decide ni cambia nada."""
+    de cada vía, por estrategia. Desde ADR-001 (30/11/2026) la vía es el estado de la estrategia (configuración, liga o
+    promoción); antes, el cerebro, la exploración amplia, la cartera de funding o la memoria. Mezclarlas escondía qué
+    funciona. En simulado cuenta desde la última puesta a cero, como el saldo. Solo describe; no decide ni cambia nada."""
     desde = _ultima_puesta_a_cero() if modo == "simulado" else 0.0
     ops, _ = CACHE.obtener()
     filas, _, _ = seleccion_cuenta(ops.values(), modo, desde)          # F1-06: la misma regla que Inicio e informe

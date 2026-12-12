@@ -18,6 +18,9 @@ const ICONOS = {
   objetivo: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   noticias: "M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4",
   tema: "M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z",
+  // F1-07: faltaban (el navegador avisaba de un trazo «undefined» en «Más»).
+  actividad: "M3 12h4l3-8 4 16 3-8h4",
+  estrategias: "M4 20V10M10 20V4M16 20v-7M22 20H2",
 };
 
 function icono(nombre) {
@@ -57,10 +60,10 @@ function pintar(raiz) {
         enlace("#/liga", "liga", "Liga de estrategias", "Todas las estrategias medidas igual; qué le falta a cada una"))),
     h("section", {clase: "seccion"}, h("h2", {}, "Mercado"),
       h("ul", {clase: "lista menu-mas"},
-        enlace("#/noticias", "noticias", "Noticias cripto", "Titulares de fuentes gratuitas, con enlace y lo que hizo el precio"))),
+        enlace("#/noticias", "noticias", "Noticias e inteligencia", "Titulares, acontecimientos y lo que hizo el precio (solo informa)"))),
     h("section", {clase: "seccion"}, h("h2", {}, "Objetivo"),
       h("ul", {clase: "lista menu-mas"},
-        enlace("#/objetivo", "objetivo", "Objetivo y analista", "Veredicto del periodo en curso, periodos cerrados e informe diario"))),
+        enlace("#/objetivo", "objetivo", "Objetivo", "Veredicto del periodo en curso, periodos cerrados e informe del día (calculado por código)"))),
     h("section", {clase: "seccion"}, h("h2", {}, "Investigación"),
       h("ul", {clase: "lista menu-mas"},
         enlace("#/ballenas", "ballenas", "Ballenas y datos externos", "Cuentas seguidas, flujo inferido y fuentes"),

@@ -398,7 +398,9 @@ def _cerebro(carpeta, bot, ahora):
                      arreglo=None if en_marcha else {"tipo": "comando", "cmd": "/investigacion", "etiqueta": "Lanzar la investigación ahora",
                                                     "confirma": "Dura hasta 90 minutos en segundo plano."}))
     cer = bot.get("cerebro") or {}
-    det = "El cerebro es el modelo que decide qué propuestas se operan. Sin modelo válido, el bot se abstiene."
+    # F1-07 (A3-U-002): desde ADR-001 (30/11/2026) el cerebro solo mide (ESTADO_ACTUAL.md).
+    det = ("El cerebro es un modelo que opina sobre cada propuesta; desde el 30/11 solo mide (no abre, no veta ni cambia "
+           "tamaños). Sin modelo válido se pierde esa medición, no las entradas.")
     if cer.get("error"):
         out.append(c("cerebro", "cerebro", "Modelo del cerebro", "mal", str(cer["error"])[:160], det))
     elif cer.get("version"):

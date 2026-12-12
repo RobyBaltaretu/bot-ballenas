@@ -47,13 +47,13 @@ export const EXPLICACIONES = {
   ballenas: {
     resumen: "Imita a las grandes cuentas cuando aumentan su posición con fuerza.",
     hace: "Vigila a las ballenas (cuentas grandes seleccionadas) y propone entrar en su misma dirección cuando su flujo es muy fuerte.",
-    como: "Lee sus posiciones públicas y exige un aumento mínimo en dólares. Es una hipótesis de investigación: registra lo que habría pasado, sin operar por defecto.",
+    como: "Lee sus posiciones públicas y exige un aumento mínimo en dólares. Solo observación (P01-T03): registra lo que habría pasado y no opera mientras una ablación no demuestre que aporta.",
     persigue: "Comprobar si seguir el dinero grande aporta ventaja real antes de arriesgar nada con ello.",
   },
   liquidaciones: {
     resumen: "Busca rebotes tras una oleada de liquidaciones.",
     hace: "Detecta caídas bruscas del interés abierto con un movimiento de precio grande, señal de que se han liquidado muchas posiciones de golpe.",
-    como: "Mide en una ventana de tiempo cuánto cae el interés abierto y cuánto se mueve el precio en ATR. Es una hipótesis de investigación: solo registra, no opera por defecto.",
+    como: "Mide en una ventana de tiempo cuánto cae el interés abierto y cuánto se mueve el precio en ATR. Apagada desde el 29/11 (iba perdiendo y no aportaba): no se evalúa.",
     persigue: "Comprobar si tras una limpieza de posiciones el precio suele rebotar, y con qué margen.",
   },
 };

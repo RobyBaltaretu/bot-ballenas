@@ -29,6 +29,7 @@ FILL_REALISTA de la cuenta principal puede sumarse al efectivo o al PnL principa
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
@@ -369,7 +370,14 @@ def destino_libre(carpeta, prefijo):
 
 
 # ============================================================ reconstrucción de una operación
-VIAS = {"cerebro": "cerebro (modelo aprobado)",
+VIAS = {
+        # F1-07 (A3-U-002, A1-Q-012): desde ADR-001 (30/11/2026) el cerebro solo mide y lo que abre lo decide el estado de
+        # la estrategia: la configuración (SIMULADO_VALIDACION, decisión de Roberto), un nivel simulado de la liga o, en
+        # real, la promoción (PILOTO_REAL). Las vías del cerebro quedan para las operaciones anteriores.
+        "configuracion": "configuración (estrategia en validación simulada)",
+        "liga": "liga (nivel simulado ganado por evidencia)",
+        "promocion": "promoción a real (aprobada por Roberto)",
+        "cerebro": "cerebro (modelo aprobado)",
         "cerebro_exploracion": "cerebro en exploración",
         "exploracion_amplia": "exploración amplia (riesgo reducido)",
         "cartera_funding": "cartera de funding",
@@ -380,13 +388,24 @@ VIAS = {"cerebro": "cerebro (modelo aprobado)",
 
 def via_decision(decision):
     """Por qué vía entró una operación aprobada (None si se rechazó). Cada vía es una evidencia distinta y no se
-    deben mezclar al juzgar si algo funciona: el cerebro aprobado, el cerebro en exploración (decide aunque su modelo
-    no supere), la exploración amplia (lo que el cerebro NO quería, a riesgo pequeño), la cartera de funding y, sin
+    deben mezclar al juzgar si algo funciona.
+
+    F1-07 (A3-U-002, A1-Q-012): desde ADR-001 (30/11/2026) lo que abre lo decide el ESTADO de la estrategia y el
+    cerebro solo mide. Las decisiones de entonces llevan plan.estado_estrategia (entró en el mismo cambio que
+    plan.cerebro.solo_mide): con él, la vía es «liga» (nivel simulado), «promocion» (PILOTO_REAL) o «configuracion»
+    (SIMULADO_VALIDACION), aunque el bloque del cerebro diga «exploración». La opinión del cerebro va aparte
+    (opinion_cerebro). Antes de ADR-001: el cerebro aprobado, el cerebro en exploración (decidía aunque su modelo no
+    superase), la exploración amplia (lo que el cerebro NO quería, a riesgo pequeño), la cartera de funding y, sin
     cerebro decidiendo, la memoria por vecinos. Para registros sin bloque «cerebro» se deduce del plan."""
     if not decision or not decision.get("aprobada"):
         return None
     plan = decision.get("plan") or {}
     cer = decision.get("cerebro") or {}
+    estado = plan.get("estado_estrategia")
+    if estado:
+        if plan.get("nivel_liga") or (str(estado).startswith("SIMULADO_") and estado != "SIMULADO_VALIDACION"):
+            return "liga"
+        return "promocion" if estado == "PILOTO_REAL" else "configuracion"
     if plan.get("cartera_funding"):
         return "cartera_funding"
     if plan.get("exploracion_amplia"):
@@ -398,6 +417,24 @@ def via_decision(decision):
     if not cer and plan.get("explorando"):
         return "cerebro_exploracion"          # registros antiguos sin bloque del cerebro
     return "memoria"
+
+
+def opinion_cerebro(decision):
+    """F1-07: lo que el cerebro HABRÍA dicho de una entrada que no decidió él (desde ADR-001 solo mide): «entraría»,
+    «no entraría», «se abstuvo» o None si no hay dato. Solo informa (ficha de la operación y comparación aceptadas /
+    rechazadas); nunca se usa para decidir."""
+    if not decision:
+        return None
+    cer = decision.get("cerebro") or {}
+    if not ((decision.get("plan") or {}).get("estado_estrategia") or cer.get("solo_mide")):
+        return None                            # antes de ADR-001 el cerebro sí decidía: su opinión es la vía
+    if cer.get("abrir") is not None:
+        return "entraría" if cer["abrir"] else ("se abstuvo" if cer.get("abstencion") else "no entraría")
+    texto = str(decision.get("aprendizaje") or "")
+    m = re.search(r"cerebro \(solo mide\): (no entraría|entraría)", texto)
+    if m:
+        return m.group(1)
+    return "se abstuvo" if cer.get("abstencion") else None
 
 
 def nueva_operacion(tid):
@@ -479,6 +516,7 @@ def aplicar(op, ev):
         op["parametros"] = ev.get("parametros")
         op["estado"] = "aprobada" if ev.get("aprobada") else "rechazada"
         op["via"] = via_decision(op["decision"])
+        op["cerebro_habria"] = opinion_cerebro(op["decision"])      # F1-07: su opinión, aparte de quién decidió
         op["fuera_piloto"] = bool((ev.get("plan") or {}).get("fuera_piloto"))   # 12/12/2026: contado aparte
     elif t == "orden_enviada":
         clave = ev.get("cloid") or str(ev.get("oid"))

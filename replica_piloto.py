@@ -16,8 +16,9 @@ Tres niveles, de menos a más parecido al real:
      El valor de la cuenta del piloto empieza en capital_max_usd y se mueve con lo REALIZADO de sus operaciones; para el
      tamaño se limita a capital_max_usd, como bot.equity() en real. El resultado de cada operación es su R del simulado
      por el riesgo hasta el stop que le habría dado el real.
-  3. «reglas_real»: además, solo las vías que existen en real (cerebro con modelo aprobado o, sin cerebro, la memoria)
-     y solo estrategias promovidas a real_habilitado. La exploración (del cerebro y amplia) y la cartera de funding no
+  3. «reglas_real»: además, solo las vías que existen en real (desde ADR-001, la estrategia por su estado: en simulado
+     «configuracion» y en real «promocion»; antes, el cerebro con modelo aprobado o, sin cerebro, la memoria) y solo
+     estrategias promovidas a real_habilitado. La liga no existe en real. La exploración (del cerebro y amplia) y la cartera de funding no
      existen en real.
 
 Lo que NO replica (NO_REPLICA, se muestra en el panel): lo no realizado (los frenos y la parada solo ven lo cerrado,
@@ -31,7 +32,10 @@ from datetime import datetime, timedelta, timezone
 
 import riesgo
 
-VIAS_REAL = ("cerebro", "memoria")
+# F1-07 (A1-Q-012): desde ADR-001 (30/11/2026) lo que abre en real es una estrategia promovida por su ESTADO
+# (PILOTO_REAL); en simulado, la misma estrategia figura como «configuracion» (SIMULADO_VALIDACION). La liga no existe
+# en real. «cerebro» y «memoria» quedan para las operaciones anteriores a ADR-001.
+VIAS_REAL = ("configuracion", "promocion", "cerebro", "memoria")
 NIVELES = ("universo", "con_limites", "reglas_real")
 # Datos del mercado que el ledger no guarda por operación. Con apalancamiento ≤ 2× el máximo de la moneda solo mueve la
 # distancia a la liquidación (≥ 47 % con 20×), y 4 decimales de tamaño apenas cambian el nocional.

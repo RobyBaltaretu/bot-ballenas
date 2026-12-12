@@ -325,7 +325,8 @@ class Bot:
         self.archivo = Archivo(DIR_ARCHIVO, c["archivo"], logging.getLogger("bot.archivo")) if c["archivo"]["activo"] else None
         # Binance y Bybit: SOLO datos públicos de mercado para informe e investigación (nunca opera allí).
         self.ctx_externo = ContextoExterno(c.get("contexto_externo"), DIR_MERCADO, logging.getLogger("bot.externo"))
-        # El cerebro: ÚNICO que decide qué candidata se opera (la protección va después, igual que siempre).
+        # El cerebro: desde ADR-001 (30/11/2026) solo MIDE (opina sobre cada candidata; lo que abre lo decide el estado de
+        # la estrategia). F1-07: antes este comentario decía que era el único que decidía.
         self.cerebro = CerebroVivo(c.get("cerebro"), os.path.join(AQUI, "cerebro_modelo.json"), logging.getLogger("bot.cerebro"),
                                    modo=self.modo)
         # P13: liga de estrategias en sombra (liga.py). Su ÚNICO efecto sobre el bot es el nivel SIMULADO de cada
@@ -1086,8 +1087,9 @@ class Bot:
             # hash_modelo + version_rasgos: con qué modelo exacto se decidió (queda en el ledger con la decisión).
             plan["cerebro"] = {k: dec.get(k) for k in ("abrir", "prediccion", "motivo", "version", "rasgos", "exploracion",
                                                        "hash_modelo", "version_rasgos", "abstencion")}
-            if dec.get("exploracion") and dec.get("abrir"):
-                plan["explorando"] = True          # se marca en el registro y el panel: no cuenta como evidencia de ventaja
+            # F1-07 (A3-U-002): ya no se marca «explorando» cuando el cerebro en exploración diría «entrar»: desde ADR-001
+            # solo mide, y la marca hacía que el panel atribuyera al cerebro las entradas que abre el estado de la
+            # estrategia. Su opinión queda en plan["cerebro"] (ledger.opinion_cerebro).
             if cand.get("solo_investigacion"):
                 fallos = [("estrategia apagada: se sigue en sombra para seguir aprendiendo (no opera)"
                            if cand.get("apagada") else "solo investigación: hipótesis sin validar (no opera)")] + fallos
@@ -1210,8 +1212,10 @@ class Bot:
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
                         # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
                         "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},
+                        # F1-07: «abrir» es lo que el cerebro HABRÍA hecho (solo mide desde ADR-001); quién decidió es
+                        # el estado de la estrategia (ledger.via_decision), y su opinión va aparte (opinion_cerebro).
                         "cerebro": {k: dec.get(k) for k in ("hash_modelo", "version_rasgos", "version", "prediccion",
-                                                            "exploracion", "rasgos", "faltan", "abstencion")}}
+                                                            "exploracion", "rasgos", "faltan", "abstencion", "abrir")}}
             if fallos:
                 self.metricas["rechazadas"] += 1
                 self.ledger.registrar("decision", tid, self.origen, moneda=moneda, lado=lado, estrategia=clave, **decision)
@@ -2021,6 +2025,8 @@ class Bot:
                     "riesgo_liquidacion": (self.gestor.riesgo_liquidacion.get(m) if self.gestor else None),
                     "estrategia": d.get("estrategia"), "version": d.get("version"), "motivo": d.get("motivo"),
                     "explorando": d.get("explorando", False), "exploracion_amplia": d.get("exploracion_amplia", False),
+                    # F1-07: quién la abrió (estado de la estrategia o nivel de la liga), para la portada.
+                    "estado_estrategia": d.get("estado_estrategia"), "nivel_liga": d.get("nivel_liga"),
                     "fuera_piloto": bool(d.get("fuera_piloto")),
                     "cartera_funding": d.get("cartera_funding", False),
                     "congelada": m in self.ej.congelados,
@@ -2727,6 +2733,22 @@ def reiniciar_simulado(c):
     return True
 
 
+def claves_sin_efecto(c):
+    """F1-07 (A3-I-011): claves de config.json que sugieren que el cerebro, la exploración o la memoria deciden, cuando
+    desde ADR-001 (30/11/2026) solo miden. No cambian nada; --validar-config las señala para no confundir."""
+    avisos = []
+    cer, ea = c.get("cerebro") or {}, c.get("exploracion_amplia") or {}
+    if cer.get("decide"):
+        avisos.append("cerebro.decide = true no tiene efecto: el cerebro solo mide (ADR-001).")
+    if cer.get("exploracion_simulado"):
+        avisos.append(f"cerebro.exploracion_simulado = {cer['exploracion_simulado']} no tiene efecto: el cerebro solo mide (ADR-001).")
+    if ea.get("activa"):
+        avisos.append("exploracion_amplia.activa = true no tiene efecto: la exploración amplia ya no es una vía operada (P01-T02).")
+    if (c.get("aprendizaje") or {}).get("activo"):
+        avisos.append("aprendizaje.* (memoria por vecinos) solo mide: no cambia tamaños ni veta (CP-E04, ADR-001).")
+    return avisos
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Bot de Hyperliquid")
     ap.add_argument("--validar-config", action="store_true", help="solo valida la configuración y sale")
@@ -2763,6 +2785,8 @@ def main(argv=None):
         print(f"  estados_estrategia.por_defecto = {ee['por_defecto']}  (P01-T01: solo SIMULADO_VALIDACION opera en simulado)")
         for k, v in sorted(ee["estrategias"].items()):
             print(f"  estados_estrategia.{k} = {v}")
+        for aviso in claves_sin_efecto(c):
+            print(f"  AVISO: {aviso}")
         return 0
     # Una sola instancia por carpeta y por cuenta (bloqueo del sistema operativo; se libera solo si el proceso muere).
     clave_cuenta = (entorno.get("HL_DIRECCION_CUENTA", "").strip().lower() if c["modo"] == "real"

@@ -29,7 +29,7 @@ function partes(clave) {
 
 /** Minigráfico de la curva de capital (R acumulado) para la lista. */
 function mini(vals) {
-  if (!vals || vals.length < 2) return h("span", {clase: "mini vacio-mini", title: "La curva aparece tras el laboratorio del 22/11"}, "—");
+  if (!vals || vals.length < 2) return h("span", {clase: "mini vacio-mini", title: "La curva aparece cuando el laboratorio la guarde para esta estrategia"}, "—");
   const W = 100, H = 28, min = Math.min(...vals, 0), max = Math.max(...vals, 0), r = max - min || 1;
   const d = vals.map((v, i) => `${i ? "L" : "M"}${(i / (vals.length - 1) * W).toFixed(1)} ${(H - (v - min) / r * H).toFixed(1)}`).join(" ");
   const lienzo = svg("svg", {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true", class: "mini"});
@@ -149,8 +149,9 @@ function operativas(op) {
 function cerebro(b) {
   const c = b.cerebro || {};
   const filas = Object.entries(c.modelos || {});
-  return seccion(titulo("Cerebro", "Qué es el cerebro", "Es el único que decide qué propuestas se operan.",
-    "Si su modelo no supera el laboratorio, en real se abstiene. En simulado puede decidir «en exploración» para acumular evidencia."),
+  // F1-07 (A3-U-002): texto alineado con ESTADO_ACTUAL.md (ADR-001, 30/11/2026).
+  return seccion(titulo("Cerebro", "Qué es el cerebro", "Un modelo que opina sobre cada propuesta. Desde el 30/11 solo mide: no abre, no veta ni cambia tamaños.",
+    "Lo que abre lo decide el estado de cada estrategia (configuración o nivel de la liga; en real, la promoción). Su opinión se guarda en cada operación («el cerebro habría dicho…») para comparar lo que habría aceptado con lo que habría rechazado."),
   filas.length ? tabla([
     {t: "Velas", v: ([iv]) => iv}, {t: "Veredicto", v: ([, m]) => veredicto(m.estado_laboratorio)},
     {t: "Entrenado con", v: ([, m]) => hay(m.n) ? `${m.n} casos` : "—", der: true},
@@ -213,13 +214,13 @@ function probador(b) {
 function preregistro(pr) {
   const filas = Object.entries(pr || {});
   return seccion(titulo("Hipótesis prerregistradas", "Hipótesis prerregistradas",
-    "Dos estrategias fijadas de antemano (17/11) que se juzgan solo con datos nuevos y una sola vez, al llegar a 30 operaciones en 20 días distintos.",
+    `${filas.length ? `${filas.length} hipótesis fijadas` : "Hipótesis fijadas"} de antemano (preregistro.py) que se juzgan solo con datos nuevos y una sola vez, al llegar a 30 operaciones en 20 días distintos.`,
     "Así el listón baja a t ≥ ~2 sin hacer trampas. Hasta llegar, el resultado no se mira."),
   filas.length ? h("ul", {clase: "lista"}, filas.map(([k, p]) => h("li", {}, h("div", {clase: "fila"},
     h("div", {clase: "centro"}, h("div", {clase: "titulo"}, k.replaceAll("_", " ")),
       h("div", {clase: "sub"}, p.estado === "acumulando" ? `${p.progreso?.operaciones ?? 0} de 30 operaciones · ${p.progreso?.dias ?? 0} de 20 días` : (p.motivo || ""))),
     h("div", {clase: "derecha"}, chip(p.estado, p.estado === "confirmada" ? "ok" : p.estado === "rechazada" ? "mal" : null))))))
-    : vacio("Aparecen tras el laboratorio del domingo 22/11."));
+    : vacio("Aparecen cuando el laboratorio guarde su estado."));
 }
 
 let raiz = null;
@@ -365,11 +366,11 @@ export const detalle = {
       (cur.puntos || []).length >= 2 ? [cifra, linea, graficoLinea(cur.puntos.map((x) => [x[0], x[1]]), {cifra, linea,
         valor: (v) => `${conSigno(v, 1)} R`, pie: (v0, vi, t) => [h("span", {clase: "tenue"}, fecha(t))],
         etiqueta: `Curva de capital de ${clave}`}), bajoElAgua(cur.puntos)]
-        : h("div", {clase: "grafico-vacio"}, "La curva aparece tras el laboratorio del domingo 22/11.")),
+        : h("div", {clase: "grafico-vacio"}, "La curva aparece cuando el laboratorio la guarde para esta estrategia.")),
       seccion(titulo("Robustez por meses", "Robustez por meses", "Cada casilla es un mes: verde si ganó, rojo si perdió; más intenso cuanto mayor fue el resultado.",
         "Una estrategia robusta gana en la mayoría de meses, no solo en uno o dos."),
       cur.meses ? [h("p", {clase: "tenue"}, `${cur.meses_positivos} de ${cur.meses_total} meses en positivo`), meses(cur.meses)]
-        : h("p", {clase: "vacio"}, "Aparece tras el laboratorio del domingo 22/11.")),
+        : h("p", {clase: "vacio"}, "Aparece cuando el laboratorio guarde los meses de esta estrategia.")),
       seccion("En vivo (simulado)", listaDef([
         ["Operadas", viv.operadas?.n ? `${viv.operadas.n} · ${conSigno(viv.operadas.r_medio, 2)} R de media` : "ninguna"],
         ["En sombra", viv.sombra?.n ? `${viv.sombra.n} · ${conSigno(viv.sombra.r_medio, 2)} R de media` : "ninguna"],

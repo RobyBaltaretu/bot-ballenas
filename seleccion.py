@@ -17,6 +17,8 @@ import os
 import time
 
 URL_LEADERBOARD = "https://stats-data.hyperliquid.xyz/Mainnet/leaderboard"
+DIR_RANKING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos_archivo", "ranking_ballenas")
+VALOR_MIN_RANKING_GUARDADO = 100_000      # solo se guardan las cuentas desde 100 k$ (el filtro pide ≥ 500 k$)
 
 
 FILTROS_DEFECTO = {
@@ -76,7 +78,61 @@ def perfil_por_fills(fills, monedas):
     }
 
 
-def elegir_ballenas(c, post, get_leaderboard, monedas, log=None, ruta_cache=None, ahora=None, numero=None):
+def guardar_ranking(filas, carpeta=DIR_RANKING, ahora=None):
+    """A1-Q-015 (auditoría integral de diciembre de 2026): una foto al día (UTC) del ranking de cuentas, para poder
+    elegir en el futuro las ballenas de cada periodo con el ranking DE SU FECHA (sin sesgo de supervivencia). Solo
+    cuentas con ≥ VALOR_MIN_RANKING_GUARDADO y los campos que usa la selección. No sobrescribe la foto del día.
+    Devuelve la ruta escrita o None."""
+    import gzip
+    if not filas:
+        return None
+    dia = time.strftime("%Y-%m-%d", time.gmtime(ahora or time.time()))
+    ruta = os.path.join(carpeta, f"{dia}.json.gz")
+    if os.path.exists(ruta):
+        return None
+    filas_g = []
+    for f in filas:
+        try:
+            if float(f.get("accountValue") or 0) >= VALOR_MIN_RANKING_GUARDADO and f.get("ethAddress"):
+                filas_g.append({"ethAddress": f["ethAddress"], "accountValue": f.get("accountValue"),
+                                "windowPerformances": f.get("windowPerformances") or []})
+        except (TypeError, ValueError, AttributeError):
+            continue
+    os.makedirs(carpeta, exist_ok=True)
+    tmp = ruta + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as fh:
+        json.dump({"dia": dia, "ts": int(ahora or time.time()), "cuentas_ranking": len(filas), "filas": filas_g}, fh)
+    os.replace(tmp, ruta)
+    return ruta
+
+
+def rankings_guardados(carpeta=DIR_RANKING):
+    """Días (AAAA-MM-DD) con foto del ranking guardada, en orden."""
+    try:
+        return sorted(f[:-8] for f in os.listdir(carpeta) if f.endswith(".json.gz") and len(f) == 18)
+    except OSError:
+        return []
+
+
+def universo_ballenas(inicio_ms, carpeta=DIR_RANKING):
+    """Cómo se eligió el universo de ballenas que mide el laboratorio y desde qué fecha podría ser point-in-time."""
+    dias = rankings_guardados(carpeta)
+    inicio = time.strftime("%Y-%m-%d", time.gmtime(inicio_ms / 1000))
+    cubre = bool(dias) and dias[0] <= inicio
+    return {"seleccion": "ranking de HOY (valor de la cuenta y PnL histórico mínimos, PnL del mes > 0): las cuentas "
+                         "que perdieron o desaparecieron no pueden entrar",
+            "sesgado_por_supervivencia": True,
+            "point_in_time_desde": dias[0] if dias else None,
+            "fotos_ranking": len(dias),
+            "periodo_desde": inicio,
+            "historia_suficiente": cubre,
+            "nota": ("el veredicto de ballenas está sesgado por supervivencia y no sirve para reactivarlas"
+                     + ("" if cubre else f"; habrá fotos del ranking desde {dias[0]} (point-in-time desde esa fecha)"
+                        if dias else "; aún no hay fotos diarias del ranking guardadas"))}
+
+
+def elegir_ballenas(c, post, get_leaderboard, monedas, log=None, ruta_cache=None, ahora=None, numero=None,
+                    archivar_en=None):
     """
     Devuelve una lista de direcciones. 'post(cuerpo, peso)' consulta /info; 'get_leaderboard()' el ranking.
     Guarda el resultado en ruta_cache para no repetir el análisis en cada arranque.
@@ -107,6 +163,12 @@ def elegir_ballenas(c, post, get_leaderboard, monedas, log=None, ruta_cache=None
         if log:
             log.warning("No se pudo leer el ranking (%s). Uso solo las ballenas manuales.", e)
         return manuales
+    if archivar_en:
+        try:
+            guardar_ranking(filas, archivar_en, ahora)
+        except (OSError, TypeError, ValueError) as e:
+            if log:
+                log.warning("No pude guardar la foto del ranking (%s); la selección sigue.", e)
 
     # 1-2. Filtro rápido con los datos del ranking (sin peticiones extra).
     candidatas = []

@@ -43,11 +43,11 @@ class PorQueNoOpera(unittest.TestCase):
         v24, v7 = r["ventanas"]["24h"], r["ventanas"]["7d"]
         self.assertEqual(v24["rechazadas_operables"], 2)
         self.assertEqual(v24["entradas"], 0)
-        self.assertEqual(v24["motivos"][0], ["stop más lejos de lo permitido", 2])
+        self.assertEqual(v24["motivos"][0], ["stop más lejos de lo permitido (el límite validado, funcionando)", 2])
         self.assertEqual(v24["sombra"], 3)
         self.assertEqual(v7["rechazadas_operables"], 5)
         self.assertEqual(dict(map(tuple, v7["motivos"])),
-                         {"stop más lejos de lo permitido": 2, "contra el régimen de BTC": 2,
+                         {"stop más lejos de lo permitido (el límite validado, funcionando)": 2, "contra el régimen de BTC": 2,
                           "fuera de los mercados del piloto": 1, "funding en contra": 1})
         # Los de sombra no se cuelan entre los motivos operables (el funding de la apagada no suma).
         self.assertEqual(dict(map(tuple, v7["motivos_sombra"]))["estrategia apagada"], 1)
@@ -73,7 +73,7 @@ class PorQueNoOpera(unittest.TestCase):
     def test_fila_de_descarte_lleva_su_motivo(self):
         f = panel.fila_operacion({"trade_id": "x", "estado": "rechazada",
                                   "decision": {"motivos": ["stop 0.2 fuera de límites (0.003–0.12)"]}})
-        self.assertEqual(f["descarte"], {"grupo": "operable", "motivos": ["stop más lejos de lo permitido"]})
+        self.assertEqual(f["descarte"], {"grupo": "operable", "motivos": ["stop más lejos de lo permitido (el límite validado, funcionando)"]})
         self.assertNotIn("descarte", panel.fila_operacion({"trade_id": "y", "estado": "cerrada"}))
 
 

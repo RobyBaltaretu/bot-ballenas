@@ -22,9 +22,10 @@ FICHAS = {
         "variantes": "las ya registradas en laboratorio_variantes.json (repetirlas no añade familias)",
         "n": "≥ 30 operaciones y ≥ 30 fechas independientes fuera de muestra (validacion.veredicto)",
         "metrica": "R neto medio por operación y t por días",
-        "exito": "veredicto «supera» con DSR, meseta, holdout de un solo uso y exceso sobre el mercado",
+        "exito": "veredicto «supera» con DSR, meseta, holdout acumulativo y exceso sobre el mercado",
         "abandono": "«no_supera» en la ejecución: la estrategia sigue en SOMBRA o pasa a RECHAZADO (P05-T01)",
-        "holdout": "último 15 % del periodo, de un solo uso, con cadena de accesos (P04-T02)",
+        "holdout": "último 15 % del periodo, acumulativo con cadena de accesos (P04-T02): el laboratorio lo consulta en "
+                   "cada ejecución y lo ya mirado deja de contar como independiente",
         "decision": "solo informa; ninguna estrategia cambia de estado sin decisión de Roberto",
         "congelada": False,
     },
@@ -42,6 +43,50 @@ FICHAS = {
         "decision": "las aprobadas pasaban a aspirantes en observación",
         "congelada": True,
         "motivo_congelada": "ADR-002: sin variantes nuevas durante 3 meses; además le faltan hipótesis y abandono",
+    },
+    # A1-Q-018 (auditoría integral de diciembre de 2026): qué regla se operó como «cartera de funding» y en qué se
+    # diferencia del estudio B (factor de funding), el único estudio aparte que superó sus criterios.
+    "cartera_funding": {
+        "hipotesis_economica": "las monedas con el funding de 7 días más extremo se mueven en contra de quien lo paga: "
+                               "largo en las 2 de funding más bajo y corto en las 2 de más alto",
+        "datos": "funding de Hyperliquid de 7 días y precios en vivo (simulado)",
+        "costes": "los del simulado (papel.py): comisión tomadora, libro real y funding real",
+        "parametros": "2 largos + 2 cortos, 1 % de riesgo por pata CON stop, lunes 00:00 UTC con ventana de 12 h, las dos "
+                      "patas o ninguna (cartera_funding.py, 13/11/2026)",
+        "variantes": "una",
+        "n": DESCONOCIDO,                            # no se fijó muestra de antemano
+        "metrica": "R por pata",
+        "exito": DESCONOCIDO,                        # no se fijó criterio de éxito
+        "abandono": "archivada (P01-T04, ADR-001, 30/11/2026): el estudio V02 la midió perdedora (−0,036 R por pata en "
+                    "158 semanas; cortos −0,12 R, t −2,2) y su única operación cerró en −1,005 R",
+        "holdout": DESCONOCIDO,
+        "decision": "archivada: no propone patas aunque config.json diga activa; las abiertas se gestionan hasta cerrar",
+        "relacion_con_estudio_b": "NO es el estudio B. B: terciles (~10 largos y ~10 cortos) de 30 monedas por volumen, "
+                                  "funding de 7 días de Binance, pesos por volatilidad inversa, neutral en dólares, "
+                                  "rebalanceo semanal y SIN stops; su resultado viene sobre todo del precio (Sharpe 0,99 "
+                                  "sin costes), no del cobro de funding (+6,8 %/año). La cartera operada (2+2, funding de "
+                                  "Hyperliquid, stop por pata) no captura ese efecto y no tuvo validación propia.",
+        "congelada": True,
+        "motivo_congelada": "archivada (ADR-001); le faltan muestra, criterio de éxito y holdout",
+    },
+    "estudio_b_factor_funding_hl": {
+        "hipotesis_economica": "el factor de funding del estudio B (Sharpe neto 1,21, t 2,91, holdout positivo con datos "
+                               "de Binance) se mantiene con funding y precios de Hyperliquid",
+        "datos": "funding y velas de Hyperliquid; universo point-in-time (las de más volumen de los 30 días anteriores)",
+        "costes": "modelo_costes v1, escenario central; estrés con costes x2",
+        "parametros": "terciles con ≥ 10 monedas por pata, neutral en dólares, pesos por volatilidad inversa, rebalanceo "
+                      "semanal, SIN stops por pata (las reglas de B, sin cambiar nada)",
+        "variantes": "una (la de B)",
+        "n": DESCONOCIDO,                            # lo fija el prerregistro, que no se ha hecho
+        "metrica": "rentabilidad semanal neta de la cartera y t por semanas",
+        "exito": DESCONOCIDO,
+        "abandono": DESCONOCIDO,
+        "holdout": DESCONOCIDO,
+        "decision": "propuesta: medirlo en sombra con muestra fijada SOLO si Roberto lo prerregistra. Con 232 $ no cabe: "
+                    "20 patas a la orden mínima de 10 $ son ≥ 200 $ brutos",
+        "relacion_con_estudio_b": "es B repetido con datos de Hyperliquid; la cartera_funding operada era otra regla",
+        "congelada": True,
+        "motivo_congelada": "ADR-002 (sin variantes nuevas) y pendiente del prerregistro de Roberto",
     },
 }
 

@@ -8,7 +8,7 @@ Cómo funciona (cada ejecución, normalmente una vez al día en el servidor):
   2. EXAMINA cada idea con datos históricos reales:
        - etapa 1, fuera de muestra (todo lo anterior al tramo final reservado, sin el arranque inicial):
          suficientes operaciones, media > 0, t por encima del umbral CORREGIDO POR TODAS LAS IDEAS PROBADAS
-         DESDE EL PRINCIPIO (no solo las de hoy), intervalo de confianza > 0 y positiva con costes ×1,5;
+         DESDE EL PRINCIPIO (no solo las de hoy), intervalo de confianza > 0 y positiva con costes ×2;
        - etapa 2, solo para las que pasan: holdout final, líneas base (azar y siempre largo) y monedas veteranas.
      Cuantas más ideas se prueban, más exigente es el listón: así no se "encuentra" nada por pura suerte.
   3. Las que aprueban pasan a ASPIRANTES: el bot las sigue en vivo, sin órdenes ni dinero (como shadow), con
@@ -412,6 +412,22 @@ def juzgar_aspirantes(reg, registros_memoria, ahora=None):
 
 
 # ============================================================ ejecución
+def pendientes_del_analista(congelada, ya_probadas, ruta=None):
+    """A1-Q-020: con la búsqueda congelada no se leen (ni se borran) las ideas pendientes del analista: se quedan en su
+    archivo para cuando se descongele. Si no, ideas_del_analista."""
+    return [] if congelada else ideas_del_analista(ya_probadas, ruta)
+
+
+def marcar_holdout_visto(reg_ho, probadas, ahora_ts):
+    """A1-Q-020: el holdout de investigación se marca como visto SOLO si esta noche se examinó alguna idea; sin ideas
+    no se miró y no se anota un acceso que no ocurrió."""
+    if not probadas:
+        return False
+    for iv in ("1h", "4h"):
+        reg_ho.marcar(f"investigacion:{iv}", ahora_ts)     # lo mirado esta noche ya no es holdout independiente
+    return True
+
+
 def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=300, avisar=True):
     import laboratorio as lab
     import configuracion as conf
@@ -424,10 +440,11 @@ def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=30
     reg = cargar_registro()
     hoy = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     rng = random.Random(semilla if semilla is not None else hoy)
-    del_analista = ideas_del_analista(set(reg["ideas"]))
+    congelada = bool(c["laboratorio"].get("busqueda_congelada"))
+    del_analista = pendientes_del_analista(congelada, set(reg["ideas"]))
     al_azar = 0 if hoy < PAUSA_ALEATORIAS_HASTA else max(0, n_ideas - len(del_analista))
     ideas = del_analista + generar(rng, set(reg["ideas"]) | {x["id"] for x in del_analista}, al_azar)
-    if c["laboratorio"].get("busqueda_congelada"):
+    if congelada:
         # 17/11/2026: cada idea nueva sube el listón de t para TODAS; con la búsqueda congelada no se prueban ideas
         # nuevas y la evidencia que se acumula cuenta entera. Las aspirantes se siguen juzgando en vivo.
         print(f"Búsqueda CONGELADA (laboratorio.busqueda_congelada): no se prueban {len(ideas)} ideas nuevas.")
@@ -464,8 +481,7 @@ def ronda(n_ideas=60, max_minutos=90, rapido=False, semilla=None, presupuesto=30
             nuevas_asp.append(idea["id"])
         print(f"  {'⭐' if estado == 'aspirante' else '·'} {describir(idea['def'])} -> {met.get('motivo') or 'ASPIRANTE'}")
     ahora_ts = time.time()
-    for iv in ("1h", "4h"):
-        reg_ho.marcar(f"investigacion:{iv}", ahora_ts)     # lo mirado esta noche ya no es holdout independiente
+    marcar_holdout_visto(reg_ho, probadas, ahora_ts)
     reg_ho.guardar()
     reg_var.guardar()
     # Máximo de aspirantes a la vez: se quedan las de mejor t

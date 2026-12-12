@@ -170,7 +170,9 @@ class Mercado:
 
 DURACION_MAX_H = None                # tope global de duración del bot (riesgo.duracion_max_global_h)
 COSTE_CFG = None                     # config para el filtro de costes (el mismo que aplica el bot)
-SL_MIN_PCT, SL_MAX_PCT = 0.25, 8.0   # los mismos que usa el bot (config motor.sl_min_pct / sl_max_pct)
+# Los de configuracion.DEFECTOS; configurar_globales pone los de config.json (riesgo.sl_min_pct / sl_max_pct), los mismos
+# que usa el bot. A1-Q-022: antes era un 8 fijo con el comentario «los mismos que usa el bot», desfasado.
+SL_MIN_PCT, SL_MAX_PCT = conf.DEFECTOS["riesgo"]["sl_min_pct"], conf.DEFECTOS["riesgo"]["sl_max_pct"]
 
 
 def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, btc=None, flujo=None, rasgos=False,
@@ -692,6 +694,58 @@ def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_para
               f"(diferencia {be_tp1['diferencia_media']:+.3f} R en {be_tp1['n']} entradas)")
     print(f"  {'estudio de salidas':<22} actual {out['r_actual']:+.3f} R · solo tiempo+stop {out['r_solo_tiempo']:+.3f} R"
           f" · diferencia {out['diferencia_media']:+.3f} R en {out['n']} entradas")
+    return out
+
+
+TRAMOS_STOP = (0, 4, 6, 8, 10, 12, 15, 20, 25)      # % de distancia del stop (A1-Q-022)
+SL_SIN_LIMITE_INFORME = 100.0
+
+
+def _tramo_stop(sl):
+    for a, b in zip(TRAMOS_STOP, TRAMOS_STOP[1:]):
+        if a <= sl < b:
+            return f"{a}-{b} %"
+    return f"≥ {TRAMOS_STOP[-1]} %"
+
+
+def _por_tramo(trades):
+    grupos = {}
+    for t in trades:
+        grupos.setdefault(_tramo_stop(t["sl_pct"]), []).append(t["r"])
+    orden = [_tramo_stop(a) for a in TRAMOS_STOP[:-1]] + [f"≥ {TRAMOS_STOP[-1]} %"]
+    return {k: {"n": len(grupos[k]), "r_medio": round(vd.media(grupos[k]), 4),
+                "t": round(vd.estadistico_t(grupos[k]), 2) if len(grupos[k]) >= 2 else None}
+            for k in orden if k in grupos}
+
+
+def estudio_tramos_stop(nombre, params, salida, bm, ms, fees, btc, umbrales_por_param, desde, hasta, embargo_seg, oos):
+    """A1-Q-022 (auditoría integral de diciembre de 2026): R fuera de muestra por tramo de distancia del stop y lo que
+    descarta el límite sl_max (riesgo.sl_max_pct). Las descartadas se miden quitando el límite en el mismo tramo fuera de
+    muestra (el holdout no se toca); su R es aproximado: sin el límite cambian también las operaciones que se solapan con
+    ellas en la misma moneda. Solo informa: no cambia la selección ni el límite."""
+    global SL_MAX_PCT
+    extras = extras_modulo(nombre, params, ms, umbrales_por_param)
+    limite = SL_MAX_PCT
+    sin_limite = []
+    SL_MAX_PCT = max(limite, SL_SIN_LIMITE_INFORME)
+    try:
+        for m in ms:
+            fn = extras.get(m.moneda)
+            if fn is None:
+                continue
+            sin_limite += vd.en_tramo_purgado(simular(m, nombre, params, salida, bm, fees, fn, btc), desde, hasta,
+                                              embargo_seg)
+    finally:
+        SL_MAX_PCT = limite
+    fuera = [t for t in sin_limite if t["sl_pct"] > limite]
+    out = {"sl_max_pct": limite, "operadas_por_tramo": _por_tramo(oos),
+           "descartadas_por_sl_max": {"n": len(fuera), "r_medio": round(vd.media([t["r"] for t in fuera]), 4) if fuera
+                                      else None, "por_tramo": _por_tramo(fuera)},
+           "nota": "fuera de muestra; las descartadas, quitando el límite (aproximado: cambian también las que se "
+                   "solapan). Solo informa: el límite validado sigue igual"}
+    if fuera:
+        print(f"  {'descarta sl_max':<22} {len(fuera)} señales con stop > {limite:g} % "
+              f"({out['descartadas_por_sl_max']['r_medio']:+.3f} R de media si se hubieran operado)")
     return out
 
 
@@ -1359,7 +1413,8 @@ def descargar_ballenas(api, c, inicio_ms, fin_ms):
     monedas = monedas_liquidas(post, c)
     actuales = elegir_ballenas(c, post, ranking, monedas, None, os.path.join(AQUI, "ballenas.json"))
     print(f"Buscando hasta {c['laboratorio'].get('ballenas_candidatas', 30)} ballenas candidatas (tarda unos minutos)...")
-    pool = elegir_ballenas(c, post, ranking, monedas, None, None, numero=c["laboratorio"].get("ballenas_candidatas", 30))
+    pool = elegir_ballenas(c, post, ranking, monedas, None, None, numero=c["laboratorio"].get("ballenas_candidatas", 30),
+                           archivar_en=os.path.join(DIR_ARCHIVO, "ranking_ballenas"))
     pool = list(dict.fromkeys(actuales + pool))
     if not pool:
         raise RuntimeError("no se encontraron ballenas")
@@ -1870,7 +1925,7 @@ def evaluar_preregistro(combos_prereg, carry_por_params, mercados, c):
             def estres(muestra, coste=coste):
                 return [t["r"] - coste for t in muestra]
             fin_ts = fin.get("4h", 0)
-        r = pr.evaluar(clave, trades, fin_ts, estres, estado)
+        r = pr.evaluar(clave, trades, fin_ts, estres, estado, salida_global=c["salida"])
         out[clave] = r
         if r["estado"] == "acumulando":
             p = r["progreso"]
@@ -2107,6 +2162,9 @@ def main():
                                                                        embargo[iv], lab)
             except Exception as e:  # noqa: BLE001  (un estudio nunca puede parar el laboratorio)
                 resultados[clave]["estudio_salidas"] = {"error": f"{type(e).__name__}: {e}"}
+            resultados[clave]["tramos_stop"] = informativo(
+                "tramos_stop", estudio_tramos_stop, nombre, params, salida, bm, ms, fees, btc[iv], umbrales_por_param,
+                inicio_pruebas, fin_oos, embargo[iv], oos)
             if nombre == "fuerza":
                 resultados[clave]["estudio_fases"] = informativo(
                     "estudio_fases", estudio_fases, nombre, params, salida, bm, ms, fees, btc[iv], umbrales_por_param,
@@ -2266,6 +2324,7 @@ def main():
             flujo, pool = descargar_ballenas(api, c, fin_ms - c["laboratorio"]["dias_ballenas"] * 86400_000, fin_ms)
             print("\n================ BALLENAS (flujo de grandes cuentas, historial reciente) ================")
             rb = probar_ballenas(flujo, pool, c, mercados["1h"], fees)
+            from seleccion import universo_ballenas
             (_, v_all), (e_sel, v_sel) = rb["todas"], rb["predictivas"]
             print(f"\nCopiar su flujo · periodo de validación desde {fecha(rb['corte'])}:")
             print(linea("todas las ballenas", v_all))
@@ -2280,7 +2339,15 @@ def main():
                 "validacion": v_sel, "validacion_todas": v_all, "supera": ok,
                 "estado_evaluacion": "exploratorio" if prometedor else "no_supera",
                 "salida": dict(c["salida"], **c["ballenas"]["salida"]), "barras_max": c["ballenas"]["barras_max"],
-                "nota": "historial de las ballenas de pocas semanas: evidencia más débil que la de los módulos"}
+                "nota": "historial de las ballenas de pocas semanas: evidencia más débil que la de los módulos",
+                # A1-Q-015: cómo se eligió el universo y desde cuándo podría ser point-in-time.
+                "universo": universo_ballenas(fin_ms - c["laboratorio"]["dias_ballenas"] * 86400_000,
+                                              os.path.join(DIR_ARCHIVO, "ranking_ballenas"))}
+            if resultados["ballenas_1h"]["universo"]["sesgado_por_supervivencia"]:
+                # Solo informa: el estado sigue siendo como mucho «exploratorio» y nunca reactiva nada (supera False).
+                resultados["ballenas_1h"]["sesgado"] = True
+                print("   (universo de ballenas elegido con el ranking de HOY: sesgado por supervivencia; no sirve "
+                      "para reactivarlas)")
             print(("🔎 " if prometedor else "❌ ") + "Seguir solo a las ballenas predictivas: " +
                   ("prometedor pero EXPLORATORIO (sigue en investigación)." if prometedor else
                    "no supera la validación (sigue en investigación)."))

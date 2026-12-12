@@ -38,7 +38,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-06 | A1-G-101, A1-G-102, A1-G-103, A1-G-104, A1-G-106, A1-G-107, A1-G-109, A1-G-110, A1-G-111, A1-G-112, A1-G-115, A2-S-011 (A1-G-105, A1-G-113 y A1-G-114 quedan para Roberto) | hecha (las cifras de A1-G-106 y A1-G-110 se sacan en el PC) | b83d9d2 | no (la agresiva y el TMI no están en la huella; su liga abre la versión 6 con muestra cero) |
 | F3-01 | A3-I-002, A3-I-003, A3-I-014 | hecha (el juicio real sale del próximo laboratorio) | a20f0e8 | cambia (cerebro.py, cerebro_vivo.py, mercado_unificado.py con VERSION_RASGOS 2, laboratorio.py): el modelo vigente deja de cargarse hasta el laboratorio; la liga de las direccionales empieza versión nueva (todas en Sombra: no quita entradas) |
 | F2-07 | A1-Q-009 (réplica), A1-Q-008 | hecha (el control de salto fijo en el bot real queda para Roberto) | e6270e9 | cambia (bot.py: solo el texto del descarte y `huecos_heredados`); replica_piloto.py, panel y frontal «sin efecto» |
-| F2-08 | A2-E-010, A2-E-012, A1-Q-019, A3-I-018 | hecha (sin meter el deslizamiento de los stops en el laboratorio) | (pendiente) | cambia (papel.py → MODELO 7, laboratorio.py); paridad_lab.py «sin efecto» |
+| F2-08 | A2-E-010, A2-E-012, A1-Q-019, A3-I-018 | hecha (sin meter el deslizamiento de los stops en el laboratorio) | 2aeef51 | cambia (papel.py → MODELO 7, laboratorio.py); paridad_lab.py «sin efecto» |
+| F2-09 | A1-Q-013, A1-Q-015, A1-Q-017, A1-Q-018, A1-Q-020, A1-Q-022 | hecha (el prerregistro no se edita: fe de erratas; la elección point-in-time de ballenas espera a tener fotos del ranking) | (pendiente) | cambia (preregistro.py, seleccion.py, laboratorio.py, validacion.py, manifiesto_datos.py, bot.py: solo guarda la foto del ranking); experimentos.py, investigacion.py, panel y frontal «sin efecto» |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -81,8 +82,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05, F2-06, F2-07 y F2-08
-  hechas; F3-01 hecha; sigue F2-09 (preregistro, ballenas, manifiesto, docstrings y R por tramo de stop)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09); F3-01 y F3-02 hechas; sigue F3-03
+  (noticias)…
 
 ## Notas por tarea
 
@@ -696,3 +697,36 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - Pruebas: `tests/test_paridad_simulado.py` (14; en `e6270e9`, con `paridad_lab.py` copiado, fallan 7: las 6 de papel y la
   del laboratorio; las demás prueban el módulo nuevo); `tests/test_simulacion_riesgo.py` adaptada (la hora actual ya no
   se paga con la predicha salvo pasado el plazo, marcada «estimada»).
+
+### F2-09 · Preregistro, ballenas, manifiesto, docstrings y tramos de stop
+
+- **A1-Q-013** El prerregistro formal de `ruptura_4h_regimen` NO se edita (cambiaría su ID `pre-2132d40c36e5`; la
+  huella de la hipótesis, 5271f5bf4aff, no incluye la salida). Se publica junto a su estado una fe de erratas
+  (`preregistro.FE_DE_ERRATAS`, `publicacion_formal`): el texto original, la salida REAL generada desde
+  `senales.MODULOS["ruptura"]` sobre el bloque «salida» del laboratorio (`salida_real`: TP1 1,5 R con el 50 %,
+  objetivo 4 R, sin pérdidas a 1 R, trailing 1,5 R, 30 velas) y la ventaja mínima detectable (0,72 R con 30
+  operaciones) con la nota de que un «rechazada» no basta para archivar la estrategia. Panel → Estrategias → En vivo →
+  Hipótesis prerregistradas.
+- **A1-Q-015** `seleccion.guardar_ranking`: una foto al día (UTC) del ranking de cuentas (≥ 100 k$, solo los campos que
+  usa la selección) en `datos_archivo/ranking_ballenas/AAAA-MM-DD.json.gz`, desde el bot (`_seleccionar`, cada vez que
+  refresca) y desde el laboratorio. El veredicto de ballenas del laboratorio lleva `universo` (cómo se eligió, sesgado
+  por supervivencia, desde qué fecha habrá fotos) y `sesgado: true`; sigue sin `supera` (no reactiva nada). Elegir el
+  grupo de cada periodo con el ranking de su fecha queda para cuando haya historia (`historia_suficiente`).
+- **A1-Q-017** `manifiesto_datos.construir` compara solo los meses COMPLETOS en los dos manifiestos (`_meses_completos`:
+  sin el último y sin el primero si la serie no empieza en su primer instante). El caso de la auditoría (ventana
+  29/11/2022–29/11/2026 y una semana después) da `[]` y una alteración deliberada en un mes intermedio se detecta.
+- **A1-Q-018** `experimentos.FICHAS`: ficha `cartera_funding` (la regla operada, archivada, y en qué se diferencia del
+  estudio B) y ficha `estudio_b_factor_funding_hl` (B con datos de Hyperliquid, congelada hasta que Roberto la
+  prerregistre; con 232 $ no cabe: 20 patas a 10 $). Nada se agenda.
+- **A1-Q-020** Docstring de investigación «costes ×2» (era ×1,5); el holdout de investigación solo se marca como visto
+  si esa noche se examinó alguna idea (`marcar_holdout_visto`); con la búsqueda congelada las ideas del analista no se
+  leen ni se borran (`pendientes_del_analista`); fichas y docstrings del holdout dicen «acumulativo con cadena de
+  accesos» (antes «de un solo uso»).
+- **A1-Q-022** `laboratorio.estudio_tramos_stop` (informativo, por estrategia: `resultados.<clave>.tramos_stop`): R fuera
+  de muestra por tramo de distancia del stop (0-4, 4-6, …, 20-25 %) y las señales que descarta `sl_max` medidas
+  quitando el límite en el mismo tramo (aproximado; el holdout no se toca). `laboratorio.SL_MIN_PCT/SL_MAX_PCT` ya no
+  arrancan en un 8 fijo «como el bot» (desfasado): salen de `configuracion.DEFECTOS` y `configurar_globales` pone los
+  de config.json. En «¿por qué no opera?» el motivo dice «stop más lejos de lo permitido (el límite validado,
+  funcionando)». No cambia ni la selección ni el límite (sl_max 25 % por decisión de Roberto, 0.3).
+- Pruebas: `tests/test_metodo_estudios.py` (16; en `2aeef51` fallan 15, la otra protege que el prerregistro no cambie);
+  `tests/test_por_que_no_opera.py` con el texto nuevo del motivo.

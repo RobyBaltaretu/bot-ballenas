@@ -630,7 +630,8 @@ def curva_estrategia(trades, max_puntos=160):
 def veredicto(oos, holdout, n_variantes, cfg_lab, baselines=None, estres=None, veteranas=None, min_ops=30,
               holdout_fresco=None, escenarios=None, cartera=None, meseta_params=None, exceso=None, dsr=None, pbo_res=None):
     """Aplica las reglas para poder decir 'hay ventaja' (sin prometer nada). Devuelve dict con 'estado':
-      'supera'        cumple TODO, incluido un holdout de un solo uso (no consultado antes)
+      'supera'        cumple TODO, incluido el holdout FRESCO (la parte no consultada antes: el holdout es
+                      acumulativo, con cadena de accesos; lo ya mirado deja de contar como independiente)
       'exploratorio'  cumple todo pero el holdout independiente no basta (ya se había mirado): NO es evidencia
                       para promoción; hace falta esperar a tener datos nuevos
       'no_supera'     falla alguna regla
@@ -776,7 +777,7 @@ def exigir_ajuste_multiple(ver, n_variantes, n_familias=None):
     return ver
 
 
-# ============================================================ registros: variantes y holdout de un solo uso
+# ============================================================ registros: variantes y holdout acumulativo (cadena de accesos)
 class ErrorRegistro(RuntimeError):
     """Registro de variantes u holdout ilegible: empezar vacío haría la validación MÁS permisiva."""
 

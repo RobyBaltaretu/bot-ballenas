@@ -1013,7 +1013,7 @@ MOTIVOS_SOMBRA = (      # rechazos POR DISEÑO: la estrategia no opera (apagada,
     (r"archivada", "estrategia archivada"),
 )
 MOTIVOS_OPERABLES = (   # rechazos de propuestas de estrategias que sí pueden operar
-    (r"stop .* fuera de límites", "stop más lejos de lo permitido"),
+    (r"stop .* fuera de límites", "stop más lejos de lo permitido (el límite validado, funcionando)"),
     (r"contra el régimen de BTC", "contra el régimen de BTC"),
     (r"no está en los mercados del piloto", "fuera de los mercados del piloto"),
     (r"funding .* en contra", "funding en contra"),

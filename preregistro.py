@@ -132,15 +132,19 @@ def juzgar(muestra, estres_r, n_hipotesis=CORRECCION_ORIGINAL):
             "comprobaciones": comp}
 
 
-def evaluar(clave, trades, fin_ts, estres, estado, ahora=None):
+def evaluar(clave, trades, fin_ts, estres, estado, ahora=None, salida_global=None):
     """Estado de una hipótesis. estres: función(muestra) -> lista de r con costes al doble.
-    Modifica 'estado' (lo guarda quien llama). Un veredicto ya emitido no se recalcula nunca."""
+    Modifica 'estado' (lo guarda quien llama). Un veredicto ya emitido no se recalcula nunca.
+    A1-Q-013: si la hipótesis tiene prerregistro formal, el resultado lleva su ventaja mínima detectable y la fe de
+    erratas de la salida (con 'salida_global', el bloque «salida» de la configuración con que se generaron las
+    operaciones); un «rechazada» sin potencia para ventajas menores lo dice."""
     defn = HIPOTESIS[clave]
     h = huella(defn)
     registrada = defn.get("registro", REGISTRO)
     reg = estado["hipotesis"].setdefault(clave, {"huella": h, "registrada": registrada})
     base = {"clave": clave, "descripcion": defn["descripcion"], "unidad": defn["unidad"], "registrada": registrada,
             "huella": h}
+    base.update(publicacion_formal(clave, salida_global))
     if reg.get("huella") != h:
         return dict(base, estado="invalidada", motivo="la definición cambió después de registrarla: no se juzga; "
                                                       "habría que preregistrar una hipótesis nueva")
@@ -158,6 +162,23 @@ def evaluar(clave, trades, fin_ts, estres, estado, ahora=None):
                .isoformat(timespec="seconds"))
     reg["veredicto"] = ver
     return dict(base, definitivo=True, **ver)
+
+
+def publicacion_formal(clave, salida_global=None):
+    """Lo que se publica junto al estado de una hipótesis con prerregistro formal (vacío si no lo tiene)."""
+    p = PRERREGISTROS_FORMALES.get(clave)
+    if not p:
+        return {}
+    vmd = round(ventaja_minima_detectable(p["n_requerido"], p["desviacion_r"], p["alfa"], p["potencia"]), 2)
+    out = {"id_prerregistro": id_prerregistro(p), "ventaja_minima_detectable_r": vmd,
+           "nota_potencia": (f"con {p['n_requerido']} operaciones solo se detecta, con potencia {p['potencia']:g}, una "
+                             f"ventaja ≥ {vmd:.2f} R".replace(".", ",") +
+                             ": «rechazada» no demuestra que no haya una ventaja menor y no basta para archivar la "
+                             "estrategia")}
+    errata = FE_DE_ERRATAS.get(clave)
+    if errata:
+        out["fe_de_erratas"] = dict(errata, salida_real=salida_real(errata["modulo"], salida_global))
+    return out
 
 
 # ================================================================== P04-T04: esquema y potencia obligatorios
@@ -264,3 +285,46 @@ PRERREGISTRO_RUPTURA_REGIMEN = {
                  "una ventaja ≥ 0,73 R (α 5 %/3): una prueba negativa NO demuestra que no haya una ventaja menor",
     "activacion": "nunca fuera de sombra por este resultado; cualquier paso exige promocion.py y a Roberto",
 }
+PRERREGISTROS_FORMALES = {"ruptura_4h_regimen": PRERREGISTRO_RUPTURA_REGIMEN}
+
+# A1-Q-013 (auditoría integral de diciembre de 2026): el texto «entrada_salida» de PRERREGISTRO_RUPTURA_REGIMEN describe
+# la salida estándar del bot, no la del módulo ruptura. NO se edita (cambiaría el ID del prerregistro y es un registro
+# hecho antes de mirar datos): se publica esta fe de erratas junto a su estado. La huella de la hipótesis
+# (HIPOTESIS["ruptura_4h_regimen"], 5271f5bf4aff) no incluye la salida: va con la versión del módulo, así que las
+# operaciones que se juzgan siempre usaron la salida REAL del módulo, la que genera salida_real().
+FE_DE_ERRATAS = {
+    "ruptura_4h_regimen": {
+        "modulo": "ruptura",
+        "texto_original": PRERREGISTRO_RUPTURA_REGIMEN["entrada_salida"],
+        "nota": "el texto del prerregistro describe la salida estándar del bot por error; las operaciones que se juzgan "
+                "usan la salida del módulo ruptura (salida_real). No cambia la hipótesis, su huella, la muestra ni la "
+                "prueba; el prerregistro no se edita para no cambiar su ID.",
+        "fecha": "2026-12-12",
+    },
+}
+
+
+def _num(x):
+    return f"{x:g}".replace(".", ",")
+
+
+def salida_real(modulo, salida_global=None):
+    """Texto de la salida que aplica de verdad un módulo: senales.MODULOS[modulo]["salida"] sobre el bloque «salida»
+    global ('salida_global'; si falta, el de configuracion.DEFECTOS), con su versión y su tiempo máximo."""
+    import senales
+    from configuracion import DEFECTOS
+    mod = senales.MODULOS[modulo]
+    sal = dict(salida_global or DEFECTOS["salida"], **mod["salida"])
+    partes = []
+    if sal.get("parcial_activo"):
+        partes.append(f"TP1 {_num(sal['tp1_r'])} R con el {_num(sal['parcial_pct'])} %")
+    else:
+        partes.append("sin cierre parcial")
+    partes.append("sin objetivo final" if sal.get("sin_objetivo") else f"objetivo final {_num(sal['tp_final_r'])} R")
+    if sal.get("breakeven_tras_r"):
+        partes.append(f"stop a sin pérdidas a {_num(sal['breakeven_tras_r'])} R")
+    if sal.get("trailing_r"):
+        partes.append(f"trailing {_num(sal['trailing_r'])} R" +
+                      (" (también sin parcial)" if sal.get("trailing_sin_parcial") else " (tras el TP1)"))
+    partes.append(f"tiempo máximo {mod['barras_max']} velas")
+    return f"{modulo} versión {mod.get('version', '1')}: " + ", ".join(partes)

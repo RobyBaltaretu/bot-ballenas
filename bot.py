@@ -482,7 +482,7 @@ class Bot:
     def _seleccionar(self):
         monedas = monedas_liquidas(self._post, self.c, log_sis)
         ballenas = elegir_ballenas(self.c, self._post, self._leaderboard, monedas, logging.getLogger("bot.ballenas"),
-                                   RUTA_BALLENAS)
+                                   RUTA_BALLENAS, archivar_en=os.path.join(DIR_ARCHIVO, "ranking_ballenas"))
         return monedas, ballenas
 
     def _aplicar_seleccion(self, monedas, ballenas):

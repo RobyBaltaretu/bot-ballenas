@@ -62,6 +62,19 @@ def serie(m):
     return out
 
 
+def _meses_completos(s):
+    """Meses de una serie que se pueden comparar: todos menos el último (puede ser el mes en curso) y menos el primero
+    si la serie no empieza en su primer instante (la ventana del laboratorio lo corta y se mueve cada semana)."""
+    meses = sorted(s.get("meses") or {})
+    if len(meses) < 2:
+        return set()
+    completos = set(meses[:-1])
+    ini = s.get("inicio")
+    if ini is None or ini > datetime.strptime(meses[0], "%Y-%m").replace(tzinfo=timezone.utc).timestamp():
+        completos.discard(meses[0])
+    return completos
+
+
 def construir(mercados, anterior=None, historia_externa=None):
     """mercados: {"1h": [Mercado], "4h": [...]}. anterior: manifiesto previo (o None). historia_externa: informe del
     ampliador (laboratorio: d["historia_externa"]) para declarar la procedencia de cada serie. Devuelve el manifiesto."""
@@ -80,9 +93,15 @@ def construir(mercados, anterior=None, historia_externa=None):
         p = previas.get(clave)
         if not p or not s.get("meses"):
             continue
-        ultimo = max(s["meses"])                      # el mes en curso puede crecer: no cuenta
-        distintos = [mes for mes, h in (p.get("meses") or {}).items()
-                     if mes < ultimo and mes in s["meses"] and s["meses"][mes] != h]
+        # A1-Q-017 (auditoría integral 12/2026): solo los meses COMPLETOS en los dos manifiestos. El primero de cada serie
+        # es parcial y se mueve con la ventana del laboratorio, y el último del anterior era el mes en curso (parcial):
+        # los dos cambian de huella sin que se reescriba ningún precio.
+        previos = p.get("meses") or {}
+        if not previos:
+            continue
+        validos = _meses_completos(s) & _meses_completos(p)
+        distintos = [mes for mes, h in previos.items()
+                     if mes in validos and mes in s["meses"] and s["meses"][mes] != h]
         if distintos:
             cambiadas.append({"serie": clave, "meses": sorted(distintos)})
     huecos = sorted(({"serie": k, "faltan": s["faltan"], "faltan_pct": s["faltan_pct"], "mayor_hueco_h": s["mayor_hueco_h"]}

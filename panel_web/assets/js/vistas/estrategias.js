@@ -248,7 +248,10 @@ function preregistro(pr) {
     "Así el listón baja a t ≥ ~2 sin hacer trampas. Hasta llegar, el resultado no se mira."),
   filas.length ? h("ul", {clase: "lista"}, filas.map(([k, p]) => h("li", {}, h("div", {clase: "fila"},
     h("div", {clase: "centro"}, h("div", {clase: "titulo"}, k.replaceAll("_", " ")),
-      h("div", {clase: "sub"}, p.estado === "acumulando" ? `${p.progreso?.operaciones ?? 0} de 30 operaciones · ${p.progreso?.dias ?? 0} de 20 días` : (p.motivo || ""))),
+      h("div", {clase: "sub"}, p.estado === "acumulando" ? `${p.progreso?.operaciones ?? 0} de 30 operaciones · ${p.progreso?.dias ?? 0} de 20 días` : (p.motivo || "")),
+      // F2-09 (A1-Q-013): ventaja mínima detectable y fe de erratas de la salida, junto al estado.
+      p.ventaja_minima_detectable_r != null ? h("div", {clase: "sub muy-tenue"}, p.nota_potencia || `Solo detecta ventajas ≥ ${num(p.ventaja_minima_detectable_r, 2)} R`) : null,
+      p.fe_de_erratas ? h("div", {clase: "sub muy-tenue"}, `Fe de erratas: la salida real es «${p.fe_de_erratas.salida_real}» (el texto del prerregistro decía otra; no cambia la hipótesis).`) : null),
     h("div", {clase: "derecha"}, chip(p.estado, p.estado === "confirmada" ? "ok" : p.estado === "rechazada" ? "mal" : null))))))
     : vacio("Aparecen cuando el laboratorio guarde su estado."));
 }

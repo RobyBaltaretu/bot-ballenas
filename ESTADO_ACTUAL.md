@@ -82,8 +82,8 @@ ventaja, y el dinero real está bloqueado por diseño.
 
 - `ruptura_4h_regimen`: hipótesis prerregistrada. Se juzga con 30 operaciones y 20 días. Con esa muestra solo puede
   detectar una ventaja ≥ 0,73 R.
-- **Carry cubierto:** su cuenta ficticia propia. Para entrar exige además un beneficio neto positivo en el escenario
-  adverso (≈ 124 %/año de funding). Con 200–230 USD no compensa ni al 200 %/año.
+- **Carry cubierto:** cuenta ficticia propia; entra solo con beneficio neto adverso a 72 h > 0 (≈ 124 %/año de funding).
+  Desde F2-05 el laboratorio juzga ESTA regla (por día de calendario); la del 20 %/año queda solo en el prerregistro.
 
 ## Seguridad
 

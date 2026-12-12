@@ -16,7 +16,8 @@ IDEA = {"disparador": {"tipo": "ruptura", "n": 20}, "filtros": [{"tipo": "a_favo
 
 
 def lab(estado="no_supera", carry=None, generado=GENERADO):
-    return {"generado": generado, "investigacion": {"carry_realista": {"holdout": carry or {}}},
+    # F2-05: el veredicto juzga la regla que opera el carry (regla_operada) con la rentabilidad por calendario
+    return {"generado": generado, "investigacion": {"carry_realista": {"regla_operada": {"holdout": carry or {}}}},
             "resultados": {"a_4h": {"estado_evaluacion": estado, "holdout": {"r_medio": 0.2}, "fuera_de_muestra": {"r_medio": 0.3}}}}
 
 
@@ -46,7 +47,7 @@ class Veredicto(unittest.TestCase):
         self.assertEqual(vd.evaluar(lab("supera"), [op(-1.0)] * 5, ahora=DENTRO)["resultado"], "adelante")
 
     def test_carry_que_aguanta_cambia_de_rumbo(self):
-        carry = {"rentab_anual_capital_pct": 7.4, "t": 8.9, "n": 98}
+        carry = {"rentab_anual_calendario_pct": 7.4, "t": 8.9, "n": 98}
         v = vd.evaluar(lab(carry=carry), [], ahora=DENTRO)
         self.assertEqual(v["resultado"], "cambiar_de_rumbo")
         self.assertEqual(v["objetivo"]["capital_eur_con_carry"], [48649, 64865])
@@ -126,7 +127,7 @@ class Periodos(unittest.TestCase):
 
     def test_archiva_solo_una_vez_y_con_su_laboratorio(self):
         with tempfile.TemporaryDirectory() as d:
-            lab15 = lab(generado="2026-11-15T09:00:00+00:00", carry={"rentab_anual_capital_pct": 7.0, "t": 9.0, "n": 99})
+            lab15 = lab(generado="2026-11-15T09:00:00+00:00", carry={"rentab_anual_calendario_pct": 7.0, "t": 9.0, "n": 99})
             self.assertEqual(vd.archivar(d, lab15, [], ahora=DENTRO), [])               # nada terminado aún
             self.assertTrue(vd.historial_labs(d))                                       # pero el laboratorio queda guardado
             lab22 = lab(generado="2026-11-22T08:00:00+00:00")                            # sin carry

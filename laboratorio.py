@@ -902,14 +902,12 @@ def carry_realista(mercados_4h, spot, fees, particion, embargo_seg, inicio_hl, c
         resultados.append((p, sorted(trades, key=lambda x: x["t"])))
     params, oos, ho, elecciones, _ = walk_forward(resultados, particion, embargo_seg)
 
-    def resumen(ts):
+    dias_oos, dias_ho = dias_calendario(particion)
+
+    def resumen(ts, calendario=None):
         st = estadisticas(ts)
         if ts:
-            dias = sum(x["dias"] for x in ts) or 1
-            st.update(funding_medio_pct=round(sum(x["funding_pct"] for x in ts) / len(ts), 4),
-                      base_media_pct=round(sum(x["base_pct"] for x in ts) / len(ts), 4),
-                      peor_base_pct=round(min(x["peor_base_pct"] for x in ts), 3),
-                      rentab_anual_capital_pct=round(sum(x["r"] for x in ts) / 2 / dias * 365, 2))
+            st.update(resumen_carry(ts, calendario))
         return st
     hl = [x for x in oos if x["moneda"] in SPOT_EN_HYPERLIQUID]
 
@@ -921,14 +919,15 @@ def carry_realista(mercados_4h, spot, fees, particion, embargo_seg, inicio_hl, c
         return st
     return {"_trades_por_params": {json.dumps(p, sort_keys=True): ts for p, ts in resultados},   # preregistro (no se guarda)
             "params_finales": params, "elecciones": elecciones, "coste_ida_vuelta_pct": round(coste, 3),
-            "fuera_de_muestra": resumen(oos), "holdout": resumen(ho),
+            "fuera_de_muestra": resumen(oos, dias_oos), "holdout": resumen(ho, dias_ho),
             "solo_monedas_con_contado_en_hyperliquid": resumen(hl),
             "solo_funding_de_hyperliquid": resumen([x for x in oos if x["solo_hl"]]),
             # CP-A06 (auditoría 26/11): el carry SOLO con funding de Hyperliquid (desde que hay historia de HL), fuera de
             # muestra y en el holdout, con IC. Las 4 comisiones (2 patas × entrada y salida) y la base ya van dentro.
             "estudio_funding_hyperliquid": {"fuera_de_muestra": con_ic([x for x in oos if x["solo_hl"]]),
                                             "holdout": con_ic([x for x in ho if x["solo_hl"]])},
-            "unidad": "r en % del tamaño de una pata; rentabilidad anual sobre el capital de las dos patas",
+            "unidad": "r en % del tamaño de una pata; rentabilidad anual sobre el capital de las dos patas: por día "
+                      "invertido (rentab_anual_capital_pct) y por día de calendario del tramo (rentab_anual_calendario_pct)",
             "solo_investigacion": True,
             # A-07: hipótesis de laboratorio, NO estrategia implementable. Se dice explícitamente qué no se modela.
             "clasificacion": "hipotesis_cross_venue",
@@ -944,6 +943,171 @@ def carry_realista(mercados_4h, spot, fees, particion, embargo_seg, inicio_hl, c
             "nota": ("contado de BINANCE como referencia de la pata spot: es una estrategia CROSS-VENUE hipotética, no "
                      "un «carry HL». Operarlo exige contado en Hyperliquid "
                      f"(supuesto: {', '.join(SPOT_EN_HYPERLIQUID)}), fills sincronizados y vigilar el margen del corto")}
+
+
+def dias_calendario(particion):
+    """F2-05 (A1-Q-010): días de calendario de los tramos fuera de muestra (todos los pliegues) y del holdout."""
+    oos = sum(fin - ini for ini, fin in particion["pliegues"]) / 86400
+    ini_h, fin_h = particion["holdout"]
+    return oos, (fin_h - ini_h) / 86400
+
+
+def resumen_carry(ts, calendario=None):
+    """Cifras del carry (en % del tamaño de una pata). La rentabilidad anual sobre el capital de las dos patas va por
+    día INVERTIDO (lo que rinde el dinero mientras está dentro) y, F2-05, por día de CALENDARIO del tramo (lo que
+    rinde la cuenta, con los días sin posición): esa es la que cuenta para el veredicto y el capital necesario."""
+    dias = sum(x["dias"] for x in ts) or 1
+    out = {"funding_medio_pct": round(sum(x["funding_pct"] for x in ts) / len(ts), 4),
+           "base_media_pct": round(sum(x["base_pct"] for x in ts) / len(ts), 4),
+           "peor_base_pct": round(min(x["peor_base_pct"] for x in ts), 3),
+           "rentab_anual_capital_pct": round(sum(x["r"] for x in ts) / 2 / dias * 365, 2),
+           "dias_invertidos": round(dias, 1)}
+    if calendario:
+        out.update(dias_calendario=round(calendario, 1),
+                   rentab_anual_calendario_pct=round(sum(x["r"] for x in ts) / 2 / calendario * 365, 2))
+    return out
+
+
+def _base_carry(m, vs):
+    """Base perpetuo/contado de carry_realista: f(t) = precio perpetuo HL (vela de 4 h cerrada en t) / contado (vela
+    de 8 h cerrada en t) − 1, o None. Devuelve None si el contado no es la misma moneda (mediana de |base| > 2 %)."""
+    import bisect
+    ctx = m.ctx
+    st = [int(v["t"]) / 1000 for v in vs]
+    sc = [float(v["c"]) for v in vs]
+
+    def base(t):
+        i = bisect.bisect_right(ctx.t, t - 4 * 3600) - 1
+        j = bisect.bisect_right(st, t - 8 * 3600) - 1
+        if i < 0 or j < 0 or abs(st[j] + 8 * 3600 - t) > 1 or abs(ctx.t[i] + 4 * 3600 - t) > 1:
+            return None
+        return ctx.c[i] / sc[j] - 1
+    muestra = [abs(x) for x in (base(tt) for tt in st[10:60]) if x is not None]
+    if not muestra or sorted(muestra)[len(muestra) // 2] > 0.02:
+        return None
+    return base, st
+
+
+def _horario(serie, t, horas):
+    """Tasas por hora de las últimas 'horas' horas hasta t (escalón: cada hora, el último registro ≤ esa hora)."""
+    import bisect
+    out = []
+    for k in range(horas, 0, -1):
+        j = bisect.bisect_right(serie.t, t - (k - 1) * 3600) - 1
+        if j >= 0 and t - (k - 1) * 3600 - serie.t[j] <= 8 * 3600:
+            out.append(serie.f[j])
+    return out
+
+
+def carry_regla_operada(mercados_4h, spot, particion, embargo_seg, inicio_hl, cfg_carry=None):
+    """F2-05 (A1-Q-010, decisión de Roberto del 12/12: «llevar el criterio neto al laboratorio»). La MISMA regla que
+    opera la cuenta ficticia del carry (carry/logica.py): para entrar, funding esperado ≥ funding_min_anual_pct, ≥ 70 %
+    de horas positivas, amortización ≤ 72 h, |base| ≤ 0,5 % y beneficio neto ADVERSO a 72 h > 0 (CRITERIO_NETO,
+    ≈ 124 %/año); para salir, liquidación cerca, base > 1 %, funding bajo 12 h o 336 h (14 días). Costes de
+    carry/logica (4 operaciones con deslizamiento). Regla fija (no hay parámetros que elegir): fuera de muestra = los
+    tramos del walk-forward, y holdout. Rentabilidad por día de calendario. Mismo contado de Binance que
+    carry_realista (cross-venue), revisado cada 8 h."""
+    from carry import logica as carry_logica
+    c = carry_logica.cfg(**{k: v for k, v in (cfg_carry or {}).items() if k in carry_logica.CFG_DEFECTO})
+    coste = carry_logica.coste_ida_vuelta_pct(c)
+    dist = carry_logica.distancia_liquidacion_pct(c["apalancamiento_perp"], c)
+    por_m = {m.moneda: m for m in mercados_4h}
+    trades, descartes = [], {}
+    for mon, vs in spot.items():
+        m = por_m.get(mon)
+        if m is None or not m.funding or len(vs) < 50:
+            continue
+        prep = _base_carry(m, vs)
+        if prep is None:
+            continue
+        base, st = prep
+        fs, ctx = m.funding, m.ctx
+        t, fin = max(fs.t[0] + 96 * 3600, st[0] + 8 * 3600), min(fs.t[-1], st[-1] + 8 * 3600)
+        t = t - t % (8 * 3600) + 8 * 3600
+        abierta = None
+        while t <= fin:
+            b = base(t)
+            if abierta is None:
+                f = carry_logica.funding_esperado(_horario(fs, t, 96), c)
+                motivo = None
+                if f is None or b is None:
+                    motivo = "sin datos"
+                elif f["anual_pct"] < c["funding_min_anual_pct"]:
+                    motivo = "funding bajo"
+                elif f["positivas_pct"] < c["positivas_min_pct"]:
+                    motivo = "funding inestable"
+                elif carry_logica.horas_amortizacion(f["h_pct"], c) > c["horas_amortizacion_max"]:
+                    motivo = "amortización lenta"
+                elif abs(carry_logica.base_pct(1.0, 1.0 + b) or 0) > c["base_max_pct"]:
+                    motivo = "base fuera"
+                elif carry_logica.neto_esperado_pct(f["h_pct"], c) <= 0:
+                    motivo = "neto adverso negativo"
+                if motivo:
+                    descartes[motivo] = descartes.get(motivo, 0) + 1
+                else:
+                    import bisect
+                    i = bisect.bisect_right(ctx.t, t - 4 * 3600) - 1
+                    abierta = {"t": t, "b": b, "precio": ctx.c[i], "peor": 0.0}
+            else:
+                import bisect
+                i = bisect.bisect_right(ctx.t, t - 4 * 3600) - 1
+                precio = ctx.c[i] if i >= 0 else None
+                liq = abierta["precio"] * (1 + dist / 100)
+                recientes = _horario(fs, t, c["horas_funding_bajo"])
+                causa = None
+                if precio and (liq - precio) / precio * 100 < c["liquidacion_salida_pct"]:
+                    causa = "liquidación cerca"
+                elif b is not None and abs(carry_logica.base_pct(1.0, 1.0 + b) or 0) > c["base_salida_pct"]:
+                    causa = "base"
+                elif len(recientes) >= c["horas_funding_bajo"] and \
+                        sum(recientes) / len(recientes) * carry_logica.HORAS_ANIO < c["funding_salida_anual_pct"]:
+                    causa = "funding bajo"
+                elif (t - abierta["t"]) / 3600 > c["horas_max"]:
+                    causa = "tiempo máximo"
+                if b is not None:
+                    abierta["peor"] = min(abierta["peor"], (abierta["b"] - b) * 100)
+                if causa and b is not None:
+                    cobrado = fs.suma(abierta["t"], t)
+                    trades.append({"t": abierta["t"], "cierre_ts": t, "moneda": mon, "lado": "S",
+                                   "r": round(cobrado + (abierta["b"] - b) * 100 - coste, 4),
+                                   "funding_pct": round(cobrado, 4), "base_pct": round((abierta["b"] - b) * 100, 4),
+                                   "peor_base_pct": round(abierta["peor"], 4), "dias": round((t - abierta["t"]) / 86400, 1),
+                                   "salida": causa, "solo_hl": abierta["t"] >= inicio_hl.get(mon, float("inf"))})
+                    abierta = None
+            t += 8 * 3600
+    trades.sort(key=lambda x: x["t"])
+    oos = [x for ini, fin_ in particion["pliegues"] for x in vd.en_tramo_purgado(trades, ini, fin_, embargo_seg)]
+    ho = vd.en_tramo_purgado(trades, particion["holdout"][0], particion["holdout"][1], embargo_seg)
+    dias_oos, dias_ho = dias_calendario(particion)
+
+    def bloque(ts, cal):
+        st = estadisticas(ts)
+        if ts:
+            st.update(resumen_carry(ts, cal))
+            st["ic"] = vd.bootstrap_bloques([x["r"] for x in ts], 10, 1000, 12345)
+            st["salidas"] = {k: sum(1 for x in ts if x["salida"] == k) for k in sorted({x["salida"] for x in ts})}
+        elif cal:
+            st.update(dias_calendario=round(cal, 1), rentab_anual_calendario_pct=0.0)
+        return st
+    fm, hd = bloque(oos, dias_oos), bloque(ho, dias_ho)
+    ic = fm.get("ic") or {}
+    if fm.get("n", 0) < 10:
+        estado, motivo = "no_evaluable", f"{fm.get('n', 0)} ciclos fuera de muestra (hacen falta 10 para juzgar)"
+    elif (ic.get("inferior") or -1) > 0 and (hd.get("rentab_anual_calendario_pct") or 0) > 0:
+        estado, motivo = "supera", "IC90 del resultado por ciclo > 0 fuera de muestra y holdout positivo por calendario"
+    else:
+        estado, motivo = "no_supera", "IC90 por ciclo no está por encima de 0 o el holdout no gana por calendario"
+    return {"descripcion": "la regla que opera la cuenta ficticia del carry (carry/logica.py), con su criterio neto y "
+                           "su salida a 14 días",
+            "criterio": {"id": carry_logica.CRITERIO_NETO["id"], "funding_min_anual_pct": c["funding_min_anual_pct"],
+                         "funding_minimo_neto_anual_pct": round(carry_logica.funding_minimo_neto_anual_pct(c), 1),
+                         "horizonte_neto_h": c["horizonte_neto_h"], "horas_max": c["horas_max"]},
+            "coste_ida_vuelta_pct": coste, "fuera_de_muestra": fm, "holdout": hd,
+            "solo_funding_de_hyperliquid": bloque([x for x in oos if x["solo_hl"]], None),
+            "descartes_entrada": descartes, "estado": estado, "motivo": motivo,
+            "no_reproduce": ["se revisa cada 8 h (en vivo, cada 10 min con funding horario)",
+                             "contado de Binance (en vivo, contado de Hyperliquid con sus libros)",
+                             "la horquilla del contado como causa de salida", "el tamaño y los cupos de la cuenta"]}
 
 
 def probar_libro(mercados_1h, fees):
@@ -2024,6 +2188,14 @@ def main():
             ini_hl = {m: t for m, t in (d.get("inicio_hyperliquid") or {}).get("4h", {}).items()}
             r = carry_realista(mercados["4h"], spot, fees, particiones["4h"], embargo["4h"], ini_hl)
             carry_por_params = r.pop("_trades_por_params", {})
+            # F2-05: la regla que se opera (criterio neto y salida a 14 días), la que juzga el veredicto
+            r["regla_operada"] = informativo("carry_regla_operada", carry_regla_operada, mercados["4h"], spot,
+                                             particiones["4h"], embargo["4h"], ini_hl, c.get("carry"))
+            ro = r["regla_operada"]
+            if not ro.get("error"):
+                print(f"  regla operada (neto ≥ {ro['criterio']['funding_minimo_neto_anual_pct']} %/año, 14 días): "
+                      f"{ro['fuera_de_muestra'].get('n', 0)} ciclos fuera de muestra · "
+                      f"{ro['fuera_de_muestra'].get('rentab_anual_calendario_pct')} %/año por calendario · {ro['estado']}")
             investigacion["carry_realista"] = r
             print("\n================ INVESTIGACIÓN: carry de funding REALISTA (con base y contado) ================")
             filas_carry = [(k, r[k]) for k in ("fuera_de_muestra", "holdout", "solo_monedas_con_contado_en_hyperliquid",
@@ -2032,7 +2204,9 @@ def main():
             for k, x in filas_carry:
                 print(linea(k.replace("_", " ")[:22], x).replace(" R", " %") +
                       (f" · funding {x['funding_medio_pct']} % · base {x['base_media_pct']} % · peor base "
-                       f"{x['peor_base_pct']} % · {x['rentab_anual_capital_pct']} %/año s/capital" if x.get("n") else ""))
+                       f"{x['peor_base_pct']} % · {x['rentab_anual_capital_pct']} %/año por día invertido"
+                       + (f" · {x['rentab_anual_calendario_pct']} %/año por calendario"
+                          if x.get("rentab_anual_calendario_pct") is not None else "") if x.get("n") else ""))
             print(f"  {r['nota']}")
         except Exception as e:  # noqa: BLE001
             print(f"\n(No se pudo probar el carry realista: {e})")

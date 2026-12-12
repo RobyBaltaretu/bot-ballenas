@@ -33,7 +33,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F3-02 | A3-I-004 (presentación), A3-U-013, A3-I-005, A3-I-016, A3-I-017 | hecha (sin probar contra Groq desde la nube) | c45c9be | cambia solo por `configuracion.py` (default y validación de `noticias.ia.franjas`); noticias_ia, inteligencia y el frontal son «sin efecto» |
 | F2-01 | A1-Q-002 (y deja medible A1-Q-006) | hecha (la cifra frente a 1A_backtest.py no se pudo comparar en la nube: faltan sus datos) | 06461a8 | cambia (laboratorio.py, validacion.py, promocion.py) |
 | F2-02 | A1-Q-005 (la parte del breakeven de ruptura queda para Roberto) | hecha | 1e42f93 | cambia (estrategia.py, laboratorio.py) |
-| F2-04 | A1-Q-004 (A1-Q-003 ya en 0.3) y el resto de A1-Q-005 (estudio del sin pérdidas de ruptura) | hecha | (este) | cambia (senales.py, motor.py, laboratorio.py, bot.py, liga.py, configuracion.py; `fuerza_escalonada` es config «sin efecto») |
+| F2-04 | A1-Q-004 (A1-Q-003 ya en 0.3) y el resto de A1-Q-005 (estudio del sin pérdidas de ruptura) | hecha | a2caa01 | cambia (senales.py, motor.py, laboratorio.py, bot.py, liga.py, configuracion.py; `fuerza_escalonada` es config «sin efecto») |
+| F2-05 | A1-Q-010, A3-U-024 (parte del carry) | hecha (opción a de Roberto) | (este) | cambia (laboratorio.py, veredicto.py); carry/motor.py tiene su propia huella; panel y frontal «sin efecto» |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -76,7 +77,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02 y F2-04 hechas; sigue F2-05 (carry)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04 y F2-05 hechas; sigue F2-06 (agresiva y TMI)…
 
 ## Notas por tarea
 
@@ -556,4 +557,26 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   en el TP1). `ESTADO_ACTUAL.md` lleva la decisión.
 - No reduce entradas: la fase 0 sigue igual y las fases nuevas nunca operan.
 - Pruebas: `tests/test_fuerza_escalonada.py` (8; fallan en `1e42f93`). Batería: 1661 OK.
+
+### F2-05 · Carry: una sola definición (opción a de Roberto)
+
+- Antes: el laboratorio validaba «funding ≥ 20 %/año, sin tiempo máximo» y anualizaba por día invertido; la cuenta
+  ficticia exige además neto adverso a 72 h > 0 (`logica.funding_minimo_neto_anual_pct` = 124,1 %/año) y sale a 336 h.
+  El veredicto usaba la cifra por día invertido y el panel pintaba el listón del 20 %.
+- `laboratorio.carry_regla_operada`: la regla de `carry/logica.py` (mismas funciones: `funding_esperado`,
+  `horas_amortizacion`, `neto_esperado_pct`, salidas de `evaluar_salida` salvo la horquilla del contado) sobre la misma
+  historia que `carry_realista`, cada 8 h, con los costes de `logica` (0,31 %). Fuera de muestra = los tramos del
+  walk-forward (no hay parámetros), y holdout. Estado supera / no_supera / no_evaluable (< 10 ciclos), con IC y
+  descartes de entrada por motivo. Va en `investigacion.carry_realista.regla_operada`.
+- `resumen_carry` añade `rentab_anual_calendario_pct` (por día de calendario del tramo) a todos los bloques del carry.
+- `veredicto._carry` juzga la regla operada con la rentabilidad por calendario (y el capital necesario sale de ella);
+  sin ese bloque no juzga con la otra regla. `resumen_lab` la guarda.
+- La regla del 20 %/año sigue solo como hipótesis prerregistrada (`preregistro.py`, sin tocar su huella): dos
+  definiciones declaradas.
+- Panel: el motor publica `criterios.funding_minimo_neto_anual_pct`; el radar lo usa como listón (el 20 % queda como
+  marca gris), y la vista del carry añade «Lo que dice el laboratorio». `/api/carry → laboratorio`.
+- `tests/test_carry.py`: `laboratorio.py` puede importar `carry.logica` (funciones puras, para validar la misma regla).
+- Pruebas: `tests/test_carry_regla_operada.py` (9; 8 fallan en `a2caa01`). Batería: 1670 OK.
+- En el PC: el próximo laboratorio dará la cifra real. Con los funding de hoy (≈ 2–9 %/año) lo esperable es «no_evaluable»:
+  0 ciclos.
 

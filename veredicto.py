@@ -114,7 +114,9 @@ def resumen_lab(lab):
                            for k, r in (lab.get("resultados") or {}).items()},
             "investigacion": {"carry_realista": {"holdout": car.get("holdout") or {},
                                                  "solo_monedas_con_contado_en_hyperliquid":
-                                                     {"n": (car.get("solo_monedas_con_contado_en_hyperliquid") or {}).get("n")}}}}
+                                                     {"n": (car.get("solo_monedas_con_contado_en_hyperliquid") or {}).get("n")},
+                                                 "regla_operada": {k: (car.get("regla_operada") or {}).get(k)
+                                                                   for k in ("holdout", "estado", "criterio")}}}}
 
 
 def historial_labs(raiz):
@@ -149,14 +151,26 @@ def _laboratorio(lab, vivo, per):
 
 
 def _carry(lab, vigente):
+    """F2-05 (A1-Q-010, decisión de Roberto del 12/12): se juzga la regla que OPERA la cuenta ficticia del carry
+    (criterio neto y salida a 14 días, laboratorio → carry_realista.regla_operada) y con la rentabilidad por día de
+    CALENDARIO del holdout (la de por día invertido inflaba la rentabilidad y abarataba el capital necesario). La
+    regla del 20 %/año sin neto sigue solo como hipótesis prerregistrada (preregistro.py), con su propio juicio."""
     r = ((lab.get("investigacion") or {}).get("carry_realista") or {}) if vigente else {}
-    h = r.get("holdout") or {}
-    rentab, t, n = h.get("rentab_anual_capital_pct"), h.get("t"), h.get("n")
+    ro = r.get("regla_operada") or {}
+    h = ro.get("holdout") or {} if not ro.get("error") else {}
+    rentab, t, n = h.get("rentab_anual_calendario_pct"), h.get("t"), h.get("n")
     aguanta = rentab is not None and rentab > 0 and (t or 0) >= CARRY_T_MIN and (n or 0) >= CARRY_N_MIN
+    sin_regla = bool(r) and not h
     return {"medido": bool(h), "aguanta": aguanta, "rentab_anual_pct": rentab, "t": t, "n": n,
+            "regla": "operada", "estado_laboratorio": ro.get("estado"),
+            "liston_neto_anual_pct": (ro.get("criterio") or {}).get("funding_minimo_neto_anual_pct"),
+            "rentabilidad": "por día de calendario del holdout",
             "n_contado_hyperliquid": (r.get("solo_monedas_con_contado_en_hyperliquid") or {}).get("n"),
-            "aviso": "Modelado con el contado de Binance. Faltan costes y riesgos sin medir (préstamo, margen del corto, "
-                     "desajuste entre patas), así que aun aguantando es provisional."}
+            "aviso": ("Este laboratorio aún no mide la regla que se opera (criterio neto y 14 días): llega con el "
+                      "siguiente." if sin_regla else
+                      "Regla que opera la cuenta ficticia, modelada con el contado de Binance. Faltan costes y riesgos "
+                      "sin medir (préstamo, margen del corto, desajuste entre patas), así que aun aguantando es "
+                      "provisional.")}
 
 
 def _semana(cerradas, latente, ahora, desde, hasta, numero):
@@ -265,7 +279,7 @@ def evaluar(lab, cerradas, latente=None, saldo=None, ahora=None, per=None):
          "detalle": f"Se contrasta a partir de {MIN_OPS_CONTRASTE} operaciones de la estrategia que supere el laboratorio."},
         {"clave": "carry", "texto": "El carry de funding aguanta con costes (alternativa si no hay estrategia)",
          "estado": "cumple" if carry["aguanta"] else ("no_cumple" if vigente else "pendiente"),
-         "detalle": carry["aviso"] if carry["medido"] else "Aún no hay laboratorio de estas semanas."},
+         "detalle": carry["aviso"] if vigente else "Aún no hay laboratorio de estas semanas."},
     ]
     return {"periodo": per["n"], "prueba": bool(per.get("prueba")), "inicio": per["inicio"], "fin": per["fin"],
             "terminada": terminada, "resultado": resultado, "lab_fuente": lab.get("fuente"),

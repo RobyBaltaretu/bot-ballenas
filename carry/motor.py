@@ -397,8 +397,12 @@ class MotorCarry:
                "resumen": {"n_cerradas": len(cer), "pnl_neto_usd": round(sum(x["pnl_neto_usd"] for x in cer), 4),
                            "funding_cobrado_usd": round(sum(x["funding_cobrado_usd"] for x in cer) + sum(x["funding_usd"] for x in posiciones), 4),
                            "comisiones_usd": round(sum(x["comisiones_usd"] for x in cer), 4)},
-               "criterios": {k: self.c[k] for k in ("funding_min_anual_pct", "horas_amortizacion_max", "positivas_min_pct", "base_max_pct",
-                                                    "capital_max_pct", "max_posiciones", "apalancamiento_perp", "horas_max")},
+               "criterios": dict({k: self.c[k] for k in ("funding_min_anual_pct", "horas_amortizacion_max", "positivas_min_pct",
+                                                         "base_max_pct", "capital_max_pct", "max_posiciones",
+                                                         "apalancamiento_perp", "horas_max", "horizonte_neto_h")},
+                                 # F2-05 (A3-U-024): el listón que de verdad abre la puerta (neto adverso a 72 h > 0)
+                                 funding_minimo_neto_anual_pct=round(logica.funding_minimo_neto_anual_pct(self.c), 1),
+                                 criterio_neto=logica.CRITERIO_NETO["id"]),
                "coste_ida_vuelta_pct": logica.coste_ida_vuelta_pct(self.c),
                "monedas_verificadas": sorted(aptas) if aptas else [],
                "ultima_apertura": apertura, "ultimos_cierres": cierres or []}

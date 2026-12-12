@@ -913,6 +913,7 @@ a.contador:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px
 .radar-relleno { display: block; height: 100%; border-radius: 99px; background: var(--texto-3); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
 .carry-radar li.llega .radar-relleno { background: var(--vivo); box-shadow: 0 0 10px var(--vivo); }
 .radar-liston { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ambar); }
+.radar-liston.secundario { background: var(--tenue, #888); opacity: .6; }
 .radar-valor { font-family: var(--mono); font-size: .85rem; text-align: right; }
 .radar-motivo { display: none; }
 @media (max-width: 640px) { .carry-patas { grid-template-columns: 1fr; } .carry-flujo { height: 26px; } }

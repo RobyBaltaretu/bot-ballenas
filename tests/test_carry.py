@@ -351,6 +351,8 @@ class NoEstaConectado(unittest.TestCase):
                     self.assertEqual(imports, ["from carry.motor import HiloCarry"])
                 elif f == "manual.py":                     # P09-T06: solo lee constantes para el manual (informe)
                     self.assertEqual(imports, ["from carry import logica as carry"])
+                elif f == "laboratorio.py":                # F2-05: valida la regla que opera el carry (funciones puras)
+                    self.assertEqual(imports, ["from carry import logica as carry_logica"])
                 else:
                     self.assertEqual(imports, [], f)
 

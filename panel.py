@@ -459,6 +459,12 @@ def datos_carry():
     hilo = (leer_json("panel_datos.json", {}) or {}).get("carry")
     if isinstance(hilo, dict):
         d = dict(d, hilo={k: hilo.get(k) for k in ("en_bot", "vivo", "estado", "motivo", "ts")})
+    # F2-05 (A1-Q-010): lo que dice el laboratorio de ESTA regla (criterio neto y 14 días), por día de calendario.
+    ro = (((leer_json("estrategia_elegida.json", {}) or {}).get("investigacion") or {}).get("carry_realista")
+          or {}).get("regla_operada")
+    if isinstance(ro, dict):
+        d = dict(d, laboratorio={k: ro.get(k) for k in ("estado", "motivo", "criterio", "fuera_de_muestra", "holdout",
+                                                         "descartes_entrada", "no_reproduce", "error")})
     return d
 
 

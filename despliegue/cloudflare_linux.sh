@@ -10,11 +10,20 @@ if ! command -v cloudflared >/dev/null 2>&1; then
     x86_64) arq=amd64 ;;
     *) echo "Arquitectura no soportada: $(uname -m)"; exit 1 ;;
   esac
-  echo ">> Instalando cloudflared ($arq) desde la página oficial de Cloudflare..."
-  tmp="$(mktemp -d)"
-  curl -fsSL -o "$tmp/cloudflared.deb" "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$arq.deb"
-  dpkg -i "$tmp/cloudflared.deb" >/dev/null
-  rm -rf "$tmp"
+  # F4-01 (A2-S-018): desde el repositorio oficial de paquetes de Cloudflare, firmado con su clave: apt comprueba la
+  # firma de cada paquete (antes: el .deb «latest» de GitHub instalado con dpkg sin comprobar nada). Para fijar una
+  # versión concreta: CLOUDFLARED_VERSION=2026.x.y sudo -E bash cloudflare_linux.sh
+  echo ">> Instalando cloudflared ($arq) desde el repositorio firmado de Cloudflare (pkg.cloudflare.com)..."
+  mkdir -p --mode=0755 /usr/share/keyrings
+  curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+  echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" \
+    > /etc/apt/sources.list.d/cloudflared.list
+  apt-get update -qq
+  if [ -n "${CLOUDFLARED_VERSION:-}" ]; then
+    apt-get install -y -qq "cloudflared=${CLOUDFLARED_VERSION}" && apt-mark hold cloudflared >/dev/null
+  else
+    apt-get install -y -qq cloudflared
+  fi
 fi
 echo "cloudflared: $(cloudflared --version 2>/dev/null | head -1)"
 read -r -s -p "Pega el comando o el token del túnel (no se muestra): " entrada < /dev/tty; echo

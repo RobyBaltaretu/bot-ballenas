@@ -14,6 +14,11 @@ entorno_igual_al_bloqueado() {  # $1 = requirements-bloqueado.txt, $2 = pip del 
 }
 DESTINO="${DESTINO:-/opt/bot-ballenas}"
 USUARIO="${USUARIO:-botballenas}"
+# F4-01 (A2-S-021): el mismo criterio que instalar_vps.sh: el recordatorio mensual solo en Oracle.
+if [ -z "${PROVEEDOR:-}" ]; then
+  if grep -qi "oracle" /sys/class/dmi/id/chassis_asset_tag /sys/class/dmi/id/sys_vendor 2>/dev/null; then PROVEEDOR=oracle
+  else PROVEEDOR=otro; fi
+fi
 PRUEBA="${PRUEBA:-0}"
 sistema() { if [ "$PRUEBA" = "1" ]; then echo "   (prueba) $*"; else "$@"; fi; }
 
@@ -28,7 +33,7 @@ rsync -a --prune-empty-dirs \
   --exclude '.venv/' --exclude '__pycache__/' --exclude 'datos_*/' --exclude 'registro/' --exclude 'logs/' \
   --include '*/' --include '*.py' --include '*.html' --include '*.md' --include '*.txt' --include '*.sh' \
   --include '*.js' --include '*.css' --include '*.svg' \
-  --include '*.service' --include '*.timer' --include '*.bat' --include '*.ps1' --include '.env.example' \
+  --include '*.service' --include '*.timer' --include '*.path' --include '*.bat' --include '*.ps1' --include '.env.example' \
   --exclude '*' "$ORIGEN"/ "$DESTINO"/
 
 echo ">> Dependencias..."
@@ -52,13 +57,21 @@ else
 fi
 
 if [ "$PRUEBA" != "1" ]; then
-  for u in "$DESTINO"/despliegue/bot-ballenas*.service "$DESTINO"/despliegue/bot-ballenas*.timer; do
+  for u in "$DESTINO"/despliegue/bot-ballenas*.service "$DESTINO"/despliegue/bot-ballenas*.timer \
+           "$DESTINO"/despliegue/bot-ballenas*.path; do
+    case "$(basename "$u")" in
+      bot-ballenas-carry.service) continue ;;                          # el carry corre dentro del bot (29/11/2026)
+      bot-ballenas-recordatorio.*) [ "$PROVEEDOR" = "oracle" ] || continue ;;
+    esac
     cp "$u" /etc/systemd/system/
   done
   systemctl daemon-reload
-  systemctl disable bot-ballenas-carry >/dev/null 2>&1 || true       # el carry corre dentro del bot (29/11/2026)
+  systemctl disable bot-ballenas-carry >/dev/null 2>&1 || true
   systemctl enable bot-ballenas bot-ballenas-panel bot-ballenas-agresiva >/dev/null
-  systemctl enable --now bot-ballenas-investigacion.timer bot-ballenas-laboratorio.timer bot-ballenas-recordatorio.timer bot-ballenas-copia.timer >/dev/null
+  systemctl enable --now bot-ballenas-investigacion.timer bot-ballenas-laboratorio.timer bot-ballenas-copia.timer >/dev/null
+  systemctl enable --now bot-ballenas-laboratorio.path bot-ballenas-investigacion.path >/dev/null
+  if [ "$PROVEEDOR" = "oracle" ]; then systemctl enable --now bot-ballenas-recordatorio.timer >/dev/null
+  else systemctl disable --now bot-ballenas-recordatorio.timer >/dev/null 2>&1 || true; fi
 fi
 sistema systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva
 echo "Actualizado y en marcha. Ver lo que hace: journalctl -u bot-ballenas -f"

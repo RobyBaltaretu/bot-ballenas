@@ -43,6 +43,10 @@ estrategias). No puede mandar nada, pero lo ve.
    gestor de contraseñas: sin ella no se pueden recuperar las copias.
 3. **Comprueba la copia:** `sudo bash /opt/bot-ballenas/despliegue/restaurar.sh --prueba`. Restaura en una carpeta
    aparte, sin tocar el bot, y debe decir «OK: la carpeta restaurada es idéntica a la copia».
+4. **Copias que no se puedan borrar (F4-01):** cada semana la copia deja una foto completa en `semanales/AAAA-Wnn` que el
+   script nunca borra, pero el token de R2 sí podría. En Cloudflare → R2 → tu cubo → *Settings* → *Bucket lock rules*,
+   añade una regla para el prefijo `bot-ballenas-cifrado/semanales/` (o `bot-ballenas/semanales/` sin cifrado) con la
+   retención que quieras (por ejemplo, 365 días). Para restaurar una semana: `restaurar.sh --semana 2026-W50 --prueba`.
 
 ## 4. Campaña en la testnet (CP-A10)
 

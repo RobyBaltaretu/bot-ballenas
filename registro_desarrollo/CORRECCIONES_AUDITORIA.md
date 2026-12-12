@@ -41,6 +41,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-08 | A2-E-010, A2-E-012, A1-Q-019, A3-I-018 | hecha (sin meter el deslizamiento de los stops en el laboratorio) | 2aeef51 | cambia (papel.py → MODELO 7, laboratorio.py); paridad_lab.py «sin efecto» |
 | F2-09 | A1-Q-013, A1-Q-015, A1-Q-017, A1-Q-018, A1-Q-020, A1-Q-022 | hecha (el prerregistro no se edita: fe de erratas; la elección point-in-time de ballenas espera a tener fotos del ranking) | 55b52b6 | cambia (preregistro.py, seleccion.py, laboratorio.py, validacion.py, manifiesto_datos.py, bot.py: solo guarda la foto del ranking); experimentos.py, investigacion.py, panel y frontal «sin efecto» |
 | F3-03 | A3-I-006, A3-I-007, A3-I-008, A3-I-009, A3-I-010, A3-I-012, A3-I-013, A3-I-015 | hecha (las fechas de 2027 del calendario macro quedan para Roberto: no se pudieron descargar de las fuentes oficiales) | cb913b1 | cambia solo por `contexto_externo.py` (quitar la marca de precio que no cuadra, solo informa); noticias, noticias_ia, inteligencia, calendario_macro, taller, panel y frontal «sin efecto» |
+| F4-01 | A2-S-017, A2-S-018, A2-S-019, A2-S-020, A2-S-021, A2-S-022, A2-S-023 | hecha (sin probar en una máquina Linux real; la regla de bloqueo del cubo de R2 la pone Roberto) | (pendiente) | cambia (investigacion.py, laboratorio_semanal.py: comprueban su ficha); el resto son scripts de despliegue |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -83,8 +84,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03); sigue la
-  fase 4…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). F4-01 hecha;
+  sigue F4-02…
 
 ## Notas por tarea
 
@@ -769,3 +770,31 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - Pruebas: `tests/test_noticias_defensas.py` (20) y
   `tests/test_sin_analista_ia.py` ampliada; `tests/test_noticias.py` adaptada (marca `sospechosa` enviada, etiquetas
   en el resumen, `?utm=1`). En `697eb5d`, de las 28 pruebas de los dos archivos fallan o dan error 24.
+
+### F4-01 · Despliegue y VPS
+
+- **A2-S-017** `investigacion.py` (la ronda) y `laboratorio_semanal.py` comprueban `experimentos.puede_agendarse` al
+  empezar: lanzados por el temporizador de systemd salen con 0 y el motivo (hoy la investigación nocturna está
+  congelada, ADR-002). Los estudios a mano (`--estudio-*`) no cambian.
+- **A2-S-018** `cloudflare_linux.sh` instala cloudflared desde el repositorio firmado de Cloudflare (`pkg.cloudflare.com`,
+  apt comprueba la firma; `CLOUDFLARED_VERSION` lo fija y lo retiene) en vez del `.deb` «latest» con `dpkg -i`;
+  `cloudflare_windows.ps1` lee el token con `-AsSecureString`. No se ha podido ejecutar (sin Linux con red a Cloudflare).
+- **A2-S-019** Unidades endurecidas: `ProtectSystem=strict` + `ReadWritePaths=/opt/bot-ballenas`, `ProtectHome=read-only`,
+  `PrivateDevices`, `ProtectKernel*`, `ProtectControlGroups`, `ProtectClock`, `ProtectHostname`, `RestrictAddressFamilies`,
+  `RestrictNamespaces`, `CapabilityBoundingSet=` vacío…; `MemoryMax=1G` en panel y agresiva. La copia sin `ProtectHome`.
+  `systemd-analyze security --offline`: 8,5–8,7 «EXPOSED» → 3,1–3,3 «OK» en las seis. `instalar_vps.sh` ya no copia
+  `bot-ballenas-carry.service`. El usuario aparte para el panel queda «a medio plazo», como dice la ficha.
+- **A2-S-020** `iniciar_windows.ps1` instala `requirements-bloqueado.txt` (si falla en Windows, `requirements.txt` con un
+  aviso, para que el bot arranque) y la marca de reinstalación mira los dos archivos; compara `pip freeze` con el
+  bloqueado y avisa si difiere. Sin hashes (`--require-hashes`): habría que generarlos con pip-compile en el PC. Se aplica
+  en el próximo arranque manual con `INICIAR.bat`.
+- **A2-S-021** `actualizar_vps.sh` decide el proveedor como `instalar_vps.sh`: recordatorio solo en Oracle (si no, lo
+  desactiva); no copia el servicio del carry; copia y activa también las unidades `.path`. `restaurar.sh` ya no manda
+  arrancar `bot-ballenas-carry`.
+- **A2-S-022** `copia_seguridad.sh`: no sincroniza si el ledger (actual + archivados) es más pequeño que en la última copia
+  buena (avisa) y deja una foto semanal `semanales/AAAA-Wnn` que nunca borra; `restaurar.sh --semana AAAA-Wnn`. Que
+  tampoco la pueda borrar el token exige una regla de bloqueo del cubo en Cloudflare (Roberto; `ACCIONES_ROBERTO.md` §3).
+- **A2-S-023** `herramientas/probar-avisos.bat`: tres bytes BEL cambiados por «\a»; `tests/test_codificacion.py` prohíbe
+  caracteres de control en .bat/.ps1/.sh/unidades.
+- Pruebas: `tests/test_despliegue.py` (clase `DespliegueF401`, 6) y `tests/test_codificacion.py` (1). En `e518386`
+  fallan 13 de las de esos dos archivos.

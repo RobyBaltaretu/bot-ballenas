@@ -114,3 +114,90 @@ class CopiasDeSeguridad(unittest.TestCase):
         for nombre in ("copia_seguridad.sh", "restaurar.sh", "configurar_copias.sh"):
             r = subprocess.run(["bash", "-n", os.path.join(RAIZ, "despliegue", nombre)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, nombre + r.stderr)
+
+
+class DespliegueF401(unittest.TestCase):
+    """F4-01 (auditoría integral de diciembre): A2-S-017..A2-S-023."""
+
+    def test_systemd_respeta_las_fichas(self):
+        import io
+        import contextlib
+        import investigacion
+        import laboratorio_semanal
+        from unittest import mock
+        with mock.patch("experimentos.puede_agendarse", return_value=(False, "congelado (prueba)")), \
+                mock.patch.object(investigacion, "ronda", side_effect=AssertionError("no debía correr")), \
+                mock.patch.object(investigacion, "time") as t, contextlib.redirect_stdout(io.StringIO()) as out:
+            t.time.return_value = 0.0
+            with mock.patch("os.path.getmtime", side_effect=OSError), mock.patch("builtins.open", mock.mock_open()), \
+                    mock.patch("os.remove"):
+                self.assertEqual(investigacion.main([]), 0)
+        self.assertIn("congelado (prueba)", out.getvalue())
+        with mock.patch("experimentos.puede_agendarse", return_value=(False, "sin ficha (prueba)")), \
+                mock.patch("os.makedirs", side_effect=AssertionError("no debía empezar")), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(laboratorio_semanal.main(["--sin-aviso"]), 0)
+        self.assertIn("sin ficha (prueba)", out.getvalue())
+
+    def test_cloudflared_desde_repositorio_firmado_y_token_oculto(self):
+        sh = leer("cloudflare_linux.sh")
+        self.assertNotIn("releases/latest", sh)
+        self.assertNotIn("dpkg -i", sh)
+        self.assertIn("signed-by=/usr/share/keyrings/cloudflare-main.gpg", sh)
+        self.assertIn("CLOUDFLARED_VERSION", sh)
+        self.assertIn("-AsSecureString", leer("cloudflare_windows.ps1"))
+
+    def test_unidades_endurecidas(self):
+        for u in ("bot-ballenas.service", "bot-ballenas-panel.service", "bot-ballenas-agresiva.service",
+                  "bot-ballenas-laboratorio.service", "bot-ballenas-investigacion.service", "bot-ballenas-copia.service"):
+            txt = leer(u)
+            with self.subTest(unidad=u):
+                for d in ("PrivateDevices=true", "ProtectKernelTunables=true", "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX",
+                          "CapabilityBoundingSet=\n", "NoNewPrivileges=true"):
+                    self.assertIn(d, txt)
+                if u != "bot-ballenas-copia.service":
+                    self.assertIn("ProtectSystem=strict", txt)
+                    self.assertIn("ReadWritePaths=/opt/bot-ballenas", txt)
+                    self.assertIn("ProtectHome=read-only", txt)
+        for u in ("bot-ballenas-panel.service", "bot-ballenas-agresiva.service", "bot-ballenas.service"):
+            self.assertRegex(leer(u), r"MemoryMax=\d", u)
+
+    def test_windows_instala_el_entorno_bloqueado(self):
+        ps = leer("iniciar_windows.ps1")
+        self.assertIn("pip install -r requirements-bloqueado.txt", ps)
+        self.assertIn("Get-FileHash requirements-bloqueado.txt", ps)
+
+    def test_scripts_vps_coherentes(self):
+        act = leer("actualizar_vps.sh")
+        self.assertNotRegex(act, r"enable --now [^\n]*bot-ballenas-recordatorio\.timer[^\n]*copia")
+        self.assertIn('bot-ballenas-recordatorio.*) [ "$PROVEEDOR" = "oracle" ] || continue', act)
+        self.assertIn("bot-ballenas-carry.service) continue", act)
+        self.assertNotIn("bot-ballenas-carry.service bot-ballenas-agresiva", leer("instalar_vps.sh"))
+        self.assertNotIn("bot-ballenas-carry", leer("restaurar.sh"))
+
+    def test_copias_semanales_y_ledger_que_no_encoge(self):
+        sh = leer("copia_seguridad.sh")
+        self.assertIn('"$RAIZ/semanales/$SEMANA"', sh)
+        self.assertIn("--semana", leer("restaurar.sh"))
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("sin bash")
+        funciones = re.search(r"^ledger_bytes\(\) \{.*?^\}\nledger_encogio\(\) \{.*?^\}$", sh, re.S | re.M).group(0)
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "registro"))
+            with open(os.path.join(d, "registro", "ledger.jsonl"), "w") as fh:
+                fh.write("x" * 100)
+            with open(os.path.join(d, "registro", "ledger-20261201T000000Z.jsonl"), "w") as fh:
+                fh.write("y" * 50)
+
+            def correr(guion):
+                return subprocess.run([bash, "-c", funciones + "\n" + guion, "_", d], capture_output=True, text=True,
+                                      timeout=30).stdout.strip()
+            self.assertEqual(correr('ledger_bytes "$1"'), "150")
+            self.assertEqual(correr('if ledger_encogio "$1"; then echo SI; else echo NO; fi'), "NO")   # sin copia previa
+            with open(os.path.join(d, ".copia_ledger_bytes"), "w") as fh:
+                fh.write("150\n")
+            self.assertEqual(correr('if ledger_encogio "$1"; then echo SI; else echo NO; fi'), "NO")
+            with open(os.path.join(d, "registro", "ledger.jsonl"), "w") as fh:
+                fh.write("x" * 10)                                   # truncado
+            self.assertEqual(correr('if ledger_encogio "$1"; then echo SI; else echo NO; fi'), "SI")

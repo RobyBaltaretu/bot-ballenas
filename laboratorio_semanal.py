@@ -111,6 +111,12 @@ def main(argv=None):
     ap.add_argument("--sin-aviso", action="store_true")
     ap.add_argument("--presupuesto", type=int, default=300, help="peso de peticiones por minuto para el laboratorio")
     args = ap.parse_args(argv)
+    # F4-01 (A2-S-017): la ficha manda también cuando lo lanza systemd (VPS) y no el bot.
+    import experimentos
+    ok, motivo = experimentos.puede_agendarse("laboratorio_semanal")
+    if not ok:
+        print(f"No se ejecuta el laboratorio: {motivo}.")
+        return 0
     os.makedirs(DIR_REGISTRO, exist_ok=True)
     # Evita dos ejecuciones a la vez (p. ej. si el PC estaba apagado y Windows recupera la tarea).
     try:

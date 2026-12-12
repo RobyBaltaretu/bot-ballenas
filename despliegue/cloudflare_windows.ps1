@@ -25,7 +25,9 @@ if (-not $exe) {
 Write-Host "cloudflared OK: $exe"
 Write-Host ""
 Write-Host "Pega el comando o el token que te da Cloudflare al crear el tunel (el texto largo que empieza por 'eyJ'):"
-$entrada = Read-Host "Token"
+# F4-01 (A2-S-018): el token no se muestra en pantalla mientras se pega.
+$seguro = Read-Host "Token (no se muestra)" -AsSecureString
+$entrada = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
 $token = ($entrada -split '\s+' | Where-Object { $_ -match '^eyJ' } | Select-Object -First 1)
 if (-not $token) { Write-Host "No encuentro el token (debe empezar por eyJ)." -ForegroundColor Red; Read-Host "Pulsa Enter para cerrar"; exit 1 }
 

@@ -70,14 +70,32 @@ if (-not (Test-Path $VenvPy)) {
     & $exe @extra -m venv .venv
     if (-not (Test-Path $VenvPy)) { Fallo "No se pudo crear el entorno de Python (.venv)." }
 }
+# F4-01 (A2-S-020): se instala el entorno BLOQUEADO (requirements-bloqueado.txt, dependencias indirectas incluidas),
+# como en el VPS, y la marca de reinstalacion mira los dos archivos. Si el bloqueado no se puede instalar en este PC
+# (falta una rueda para Windows...), se instala requirements.txt para que el bot siga arrancando y se avisa.
 $HashReq = (Get-FileHash requirements.txt -Algorithm SHA256).Hash
+if (Test-Path requirements-bloqueado.txt) { $HashReq += "-" + (Get-FileHash requirements-bloqueado.txt -Algorithm SHA256).Hash }
 $MarcaReq = Join-Path $Raiz ".venv\requisitos.hash"
 if (-not (Test-Path $MarcaReq) -or (Get-Content $MarcaReq -Raw).Trim() -ne $HashReq) {
     Paso "Instalando lo que necesita el bot (solo la primera vez o tras actualizar)..."
     & $VenvPy -m pip install --upgrade pip --quiet --disable-pip-version-check
-    & $VenvPy -m pip install -r requirements.txt --quiet --disable-pip-version-check
-    if ($LASTEXITCODE -ne 0) { Fallo "Fallo la instalacion de dependencias (revisa tu conexion a internet)." }
+    $Bloqueado = $false
+    if (Test-Path requirements-bloqueado.txt) {
+        & $VenvPy -m pip install -r requirements-bloqueado.txt --quiet --disable-pip-version-check
+        $Bloqueado = ($LASTEXITCODE -eq 0)
+        if (-not $Bloqueado) { Write-Host "AVISO: no se pudo instalar el entorno bloqueado; instalo requirements.txt." -ForegroundColor Yellow }
+    }
+    if (-not $Bloqueado) {
+        & $VenvPy -m pip install -r requirements.txt --quiet --disable-pip-version-check
+        if ($LASTEXITCODE -ne 0) { Fallo "Fallo la instalacion de dependencias (revisa tu conexion a internet)." }
+    }
     Set-Content -Path $MarcaReq -Value $HashReq
+}
+# Comprobacion (solo avisa): pip freeze frente al bloqueado.
+if (Test-Path requirements-bloqueado.txt) {
+    $Esperado = Get-Content requirements-bloqueado.txt | Where-Object { $_ -notmatch '^\s*(#|$)' } | ForEach-Object { $_.Trim().ToLower().Replace('_', '-') } | Sort-Object
+    $Actual = & $VenvPy -m pip freeze 2>$null | ForEach-Object { $_.Trim().ToLower().Replace('_', '-') } | Sort-Object
+    if (Compare-Object $Esperado $Actual) { Write-Host "AVISO: el entorno no es igual a requirements-bloqueado.txt (el bot arranca igual)." -ForegroundColor Yellow }
 }
 Write-Host "Dependencias OK."
 

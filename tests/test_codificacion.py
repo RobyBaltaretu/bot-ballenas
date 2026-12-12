@@ -36,6 +36,25 @@ class Codificacion(unittest.TestCase):
         self.assertGreater(revisados, 100)
         self.assertEqual(malos, [])
 
+    def test_scripts_sin_caracteres_de_control(self):
+        """F4-01 (A2-S-023): probar-avisos.bat llevaba el byte BEL (0x07) donde iba «\\a» (`\\activate.bat`) y nunca
+        funcionaba. Ningún script (.bat, .ps1, .sh, unidades de systemd) puede llevar caracteres de control salvo
+        tabulador, salto de línea y retorno de carro."""
+        malos, revisados = [], 0
+        for base, dirs, nombres in os.walk(RAIZ):
+            dirs[:] = [d for d in dirs if d not in FUERA and not d.startswith(".")]
+            for n in nombres:
+                if not n.endswith((".bat", ".ps1", ".sh", ".service", ".timer", ".path", ".cmd")):
+                    continue
+                with open(os.path.join(base, n), "rb") as fh:
+                    b = fh.read()
+                revisados += 1
+                raros = sorted({c for c in b if c < 32 and c not in (9, 10, 13)} | ({127} if 127 in b else set()))
+                if raros:
+                    malos.append(f"{os.path.relpath(os.path.join(base, n), RAIZ)}: {raros}")
+        self.assertGreater(revisados, 20)
+        self.assertEqual(malos, [])
+
     def test_documentacion_sin_restos_de_powershell(self):
         for nombre in ("CLAUDE.md", "LEEME.md"):
             ruta = os.path.join(RAIZ, nombre)

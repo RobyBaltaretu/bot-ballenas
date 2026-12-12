@@ -2,6 +2,12 @@
 # Copia de seguridad de los DATOS del bot a Cloudflare R2 (incremental). Nunca copia .env ni el código.
 #   - r2:<cubo>/bot-ballenas/actual          lo último (lo que se restaura)
 #   - r2:<cubo>/bot-ballenas/anteriores/...  versiones anteriores de lo que cambia o se borra (se guardan 14 días)
+#   - r2:<cubo>/bot-ballenas/semanales/AAAA-Wnn  una foto completa por semana que este script NUNCA borra (F4-01,
+#     A2-S-022). Para que tampoco se pueda borrar con el token (servidor comprometido), pon en el cubo de R2 una regla
+#     de bloqueo/retención para el prefijo bot-ballenas*/semanales/ (Cloudflare → R2 → el cubo → Settings → Bucket lock
+#     rules). Ver ACCIONES_ROBERTO.md.
+# Antes de sincronizar se comprueba que el ledger (la verdad contable) no ha encogido: si encoge (archivo truncado o
+# borrado), NO se sincroniza (el espejo copiaría el daño) y se avisa.
 # La lanza cada día el temporizador bot-ballenas-copia.timer. A mano:  sudo -u botballenas bash despliegue/copia_seguridad.sh
 set -euo pipefail
 DESTINO="${DESTINO:-/opt/bot-ballenas}"
@@ -31,6 +37,29 @@ if [ -n "${R2_CIFRADO_CLAVE:-}" ] && [ -z "${RAIZ_PRUEBA:-}" ]; then
   RAIZ="cifrado:"
 fi
 FECHA="$(date -u +%Y-%m-%dT%H%M%SZ)"
+SEMANA="$(date -u +%G-W%V)"
+
+# F4-01 (A2-S-022): bytes de todo el ledger (actual + archivados al rotar). Solo puede crecer.
+ledger_bytes() {  # $1 = carpeta del bot
+  local total=0 f t
+  for f in "$1"/registro/ledger*.jsonl; do
+    [ -f "$f" ] || continue
+    t=$(wc -c < "$f"); total=$((total + t))
+  done
+  echo "$total"
+}
+ledger_encogio() {  # $1 = carpeta del bot; 0 (verdadero) si el ledger es menor que en la última copia buena
+  local antes ahora
+  [ -f "$1/.copia_ledger_bytes" ] || return 1
+  antes=$(tr -dc '0-9' < "$1/.copia_ledger_bytes"); ahora=$(ledger_bytes "$1")
+  [ -n "$antes" ] && [ "$ahora" -lt "$antes" ]
+}
+
+if ledger_encogio "$DESTINO"; then
+  "$PY" "$DESTINO/despliegue/avisos.py" "⚠️ Copia de seguridad NO hecha: el ledger del bot ha encogido desde la última copia ($(cat "$DESTINO/.copia_ledger_bytes") → $(ledger_bytes "$DESTINO") bytes). Puede ser un archivo truncado o borrado: revisa registro/ antes de nada. La copia de R2 conserva la versión buena." || true
+  echo "Ledger más pequeño que en la última copia: no se sincroniza."
+  exit 1
+fi
 
 FILTRO="$(mktemp)"
 trap 'rm -f "$FILTRO"' EXIT
@@ -78,6 +107,12 @@ if rclone sync "$DESTINO" "$RAIZ/actual" --filter-from "$FILTRO" --backup-dir "$
      --fast-list --transfers 4 --retries 3 --low-level-retries 10 --stats-one-line -q; then
   rclone delete "$RAIZ/anteriores" --min-age 14d -q 2>/dev/null || true      # aún no existe la primera vez
   rclone rmdirs "$RAIZ/anteriores" --leave-root -q 2>/dev/null || true
+  # Foto semanal (copia dentro de R2): una por semana ISO, nunca la borra este script.
+  if [ -z "$(rclone lsf "$RAIZ/semanales/$SEMANA" --max-depth 1 -q 2>/dev/null | head -1)" ]; then
+    rclone copy "$RAIZ/actual" "$RAIZ/semanales/$SEMANA" --fast-list --transfers 4 --retries 3 -q \
+      || "$PY" "$DESTINO/despliegue/avisos.py" "⚠️ La foto semanal de la copia ($SEMANA) ha fallado; la diaria sí está hecha." || true
+  fi
+  ledger_bytes "$DESTINO" > "$DESTINO/.copia_ledger_bytes"
   date -u +%Y-%m-%dT%H:%M:%SZ > "$DESTINO/.ultima_copia"
   echo "Copia hecha: $FECHA"
 else

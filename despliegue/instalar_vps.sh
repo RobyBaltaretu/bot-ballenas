@@ -175,7 +175,8 @@ if [ "$PRUEBA" != "1" ]; then timedatectl set-timezone Europe/Madrid || true; fi
 mkdir -p "$DESTINO/solicitudes"
 [ "$PRUEBA" = "1" ] || chown "$USUARIO" "$DESTINO/solicitudes"
 if [ "$PRUEBA" != "1" ]; then
-  for u in bot-ballenas.service bot-ballenas-panel.service bot-ballenas-carry.service bot-ballenas-agresiva.service \
+  # F4-01 (A2-S-019): bot-ballenas-carry.service ya no se copia (el carry va dentro del bot desde el 29/11/2026).
+  for u in bot-ballenas.service bot-ballenas-panel.service bot-ballenas-agresiva.service \
            bot-ballenas-copia.service bot-ballenas-copia.timer \
            bot-ballenas-laboratorio.service bot-ballenas-laboratorio.timer \
            bot-ballenas-investigacion.service bot-ballenas-investigacion.timer \

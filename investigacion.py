@@ -867,6 +867,13 @@ def main(argv=None):
             r = estudio_macro(max_minutos=max(a.minutos, 120), rapido=a.rapido, presupuesto=a.presupuesto)
             print(f"\nHecho en {r['minutos']} min: {r['pares']} pares. {r['lectura']}\nResultado: registro/estudio_macro.json")
             return 0
+        # F4-01 (A2-S-017): la ronda nocturna respeta su ficha también cuando la lanza systemd (en el VPS el timer
+        # ejecuta este archivo sin pasar por bot.lanzar_investigacion). Congelada (ADR-002) → sale sin hacer nada.
+        import experimentos
+        ok, motivo = experimentos.puede_agendarse("investigacion_nocturna")
+        if not ok:
+            print(f"No se ejecuta la ronda de investigación: {motivo}.")
+            return 0
         r = ronda(a.ideas, a.minutos, a.rapido, presupuesto=a.presupuesto, avisar=not a.sin_aviso)
     finally:
         try:

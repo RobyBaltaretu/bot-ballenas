@@ -45,7 +45,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | fb40309 | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
 | F4-03 | A2-E-009, A2-E-011, A2-S-006, A2-S-009, A2-S-024 | hecha (sin probar contra Hyperliquid ni Telegram reales) | 1e65a81 | cambia (bot, ejecucion, papel, promocion: la huella incluye ahora las versiones de requirements-bloqueado.txt) |
 | F4-04 | A2-S-016 | hecha | 829f687 | no (solo pruebas) |
-| F5-02 | A3-U-011, A3-U-012, A3-U-016, A3-U-018 | hecha | (pendiente) | no (solo el frontal, «sin efecto») |
+| F5-02 | A3-U-011, A3-U-012, A3-U-016, A3-U-018 | hecha | bf46031 | no (solo el frontal, «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)

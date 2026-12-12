@@ -17,7 +17,10 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | Tarea | Hallazgos | Estado | Commit | Huella |
 |---|---|---|---|---|
 | F0-01 | A1-Q-001, A3-I-001 | hecha | 8201e55 | cambia (laboratorio.py, motor.py, bot.py, laboratorio_semanal.py) |
-| 0.3 | A1-Q-022 (decisión), A1-Q-003 (parte), A3-U-003 (parte) | hecha | (ver git log: «0.3») | cambia (config: riesgo, filtros_entrada; bot.py, ledger.py, gestor.py) |
+| 0.3 | A1-Q-022 (decisión), A1-Q-003 (parte), A3-U-003 (parte) | hecha | d0f16bb | cambia (config: riesgo, filtros_entrada; bot.py, ledger.py, gestor.py) |
+
+| F0-02 + F0-04 | A2-S-004, A3-U-017, A2-S-001 | hecha (un solo commit: tocan las mismas líneas de `panel.py`) | (ver git log: «F0-02») | no (panel.py y panel.hosts_permitidos son «sin efecto») |
+| F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
 
@@ -72,3 +75,14 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - `tests/test_laboratorio_humo.py`: `laboratorio.main()` completo con `--desde-version` en una copia temporal sin red;
   un `AttributeError` inyectado en lo que decide hace fallar la prueba. Falla con el código de `main`, pasa con el arreglo.
 - Pendiente en el PC (Roberto): fusionar, `/aplicarconfig` y `/laboratorio` (o esperar a la agenda del domingo).
+
+### F0-02 + F0-04 · Panel
+
+- Antes (`2B_seguridad_panel.py` contra una copia): con Host ajeno, la página daba el token (200), `/api/datos` 200, la
+  previsualización de config 200 y `/pausa` 202. Después: 400 en las cuatro; el resto de comprobaciones sigue en OK.
+- Freno: 11 fallos por el túnel (`Cf-Ray` + `Cf-Connecting-Ip`) → 429 para esa IP; el acceso local con la clave buena
+  sigue dando 200 y otra IP del túnel también. Probado con una contraseña inventada solo para la copia.
+- `config.json → panel.hosts_permitidos: ["bot.kreatyalabs.com"]`. Por el túnel no se exige el Host (Cloudflare ya
+  enruta por nombre y una petición con cabeceras de túnel nunca es «local»: solo lectura sin contraseña).
+- **Ojo al aplicarlo:** el panel es otro proceso; hay que reiniciarlo (o `INICIAR.bat`). Si se entra por la IP de la
+  wifi, el panel tiene que escuchar en 0.0.0.0 (su IP se añade sola) o añadir esa IP a `hosts_permitidos`.

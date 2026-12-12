@@ -170,7 +170,9 @@ DEFECTOS = {
                     "vida_media_backtest_dias": 365, "explorar_en_simulado": True,
                     "factor_exploracion": 0.5},
     "panel": {"host": "127.0.0.1", "puerto": 8080, "comandos_habilitados": True, "comandos_remotos": False,
-              "permitir_http_red": False, "tunel_sin_clave": False},
+              "permitir_http_red": False, "tunel_sin_clave": False,
+              # F0-04 (12/2026): nombres públicos admitidos en la cabecera Host (el del túnel), además de este equipo.
+              "hosts_permitidos": []},
     # Cerebro (cerebro_vivo.py): desde P01-T02 solo mide; su veredicto queda en el ledger y en las sombras.
     "cerebro": {"decide": True, "umbral_r": 0.05, "max_antiguedad_externos_min": 20,
                 # P01-T02: el cerebro SOLO MIDE (ADR-001). Estos intervalos solo cambian su predicción registrada en
@@ -626,6 +628,9 @@ def validar(c, entorno=None, modulos=None):
         errores.append('simulado.limites debe ser "piloto" (como el piloto real) o "estres" (prueba de estrés)')
     if not isinstance((c.get("simulado") or {}).get("solo_mercados_piloto", False), bool):
         errores.append("simulado.solo_mercados_piloto debe ser true o false")
+    hp = (c.get("panel") or {}).get("hosts_permitidos", [])
+    if not isinstance(hp, list) or not all(isinstance(x, str) and x and "/" not in x and " " not in x for x in hp):
+        errores.append("panel.hosts_permitidos debe ser una lista de nombres (p. ej. [\"panel.midominio.com\"])")
     if (c.get("simulado") or {}).get("fuera_del_piloto", "sombra") not in ("sombra", "marcado"):
         errores.append('simulado.fuera_del_piloto debe ser "sombra" o "marcado"')
     # ---- liga de estrategias (P13): validaciones cruzadas en liga_politica.validar

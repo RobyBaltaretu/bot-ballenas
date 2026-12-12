@@ -155,7 +155,10 @@
   "panel": {
     "host": "127.0.0.1",
     "puerto": 8080,
-    "tunel_sin_clave": true
+    "tunel_sin_clave": true,
+    "hosts_permitidos": [
+      "bot.kreatyalabs.com"
+    ]
   },
   "tiempo_real": {
     "websocket": true,

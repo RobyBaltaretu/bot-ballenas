@@ -1307,7 +1307,14 @@ class Manejador(BaseHTTPRequestHandler):
 
     peticiones = 0
     errores = 0
-    fallos_auth = {}                # ip -> [ts de contraseñas incorrectas] (frena la fuerza bruta)
+    # F0-02 (auditoría integral 12/2026, A2-S-004): contraseñas incorrectas por ORIGEN, no por IP de conexión. Por el
+    # túnel todas las peticiones llegan desde 127.0.0.1: con un solo contador, un ataque desde internet bloqueaba a
+    # Roberto en su propio PC. Claves: "local" (este equipo, sin cabeceras de túnel), "tunel:<Cf-Connecting-Ip>" y la
+    # IP para la red local.
+    fallos_auth = {}
+    # F0-04 (A2-S-001): nombres públicos admitidos en la cabecera Host (panel.hosts_permitidos), además de
+    # 127.0.0.1 / localhost / [::1] con el puerto del panel. Frena el DNS rebinding.
+    hosts_permitidos = ()
 
     def log_message(self, formato, *args):
         """Registro de accesos y errores (logs/panel_acceso.log). Sin cabeceras (ni credenciales ni token) y con
@@ -1329,6 +1336,44 @@ class Manejador(BaseHTTPRequestHandler):
         por_tunel = any(self.headers.get(h) for h in ("X-Forwarded-For", "Cf-Connecting-Ip", "X-Real-Ip", "Forwarded"))
         return ip in ("127.0.0.1", "::1") and not por_tunel
 
+    def via_tunel(self):
+        """La petición llega por el túnel de Cloudflare: desde este equipo y con Cf-Ray y Cf-Connecting-Ip."""
+        return (self.client_address[0] in ("127.0.0.1", "::1") and bool(self.headers.get("Cf-Ray"))
+                and bool(self.headers.get("Cf-Connecting-Ip")))
+
+    def clave_freno(self):
+        """F0-02: de quién son los intentos fallidos. El local tiene su propio cupo; el túnel se cuenta por la IP real
+        que da Cloudflare (solo se cree si la petición viene del túnel); lo demás, por la IP de conexión."""
+        if self.es_local():
+            return "local"
+        if self.via_tunel():
+            return "tunel:" + self.headers.get("Cf-Connecting-Ip", "").strip()[:64]
+        if self.client_address[0] in ("127.0.0.1", "::1"):
+            return "proxy"                  # cabeceras de proxy sin las de Cloudflare: un cupo común, nunca el local
+        return self.client_address[0]
+
+    def host_valido(self):
+        """F0-04: la cabecera Host tiene que ser este equipo (con el puerto del panel), un nombre de
+        panel.hosts_permitidos o, con el panel en la red local, su IP. Por el túnel ya enruta Cloudflare por nombre:
+        y una petición con cabeceras de túnel nunca es «local» (solo lectura sin contraseña)."""
+        if self.via_tunel():
+            return True
+        host = (self.headers.get("Host") or "").strip().lower()
+        puerto = self.server.server_address[1] if getattr(self, "server", None) else 8080
+        validos = {f"{n}:{puerto}" for n in ("127.0.0.1", "localhost", "[::1]")}
+        if puerto == 80:
+            validos |= {"127.0.0.1", "localhost", "[::1]"}
+        for n in self.hosts_permitidos or ():
+            n = str(n).strip().lower()
+            if n:
+                validos |= {n, f"{n}:{puerto}"} if ":" not in n else {n}
+        return host in validos
+
+    def _rechazar_host(self):
+        self._enviar(400, json.dumps({"error": "Host no permitido. Entra por http://localhost:<puerto> o añade el "
+                                               "nombre a panel.hosts_permitidos en config.json."}),
+                     "application/json; charset=utf-8")
+
     def _autorizado(self):
         if not self.clave:
             # Sin contraseña solo se admite este mismo equipo y SIN cabeceras de proxy/túnel. Que el servidor escuche
@@ -1342,7 +1387,7 @@ class Manejador(BaseHTTPRequestHandler):
             self._json(403, {"error": "Acceso remoto sin PANEL_PASSWORD: rechazado. Pon PANEL_PASSWORD en .env (y usa "
                                       "un túnel cifrado o VPN)."})
             return False
-        ip = self.client_address[0]
+        ip = self.clave_freno()
         fallos = [t for t in Manejador.fallos_auth.get(ip, []) if time.time() - t < 300]
         if len(fallos) >= 10:
             # Demasiados intentos fallidos desde esa IP en 5 min: se frena (Basic no tiene bloqueo propio).
@@ -1384,13 +1429,27 @@ class Manejador(BaseHTTPRequestHandler):
         self._enviar(codigo, json.dumps(obj, default=str, ensure_ascii=False), "application/json; charset=utf-8")
 
     # ---------------------------------------------------- GET
+    def pagina_permitida(self):
+        """F0-04: la página que lleva el token solo se entrega a una navegación o a una petición del mismo origen
+        (nunca a un fetch de otra web). Sin cabeceras Sec-Fetch (navegadores antiguos, curl) se admite."""
+        origen = self.headers.get("Origin")
+        if origen is not None and not self._origen_valido():
+            return False
+        sitio, modo = self.headers.get("Sec-Fetch-Site"), self.headers.get("Sec-Fetch-Mode")
+        return sitio in (None, "none", "same-origin") or modo == "navigate"
+
     def do_GET(self):
+        if not self.host_valido():
+            return self._rechazar_host()
         if not self._autorizado():
             return
         url = urlparse(self.path)
         q = parse_qs(url.query)
         try:
             nuevo = os.path.join(DIR_WEB, "index.html")
+            if url.path == "/" and not self.pagina_permitida():
+                return self._enviar(403, "Petición de otro origen: abre el panel directamente.",
+                                    "text/plain; charset=utf-8")
             if url.path == "/":
                 if not os.path.isfile(ruta(nuevo)):
                     return self._enviar(503, "Falta panel_web/index.html: el panel no está instalado.",
@@ -1555,6 +1614,8 @@ class Manejador(BaseHTTPRequestHandler):
         return origen in (f"http://{host}", f"https://{host}")
 
     def do_POST(self):
+        if not self.host_valido():
+            return self._rechazar_host()
         if not self._autorizado():
             return
         url = urlparse(self.path)
@@ -1730,6 +1791,9 @@ def main():
     Manejador.comandos_habilitados = bool(cfg.get("comandos_habilitados", True))
     Manejador.comandos_remotos = bool(cfg.get("comandos_remotos", False))
     Manejador.tunel_sin_clave = tunel_sin_clave_efectivo(cfg, Manejador.clave)
+    Manejador.hosts_permitidos = tuple(str(x) for x in (cfg.get("hosts_permitidos") or []))
+    if host == "0.0.0.0" and ip_local():
+        Manejador.hosts_permitidos += (ip_local(),)           # el panel en la wifi de casa: su IP también vale
     if Manejador.tunel_sin_clave:
         print("AVISO: panel.tunel_sin_clave = true -> por el túnel se entra SIN contraseña (solo lectura). "
               "Pon PANEL_PASSWORD en .env y quita esa opción en cuanto puedas.")

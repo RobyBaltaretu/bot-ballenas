@@ -11,7 +11,7 @@
 import {obtener} from "../api.js";
 import {chip, errorCarga, escribiendo, h, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import * as I from "./inteligencia.js";
-import {conSigno, fecha, hace} from "../formato.js";
+import {conSigno, fecha, hace, horaMin, nombreDia} from "../formato.js";
 
 const FILTROS = [
   ["todas", "Todas"],
@@ -32,19 +32,9 @@ function pasa(n) {
   return true;
 }
 
-function dia(ts) {
-  if (!ts) return "Sin fecha";
-  const d = new Date(ts * 1000);
-  const hoy = new Date();
-  const ayer = new Date(Date.now() - 86400000);
-  if (d.toDateString() === hoy.toDateString()) return "Hoy";
-  if (d.toDateString() === ayer.toDateString()) return "Ayer";
-  const t = d.toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"});
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-const HORA = new Intl.DateTimeFormat("es-ES", {hour: "2-digit", minute: "2-digit"});
-const hora = (ts) => HORA.format(new Date(ts * 1000));
+// F5-01 (A3-U-014): días y horas en UTC, como el resto del panel (la cabecera de cada día dice «(UTC)»).
+const dia = (ts) => nombreDia(ts);
+const hora = horaMin;
 
 function movimiento(v, etiqueta) {
   if (v == null) return h("span", {clase: "tenue"}, `${etiqueta} —`);

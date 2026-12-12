@@ -85,7 +85,8 @@ class PorQueNoOpera(unittest.TestCase):
         with open(os.path.join(raiz, "operaciones.js"), encoding="utf-8") as fh:
             ops = fh.read()
         self.assertIn("porQueNo(d), posiciones(d)", ini)          # en la pestaña que se abre por defecto
-        self.assertIn("pq?.aviso", ini)
+        with open(os.path.join(os.path.dirname(raiz), "atenciones.js"), encoding="utf-8") as fh:
+            self.assertIn("pq?.aviso", fh.read())                   # F5-01: la lista de avisos, en su propio módulo
         self.assertIn("cabeceraDescartes(cargar)", ops)
         self.assertIn("descarte: grupoDescarte", ops)
         self.assertIn("f.descarte ?", ops)

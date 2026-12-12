@@ -8,6 +8,7 @@ import {aplicarTema, estado, iniciarSondeo, preferencias, suscribir} from "./est
 import {frescura} from "./formato.js";
 import {iniciarDialogo} from "./info.js";
 import {iniciarMarco, marcarLateral, pintarMarco} from "./marco.js";
+import {vigilarNumeros} from "./numeros_es.js";
 
 const VISTAS = {
   inicio: () => import("./vistas/inicio.js"),
@@ -101,6 +102,8 @@ async function navegar() {
   const main = $("contenido");
   main.classList.toggle("estrecho", ESTRECHAS.has(nombre));
   main.classList.toggle("ancho", ANCHAS.has(nombre));
+  // F5-01: los titulares y resúmenes de noticias se citan tal cual (versiones «Bitcoin Core 28.1»): sin normalizar números.
+  main.toggleAttribute("data-literal", nombre === "noticias" || nombre === "mercado");
   reemplazar(main, h("p", {clase: "cargando"}, "Cargando…"));
   try {
     const modulo = await VISTAS[nombre]();
@@ -120,6 +123,7 @@ async function navegar() {
 function iniciar() {
   aplicarTema(preferencias.tema);
   iniciarDialogo();
+  vigilarNumeros();
   iniciarMarco();
   document.body.classList.toggle("experto", preferencias.experto);   // el interruptor está en «Más»
   suscribir(() => {

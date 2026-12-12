@@ -25,7 +25,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-03 | A2-E-002, A2-E-003, A2-E-004, A2-E-005, A2-E-006, A2-E-007, A1-Q-021 | hecha | cbbe47d | cambia (gestor.py, ledger.py, bot.py, papel.py) |
 | F1-04 | A3-U-005, A3-U-006, A3-U-015 | hecha | 9204cb9 | no (taller.py, veredicto.py y el panel son «sin efecto») |
 | F1-05 | A3-U-003, A3-U-022 (G05 con A1-Q-022) | hecha | 10da4d4 | no (panel.py y el frontal son «sin efecto») |
-| F1-06 | A3-U-001, A1-Q-007, A3-U-008, A3-U-019, A3-U-007 | hecha | (este commit) | cambia (ledger.py: precio y deslizamiento de entrada sin la ampliación) |
+| F1-06 | A3-U-001, A1-Q-007, A3-U-008, A3-U-019, A3-U-007 | hecha | c863c3b | cambia (ledger.py: precio y deslizamiento de entrada sin la ampliación) |
+| F5-01 | A3-U-009, A3-U-004, A3-U-014, A3-U-021 | hecha | (pendiente) | no (panel.py, compat.py, taller.py, veredicto.py y el frontal son «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -64,7 +65,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 a F1-06 hechas; siguiente F5-01 (portada, depende de F1-04, F1-05 y F1-06) y después F1-07 y F1-08, según el orden del handoff (F1-02 → F1-04 → F1-05 → F5-01).
+- Fase 1: F1-01 a F1-06 y F5-01 (portada) hechas; siguen F1-07 y F1-08.
 
 ## Notas por tarea
 
@@ -263,4 +264,65 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   (F1-04) heredaban y volvían a ejecutar las pruebas de sus clases base (30 duplicadas). Ahora cargan solo las suyas
   (`load_tests`). Por eso la batería baja de 1612 + 6 a 1588. Las cifras anteriores de este registro (1557, 1564,
   1570, 1579, 1607 y 1612) incluían esas duplicadas: 17 desde F0-02 y 13 más desde F1-04.
+
+### F5-01 · La portada contesta lo básico
+
+- Antes (auditoría 3B): la pestaña por defecto no enseñaba saldo, posiciones ni resultado; la cabecera gastaba su
+  espacio en «Variantes 1098» y «Listón t» (en esta rama, además, la tira de contadores estaba oculta por CSS); el
+  embudo contaba como «En simulado» las estrategias con `activa`, no las que pueden abrir; «Retrasado» no podía salir
+  nunca (`bot_vivo` < 120 s y `frescura()` llama «retrasado» a 120-600 s); la cinta latía en verde aunque su último
+  evento fuera de hace días; horas en hora local sin zona (historial agrupado por día local de apertura, noticias,
+  inteligencia, gráficos, liga) junto a otras en UTC; y textos del servidor con punto decimal y «USD» («Media +0.145 R;
+  resultado neto +36.98 USD», «hace 10.9 días», «Ciclo típico 7.5 s», «(-0.0406%/h)» en la cinta).
+- **Tira fija en la cabecera** (`marco.js → tira`, todas las vistas, también en el móvil con desplazamiento lateral):
+  Saldo · Resultado desde la puesta a cero (la cifra única de F1-06, `cerradas.Todo`) · Abiertas n/máx · Riesgo
+  x %/límite · Última entrada (hace X, en ámbar con el aviso de F1-05) · Problemas n (la misma lista que Inicio, en
+  rojo si hay algo grave) · Dato del bot (al día / retrasado / obsoleto). Los que llevan a una vista son enlaces.
+  `panel.limites_vigentes` da el máximo de posiciones y el riesgo que rigen ahora (`riesgo.limites_efectivos` con la
+  config: en simulado con «piloto», 3 y 3 %), sin tocar `bot.py`.
+- `atenciones` pasa a su propio módulo (`atenciones.js`) para que la cabecera cuente con la misma lista que Inicio, y
+  añade «Datos del bot retrasados» (aviso) entre 2 y 10 minutos.
+- **Embudo y variantes, a Estrategias** (`estrategias.js → embudo`): «Operan en simulado» cuenta las que pueden abrir
+  según las reglas del bot (`operativas.filas[].opera`, 2 hoy), con el listón de t bajo «Variantes». En Inicio no queda.
+- **«Retrasado» alcanzable** (A3-U-004): `panel.ANTIGUEDAD_MAX_DATOS` 600 s. De 2 a 10 min la franja dice «Dato del
+  bot retrasado» (ámbar); a partir de 10, «Sin señales». La etiqueta de la cinta refleja la edad de su último evento
+  («Eventos · obsoleto (hace 12,9 d)», sin latido). Los subsistemas (agresiva, TMI, carry, noticias, inteligencia,
+  liga) ya los vigila el Taller desde F1-04.
+- **Una sola zona horaria** (A3-U-014): UTC, la del bot y sus límites diarios. `formato.js` fija `timeZone: "UTC"` en
+  todos sus formateadores y escribe la zona («11/12, 23:30:00 UTC»); `nombreDia` da «Hoy (UTC)» / «Ayer (UTC)» / «Lunes,
+  7 de diciembre (UTC)». El historial agrupa por día UTC de CIERRE (las abiertas, por su apertura). Noticias,
+  inteligencia, gráficos de velas y la liga usan los mismos formateadores. Ningún `toLocale*` ni `getHours/getDate`
+  locales quedan en el frontal (prueba).
+- **Un solo formato numérico** (A3-U-021): `compat.num_es` (coma decimal, punto de miles desde 10 000 y «−», como
+  `Intl` es-ES) en los textos de `veredicto.py` (informe del día, «¿Bot o mercado?»; «USD» → «$») y `taller.py`
+  («10,9 días», «Ciclo típico 7,5 s», margen de mantenimiento). Lo que el bot escribe en su registro (motivos, detalle
+  del feed) no se toca en el bot (cambiaría la huella): `numeros_es.js` pasa cada texto que se pinta por
+  `formato.textoES`, que solo cambia un número suelto con un punto (no versiones «1.2.3», IP ni «v1.2»). Las noticias se
+  citan tal cual (`data-literal`: «Bitcoin Core 28.1» es una versión).
+- Comprobado con Playwright en el panel de prueba con la foto del bot a 300 s: franja «Dato del bot retrasado», tira
+  visible en escritorio (1440 × 900) y móvil (390 × 844), cinta «Eventos · obsoleto (hace 12,9 d)», embudo en
+  Estrategias, y ningún número con punto decimal ni hora sin zona en Inicio, Historial, Estrategias, Sistema, Objetivo,
+  Liga, Actividad y Agresiva; sin errores de consola. Queda «531k USD de flujo» (unidad de un dato de ballenas, no un
+  formato decimal).
+- **Las 10 preguntas** (apartado 25, tras F1-04, F1-05, F1-06 y F5-01):
+
+  | # | Pregunta | Ahora | Por qué |
+  |---|---|---|---|
+  | 1 | ¿Qué está haciendo ahora el bot? | Sí, sin pulsar | Franja (activo / retrasado / sin señales), tira (última entrada, problemas) y «¿Por qué opera o no?» en la pestaña por defecto |
+  | 2 | ¿Por qué está operando? | Parcial | La etiqueta «el cerebro decide» sigue donde el cerebro no decide: F1-07 |
+  | 3 | ¿Por qué no está operando? | Sí | F1-05: motivos de 24 h y 7 días, aviso tras 3 días sin entradas, filtro en Descartes |
+  | 4 | ¿Qué estrategia generó cada señal? | Parcial | La estrategia sí; la vía aún puede salir mal atribuida: F1-07 |
+  | 5 | ¿Qué está analizando la IA? | Parcial | Posturas sin su marcador y «riesgo crítico» sin críticos (A3-U-013, A2-I-005): fases siguientes |
+  | 6 | ¿Qué posiciones tiene abiertas? | Sí, sin pulsar | Tira «Abiertas n/3» y la lista en la pestaña por defecto |
+  | 7 | ¿Cuánto riesgo asume? | Sí, sin pulsar | Tira «Riesgo x %/3 %» (no suma la agresiva ni el TMI, que son cuentas aparte y se dicen aparte) |
+  | 8 | ¿Cuánto gana o pierde de verdad? | Sí, sin pulsar | Una sola cifra (F1-06) en la tira, con su ámbito, y el saldo |
+  | 9 | ¿Qué estrategias funcionan mejor? | Parcial | El laboratorio es del 29/11 hasta que corra el próximo (F0-01) y las muestras siguen < 30 |
+  | 10 | ¿Qué problemas existen ahora? | Parcial | Tira «Problemas n» y Taller completo (F1-04); el contador cuenta la lista de Inicio, no las órdenes del Taller |
+
+- Solo presentación: no cambia reglas, límites ni entradas. No cambia la huella.
+- Pruebas: `tests/test_portada_basica.py` (10: «retrasado» con 300 s, límites vigentes, `num_es`, textos del Taller y
+  del informe sin punto ni «USD», una sola zona en el frontal, tira y embudo, normalizador conectado y, con Node,
+  `fecha`/`nombreDia` en UTC con el reloj en Madrid y `textoES`). Con el código anterior fallan las 10. Se actualizan
+  `tests/test_taller.py` («2,0 h») y `tests/test_por_que_no_opera.py` (el aviso vive en `atenciones.js`) y la prueba
+  manual del navegador `tests/web/pruebas_estados.js` (umbral 600 s y caso «retrasado»). Batería: 1598 OK.
 

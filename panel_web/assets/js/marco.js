@@ -4,9 +4,10 @@
 
 import {cifraViva, emitirEvento} from "./anim.js";
 import {obtener} from "./api.js";
+import {atenciones} from "./atenciones.js";
 import {$, h, reemplazar} from "./dom.js";
 import {estado} from "./estado.js";
-import {hace, hay, num, pct} from "./formato.js";
+import {conSigno, diaCorto, frescura, hace, hay, pct, usd} from "./formato.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -21,8 +22,40 @@ function reloj() {
   setInterval(pintar, 1000);
 }
 
-function contador(etiqueta, valor, opcional) {
-  return h("div", {clase: ["contador", opcional ? "opcional" : null]}, h("span", {clase: "etq"}, etiqueta), h("span", {clase: "v"}, valor));
+function contador(etiqueta, valor, {opcional = false, clase = null, href = null, titulo = null} = {}) {
+  const hijos = [h("span", {clase: "etq"}, etiqueta), h("span", {clase: ["v", clase]}, valor)];
+  const cl = ["contador", opcional ? "opcional" : null];
+  return href ? h("a", {clase: cl, href, title: titulo}, hijos) : h("div", {clase: cl, title: titulo}, hijos);
+}
+
+/** F5-01 (A3-U-009): tira fija de la cabecera, visible en todas las vistas. Contesta sin pulsar nada: saldo, resultado
+ *  desde la puesta a cero, posiciones y riesgo frente a su límite, última entrada y cuántos problemas hay. */
+function tira(d) {
+  const b = d.bot || {};
+  const pos = b.posiciones || [];
+  const lv = d.limites_vigentes || {};
+  const maxPos = lv.max_posiciones ?? b.efectiva?.riesgo?.max_posiciones_abiertas;
+  const ra = b.limites?.riesgo_abierto || {};
+  const todo = d.cerradas?.Todo;
+  const ult = d.por_que_no?.ultima_entrada_ts;
+  const problemas = atenciones(d);
+  const graves = problemas.filter(([t]) => t === "mal").length;
+  const f = frescura(b.ts, d.ahora);
+  return [
+    contador(b.modo === "real" ? "Saldo REAL" : "Saldo", hay(b.saldo) ? cifraViva("cab.saldo", b.saldo, (n) => usd(n)) : "—",
+      {titulo: b.modo === "simulado" ? "Cuenta simulada: dinero ficticio con precios reales" : undefined}),
+    contador(todo?.desde ? `Resultado desde ${diaCorto(todo.desde)}` : "Resultado", hay(todo?.pnl) ? conSigno(todo.pnl, 2, " $") : "—",
+      {clase: hay(todo?.pnl) ? (todo.pnl > 0 ? "sube" : todo.pnl < 0 ? "baja" : null) : null, href: "#/operaciones/historial",
+        titulo: todo ? `${todo.n} operaciones cerradas${todo.desconocidas ? `, ${todo.desconocidas} sin resultado` : ""}; no incluye lo que van las abiertas` : undefined}),
+    contador("Abiertas", `${pos.length}${hay(maxPos) ? `/${maxPos}` : ""}`, {href: "#/operaciones"}),
+    contador("Riesgo", `${pct(ra.valor_pct, 1)}${hay(ra.limite_pct) ? `/${pct(ra.limite_pct, 0)}` : ""}`),
+    contador("Última entrada", ult ? hace(ult, d.ahora) : d.por_que_no ? "ninguna" : "—",
+      {clase: d.por_que_no?.aviso ? "aviso" : null, href: "#/inicio", titulo: d.por_que_no?.aviso ? "Entradas permitidas y varios días sin entrar: mira «¿Por qué opera o no?» en Inicio" : undefined}),
+    contador("Problemas", String(problemas.length), {clase: graves ? "mal" : problemas.length ? "aviso" : "ok", href: "#/inicio",
+      titulo: problemas.map(([, que]) => que).join(" · ") || "Nada requiere atención"}),
+    contador("Dato del bot", f.estado === "fresco" ? "al día" : f.estado === "desconocido" ? "sin dato" : f.estado,
+      {opcional: true, clase: f.clase, titulo: `Última foto del bot ${f.texto}`}),
+  ];
 }
 
 /** Cabecera y menú lateral con los datos del bot. Se llama en cada sondeo de /api/datos. */
@@ -31,17 +64,8 @@ export function pintarMarco() {
   const b = d?.bot || {};
   const inv = b.investigacion || {};
   const pos = b.posiciones || [];
-  const maxPos = b.efectiva?.riesgo?.max_posiciones_abiertas;
-  const ra = b.limites?.riesgo_abierto?.valor_pct;
   const cont = $("contadores");
-  if (cont) {
-    reemplazar(cont, d ? [
-      contador("Variantes", hay(inv.variantes_totales) ? cifraViva("cab.variantes", inv.variantes_totales, (n) => num(n, 0)) : "—", true),
-      contador("Listón t", num(inv.t_requerido, 1), true),
-      contador("Abiertas", `${pos.length}${maxPos ? `/${maxPos}` : ""}`),
-      contador("Riesgo", hay(ra) ? cifraViva("cab.riesgo", ra, (n) => pct(n, 1)) : pct(ra, 1)),
-    ] : []);
-  }
+  if (cont) reemplazar(cont, d ? tira(d) : []);
   const insOp = $("ins-operaciones");
   if (insOp) insOp.textContent = pos.length ? String(pos.length) : "";
   const insSis = $("ins-sistema");
@@ -80,6 +104,18 @@ function itemCinta(ev, nuevo = false) {
     ev.detalle ? String(ev.detalle).slice(0, 110) : "");
 }
 
+/** F5-01 (A3-U-004): la etiqueta de la cinta dice lo fresco que es su último evento (antes, siempre «en vivo»). */
+function frescuraCinta(evs) {
+  const et = document.querySelector("#cinta .en-vivo");
+  if (!et) return;
+  const ts = Math.max(0, ...evs.map((e) => Number(e.ts_recepcion || e.ts_exchange) || 0));
+  const f = frescura(ts || null, Date.now() / 1000, {retraso: 600, obsoleto: 3600});
+  et.classList.remove("retrasado", "obsoleto", "desconocido");
+  if (f.estado !== "fresco") et.classList.add(f.estado);
+  et.textContent = f.estado === "fresco" ? "Eventos" : f.estado === "desconocido" ? "Eventos · sin dato" : `Eventos · ${f.texto}`;
+  et.title = ts ? `Último evento ${hace(ts)}` : "Sin eventos";
+}
+
 async function cinta() {
   const rodillo = $("rodillo");
   if (!rodillo) return;
@@ -94,6 +130,7 @@ async function cinta() {
       const evs = [...(delBot.eventos || []), ...(todo.eventos || [])].sort((a, b) => b.seq - a.seq)
         .filter((e) => { const k = `${e.tipo}|${e.moneda}|${e.detalle}`; if (vistos.has(k)) return false; vistos.add(k); return true; })
         .slice(0, 25);
+      frescuraCinta(evs);
       const nueva = evs.map((e) => e.seq).join(",");
       // Novedades para el bus de eventos (núcleo 3D, Mesa): solo las posteriores a la última vista, y a lo sumo 4.
       const maxSeq = evs.length ? Math.max(...evs.map((e) => e.seq)) : null;
@@ -114,6 +151,7 @@ async function cinta() {
       rodillo.style.setProperty("--duracion-cinta", `${Math.max(30, Math.round(rodillo.scrollWidth / 2 / 45))}s`);
     } catch (e) {
       reemplazar(rodillo, h("span", {clase: "item"}, `Feed no disponible (${e.message})`));
+      frescuraCinta([]);
       firma = "";
     }
   }

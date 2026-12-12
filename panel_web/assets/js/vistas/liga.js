@@ -3,7 +3,7 @@
 
 import {obtener} from "../api.js";
 import {chip, errorCarga, h, listaDef, plegable, reemplazar, seccion, tabla, vacio} from "../dom.js";
-import {conSigno, fecha, num} from "../formato.js";
+import {conSigno, diaCorto, fecha, num} from "../formato.js";
 import {ticket} from "../componentes.js";
 
 // Cada estado con su texto: el color nunca es la única pista.
@@ -76,7 +76,7 @@ function ficha(f) {
     ["Sin las mejores (1/2/5)", m.total_sin_mejores ? Object.values(m.total_sin_mejores).map((x) => conSigno(x, 2)).join(" · ") : null],
     ["DSR · PBO", `${m.dsr ?? "—"} · ${m.pbo ?? (m.pbo_nota || "—")}`], ["Variantes probadas", m.n_variantes],
     ["Calidad de datos", m.calidad_datos != null ? `${num(m.calidad_datos * 100, 0)} % con datos frescos` : null],
-    ["Caduca", f.caduca_ts ? new Date(f.caduca_ts * 1000).toLocaleDateString("es-ES") : null],
+    ["Caduca", f.caduca_ts ? `${diaCorto(f.caduca_ts)} UTC` : null],
     ["Último cambio", f.ultima_transicion ? `${f.ultima_transicion.de} → ${f.ultima_transicion.a} (${fecha(f.ultima_transicion.ts)}): ${f.ultima_transicion.motivo}` : "ninguno"],
     ["Motivo del estado", f.motivo], f.motivo_no_promocionable ? ["No promocionable", f.motivo_no_promocionable] : null,
     !f.siguiente && f.sin_puerta ? ["Sin puerta", `${f.sin_puerta}. Las condiciones de abajo solo informan.`] : null,

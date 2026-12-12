@@ -11,7 +11,7 @@ import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
 import {chip, elegirPestana, errorCarga, h, listaDef, pestanaElegida, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {selectorCuenta} from "../cuentas.js";
 import {bot, estado, preferencias} from "../estado.js";
-import {conSigno, corto, duracion, fecha, hace, hay, iso, lado, num, pct, precio, resultado, usd} from "../formato.js";
+import {conSigno, corto, duracion, fecha, hace, hay, iso, lado, nombreDia, num, pct, precio, resultado, usd} from "../formato.js";
 import {ticket} from "../componentes.js";
 import {graficoLinea, graficoVelas} from "../grafico.js";
 import {info} from "../info.js";
@@ -199,15 +199,8 @@ function control(etiqueta, campo, opciones, recargar) {
   return h("label", {}, etiqueta, el);
 }
 
-function dia(ts, ahora) {
-  const t = iso(ts) ?? (Number.isFinite(Number(ts)) ? Number(ts) : null);
-  if (!t) return "Sin fecha";
-  const d = new Date(t * 1000), n = new Date(ahora * 1000);
-  const mismo = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  if (mismo(d, n)) return "Hoy";
-  if (mismo(d, new Date((ahora - 86400) * 1000))) return "Ayer";
-  return d.toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"});
-}
+// F5-01 (A3-U-014): el día es el día UTC (como «Hoy (UTC)» de Inicio y los límites diarios del bot).
+const segundos = (ts) => iso(ts) ?? (Number.isFinite(Number(ts)) && Number(ts) > 0 ? Number(ts) : null);
 
 /** Tira de pulso: una barra por operación cerrada (la más reciente a la derecha). Verde gana, rojo pierde, altura = |R|. */
 function pulso(filas) {
@@ -256,15 +249,19 @@ function filaHistorial(f) {
         h("div", {clase: "sub"}, cerrada && hay(f.r_neto) ? h("span", {}, `${conSigno(f.r_neto, 2)} R`) : null))));
 }
 
-/** Agrupa por día manteniendo el orden del servidor (más reciente primero). */
+/** Agrupa por día UTC de CIERRE (las abiertas, por su apertura), del más reciente al más antiguo. F5-01 (A3-U-014). */
 function porDias(filas) {
   const ahora = estado.datos?.ahora || Date.now() / 1000;
-  const grupos = [];
+  const porClave = new Map();
   for (const f of filas) {
-    const t = dia(f.abierta_ts, ahora);
-    const g = grupos[grupos.length - 1];
-    if (g && g.t === t) g.filas.push(f); else grupos.push({t, filas: [f]});
+    const ts = segundos(f.cerrada_ts) ?? segundos(f.abierta_ts);
+    const t = ts ? nombreDia(ts, ahora) : "Sin fecha";
+    if (!porClave.has(t)) porClave.set(t, {t, ts: ts ?? -1, filas: []});
+    const g = porClave.get(t);
+    g.filas.push(f);
+    g.ts = Math.max(g.ts, ts ?? -1);
   }
+  const grupos = [...porClave.values()].sort((a, b) => b.ts - a.ts);
   return grupos.map((g, k) => {
     const cer = g.filas.filter((f) => f.estado === "cerrada" && hay(f.pnl_neto));
     const neto = cer.length ? cer.reduce((a, f) => a + f.pnl_neto, 0) : null;

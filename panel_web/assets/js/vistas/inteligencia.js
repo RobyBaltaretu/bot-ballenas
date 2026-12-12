@@ -7,7 +7,7 @@
 
 import {chip, h, listaDef, plegable, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {ayuda} from "../info.js";
-import {conSigno, fecha, hace} from "../formato.js";
+import {conSigno, fecha, fechaMin, hace} from "../formato.js";
 
 const NIVEL = {critico: ["crítico", "mal"], alto: ["alto", "aviso"], moderado: ["moderado", "info"], bajo: ["bajo", null],
   irrelevante: ["irrelevante", null], agrupado: ["resumen", null]};
@@ -31,8 +31,7 @@ const DESCONTADO = {conocido: "ya era conocido", programado: "estaba en el calen
 const ACCION = {vigilar: "vigilar", esperar_confirmacion: "esperar confirmación", alerta_riesgo: "alerta de riesgo", ninguna: "ninguna"};
 const NIVEL_FUENTE = {1: ["N1 oficial", "ok"], 2: ["N2 medio", "info"], 3: ["N3 temprana", "aviso"]};
 
-const HORA = new Intl.DateTimeFormat("es-ES", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
-const cuando = (ts) => (ts ? HORA.format(new Date(ts * 1000)) : "—");
+const cuando = fechaMin;           // F5-01 (A3-U-014): «dd/mm hh:mm UTC», como el resto del panel
 function falta(ts, ahora) {
   const s = ts - ahora;
   if (s <= 0) return hace(ts, ahora);

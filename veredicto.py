@@ -26,6 +26,8 @@ import time
 from datetime import datetime, timezone
 from math import sqrt
 
+from compat import num_es      # F5-01 (A3-U-021): coma decimal y «$» en los textos, como el panel
+
 INICIO_TS = datetime(2026, 11, 4, tzinfo=timezone.utc).timestamp()    # periodo 0: la prueba de dos semanas
 FIN_TS = datetime(2026, 11, 19, tzinfo=timezone.utc).timestamp()      # incluye todo el día 18
 ANCLA_TS = datetime(2026, 11, 2, tzinfo=timezone.utc).timestamp()     # lunes 02/11: inicio de la semana 1 y del periodo 1
@@ -214,11 +216,11 @@ def contra_mercado(cerradas):
     bot, corto, largo = bruto - comisiones, -movimiento - comisiones, movimiento - comisiones
     cortos = sum(f["lado"] == "S" for f in filas)
     if bot <= corto:
-        lectura = (f"Las mismas {len(filas)} operaciones, todas cortas, habrían dado {corto:+.2f} $ frente a {bot:+.2f} $ del bot: "
+        lectura = (f"Las mismas {len(filas)} operaciones, todas cortas, habrían dado {num_es(corto, 2, True)} $ frente a {num_es(bot, 2, True)} $ del bot: "
                    "el resultado se explica por la caída del mercado, no por elegir bien la dirección.")
     else:
-        lectura = (f"Las mismas {len(filas)} operaciones, todas cortas, habrían dado {corto:+.2f} $ frente a {bot:+.2f} $ del bot: "
-                   f"elegir la dirección sumó {bot - corto:+.2f} $ (con tan pocas operaciones aún puede ser azar).")
+        lectura = (f"Las mismas {len(filas)} operaciones, todas cortas, habrían dado {num_es(corto, 2, True)} $ frente a {num_es(bot, 2, True)} $ del bot: "
+                   f"elegir la dirección sumó {num_es(bot - corto, 2, True)} $ (con tan pocas operaciones aún puede ser azar).")
     return {"n": len(filas), "bot_usd": round(bot, 2), "todo_corto_usd": round(corto, 2), "todo_largo_usd": round(largo, 2),
             "cortos": cortos, "largos": len(filas) - cortos, "mejor_que_todo_corto": bot > corto,
             "nota": "Sin funding en ninguna de las tres cifras (comisiones iguales).", "lectura": lectura}
@@ -326,17 +328,17 @@ def resumen_determinista(cerradas, desde=None, ahora=None):
                  + (f" ({total['n']} con R" + (f", {desconocidas} sin resultado" if desconocidas else "") + ")."
                     if total["n"] != len(filas) else ".")]
     if total["n"]:
-        hallazgos.append(f"Media {total['r_medio']:+.3f} R; resultado neto {total['pnl_usd']:+.2f} USD.")
+        hallazgos.append(f"Media {num_es(total['r_medio'], 3, True)} R; resultado neto {num_es(total['pnl_usd'], 2, True)} $.")
         ganan = sum(1 for r in rs if r > 0)
         hallazgos.append(f"Ganan {ganan} de {len(rs)} ({100 * ganan / len(rs):.0f} %).")
         if sin_mejores is not None:
-            hallazgos.append(f"Sin las dos mejores, la media queda en {sin_mejores:+.3f} R.")
+            hallazgos.append(f"Sin las dos mejores, la media queda en {num_es(sin_mejores, 3, True)} R.")
     import referencias
     conc = referencias.concentracion([dict(f) for f in filas])          # P02-T05: todo informe revela concentración
     if conc["depende_de_una"]:
         hallazgos.append("El resultado positivo depende de una sola operación: sin ella sería negativo.")
     if conc["n_efectivo"]:
-        hallazgos.append(f"Equivale a {conc['n_efectivo']:.1f} operaciones independientes (concentración).")
+        hallazgos.append(f"Equivale a {num_es(conc['n_efectivo'], 1)} operaciones independientes (concentración).")
     if total["n"] < MIN_OPS_CONTRASTE:
         hallazgos.append(f"Con menos de {MIN_OPS_CONTRASTE} operaciones nada de esto es concluyente.")
     cierres = [f.get("cerrada_ts") for f in filas if f.get("cerrada_ts")]

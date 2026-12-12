@@ -160,7 +160,7 @@ class Taller(unittest.TestCase):
     def test_humano(self):
         self.assertEqual(taller.humano(5), "5 s")
         self.assertEqual(taller.humano(600), "10 min")
-        self.assertEqual(taller.humano(7200), "2.0 h")
+        self.assertEqual(taller.humano(7200), "2,0 h")      # F5-01 (A3-U-021): coma decimal
         self.assertEqual(taller.humano(None), "—")
 
 

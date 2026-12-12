@@ -60,7 +60,8 @@ COMANDOS = ("/pausa", "/reanudar", "/cerrarbot", "/stopmanual", "/tpmanual", "/a
 # F1-02 (A3-U-025): también dar por revisada la parada experimental, con la confirmación escrita.
 COMANDOS_TALLER = ("/aplicarconfig", "/laboratorio", "/investigacion", "/revisarparada")
 CONFIRMACION_CIERRE = "CERRAR-BOT"
-ANTIGUEDAD_MAX_DATOS = 120          # s: más viejo que esto -> "datos desactualizados"
+ANTIGUEDAD_MAX_DATOS = 600          # s: más viejo que esto -> «sin señales». F5-01 (A3-U-004): antes 120, y el panel
+                                    # no podía decir nunca «retrasado» (de 120 a 600 s); ahora el cliente lo distingue.
 
 
 def ruta(nombre):
@@ -1320,6 +1321,31 @@ def _por_que_no_cache(bot, vivo):
         return None
 
 
+_LIM = {"clave": None, "valor": {}}
+
+
+def limites_vigentes(modo):
+    """F5-01 (A3-U-009): límites que rigen AHORA en el modo del bot (riesgo.limites_efectivos con la config y sus
+    valores por defecto): en simulado con «piloto», 3 posiciones y 3 % de riesgo abierto. Para la tira de la cabecera
+    («abiertas n/3 · riesgo x/3 %»). Solo informa; se relee como mucho una vez por minuto."""
+    clave = (modo, int(time.time() // 60))
+    if clave == _LIM["clave"]:
+        return _LIM["valor"]
+    try:
+        import manual
+        from riesgo import limites_efectivos
+        c = manual.cargar(ruta("config.json"))
+        if modo:
+            c = dict(c, modo=modo)
+        r = limites_efectivos(c)
+        valor = {"max_posiciones": r.get("max_posiciones_abiertas"), "riesgo_abierto_max_pct": r.get("riesgo_abierto_max_pct"),
+                 "riesgo_por_operacion_pct": r.get("riesgo_por_operacion_pct")}
+    except Exception:  # noqa: BLE001  (solo presentación)
+        valor = {}
+    _LIM.update(clave=clave, valor=valor)
+    return valor
+
+
 def todos_los_datos():
     bot = leer_json("panel_datos.json", {})
     sistema = leer_json("estado_sistema.json", {})
@@ -1338,6 +1364,7 @@ def todos_los_datos():
         "aprendizaje": datos_aprendizaje(),
         "cerradas": resumen_cerradas(bot.get("modo")),
         "por_que_no": _por_que_no_cache(bot, edad is not None and edad < ANTIGUEDAD_MAX_DATOS),
+        "limites_vigentes": limites_vigentes(bot.get("modo")),
         "resultados_comandos": leer_json("comandos_resultado.json", {}),
     })
 

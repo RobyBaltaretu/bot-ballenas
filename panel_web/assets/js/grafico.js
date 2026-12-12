@@ -3,6 +3,7 @@
 // se estira con preserveAspectRatio="none" y el texto dentro se deformaría); las posiciones, por CSSOM (CSP estricta).
 
 import {h, reemplazar} from "./dom.js";
+import {fechaMin} from "./formato.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -151,14 +152,14 @@ export function graficoVelas(velas, {seg, niveles = [], marcas = [], entrada_t =
     cursorH.style.top = `${fy * 100}%`;
     precioCursor.style.top = `${fy * 100}%`;
     precioCursor.textContent = formato(max - fy * (max - min));
-    const fecha = new Date(tv).toLocaleString("es-ES", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    const fecha = fechaMin(tv / 1000);
     reemplazar(ohlc, h("b", {}, fecha), h("span", {}, `A ${formato(o)}`), h("span", {}, `Máx ${formato(hh)}`),
       h("span", {}, `Mín ${formato(l)}`), h("span", {clase: c >= o ? "sube" : "baja"}, `C ${formato(c)} ${c >= o ? "▲" : "▼"}`));
     ohlc.style.left = `${Math.min(fx * 100, 72)}%`;
     ohlc.classList.toggle("izquierda", fx > .72);
     caja.classList.add("activo");
     if (leyenda) {
-      const hora = new Date(tv).toLocaleString("es-ES", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+      const hora = fechaMin(tv / 1000);
       reemplazar(leyenda, h("span", {clase: "tenue"}, `${hora} · `), `A ${formato(o)} · Máx ${formato(hh)} · Mín ${formato(l)} · `,
         h("strong", {clase: c >= o ? "sube" : "baja"}, `C ${formato(c)}`));
     }

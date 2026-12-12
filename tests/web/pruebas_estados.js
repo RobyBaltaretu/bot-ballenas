@@ -9,12 +9,13 @@
   const ahora = 1_800_000_000;
   const base = {modo: "simulado", ts: ahora - 5, conciliacion_ok: true, conciliacion_ts: ahora - 20, datos_frescos: true, bloqueos: [],
     posiciones: [], sin_stop: {}, congelados: {}, riesgo_liquidacion: {}, externas: [], posiciones_legado: [], cerebro: {}};
-  const d = (bot, extra = {}) => ({ahora, bot, bot_vivo: bot.ts ? ahora - bot.ts < 120 : false, sistema_resumen: {}, ...extra});
+  const d = (bot, extra = {}) => ({ahora, bot, bot_vivo: bot.ts ? ahora - bot.ts < 600 : false, sistema_resumen: {}, ...extra});
   const textos = (x) => ini.atenciones(x).map((a) => a[1]).join(" | ");
 
   ok(ini.atenciones(d(base)).length === 0, "estado sano: nada requiere atención");
   ok(/no ha escrito datos/.test(textos(d({}))), "bot apagado (sin datos)");
   ok(/no da señales/.test(textos(d({...base, ts: ahora - 900}))), "bot parado (datos viejos)");
+  ok(/retrasados/.test(textos(d({...base, ts: ahora - 300}))), "F5-01: datos del bot de 300 s -> retrasados");
   ok(/obsoletos/.test(textos(d({...base, datos_frescos: false}))), "precios obsoletos");
   ok(/stop NO confirmado/.test(textos(d({...base, sin_stop: {ETH: "no hay stop activo"}}))), "stop no confirmado");
   ok(/no cuadra/.test(textos(d({...base, conciliacion_ok: false}))), "conciliación fallida");

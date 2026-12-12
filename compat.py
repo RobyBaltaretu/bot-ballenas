@@ -84,3 +84,26 @@ def evitar_suspension(log=None):
     except Exception as e:  # noqa: BLE001
         if log:
             log.warning("No pude evitar que el ordenador se duerma (%s).", e)
+
+
+def num_es(v, dec=2, signo=False, miles=True):
+    """F5-01 (A3-U-021): número en formato español para los textos que el servidor manda ya escritos al panel (coma
+    decimal, punto de miles y «−» como el panel: formato.js). Así «+36.98 USD» pasa a «+36,98 $» en todos los textos.
+    None -> «—» (un dato ausente nunca es 0)."""
+    if v is None:
+        return "—"
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    if x != x or x in (float("inf"), float("-inf")):
+        return "—"
+    x = round(x, dec)
+    if x == 0:
+        x = 0.0                                   # nunca «−0,00»
+    cuerpo = f"{abs(x):,.{dec}f}" if miles else f"{abs(x):.{dec}f}"
+    cuerpo = cuerpo.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+    if miles and abs(x) < 10000 and "." in cuerpo:  # como Intl es-ES: sin separador de miles por debajo de 10 000
+        cuerpo = cuerpo.replace(".", "", 1) if cuerpo.count(".") == 1 else cuerpo
+    s = "+" if signo and x > 0 else ""
+    return f"{'−' if x < 0 else s}{cuerpo}"

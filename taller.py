@@ -17,7 +17,7 @@ import os
 import shutil
 import time
 
-from compat import leer_json
+from compat import leer_json, num_es
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -87,8 +87,8 @@ def humano(seg):
     if seg < 5400:
         return f"{round(seg / 60)} min"
     if seg < 172800:
-        return f"{seg / 3600:.1f} h"
-    return f"{seg / 86400:.1f} días"
+        return f"{num_es(seg / 3600, 1)} h"           # F5-01 (A3-U-021): «10,9 días», no «10.9 días»
+    return f"{num_es(seg / 86400, 1)} días"
 
 
 def c(id_, grupo, titulo, estado, resumen, detalle, arreglo=None, pasos=None):
@@ -218,7 +218,7 @@ def _motor(sis, ahora):
         lento = p95 is not None and p95 > 30
         est = "mal" if mal else "aviso" if lento or med > 15 else "ok"
         out.append(c("ciclo", "motor", "Ritmo de trabajo", est,
-                     f"Ciclo típico {med:.1f} s (peor 5 %: {'—' if p95 is None else f'{p95:.1f} s'}) · {fall} fallidos de {ciclos}.", det,
+                     f"Ciclo típico {num_es(med, 1)} s (peor 5 %: {'—' if p95 is None else f'{num_es(p95, 1)} s'}) · {fall} fallidos de {ciclos}.", det,
                      arreglo=REINICIAR if est != "ok" else None))
     return out
 
@@ -312,7 +312,7 @@ def _proteccion(sis, bot, ahora):
         out.append(c("liquidacion", "proteccion", "Lejos de la liquidación", "mal", "; ".join(f"{m}: {x}" for m, x in liq.items())[:160], det))
     else:
         out.append(c("liquidacion", "proteccion", "Lejos de la liquidación", "ok" if frac is None or frac < 0.5 else "aviso",
-                     "Ninguna posición cerca." if frac is None else f"Margen de mantenimiento al {frac * 100:.1f} % del valor.", det))
+                     "Ninguna posición cerca." if frac is None else f"Margen de mantenimiento al {num_es(frac * 100, 1)} % del valor.", det))
     # F1-02 (A3-U-025): la parada experimental, con sus motivos, si siguen presentes y cómo revisarla desde este equipo.
     par = bot.get("parada") or {}
     det = ("Si se pasa un límite de pérdida (o, en real, la ejecución falla de forma persistente), todo vuelve a sombra y "

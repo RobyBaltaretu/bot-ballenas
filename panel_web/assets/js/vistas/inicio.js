@@ -1,7 +1,7 @@
 // INICIO, como una app de bolsa: una cifra protagonista (el saldo, rotulado con su modo), su gráfico, lo que requiere
 // atención y la lista de posiciones. Lo secundario (límites, cerebro, camino a real, controles) queda plegado al final.
 
-import {chispa, cifraViva} from "../anim.js";
+import {chispa} from "../anim.js";
 import {SOLO_LECTURA, enviar, esperarResultado, obtener} from "../api.js";
 import {chip, escribiendo, h, pestanasVista, plegable, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {cuentaDeRuta, rutaOperaciones, selectorCuenta} from "../cuentas.js";
@@ -10,6 +10,7 @@ import {estado} from "../estado.js";
 import {conSigno, fecha, frescura, hace, hay, lado, num, pct, precio, resultado, usd} from "../formato.js";
 import {graficoLinea} from "../grafico.js";
 import {info, titulo} from "../info.js";
+import {atenciones, motivosTop} from "../atenciones.js";
 
 let raiz = null;
 let accionEnCurso = null;          // mensaje del último comando enviado (lo confirma el bot)
@@ -22,46 +23,6 @@ let filasPrincipal = null;
 const RECIENTE_CONCILIACION = 300; // s: más vieja que esto -> la protección se muestra como «desconocida»
 const PERIODOS = {"1D": [86400, "en 24 h"], "1S": [7 * 86400, "en 7 días"], Todo: [Infinity, null]};
 
-function atenciones(d) {
-  const b = d.bot || {};
-  const out = [];
-  if (!b.ts) out.push(["mal", "El bot no ha escrito datos", "¿Está apagado? Arranca el bot (INICIAR.bat) y vuelve a mirar."]);
-  else if (!d.bot_vivo) out.push(["mal", "El bot no da señales", `Su última foto es de ${hace(b.ts, d.ahora)}. Puede estar parado o bloqueado.`]);
-  if (b.ts && b.datos_frescos === false) out.push(["aviso", "Precios del mercado obsoletos", "Sin precios frescos el bot no abre operaciones."]);
-  if (b.ts && b.conciliacion_ok === false) out.push(["mal", "La cuenta no cuadra con el registro del bot", "Mira la sección Observabilidad y las alertas."]);
-  for (const [m, motivo] of Object.entries(b.sin_stop || {})) out.push(["mal", `${m}: stop NO confirmado`, motivo]);
-  for (const [m, c] of Object.entries(b.congelados || {})) out.push(["aviso", `${m}: mercado congelado`, c.motivo]);
-  for (const [m, motivo] of Object.entries(b.riesgo_liquidacion || {})) out.push(["mal", `${m}: riesgo de liquidación`, motivo]);
-  // F1-01 / A3-U-023: salida que no se completa (cierre fallido o tiempo máximo vencido).
-  for (const p of b.posiciones || []) {
-    if (p.salida_atascada) out.push(["mal", `${p.moneda}: salida pendiente`, `${p.salida_atascada.motivo}. Mantiene su stop; el bot lo reintenta.`]);
-  }
-  for (const x of b.bloqueos || []) out.push(["aviso", "Entradas nuevas bloqueadas", x]);
-  if ((b.externas || []).length) out.push(["aviso", `${b.externas.length} posición(es) externa(s)`, "El bot no las toca; cuentan como riesgo."]);
-  const sinRiesgo = b.exposicion?.riesgo_desconocido || [];
-  if (sinRiesgo.length) out.push(["mal", `Riesgo desconocido: ${sinRiesgo.join(", ")}`,
-    "No se sabe cuánto arriesga esa posición (falta su stop o su riesgo). El bot no abre nada nuevo hasta saberlo."]);
-  if ((b.posiciones_legado || []).length) out.push(["aviso", "Posiciones antiguas sin identificar", b.posiciones_legado.join(", ")]);
-  if (b.cerebro?.error) out.push(["aviso", "Modelo del cerebro no disponible", b.cerebro.error]);
-  // F1-05 (A3-U-003): días sin entradas con las entradas permitidas.
-  const pq = d.por_que_no;
-  if (pq?.aviso) {
-    const v7 = pq.ventanas?.["7d"] || {};
-    out.push(["aviso", pq.ultima_entrada_ts ? `Sin entradas nuevas desde hace ${num(pq.dias_sin_entradas, 1)} días` : "Sin ninguna entrada registrada",
-      `Las entradas están permitidas, pero en 7 días se descartaron ${v7.rechazadas_operables ?? 0} propuestas operables` +
-      ((v7.motivos || []).length ? `: ${motivosTop(v7.motivos)}.` : ".")]);
-  }
-  const inc = d.sistema_resumen?.incidentes_activos;
-  if (inc) out.push(["mal", `${inc} incidente(s) técnico(s) activo(s)`, h("a", {href: "#/sistema"}, "Ver en Observabilidad")]);
-  return out;
-}
-
-function motivosTop(motivos, n = 3) {
-  return (motivos || []).slice(0, n).map(([m, k]) => `${m} (${k})`).join(", ");
-}
-
-/** F1-05 (A3-U-003): «¿por qué no está operando?» en una línea: última entrada, propuestas de 24 h y sus 3 motivos
- * principales. Solo describe lo que dice el registro de decisiones; no cambia ninguna regla. */
 function porQueNo(d) {
   const pq = d.por_que_no;
   if (!pq) return null;
@@ -152,29 +113,6 @@ function portada(d) {
     periodos,
     h("p", {clase: "muy-tenue"}, modo === "shadow" ? "Valor de configuración: en shadow no hay cuenta."
       : `${modo === "simulado" ? "Dinero ficticio con precios reales · " : ""}saldo leído ${f.texto}`));
-}
-
-/** Tubería de idea a dinero real: cada paso con su cifra y una barra (escala logarítmica) que se va estrechando. */
-function embudo(b) {
-  const inv = b.investigacion || {};
-  const est = b.estrategias || [];
-  const real = est.filter((e) => e.etapa === "real_habilitado").length;
-  const pasos = [
-    ["Ideas", inv.probadas_total, "probadas por la noche"],
-    ["Variantes", inv.variantes_totales, "con el laboratorio"],
-    ["Aspirantes", (inv.aspirantes || []).length, "seguidas en vivo"],
-    ["Superan el lab", b.motor?.validadas ?? 0, "con evidencia"],
-    ["En simulado", est.filter((e) => e.activa).length, "estrategias activas", "destacado"],
-    ["En real", real, "solo con tu aprobación"],
-  ];
-  const max = Math.max(1, ...pasos.map((p) => Number(p[1]) || 0));
-  const ancho = (v) => `${Math.max(3, Math.log10((Number(v) || 0) + 1) / Math.log10(max + 1) * 100)}%`;
-  return h("section", {clase: "embudo", "aria-label": "Tubería: de idea a dinero real"},
-    pasos.map(([etq, v, pie, clase]) => h("div", {clase: ["paso", clase]},
-      h("div", {clase: "etq"}, etq),
-      h("div", {clase: ["v", clase === "destacado" ? "vivo" : null]}, hay(v) && (v || etq !== "En real") ? cifraViva(`embudo.${etq}`, v, (n) => num(n, 0)) : "—"),
-      h("div", {clase: "barra-paso"}, h("span", {estilo: {width: ancho(v)}})),
-      h("div", {clase: "pie"}, pie))));
 }
 
 // ---------------------------------------------------------------- datos lentos de la portada (cada 5 min)
@@ -496,7 +434,7 @@ function pintar() {
       // P09-T01: sin núcleo 3D ni Mesa (decoración sin efecto en las decisiones).
       ["cuenta", "Detalle de la cuenta", () => [portada(d), graves.length ? null : bloqueAtencion(d, at), porQueNo(d), posiciones(d), resumen(d),
         tarjetaAgresiva()]],
-      ["control", "Detalle técnico", () => [h("p", {}, h("a", {href: "#/aprendizaje"}, "Ver ideas, variantes y listón en Investigación →")),
+      ["control", "Detalle técnico", () => [h("p", {}, h("a", {href: "#/estrategias"}, "Ver la tubería de ideas, variantes y listón en Estrategias →")),
         h("div", {clase: "dos-columnas"}, decisiones(d), informeDia(d)), avisosRecientes(d),
         h("div", {clase: "grupo-plegables"}, limites(b), cerebro(b), caminoReal(b), acciones(b))]],
     ], "Secciones de inicio"),

@@ -2,6 +2,7 @@
 // (acierto, R:R, esperanza, operaciones, caída, curva de capital, caída bajo el agua y robustez por meses) y pestañas
 // para cerebro, régimen, cartera y probador. Sin «ganadora» ni «rentable»: los estados son los del laboratorio.
 
+import {cifraViva} from "../anim.js";
 import {obtener} from "../api.js";
 import {chip, errorCarga, h, listaDef, pestanasVista, reemplazar, seccion, tabla, vacio} from "../dom.js";
 import {bot, preferencias} from "../estado.js";
@@ -225,6 +226,31 @@ let raiz = null;
 let firmaPintada = null;
 let labCache = null;
 
+/** Tubería de idea a dinero real (F5-01, A3-U-009: sale de la portada y viene aquí, con las variantes y el listón).
+ *  «Operan en simulado» cuenta las estrategias que PUEDEN abrir (las reglas del bot), no las activas en la config. */
+function embudo(b, operativas) {
+  const inv = b.investigacion || {};
+  const est = b.estrategias || [];
+  const filasOp = operativas?.filas;
+  const operan = Array.isArray(filasOp) ? filasOp.filter((f) => f.opera).length : null;
+  const pasos = [
+    ["Ideas", inv.probadas_total, "probadas por la noche"],
+    ["Variantes", inv.variantes_totales, `listón t ≥ ${num(inv.t_requerido, 2)}`],
+    ["Aspirantes", (inv.aspirantes || []).length, "seguidas en vivo"],
+    ["Superan el lab", b.motor?.validadas ?? 0, "con evidencia"],
+    ["Operan en simulado", operan, `de ${est.length} estrategias`, "destacado"],
+    ["En real", est.filter((e) => e.etapa === "real_habilitado").length, "solo con tu aprobación"],
+  ];
+  const max = Math.max(1, ...pasos.map((p) => Number(p[1]) || 0));
+  const ancho = (v) => `${Math.max(3, Math.log10((Number(v) || 0) + 1) / Math.log10(max + 1) * 100)}%`;
+  return h("section", {clase: "embudo", "aria-label": "Tubería: de idea a dinero real"},
+    pasos.map(([etq, v, pie, clase]) => h("div", {clase: ["paso", clase]},
+      h("div", {clase: "etq"}, etq),
+      h("div", {clase: ["v", clase === "destacado" ? "vivo" : null]}, hay(v) ? cifraViva(`embudo.${etq}`, v, (n) => num(n, 0)) : "—"),
+      h("div", {clase: "barra-paso"}, h("span", {estilo: {width: ancho(v)}})),
+      h("div", {clase: "pie"}, pie))));
+}
+
 async function pintar() {
   const b = bot();
   let errLab = null;
@@ -244,6 +270,7 @@ async function pintar() {
     h("nav", {clase: "atajos", "aria-label": "Experimentos"},
       h("a", {clase: "atajo atajo-agresiva", href: "#/agresiva"}, h("strong", {}, "Cuenta agresiva →"), h("small", {}, "experimento aparte: su cuenta, su sombra y su historia")),
       h("a", {clase: "atajo", href: "#/liga"}, h("strong", {}, "Liga de estrategias →"), h("small", {}, "la escalera de puertas: qué le falta a cada una"))),
+    embudo(b, lab.operativas),
     pestanasVista("estrategias", [
       ["opera", "Qué se opera", () => operativas(lab.operativas) || vacio("El bot aún no ha informado de sus estrategias.")],
       ["lista", "Laboratorio", () => seccion(titulo("Qué dice el laboratorio", "Cómo leer esta lista", ...AYUDA_LISTA),

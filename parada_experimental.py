@@ -5,7 +5,10 @@ borrando estado.json, ni cambiando la hora del equipo.
 Cuándo salta (cualquiera):
   - pérdida del día ≥ riesgo.perdida_diaria_max_pct, de la semana ≥ perdida_semanal_max_pct, caída desde el máximo ≥
     drawdown_max_pct (los mismos límites que ya bloqueaban entradas, pero ahora la parada PERSISTE);
-  - error operativo: la ejecución se ha degradado (demasiados errores seguidos);
+  - error operativo: la ejecución se ha degradado (demasiados errores seguidos). SOLO EN REAL desde F1-02 (A2-E-008):
+    en simulado un corte de red de ~75 s degradaba la ejecución y dejaba TODAS las entradas paradas hasta una revisión
+    manual, aunque la red volviera. En simulado la ejecución degradada sigue bloqueando entradas mientras dura
+    (bot.bloqueos_entrada), pero ya no deja una parada persistente;
   - divergencia: la conciliación del PnL atribuido con el valor de la cuenta se sale de su tolerancia.
 
 Dónde vive: en el LEDGER (registro append-only, la verdad contable), como eventos «alerta» con
@@ -16,8 +19,9 @@ ACTIVADA, REVISADA = "activada", "revisada"
 CONFIRMACION = "CONFIRMAR-REVISION"
 
 
-def motivos(estado, equity, cfg, limites, degradado=None, conciliacion=None):
-    """Motivos para parar: {clave: texto} (vacío = nada que parar). Claves: dia, semana, caida, error, divergencia."""
+def motivos(estado, equity, cfg, limites, degradado=None, conciliacion=None, modo=None):
+    """Motivos para parar: {clave: texto} (vacío = nada que parar). Claves: dia, semana, caida, error, divergencia.
+    «error» solo cuenta en real (modo explícito o, si no se da, cfg["modo"])."""
     r = limites or cfg["riesgo"]
     out = {}
     if equity and equity > 0:
@@ -28,7 +32,7 @@ def motivos(estado, equity, cfg, limites, degradado=None, conciliacion=None):
             out["semana"] = f"pérdida de la semana {(equity / ini_s - 1) * 100:.1f} % (límite −{r['perdida_semanal_max_pct']} %)"
         if mx and (1 - equity / mx) * 100 >= r["drawdown_max_pct"]:
             out["caida"] = f"caída desde el máximo {(1 - equity / mx) * 100:.1f} % (límite {r['drawdown_max_pct']} %)"
-    if degradado:
+    if degradado and (modo or (cfg or {}).get("modo")) == "real":
         out["error"] = f"error operativo: {degradado}"
     if conciliacion and conciliacion.get("fuera_de_tolerancia"):
         out["divergencia"] = f"divergencia de la conciliación: {conciliacion.get('diferencia_usd')} USD"

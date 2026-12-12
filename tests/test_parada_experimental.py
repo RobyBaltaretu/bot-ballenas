@@ -15,8 +15,12 @@ class Logica(unittest.TestCase):
         c = config()
         est = {"saldo_inicio_dia": 100, "saldo_inicio_semana": 100, "saldo_maximo": 140}
         m = pe.motivos(est, 90, c, c["riesgo"], degradado="5 errores", conciliacion={"fuera_de_tolerancia": True,
-                                                                                    "diferencia_usd": -20})
+                                                                                    "diferencia_usd": -20}, modo="real")
         self.assertEqual(sorted(m), ["caida", "dia", "divergencia", "error"])
+        # F1-02 (A2-E-008): en simulado un error de ejecución no deja una parada persistente.
+        m = pe.motivos(est, 90, c, c["riesgo"], degradado="5 errores", conciliacion={"fuera_de_tolerancia": True,
+                                                                                    "diferencia_usd": -20}, modo="simulado")
+        self.assertEqual(sorted(m), ["caida", "dia", "divergencia"])
 
     def test_estado_desde_el_ledger_y_reconocidos(self):
         import tempfile
@@ -69,7 +73,7 @@ class EnElBot(tb.BotShadowYSimulado):
         self.assertTrue(b._parada_experimental(eq)["activa"])
         b.ejecutar_comando({"cmd": "/revisarparada", "args": [pe.CONFIRMACION], "origen": "panel"})
         self.assertFalse(b._parada_experimental(eq)["activa"])     # la caída sigue, pero ya se revisó
-        b.ej.degradado = "errores seguidos"
+        b.estado["saldo_inicio_dia"] = eq * 2                     # pérdida del día del 50 %: motivo nuevo
         self.assertTrue(b._parada_experimental(eq)["activa"])      # un motivo nuevo vuelve a parar
 
 

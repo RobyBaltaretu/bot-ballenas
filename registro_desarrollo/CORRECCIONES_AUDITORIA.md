@@ -20,7 +20,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | 0.3 | A1-Q-022 (decisión), A1-Q-003 (parte), A3-U-003 (parte) | hecha | d0f16bb | cambia (config: riesgo, filtros_entrada; bot.py, ledger.py, gestor.py) |
 
 | F0-02 + F0-04 | A2-S-004, A3-U-017, A2-S-001 | hecha (un solo commit: tocan las mismas líneas de `panel.py`) | 8c4ba31 | no (panel.py y panel.hosts_permitidos son «sin efecto») |
-| F1-01 | A2-E-001, A3-U-023 | hecha | (ver git log: «F1-01») | cambia (gestor.py, bot.py, config `ordenes`) |
+| F1-01 | A2-E-001, A3-U-023 | hecha | 68737fb | cambia (gestor.py, bot.py, config `ordenes`) |
+| F1-02 | A2-E-008, A2-E-014, A3-U-025, A2-S-007 | hecha | (ver git log: «F1-02») | cambia (bot.py, parada_experimental.py; panel.py, taller.py y alertas.py son «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -59,7 +60,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 hecha; siguiente F1-02 (parada experimental proporcionada y visible).
+- Fase 1: F1-01 y F1-02 hechas; siguiente F1-04 (Taller), según el orden del handoff (F1-02 → F1-04 → F1-05).
 
 ## Notas por tarea
 
@@ -106,3 +107,30 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   «Salidas pendientes».
 - No reduce entradas: solo congela la moneda cuya salida lleva 5 fallos (ya tiene posición: no se podría abrir otra).
 - Pruebas: `tests/test_salidas_pendientes.py` (7; 4 fallan con la lógica anterior). Batería: 1564 OK.
+
+### F1-02 · Parada experimental
+
+- Antes (`F1-02_antes.txt`): `2A_parada_por_degradado.py` → `parada_activa_tras_recuperarse: true` en simulado (5
+  lecturas 502 bastaban). `A2_rc_parada_invisible.py` → `panel_operando: true`, `panel_bloqueos: []`, sin clave
+  `parada`. Ojo: ese script lee `./panel_datos.json` (la copia vieja del repositorio), no el que escribe el bot de la
+  prueba; se pasó también una variante que lee `bot.RUTA_PANEL` (`scratchpad/A2_rc_parada_invisible_ruta.py`): antes
+  `operando: true` y sin `parada`; después `operando: false`, el bloqueo la nombra y hay `parada`.
+- Después (`F1-02_despues.txt`): `parada_activa_tras_recuperarse: false`, `motivos: {}`.
+- `parada_experimental.motivos(..., modo=)`: el motivo «error» (ejecución degradada) solo cuenta en REAL. En simulado
+  la ejecución degradada sigue bloqueando entradas mientras dura (`bloqueos_entrada`), pero ya no deja una parada
+  persistente. En real, igual que antes. Las pruebas antiguas que usaban «error» en simulado se cambiaron: una pide
+  `modo="real"` y otra usa la pérdida del día como motivo nuevo.
+- `bot.bloqueos` (lo publicado) incluye «parada experimental activa (revisión pendiente): … Revísala en el Taller»
+  (antes el panel decía «operando» y «sin bloqueos»). Las candidatas se rechazan exactamente igual que antes.
+  `panel_datos.parada` = {activa, desde, motivos, actuales, confirmacion}.
+- `/revisarparada` en `panel.COMANDOS` y `COMANDOS_TALLER` (solo desde este equipo; el panel exige
+  `confirmacion: CONFIRMAR-REVISION` y la pasa al bot, que la vuelve a comprobar). Taller → Protección → «Sin parada
+  experimental» con los motivos, si siguen presentes y el botón «Dar por revisada» (hay que escribir la palabra).
+- Alertador (A2-S-007): el sumidero escribe SIEMPRE en el log, en las alertas del panel y en el feed (`alerta`,
+  fuente `alertador`), además de Telegram si está configurado. `bot._vigilar_alertas` (cada ciclo) da a cada tipo del
+  catálogo su condición (`_condiciones_alerta`): 60 s de gracia, como mucho una vez cada 10 min y un «resuelta» al
+  desaparecer. «hash» sale del catálogo: esa comprobación es de arranque en real (`cerrojo_real`) y el bot no llega a
+  arrancar. Prueba que recorre el catálogo.
+- No reduce entradas: quita una parada injustificada; lo demás solo informa.
+- Pruebas: `tests/test_parada_visible.py` (6, todas fallan con el código anterior). `test_panel_web` amplía su lista
+  cerrada de comandos con `/revisarparada`. Batería: 1570 OK.

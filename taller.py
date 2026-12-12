@@ -230,6 +230,25 @@ def _proteccion(sis, bot, ahora):
     else:
         out.append(c("liquidacion", "proteccion", "Lejos de la liquidación", "ok" if frac is None or frac < 0.5 else "aviso",
                      "Ninguna posición cerca." if frac is None else f"Margen de mantenimiento al {frac * 100:.1f} % del valor.", det))
+    # F1-02 (A3-U-025): la parada experimental, con sus motivos, si siguen presentes y cómo revisarla desde este equipo.
+    par = bot.get("parada") or {}
+    det = ("Si se pasa un límite de pérdida (o, en real, la ejecución falla de forma persistente), todo vuelve a sombra y "
+           "se queda así hasta que una persona lo revise. No se levanta sola, ni al reiniciar.")
+    if par.get("activa"):
+        mot = par.get("motivos") or {}
+        actuales = par.get("actuales") or {}
+        siguen = [k for k in mot if k in actuales]
+        texto = "; ".join(mot.values()) or "sin motivo registrado"
+        texto += (" · Ya no se cumple ninguno de esos motivos." if not siguen else
+                  f" · Siguen presentes: {', '.join(siguen)}.")
+        out.append(c("parada", "proteccion", "Sin parada experimental", "mal", texto[:300], det,
+                     arreglo={"tipo": "comando", "cmd": "/revisarparada", "etiqueta": "Dar por revisada",
+                              "confirma": "Las entradas vuelven a abrirse si lo permiten las demás reglas. Un motivo ya "
+                                          "revisado no vuelve a parar mientras siga; uno nuevo, sí.",
+                              "escribir": par.get("confirmacion") or "CONFIRMAR-REVISION"},
+                     pasos=["Lee los motivos y comprueba la cuenta antes de darla por revisada."]))
+    elif "parada" in bot:
+        out.append(c("parada", "proteccion", "Sin parada experimental", "ok", "No hay ninguna parada activa.", det))
     bloq = bot.get("bloqueos") or []
     pausa = "pausa manual" in bloq
     det = "Un bloqueo impide abrir operaciones nuevas (pérdida diaria, caída máxima, datos viejos, pausa…). Las abiertas siguen protegidas."

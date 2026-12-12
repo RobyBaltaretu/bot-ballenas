@@ -9,7 +9,7 @@ import unittest
 import taller
 
 AHORA = 1_800_000_000.0
-SEGUROS = {"/reanudar", "/aplicarconfig", "/laboratorio", "/investigacion"}
+SEGUROS = {"/reanudar", "/aplicarconfig", "/laboratorio", "/investigacion", "/revisarparada"}
 
 
 def sano():

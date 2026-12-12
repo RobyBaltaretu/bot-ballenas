@@ -8,7 +8,7 @@ import {chip, errorCarga, h, reemplazar, seccion, vacio} from "../dom.js";
 import {hace} from "../formato.js";
 import {abrirDialogo, ayuda} from "../info.js";
 
-const PERMITIDOS = ["/reanudar", "/aplicarconfig", "/laboratorio", "/investigacion"];
+const PERMITIDOS = ["/reanudar", "/aplicarconfig", "/laboratorio", "/investigacion", "/revisarparada"];
 const NOMBRE_ESTADO = {ok: "En orden", aviso: "Revisar", mal: "Falla", desconocido: "Sin comprobar", pendiente: "Pendiente tuyo"};
 const ICONO = {ok: "✓", aviso: "!", mal: "✕", desconocido: "?", pendiente: "○"};
 
@@ -57,7 +57,7 @@ async function revisar({silencioso = false} = {}) {
 }
 
 // ---------------------------------------------------------------- arreglar y comprobar
-async function arreglar(chk) {
+async function arreglar(chk, confirmacion = null) {
   const a = chk.arreglo;
   if (!a || !PERMITIDOS.includes(a.cmd) || s.trabajando.has(chk.id)) return;
   s.trabajando.add(chk.id);
@@ -70,7 +70,7 @@ async function arreglar(chk) {
     pintar();
     setTimeout(pintar, 25000);                       // la tarjeta resuelta se queda unos segundos y luego se retira
   };
-  const r = await enviar("/api/comando", {cmd: a.cmd});
+  const r = await enviar("/api/comando", confirmacion ? {cmd: a.cmd, confirmacion} : {cmd: a.cmd});
   if (!r.ok) return fin(`no se pudo (${r.error || "error"})`, "e-mal");
   s.hechos[chk.id] = {paso: "El bot la ha recibido; esperando su confirmación…"};
   pintar();
@@ -95,8 +95,18 @@ async function arreglar(chk) {
 
 function pedirConfirmacion(chk) {
   const a = chk.arreglo;
-  abrirDialogo(a.etiqueta, h("p", {}, a.confirma), h("p", {clase: "muy-tenue"}, "Después se vuelve a revisar solo para comprobar que ha funcionado."),
-    h("div", {clase: "acciones"}, h("button", {type: "button", clase: "primario", onClick: () => { document.getElementById("dialogo").close(); arreglar(chk); }}, "Sí, hazlo"),
+  // F1-02: un arreglo con «escribir» (p. ej. dar por revisada la parada experimental) exige teclear esa palabra.
+  const campo = a.escribir ? h("input", {type: "text", autocomplete: "off", spellcheck: "false", "aria-label": `Escribe ${a.escribir}`,
+    onInput: (e) => { boton.disabled = e.target.value.trim() !== a.escribir; }}) : null;
+  const boton = h("button", {type: "button", clase: "primario", disabled: a.escribir ? true : null, onClick: () => {
+    if (a.escribir && campo.value.trim() !== a.escribir) return;
+    document.getElementById("dialogo").close();
+    arreglar(chk, a.escribir ? a.escribir : null);
+  }}, "Sí, hazlo");
+  abrirDialogo(a.etiqueta, h("p", {}, a.confirma),
+    a.escribir ? h("label", {}, h("span", {}, `Para confirmar, escribe ${a.escribir}: `), campo) : null,
+    h("p", {clase: "muy-tenue"}, "Después se vuelve a revisar solo para comprobar que ha funcionado."),
+    h("div", {clase: "acciones"}, boton,
       h("button", {type: "button", onClick: () => document.getElementById("dialogo").close()}, "Cancelar")));
 }
 

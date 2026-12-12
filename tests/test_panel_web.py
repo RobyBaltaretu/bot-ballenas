@@ -169,6 +169,7 @@ class CodigoDelNavegador(PanelWeb.__mro__[2]):         # unittest.TestCase (sin 
             m = re.search(r"const PERMITIDOS = \[([^\]]*)\]", fh.read())
         taller = set(re.findall(r"/[a-z]+", m.group(1)))
         self.assertTrue(taller <= set(panel.COMANDOS_TALLER) | {"/reanudar"}, taller)
+        # F1-02 (A3-U-025): /revisarparada se añadió a propósito (solo desde este equipo y con la confirmación escrita).
         self.assertEqual(comandos | taller, {"/pausa", "/reanudar", "/cerrarbot", "/stopmanual", "/tpmanual",
-                                             "/aplicarconfig", "/laboratorio", "/investigacion"})
+                                             "/aplicarconfig", "/laboratorio", "/investigacion", "/revisarparada"})
         self.assertEqual(json.loads(json.dumps(sorted(panel.COMANDOS))), sorted(comandos | taller))

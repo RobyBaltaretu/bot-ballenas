@@ -16,10 +16,12 @@ CATALOGO = {
     "huerfana": ("aviso", "Hay una orden o posición que el bot no reconoce: revísala a mano."),
     "limite": ("aviso", "Se ha alcanzado un límite de riesgo: el bot no abre nada nuevo."),
     "error_persistente": ("grave", "La ejecución lleva varios errores seguidos: revisa el registro."),
-    "hash": ("grave", "El código o la configuración no coinciden con lo aprobado: no se opera en real."),
     "divergencia": ("aviso", "El PnL atribuido no coincide con la cuenta: revisa la conciliación."),
     "parada_experimental": ("grave", "Parada experimental: revisa la causa y envía /revisarparada CONFIRMAR-REVISION."),
 }
+# F1-02 (A2-S-007): «hash» salió del catálogo. Un código o una configuración que no coinciden con lo aprobado se
+# comprueban al ARRANCAR en real (cerrojo_real.confirmacion_valida), y el bot no llega a arrancar: no hay un bot en
+# marcha que pueda emitir esa alerta. Cada tipo que queda tiene su condición en bot._condiciones_alerta (prueba).
 ORDEN = {"aviso": 1, "grave": 2}
 
 

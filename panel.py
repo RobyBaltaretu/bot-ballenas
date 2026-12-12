@@ -46,16 +46,19 @@ from feed import TIPOS as TIPOS_FEED
 from feed import LectorFeed, filtro_desde_parametros
 from ledger import VIAS, Ledger, sumable_al_principal
 from observabilidad import COMPONENTES, leer_logs_estructurados, ocultar_secretos
+import parada_experimental
 import veredicto
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MAX_CUERPO = 4096
 MAX_CUERPO_CONFIG = 16384
 MAX_POST_MINUTO = 10
-COMANDOS = ("/pausa", "/reanudar", "/cerrarbot", "/stopmanual", "/tpmanual", "/aplicarconfig", "/laboratorio", "/investigacion")
+COMANDOS = ("/pausa", "/reanudar", "/cerrarbot", "/stopmanual", "/tpmanual", "/aplicarconfig", "/laboratorio", "/investigacion",
+            "/revisarparada")
 # Arreglos del Taller (18/11/2026): reinicio ordenado y lanzar laboratorio o investigación. Solo desde ESTE equipo (nunca
 # por el túnel, ni con clave): no tocan dinero, límites ni modo, pero son acciones y no deben estar al alcance de fuera.
-COMANDOS_TALLER = ("/aplicarconfig", "/laboratorio", "/investigacion")
+# F1-02 (A3-U-025): también dar por revisada la parada experimental, con la confirmación escrita.
+COMANDOS_TALLER = ("/aplicarconfig", "/laboratorio", "/investigacion", "/revisarparada")
 CONFIRMACION_CIERRE = "CERRAR-BOT"
 ANTIGUEDAD_MAX_DATOS = 120          # s: más viejo que esto -> "datos desactualizados"
 
@@ -1730,6 +1733,11 @@ class Manejador(BaseHTTPRequestHandler):
                 return self._json(409, {"ok": False, "error": "las posiciones del bot han cambiado: revisa el alcance",
                                         "alcance": alcance})
             orden.update(confirmacion=CONFIRMACION_CIERRE, alcance=alcance)
+        if cmd == "/revisarparada":
+            # El bot vuelve a exigir la confirmación y comprueba que haya una parada activa.
+            if cuerpo.get("confirmacion") != parada_experimental.CONFIRMACION:
+                return self._json(400, {"ok": False, "error": f"escribe {parada_experimental.CONFIRMACION} para confirmar"})
+            orden.update(args=[parada_experimental.CONFIRMACION])
         if cmd in ("/stopmanual", "/tpmanual"):
             # Stop u objetivo a mano de UNA posición del bot (solo simulado: lo vuelve a comprobar el bot, que además
             # valida el lado del precio y que el stop no sea más lejano que el inicial). El panel solo filtra la forma.

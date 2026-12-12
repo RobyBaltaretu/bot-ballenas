@@ -674,7 +674,7 @@ class Bot:
         cp = getattr(self, "conciliacion_pnl", None) or {}
         m = parada_experimental.motivos(self.estado, equity, self.c, limites_efectivos(self.c), self.ej.degradado,
                                         {"fuera_de_tolerancia": cp.get("estado") == "diferencia",
-                                         "diferencia_usd": cp.get("diferencia")})
+                                         "diferencia_usd": cp.get("diferencia")}, modo=self.modo)
         self._parada["reconocidos"] = set(self._parada.get("reconocidos") or set()) & set(m)
         if not self._parada["activa"]:
             nuevas = parada_experimental.nuevos(m, self._parada["reconocidos"])
@@ -690,17 +690,99 @@ class Bot:
         self._parada["actuales"] = m
         return self._parada
 
+    @staticmethod
+    def _bloqueo_parada(parada):
+        if not (parada or {}).get("activa"):
+            return []
+        return [f"parada experimental activa (revisión pendiente): {'; '.join((parada.get('motivos') or {}).values())}. "
+                f"Revísala en el Taller (Protección) o con /revisarparada {parada_experimental.CONFIRMACION}"]
+
+    def _parada_panel(self):
+        """F1-02: la parada experimental para el panel y el Taller: {activa, desde, motivos, actuales, confirmacion}."""
+        p = getattr(self, "_parada", None) or {}
+        return {"activa": bool(p.get("activa")), "desde": p.get("desde"), "motivos": dict(p.get("motivos") or {}),
+                "actuales": dict(p.get("actuales") or {}), "confirmacion": parada_experimental.CONFIRMACION}
+
     def _alertador(self):
-        """P09-T05: alertas accionables (deduplicadas, con escalado y aviso de resuelta) hacia Telegram o el log."""
+        """P09-T05: alertas accionables (deduplicadas, con escalado y aviso de resuelta). F1-02 (A2-S-007): además de
+        Telegram (si está configurado) van SIEMPRE al log, a las alertas del panel y al feed; antes, sin Telegram, se
+        perdían."""
         if getattr(self, "_alertas", None) is None:
             def sumidero(texto, gravedad):
+                texto = ocultar_secretos(texto)
+                sev = "error" if gravedad == "grave" else "aviso" if gravedad == "aviso" else "info"
+                (log_sis.error if sev == "error" else log_sis.warning if sev == "aviso" else log_sis.info)("%s", texto)
+                if sev in ("aviso", "error"):
+                    self.alertas.append((time.time(), sev, texto, None))
+                    del self.alertas[:-200]
+                feed = getattr(self, "feed", None)
+                if feed is not None:
+                    try:
+                        feed.publicar("alerta", fuente="alertador", estado=gravedad, detalle=texto[:500])
+                    except Exception as e:  # noqa: BLE001
+                        log_sis.warning("feed (alertador): %s", e)
                 tg = getattr(self, "tg", None)
                 if tg is not None:
-                    tg.enviar(texto, "error" if gravedad == "grave" else "aviso" if gravedad == "aviso" else "info")
-                else:
-                    log_sis.warning("%s", texto)
+                    tg.enviar(texto, sev)
             self._alertas = alertas.Alertador(sumidero)
         return self._alertas
+
+    # F1-02 (A2-S-007): cada tipo del catálogo del Alertador tiene aquí su condición. Una condición tiene que durar
+    # ALERTA_GRACIA_S para avisar (así un arranque o un ciclo malo no avisan) y se reevalúa como mucho cada
+    # ALERTA_CADA_S; cuando desaparece, el Alertador manda UN aviso de «resuelta».
+    ALERTA_GRACIA_S, ALERTA_CADA_S = 60, 600
+
+    def _condiciones_alerta(self, eq):
+        """{(tipo, clave): texto} de lo que ahora mismo merece una alerta accionable."""
+        out = {}
+        frescos = self.datos_frescos()
+        if not frescos:
+            out[("datos_caducados", "")] = "precios del mercado obsoletos o no disponibles"
+        if not self.conciliacion_ok:
+            out[("descuadre", "")] = "la conciliación con la cuenta está pendiente o ha fallado"
+        if self.gestor:
+            for m, motivo in self.gestor.sin_stop.items():
+                out[("stop_ausente", m)] = f"{m}: stop no verificado ({motivo})"
+            inf = self.gestor.ultimo_informe or {}
+            for p in inf.get("externas", []):
+                out[("huerfana", p.get("moneda", "?"))] = f"posición que el bot no reconoce en {p.get('moneda')}"
+            for o in inf.get("ordenes_externas", []):
+                out.setdefault(("huerfana", o.get("moneda", "?")), f"orden que el bot no reconoce en {o.get('moneda')}")
+        lim = bloqueos_duros(self.estado, eq, self.c, limites_efectivos(self.c), time.time()) if eq else []
+        if lim:
+            out[("limite", "")] = "; ".join(lim)
+        if self.ej.degradado:
+            out[("error_persistente", "")] = f"ejecución degradada: {self.ej.degradado}"
+        cp = getattr(self, "conciliacion_pnl", None) or {}
+        if cp.get("estado") == "diferencia":
+            out[("divergencia", "")] = f"el PnL atribuido no cuadra con la cuenta ({cp.get('diferencia')} USD)"
+        par = getattr(self, "_parada", None) or {}
+        if par.get("activa"):
+            out[("parada_experimental", "")] = "; ".join((par.get("motivos") or {}).values())
+        return out
+
+    def _vigilar_alertas(self, eq=None, ahora=None):
+        ahora = ahora or time.time()
+        if not hasattr(self, "_alerta_cond"):
+            self._alerta_cond = {}
+        try:
+            cond = self._condiciones_alerta(eq if eq is not None else self.equity()[0])
+        except Exception as e:  # noqa: BLE001
+            log_sis.warning("No pude evaluar las alertas: %s", e)
+            return
+        al = self._alertador()
+        for k, texto in cond.items():
+            d = self._alerta_cond.setdefault(k, {"desde": ahora, "ultima": None})
+            # La parada ya avisa al activarse (_parada_experimental); aquí solo se repite o se resuelve.
+            if k[0] == "parada_experimental" and d["ultima"] is None and k in al.activas:
+                d["ultima"] = ahora
+            if ahora - d["desde"] >= self.ALERTA_GRACIA_S and (d["ultima"] is None or ahora - d["ultima"] >= self.ALERTA_CADA_S):
+                d["ultima"] = ahora
+                al.emitir(k[0], k[1], texto)
+        for k in list(self._alerta_cond):
+            if k not in cond:
+                self._alerta_cond.pop(k)
+                al.resolver(k[0], k[1])
 
     def bloqueos_entrada(self, equity):
         motivos = []
@@ -862,6 +944,7 @@ class Bot:
                 log_op.exception("Error al ampliar ganadoras: %s", e)
             self._vigilar_salidas()
         self._cerrar_huerfanas()
+        self._vigilar_alertas(eq)                 # F1-02 (A2-S-007): alertas accionables al log, panel, feed y Telegram
         self._conciliar_pnl()
         self._evaluar_liga()
         self._vigilar_limite_direccion()
@@ -910,13 +993,16 @@ class Bot:
             self.motor.refrescar_funding(self.info)
             self.procesar_candidatas(candidatas)
         else:
-            self.bloqueos = self.bloqueos_entrada(self.equity()[0])     # el panel no debe quedarse con el último aviso
+            eq = self.equity()[0]                                       # el panel no debe quedarse con el último aviso
+            self.bloqueos = self.bloqueos_entrada(eq) + self._bloqueo_parada(self._parada_experimental(eq))
 
     def procesar_candidatas(self, candidatas):
         eq, libre = self.equity()
         bloqueos = self.bloqueos_entrada(eq)
-        self.bloqueos = bloqueos
         parada = self._parada_experimental(eq)                      # P08-T03
+        # F1-02 (A2-E-014): la parada se publica como bloqueo (antes el panel decía «operando» y «sin bloqueos»). Solo
+        # se añade a lo PUBLICADO: las candidatas se rechazan por la parada igual que antes, más abajo.
+        self.bloqueos = bloqueos + self._bloqueo_parada(parada)
         lim = limites_efectivos(self.c)
         aprobadas = []
         for cand in candidatas:
@@ -1989,6 +2075,7 @@ class Bot:
                 "margen_usado": (cta or {}).get("margen_usado"), "margen_mantenimiento": (cta or {}).get("mantenimiento"),
                 "saldo_inicial": e.get("saldo_inicial", eq), "saldo_inicio_dia": ini_d, "saldo_maximo": mx,
                 "ops_hoy": e.get("ops_hoy", 0), "operando": not self.bloqueos, "bloqueos": self.bloqueos,
+                "parada": self._parada_panel(),
                 "posiciones": posiciones, "externas": externas, "posiciones_legado": list(e.get("posiciones_legado", {})),
                 "ordenes_externas": inf.get("ordenes_externas", []), "sin_stop": dict(self.gestor.sin_stop) if self.gestor else {},
                 "congelados": self.ej.congelados, "exposicion": expo, "limites": limites, "alertas": alertas,

@@ -19,7 +19,7 @@ class Alertas(unittest.TestCase):
         for tipo, (gravedad, accion) in alertas.CATALOGO.items():
             self.assertIn(gravedad, alertas.ORDEN, tipo)
             self.assertTrue(accion.strip(), tipo)
-        for tipo in ("datos_caducados", "descuadre", "stop_ausente", "huerfana", "limite", "error_persistente", "hash",
+        for tipo in ("datos_caducados", "descuadre", "stop_ausente", "huerfana", "limite", "error_persistente",
                      "divergencia"):
             self.assertIn(tipo, alertas.CATALOGO)
 

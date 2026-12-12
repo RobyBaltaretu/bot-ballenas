@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1613 (auditoría integral, fase 1, 12/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1739 (auditoría integral, fase 2, 12/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -975,6 +975,42 @@ Pedida por Roberto: que el bot vuelva a operar y corregir los defectos de la aud
   `registro/cambios_config.jsonl`); los errores de validación ya no salen troceados (`ErrorConfig.errores`).
 - Ninguna tarea reduce las entradas del simulado. Cambia la huella (laboratorio, motor, bot, gestor, ledger, papel,
   parada_experimental, config). Al desplegar: `/aplicarconfig` (no toca `piloto_real`) y reiniciar el panel. 1613 pruebas.
+
+## Auditoría integral de diciembre: fase 2 y parte de la 3 (12/12/2026, misma rama)
+
+Detalle, cifras de antes y después y pruebas de cada tarea en `registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Ninguna
+tarea reduce las entradas del simulado. Cambia la huella (laboratorio, validacion, promocion, estrategia, senales, motor,
+bot, liga, cerebro, cerebro_vivo, mercado_unificado, papel, preregistro, seleccion, manifiesto_datos, configuracion).
+
+- **F2-03** una utilidad estadística: `validacion.ic_por_bloques` / `bootstrap_dias` (IC por días; «concluyente» con
+  ≥ 30 días) y `dsr_por_dias` con las 27 familias en laboratorio y liga (`liga_politica` v2, mismos umbrales). El
+  estudio de régimen da IC por días; el filtro de régimen queda «de criterio» hasta repetirlo en el PC.
+- **F2-01** `laboratorio.FiltroProduccion` + `poblacion_produccion`: la población que se opera (filtros, piloto, cartera
+  de 3 huecos); `promocion.requisitos_apta` la exige. **F2-02** `SimSalida.paso_fino`: las velas de 4 h se recorren con
+  las de 1 h (`VELAS_FINAS`, `finas_de`); `estudio_salidas.sensibilidad_intrabar`.
+- **F2-04** `fuerza_4h` opera la fase 0; las fases 14…70 solo en sombra (`fuerza_fase<N>_4h`) y en `estudio_fases`;
+  `estudio_salidas.breakeven_en_tp1` mide el sin pérdidas de ruptura (decide Roberto). **F2-05** carry: el laboratorio
+  juzga la regla operada (`carry_regla_operada`, rentabilidad por día de calendario); la del 20 %/año, solo prerregistro.
+- **F2-06** agresiva v6 (`apal_con_stop`: la liquidación nunca antes que el stop), controles `CTR-`/`AZA-`
+  (`control_cerrado`), `sesgo_disparo`, `por_version`, `agresiva.historia --universo hl` y `--sin-techo-stop` (cifras
+  en el PC); TMI: divergencia medida (0 % en 43 operaciones), caída por etapa, R:R.
+- **F3-01** cerebro: rasgos v2 (`VERSION_RASGOS` 2, sin `dif_funding8h` ni indicadores de «falta»), modelo final sin el
+  holdout, `por_estrategia` con IC y `juicio` (vigente / archivado / no_evaluable). El modelo vigente deja de cargarse
+  hasta el laboratorio; archivado nunca decide en real. **F3-02** IA de noticias: riesgo heurístico, «crítico»
+  verificado, cotejo de tickers y cifras, `json_schema` estricto (sin probar contra Groq), cupo por franjas, «opinión de
+  la IA (sin evidencia)» con su acierto.
+- **F2-07** `replica_piloto.SALTO_FIJO_PCT` (20 %, solo mide; llevarlo al bot lo decide Roberto); `bot._heredadas`: el
+  descarte por «máximo de posiciones» dice qué heredadas ocupan el hueco (`huecos_heredados`).
+- **F2-08** `papel` MODELO 7: funding de la hora que termina con la tasa pagada (`fundingHistory`; espera 10 min y si no,
+  «estimada») y velas de 1 min paginadas (o `tramo_incompleto` en `huecos_recuperados`). `paridad_lab.py` («sin
+  efecto»): paridad por causa normalizada con la salida guardada de cada operación y equivalencia Hyperliquid ↔ externo
+  por moneda en cada laboratorio (bloques `paridad` y `equivalencia_mercados`). Sin deslizamiento de stops en el lab.
+- **F2-09** fe de erratas del prerregistro de ruptura (`preregistro.FE_DE_ERRATAS`, `salida_real`; su ID no cambia),
+  foto diaria del ranking de ballenas (`datos_archivo/ranking_ballenas/`) y veredicto de ballenas «sesgado», manifiesto
+  sin avisos falsos (`_meses_completos`), fichas `cartera_funding` y `estudio_b_factor_funding_hl`, investigación sin
+  marcar el holdout ni borrar ideas cuando no examina nada, `estudio_tramos_stop` (R por tramo de stop y lo que descarta
+  `sl_max`); `laboratorio.SL_MAX_PCT` sale de `DEFECTOS`.
+- Al desplegar: además de lo de la fase 1, VERSION_RASGOS 2 exige el modelo nuevo del laboratorio. 1739 pruebas.
 
 ## Pendientes
 

@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1739 (auditoría integral, fase 2, 12/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1760 (auditoría integral, fase 3, 12/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -976,7 +976,7 @@ Pedida por Roberto: que el bot vuelva a operar y corregir los defectos de la aud
 - Ninguna tarea reduce las entradas del simulado. Cambia la huella (laboratorio, motor, bot, gestor, ledger, papel,
   parada_experimental, config). Al desplegar: `/aplicarconfig` (no toca `piloto_real`) y reiniciar el panel. 1613 pruebas.
 
-## Auditoría integral de diciembre: fase 2 y parte de la 3 (12/12/2026, misma rama)
+## Auditoría integral de diciembre: fases 2 y 3 (12/12/2026, misma rama)
 
 Detalle, cifras de antes y después y pruebas de cada tarea en `registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Ninguna
 tarea reduce las entradas del simulado. Cambia la huella (laboratorio, validacion, promocion, estrategia, senales, motor,
@@ -1011,6 +1011,12 @@ bot, liga, cerebro, cerebro_vivo, mercado_unificado, papel, preregistro, selecci
   marcar el holdout ni borrar ideas cuando no examina nada, `estudio_tramos_stop` (R por tramo de stop y lo que descarta
   `sl_max`); `laboratorio.SL_MAX_PCT` sale de `DEFECTOS`.
 - Al desplegar: además de lo de la fase 1, VERSION_RASGOS 2 exige el modelo nuevo del laboratorio. 1739 pruebas.
+- **F3-03** noticias: DOCTYPE/ENTITY rechazados en cualquier sitio del XML; `id_noticia` con la query sin seguimiento;
+  stellar/avalanche/pepe/sui solo con contexto cripto pegado y NEAR gritado con `$`; `FUENTES_RETIRADAS`
+  (cointelegraph_es, bitcoinmagazine, google_seguridad); `noticias.equilibrar` (ninguna fuente > 40 %); Taller avisa a
+  las 24 h de fallo; `sospechosa` normalizada y ampliada, texto externo entre `<dato_externo>`, sin «crítico» ni alertas
+  solo con textos sospechosos; `contexto_externo` quita `no_coincide` al cuadrar; la prueba de Groq recorre todo el
+  repo; `inteligencia.cobertura_calendario` avisa si faltan fechas (las de 2027 las copia Roberto). 1760 pruebas.
 
 ## Pendientes
 

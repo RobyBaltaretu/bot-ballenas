@@ -1,6 +1,6 @@
 # Estado actual
 
-Lo que es verdad hoy en esta versión del bot (P13, las correcciones P13-F del 02/12/2026 y las fases 0, 1 y 2 de la
+Lo que es verdad hoy en esta versión del bot (P13, las correcciones P13-F del 02/12/2026 y las fases 0 a 3 de la
 auditoría integral de diciembre, 12/12/2026). Es breve a propósito. La historia y el detalle técnico están en `LEEME.md`,
 en `CLAUDE.md` y en `registro_desarrollo/`. Si algo de esos documentos contradice este manual, **manda este**.
 
@@ -110,6 +110,8 @@ ventaja, y el dinero real está bloqueado por diseño.
   apalancamiento recortado si la liquidación llegaba antes que el stop; el TMI se mide frente a ella.
 - La réplica del piloto mide un salto del 20 % en contra; un descarte por «máximo de posiciones» dice si el hueco lo
   ocupan posiciones heredadas. El veredicto de ballenas va marcado como sesgado por supervivencia.
+- **Noticias** (fase 3): 17 fuentes (3 retiradas por fallar siempre), ninguna pasa del 40 % de lo que se ve; un texto
+  con instrucciones para una IA no da «crítico» ni alertas. El calendario macro avisa: **faltan las fechas de 2027**.
 
 ## Dónde mirar
 

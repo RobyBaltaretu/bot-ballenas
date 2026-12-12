@@ -23,7 +23,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-01 | A2-E-001, A3-U-023 | hecha | 68737fb | cambia (gestor.py, bot.py, config `ordenes`) |
 | F1-02 | A2-E-008, A2-E-014, A3-U-025, A2-S-007 | hecha | 33db0b0 | cambia (bot.py, parada_experimental.py; panel.py, taller.py y alertas.py son «sin efecto») |
 | F1-03 | A2-E-002, A2-E-003, A2-E-004, A2-E-005, A2-E-006, A2-E-007, A1-Q-021 | hecha | cbbe47d | cambia (gestor.py, ledger.py, bot.py, papel.py) |
-| F1-04 | A3-U-005, A3-U-006, A3-U-015 | hecha | (este commit) | no (taller.py, veredicto.py y el panel son «sin efecto») |
+| F1-04 | A3-U-005, A3-U-006, A3-U-015 | hecha | 9204cb9 | no (taller.py, veredicto.py y el panel son «sin efecto») |
+| F1-05 | A3-U-003, A3-U-022 (G05 con A1-Q-022) | hecha | (este commit) | no (panel.py y el frontal son «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -62,7 +63,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1: F1-01 a F1-04 hechas; siguiente F1-05 («¿por qué no opera?»), según el orden del handoff (F1-02 → F1-04 → F1-05 → F5-01).
+- Fase 1: F1-01 a F1-05 hechas; siguiente F5-01 (portada), que va detrás de F1-05 en el handoff, y luego F1-06, según el orden del handoff (F1-02 → F1-04 → F1-05 → F5-01).
 
 ## Notas por tarea
 
@@ -203,4 +204,27 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - No reduce entradas: solo informa.
 - Pruebas: `tests/test_taller_vigila.py` (15; con el código anterior fallan las 15). `tests/test_taller.py`: el dato
   «sano» incluye ahora carry y parada. Batería: 1607 OK.
+
+### F1-05 · «¿Por qué no está operando?»
+
+- Antes: la portada decía «✓ Todo en orden» con 9 días sin entradas; Descartes mezclaba 15 por página de miles de
+  propuestas de estrategias apagadas con los pocos rechazos de verdad, sin el motivo en la lista.
+- `panel.por_que_no_opera` (en `/api/datos → por_que_no`, recalculado como mucho cada minuto o al cambiar el ledger):
+  última entrada, y en 24 h y 7 días las propuestas operables (entradas + rechazadas) con sus motivos agrupados en
+  frases cortas (`panel.motivo_corto`). `clasificar_descarte`: una propuesta es «sombra» si cualquiera de sus motivos
+  es por diseño (estrategia apagada, solo sombra, solo observación, investigación, archivada); si no, es un rechazo de
+  una estrategia operable. Aviso si hay más de `DIAS_SIN_ENTRADAS_AVISO` (3) días sin entradas con las entradas
+  permitidas y el bot vivo.
+- Portada (pestaña que se abre por defecto): «¿Por qué opera o no?» con la última entrada, propuestas operables en
+  24 h y los 3 motivos principales (de 24 h o, si no hay, de 7 días); el aviso ámbar sale además en «Requiere tu
+  atención».
+- Descartes: cabecera con 24 h y 7 días (operables rechazadas y por qué, y cuántas en sombra), selector «Estrategias
+  que operan» (por defecto) / «Solo en sombra» / «Todos» (`/api/operaciones?descarte=operable|sombra`) y el motivo
+  corto en cada fila (`fila_operacion → descarte`); en modo experto, columna «Motivo».
+- Comprobado con Playwright en el panel de prueba con 3 488 descartes reales de la muestra del 0.1 (registro
+  sintético, sin errores de consola): en 7 días, 19 operables rechazadas por stop más lejos de lo permitido (15),
+  régimen de BTC (9), funding en contra (3), fuera del piloto (2); 601 en sombra. Coincide con el diagnóstico 0.1.
+- Solo presentación: no cambia ninguna regla (no se toca `sl_max`; A1-Q-022: el tramo de stops del 10-12 % es el peor).
+- Pruebas: `tests/test_por_que_no_opera.py` (5, con descartes sintéticos; con el código anterior fallan las 5).
+  Batería: 1612 OK.
 

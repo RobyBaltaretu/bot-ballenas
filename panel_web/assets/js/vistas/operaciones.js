@@ -236,6 +236,8 @@ function filaHistorial(f) {
         h("div", {clase: "titulo"}, `${f.moneda || "—"} · ${lado(f.lado)}`),
         h("div", {clase: "sub"}, h("span", {}, f.estrategia || "—"), h("span", {}, fecha(f.abierta_ts)), estadoOp(f.estado),
           f.ampliada ? chip("ampliada", "info") : null),
+        f.descarte ? h("div", {clase: "sub descarte-motivo"}, (f.descarte.grupo === "sombra" ? "en sombra por diseño: " : "descartada por: ")
+          + (f.descarte.motivos || []).join(" · ")) : null,
         hay(f.tam) && hay(f.precio_medio_entrada) ? h("div", {clase: "sub muy-tenue"},
           `${num(f.tam, 4)} ${f.moneda || ""} a ${precio(f.precio_medio_entrada)}`
           + (hay(f.notional_entrada) ? ` · ${usd(f.notional_entrada)}` : "")
@@ -267,13 +269,39 @@ function porDias(filas) {
   });
 }
 
+// F1-05 (A3-U-022): los descartes de estrategias operables (rechazos de verdad) van aparte de los de las que solo se
+// miden en sombra (apagadas, archivadas, observación): mezclados, los segundos tapaban a los primeros.
+let grupoDescarte = "operable";
+
+function motivosLinea(motivos) {
+  return (motivos || []).slice(0, 4).map(([m, n]) => `${m} (${n})`).join(", ");
+}
+
+/** Arriba de Descartes: cuántas propuestas operables se rechazaron y por qué (24 h y 7 días) y el selector. */
+function cabeceraDescartes(recargar) {
+  const pq = estado.datos?.por_que_no;
+  const v24 = pq?.ventanas?.["24h"] || {};
+  const v7 = pq?.ventanas?.["7d"] || {};
+  const linea = (etq, v) => h("p", {}, h("strong", {}, `${etq}: `),
+    `${v.rechazadas_operables ?? 0} propuesta(s) operable(s) rechazada(s)`,
+    (v.motivos || []).length ? ` por ${motivosLinea(v.motivos)}` : "", ` · ${v.sombra ?? 0} en sombra por diseño.`);
+  const boton = (g, texto) => h("button", {type: "button", clase: grupoDescarte === g ? "activo" : null, "aria-pressed": String(grupoDescarte === g),
+    onClick: () => { grupoDescarte = g; filtros.pagina = 1; recargar(); }}, texto);
+  return h("div", {clase: "cabecera-descartes"},
+    pq ? [linea("Últimas 24 h", v24), linea("Últimos 7 días", v7)] : null,
+    h("div", {clase: "acciones", role: "group", "aria-label": "Qué descartes ver"},
+      boton("operable", "Estrategias que operan"), boton("sombra", "Solo en sombra"), boton("", "Todos")));
+}
+
 function listaHistorial(modo, periodo = null) {
   const zona = h("div", {});
   const filtrosZona = h("div", {});
   const origen = bot().modo;
-  const sobreEscribir = {origen: origen || "", ...(modo === "descartes" ? {estado: "rechazada", solo_ejecutadas: ""}
+  const base = {origen: origen || "", ...(modo === "descartes" ? {estado: "rechazada", solo_ejecutadas: ""}
     : periodo === "24h" ? {estado: "cerrada", cerrada_desde: Math.floor(Date.now() / 1000 - 86400)} : {})};
+  let sobreEscribir = base;
   async function cargar() {
+    sobreEscribir = modo === "descartes" ? {...base, descarte: grupoDescarte} : base;
     reemplazar(zona, h("p", {clase: "cargando"}, "Cargando operaciones…"));
     let d;
     try {
@@ -291,6 +319,7 @@ function listaHistorial(modo, periodo = null) {
       {t: "Resultado neto", v: (f) => f.estado === "cerrada" ? resultado(f.pnl_neto) : h("span", {clase: "tenue"}, hay(f.r_modelado) ? `modelado ${num(f.r_modelado)} R` : "—"), der: true},
       {t: "R neto", v: (f) => hay(f.r_neto) ? num(f.r_neto) : "—", der: true},
     ];
+    if (modo === "descartes") cols.push({t: "Motivo", v: (f) => (f.descarte?.motivos || []).join(" · ") || "—"});
     if (preferencias.experto) cols.push({t: "Origen", v: (f) => f.origen || "—"}, {t: "Comisiones", v: (f) => usd(f.comisiones, 4), der: true},
       {t: "ID", v: (f) => h("span", {clase: "mono"}, corto(f.trade_id, 8))});
     const ganadoras = hay(r.ganadoras_pct) ? r.ganadoras_pct : null;
@@ -305,7 +334,8 @@ function listaHistorial(modo, periodo = null) {
           h("span", {clase: "tenue"}, ganadoras === null ? "sin cerradas" : "de las cerradas")))) : null,
       modo === "historial" ? pulso(d.filas) : null,
       (d.problemas_ledger || []).length ? h("p", {clase: "aviso"}, `El registro tiene ${d.problemas_ledger.length} línea(s) que no se pudieron leer.`) : null,
-      modo === "descartes" ? h("p", {clase: "muy-tenue"}, "Propuestas que el bot rechazó: el motivo de cada una está en su ficha. No son operaciones ejecutadas.") : null,
+      modo === "descartes" ? cabeceraDescartes(cargar) : null,
+      modo === "descartes" ? h("p", {clase: "muy-tenue"}, "Propuestas que el bot rechazó, con su motivo (el detalle está en su ficha). No son operaciones ejecutadas.") : null,
       preferencias.experto ? tabla(cols, d.filas, {alPulsar: (f) => { location.hash = `#/operacion/${encodeURIComponent(f.trade_id)}`; }, vacioTexto: "No hay operaciones con estos filtros."})
         : (d.filas || []).length ? h("div", {clase: "dias"}, porDias(d.filas)) : vacio(modo === "descartes" ? "No hay descartes con estos filtros." : "No hay operaciones con estos filtros."),
       h("div", {clase: "paginacion"},

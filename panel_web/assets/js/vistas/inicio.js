@@ -43,9 +43,40 @@ function atenciones(d) {
     "No se sabe cuánto arriesga esa posición (falta su stop o su riesgo). El bot no abre nada nuevo hasta saberlo."]);
   if ((b.posiciones_legado || []).length) out.push(["aviso", "Posiciones antiguas sin identificar", b.posiciones_legado.join(", ")]);
   if (b.cerebro?.error) out.push(["aviso", "Modelo del cerebro no disponible", b.cerebro.error]);
+  // F1-05 (A3-U-003): días sin entradas con las entradas permitidas.
+  const pq = d.por_que_no;
+  if (pq?.aviso) {
+    const v7 = pq.ventanas?.["7d"] || {};
+    out.push(["aviso", pq.ultima_entrada_ts ? `Sin entradas nuevas desde hace ${num(pq.dias_sin_entradas, 1)} días` : "Sin ninguna entrada registrada",
+      `Las entradas están permitidas, pero en 7 días se descartaron ${v7.rechazadas_operables ?? 0} propuestas operables` +
+      ((v7.motivos || []).length ? `: ${motivosTop(v7.motivos)}.` : ".")]);
+  }
   const inc = d.sistema_resumen?.incidentes_activos;
   if (inc) out.push(["mal", `${inc} incidente(s) técnico(s) activo(s)`, h("a", {href: "#/sistema"}, "Ver en Observabilidad")]);
   return out;
+}
+
+function motivosTop(motivos, n = 3) {
+  return (motivos || []).slice(0, n).map(([m, k]) => `${m} (${k})`).join(", ");
+}
+
+/** F1-05 (A3-U-003): «¿por qué no está operando?» en una línea: última entrada, propuestas de 24 h y sus 3 motivos
+ * principales. Solo describe lo que dice el registro de decisiones; no cambia ninguna regla. */
+function porQueNo(d) {
+  const pq = d.por_que_no;
+  if (!pq) return null;
+  const v24 = pq.ventanas?.["24h"] || {};
+  const v7 = pq.ventanas?.["7d"] || {};
+  const [cuando, v] = (v24.motivos || []).length ? ["24 h", v24] : ["7 días", v7];
+  const top = motivosTop(v.motivos);
+  return h("section", {clase: ["seccion", "por-que-no", pq.aviso ? "aviso" : null], "aria-label": "¿Por qué opera o no?"},
+    h("div", {clase: "encabezado"}, h("h2", {}, "¿Por qué opera o no?"), h("a", {href: "#/operaciones/descartes"}, "Ver descartes")),
+    h("p", {}, h("strong", {}, "Última entrada: "),
+      pq.ultima_entrada_ts ? `${hace(pq.ultima_entrada_ts, d.ahora)} (${fecha(pq.ultima_entrada_ts)})` : "ninguna registrada",
+      ` · propuestas operables en 24 h: ${v24.propuestas_operables ?? 0} (entraron ${v24.entradas ?? 0})`),
+    h("p", {}, top ? [h("strong", {}, `Descartadas (${cuando}) por: `), `${top}.`]
+      : `Ninguna propuesta operable descartada en ${cuando}.`),
+    v.sombra ? h("p", {clase: "muy-tenue"}, `Además, ${v.sombra} propuesta(s) de estrategias que solo se miden en sombra (no operan por diseño).`) : null);
 }
 
 function proteccion(p, b, ahora) {
@@ -458,7 +489,7 @@ function pintar() {
     graves.length ? bloqueAtencion(d, graves) : null,
     pestanasVista("inicio", [
       // P09-T01: sin núcleo 3D ni Mesa (decoración sin efecto en las decisiones).
-      ["cuenta", "Detalle de la cuenta", () => [portada(d), graves.length ? null : bloqueAtencion(d, at), posiciones(d), resumen(d),
+      ["cuenta", "Detalle de la cuenta", () => [portada(d), graves.length ? null : bloqueAtencion(d, at), porQueNo(d), posiciones(d), resumen(d),
         tarjetaAgresiva()]],
       ["control", "Detalle técnico", () => [h("p", {}, h("a", {href: "#/aprendizaje"}, "Ver ideas, variantes y listón en Investigación →")),
         h("div", {clase: "dos-columnas"}, decisiones(d), informeDia(d)), avisosRecientes(d),
@@ -469,7 +500,7 @@ function pintar() {
   cargarLento();
 }
 
-export {atenciones, proteccion};         // funciones puras: se prueban con fixtures (tests/web/pruebas_estados.js)
+export {atenciones, porQueNo, proteccion};         // funciones puras: se prueban con fixtures (tests/web/pruebas_estados.js)
 
 export const vista = {
   entrar(el, arg) {

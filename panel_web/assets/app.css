@@ -1564,3 +1564,11 @@ main.anim-entrada .explica-bloque { animation: subir .5s both; animation-delay: 
 /* F1-04 (A3-U-015): con el bot sin señales, las cifras de la portada se atenúan y se rotulan con la hora del dato. */
 .resumen.obsoleto { opacity: .55; filter: grayscale(.6); }
 .obsoleto-nota { margin: 0 0 .5rem; padding: .35rem .6rem; border-left: 3px solid var(--ambar); color: var(--ambar); background: var(--ambar-fondo); font-size: .9em; }
+
+/* F1-05 (A3-U-003): «¿por qué opera o no?» en la portada. */
+.por-que-no p { margin: .25rem 0; }
+.por-que-no.aviso { border-left: 3px solid var(--ambar); padding-left: .75rem; background: var(--ambar-fondo); }
+.descarte-motivo { color: var(--texto-2); font-size: .9em; }
+.cabecera-descartes { margin-bottom: var(--e3); }
+.cabecera-descartes p { margin: .2rem 0; }
+.cabecera-descartes button[aria-pressed="true"] { border-color: var(--ambar); color: var(--ambar); }

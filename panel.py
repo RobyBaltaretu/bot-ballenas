@@ -314,6 +314,9 @@ def fila_operacion(op):
     f["r_modelado"] = op.get("r_modelado")
     f["tam"] = op.get("tam_entrada") or op.get("tam")
     f["motivos_descarte"] = (op.get("decision") or {}).get("motivos") if op.get("estado") == "rechazada" else None
+    if f["motivos_descarte"] is not None or op.get("estado") == "rechazada":     # F1-05 (A3-U-022): motivo corto en la lista
+        grupo, frases = clasificar_descarte(f["motivos_descarte"])
+        f["descarte"] = {"grupo": grupo, "motivos": frases}
     f["n_alertas"] = len(op.get("alertas") or [])
     f["comisiones_estimadas"] = op.get("comisiones_estimadas")
     plan = (op.get("decision") or {}).get("plan") or {}
@@ -680,6 +683,9 @@ def filtrar_operaciones(params):
             filas = [x for x in filas if str(x.get(campo) or "") == v]
     if _f(params, "solo_ejecutadas") == "1":
         filas = [x for x in filas if x["estado"] not in NO_EJECUTADAS]
+    grupo = _f(params, "descarte")              # F1-05: «operable» (rechazos de verdad) o «sombra» (por diseño)
+    if grupo in ("operable", "sombra"):
+        filas = [x for x in filas if (x.get("descarte") or {}).get("grupo") == grupo]
     texto = _f(params, "q").lower()
     if texto:
         filas = [x for x in filas if texto in json.dumps(x, default=str, ensure_ascii=False).lower()]
@@ -950,6 +956,98 @@ def resumen_cerradas(modo):
     return out
 
 
+# F1-05 (A3-U-003, A3-U-022): «¿por qué no está operando?». Motivos de descarte agrupados en frases cortas. Solo
+# presentación: no cambia ninguna regla (no subas sl_max por esto: A1-Q-022, el tramo de stops del 10-12 % es el peor).
+MOTIVOS_SOMBRA = (      # rechazos POR DISEÑO: la estrategia no opera (apagada, archivada, solo observación o investigación)
+    (r"estrategia apagada", "estrategia apagada"),
+    (r"^estado \S+ en modo \S+: solo sombra", "estrategia solo en sombra"),
+    (r"solo observación", "módulo solo de observación"),
+    (r"solo investigación", "hipótesis de investigación"),
+    (r"archivada", "estrategia archivada"),
+)
+MOTIVOS_OPERABLES = (   # rechazos de propuestas de estrategias que sí pueden operar
+    (r"stop .* fuera de límites", "stop más lejos de lo permitido"),
+    (r"contra el régimen de BTC", "contra el régimen de BTC"),
+    (r"no está en los mercados del piloto", "fuera de los mercados del piloto"),
+    (r"funding .* en contra", "funding en contra"),
+    (r"el precio ya avanzó", "el precio ya se había movido"),
+    (r"volatilidad extrema", "volatilidad extrema"),
+    (r"horquilla .* demasiado ancha", "horquilla demasiado ancha"),
+    (r"máximo de posiciones|riesgo abierto total|ya hay una posición|correlada|enfriamiento|sin hueco|desplome",
+     "sin hueco: posiciones o riesgo al máximo"),
+    (r"tamaño mínimo excede riesgo", "la orden mínima arriesgaría demasiado"),
+    (r"costes esperados", "costes demasiado altos para el stop"),
+    (r"parada experimental", "parada experimental"),
+    (r"^entradas bloqueadas", "entradas bloqueadas"),
+    (r"modelo de .* no supera|sin modelo del cerebro|cerebro en exploración|cerebro", "el cerebro no la aprueba"),
+    (r"veto de ballenas", "veto de ballenas"),
+    (r"cartera de funding", "cartera de funding sin pareja o sin hueco"),
+)
+DIAS_SIN_ENTRADAS_AVISO = 3     # días sin entradas, con entradas permitidas, para el aviso ámbar de la portada
+
+
+def motivo_corto(texto):
+    """(grupo, frase corta) de un motivo de descarte: «sombra» (por diseño) u «operable» (rechazo de verdad)."""
+    t = str(texto or "")
+    for patron, frase in MOTIVOS_SOMBRA:
+        if re.search(patron, t, re.I):
+            return "sombra", frase
+    for patron, frase in MOTIVOS_OPERABLES:
+        if re.search(patron, t, re.I):
+            return "operable", frase
+    return "operable", re.sub(r"[\d.,\-+]+\s*%?", "N", t)[:80] or "sin motivo"
+
+
+def clasificar_descarte(motivos):
+    """Una propuesta rechazada es «sombra» si CUALQUIERA de sus motivos es por diseño; si no, es un rechazo de una
+    estrategia operable, con sus frases cortas (sin repetir)."""
+    pares = [motivo_corto(m) for m in (motivos or [])]
+    if any(g == "sombra" for g, _ in pares):
+        return "sombra", sorted({f for g, f in pares if g == "sombra"})
+    return "operable", list(dict.fromkeys(f for _, f in pares)) or ["sin motivo"]
+
+
+def por_que_no_opera(modo, ops=None, ahora=None, operando=None, vivo=True):
+    """Última entrada, propuestas y rechazos de las últimas 24 h y 7 días, con los motivos más frecuentes de las
+    propuestas de estrategias OPERABLES (las de sombra por diseño, aparte). Solo lee el ledger."""
+    ahora = time.time() if ahora is None else ahora
+    if ops is None:
+        ops, _ = CACHE.obtener()
+    entradas = [a_epoch(o.get("abierta_ts")) for o in ops.values()
+                if o.get("origen") == modo and o.get("estado") not in NO_EJECUTADAS and o.get("estado") != "cancelada"]
+    entradas = [t for t in entradas if t]
+    ultima = max(entradas, default=None)
+    ventanas = {}
+    for nombre, seg in (("24h", 86400), ("7d", 7 * 86400)):
+        desde = ahora - seg
+        cuenta, sombra, n_ent, n_rech, n_sombra = {}, {}, 0, 0, 0
+        for o in ops.values():
+            if o.get("origen") not in (None, modo):
+                continue
+            t = a_epoch(o.get("abierta_ts")) or a_epoch((o.get("eventos") or [{}])[0].get("ts"))
+            if not t or t < desde:
+                continue
+            if o.get("estado") == "rechazada":
+                grupo, frases = clasificar_descarte((o.get("decision") or {}).get("motivos"))
+                destino = sombra if grupo == "sombra" else cuenta
+                if grupo == "operable":
+                    n_rech += 1
+                else:
+                    n_sombra += 1
+                for f in frases:
+                    destino[f] = destino.get(f, 0) + 1
+            elif o.get("estado") not in NO_EJECUTADAS and o.get("estado") != "cancelada":
+                n_ent += 1
+        orden = lambda d: [[k, v] for k, v in sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))]  # noqa: E731
+        ventanas[nombre] = {"entradas": n_ent, "rechazadas_operables": n_rech, "propuestas_operables": n_ent + n_rech,
+                            "motivos": orden(cuenta), "sombra": n_sombra, "motivos_sombra": orden(sombra)}
+    dias = (ahora - ultima) / 86400 if ultima else None
+    aviso = bool(vivo and operando and (ultima is None or dias > DIAS_SIN_ENTRADAS_AVISO))
+    return {"modo": modo, "ultima_entrada_ts": ultima, "dias_sin_entradas": round(dias, 1) if dias is not None else None,
+            "aviso": aviso, "dias_aviso": DIAS_SIN_ENTRADAS_AVISO, "ventanas": ventanas,
+            "nota": "Solo describe por qué se descartó cada propuesta; no cambia ninguna regla."}
+
+
 def filas_cerradas(modo):
     ops, _ = CACHE.obtener()
     filas = [{"moneda": o.get("moneda"), "lado": o.get("lado"), "estrategia": o.get("estrategia"), "causa": o.get("causa_salida"),
@@ -1202,6 +1300,23 @@ def tunel_sin_clave_efectivo(cfg_panel, clave):
     return bool((cfg_panel or {}).get("tunel_sin_clave", False)) and not (clave or "").strip()
 
 
+_PQN = {"clave": None, "valor": None}
+
+
+def _por_que_no_cache(bot, vivo):
+    """por_que_no_opera, recalculado como mucho una vez por minuto o cuando cambia el ledger (/api/datos se sondea)."""
+    try:
+        ops, _ = CACHE.obtener()
+        clave = (CACHE.firma, bot.get("modo"), bool(bot.get("operando")), vivo, int(time.time() // 60))
+        if clave != _PQN["clave"]:
+            _PQN["valor"] = por_que_no_opera(bot.get("modo") or "simulado", ops, operando=bool(bot.get("operando")),
+                                             vivo=vivo)
+            _PQN["clave"] = clave
+        return _PQN["valor"]
+    except Exception:  # noqa: BLE001  (solo presentación: un fallo aquí no tumba /api/datos)
+        return None
+
+
 def todos_los_datos():
     bot = leer_json("panel_datos.json", {})
     sistema = leer_json("estado_sistema.json", {})
@@ -1219,6 +1334,7 @@ def todos_los_datos():
                             "incidentes_activos": sistema.get("incidentes_activos")},
         "aprendizaje": datos_aprendizaje(),
         "cerradas": resumen_cerradas(bot.get("modo")),
+        "por_que_no": _por_que_no_cache(bot, edad is not None and edad < ANTIGUEDAD_MAX_DATOS),
         "resultados_comandos": leer_json("comandos_resultado.json", {}),
     })
 

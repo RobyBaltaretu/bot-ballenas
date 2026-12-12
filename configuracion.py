@@ -238,6 +238,9 @@ DEFECTOS = {
                  "veto_usd": 150_000, "sl_atr": 1.5, "barras_max": 8, "datos_max_antiguedad_seg": 180,
                  "salida": {"tp1_r": 1.0, "tp_final_r": 2.5, "trailing_r": 1.0}},
     # CP-E13: «dias_guardar» ya no existe (datos_mercado/ no se borra nunca); si sigue en config.json, se ignora.
+    # F2-04 (A1-Q-004): fuerza relativa con rebalanceo escalonado. La fase 0 es la que opera; las demás (desfasadas
+    # rebalanceo/fases velas) solo se miden: en sombra en vivo y en el estudio por fases del laboratorio.
+    "fuerza_escalonada": {"activa": True, "fases": 6},
     "mercado": {"grabar_operaciones": True, "operacion_grande_usd": 50_000, "operacion_enorme_usd": 250_000,
                 "liquidaciones": {"activo": True, "ventana_min": 60, "caida_oi_pct": 3.0, "movimiento_atr": 2.0,
                                   "sl_atr": 1.5, "barras_max": 6, "espera_horas": 4, "corroboracion_usd": 250_000,
@@ -561,6 +564,7 @@ def validar(c, entorno=None, modulos=None):
     _bool(c, ("noticias", "ia", "informes_activos"), errores)
     _num(c, ("noticias", "ia", "max_informes_dia"), 0, 500, entero=True, errores=errores)
     _num(c, ("noticias", "ia", "franjas"), 1, 24, entero=True, errores=errores)
+    _num(c, ("fuerza_escalonada", "fases"), 1, 12, entero=True, errores=errores)
     _num(c, ("noticias", "ia", "informes_por_pasada"), 1, 3, entero=True, errores=errores)
     _bool(c, ("noticias", "inteligencia", "activa"), errores)
     _num(c, ("noticias", "inteligencia", "umbral_ia"), 0, 100, errores=errores)

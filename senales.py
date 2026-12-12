@@ -198,7 +198,9 @@ def m_fuerza(ctx, i, p, extra=None):
     if not extra or i < p["lookback"] + 5 or len(ctx.t) < 2:
         return None
     tf = ctx.t[1] - ctx.t[0]
-    if int(ctx.t[i] // tf) % p["rebalanceo"]:
+    # F2-04 (A1-Q-004): la fase del rebalanceo está anclada al epoch; «fase» (0 por defecto, la que opera) la desplaza
+    # para medir en sombra y en el laboratorio las demás fases del rebalanceo escalonado.
+    if (int(ctx.t[i] // tf) - int(p.get("fase", 0))) % p["rebalanceo"]:
         return None
     k = p["top"]
     if extra["arriba"] < k and extra["puntos"] > 0:
@@ -230,6 +232,12 @@ def m_momentum(ctx, i, p, extra=None):
     if movimiento > 0:
         return _senal("L", movimiento, p["sl_atr"], ctx, i, f"sube con claridad en los últimos {dias:.0f} días (momentum)")
     return _senal("S", -movimiento, p["sl_atr"], ctx, i, f"baja con claridad en los últimos {dias:.0f} días (momentum)")
+
+
+def fases_escalonadas(rebalanceo, fases):
+    """F2-04: desfases (en velas) de las subcarteras de un rebalanceo escalonado: 0, R/n, 2R/n… (sin repetir)."""
+    n = max(1, min(int(fases or 1), int(rebalanceo)))
+    return sorted({round(k * rebalanceo / n) for k in range(n)})
 
 
 def puntos_fuerza(ctx, i, lookback):

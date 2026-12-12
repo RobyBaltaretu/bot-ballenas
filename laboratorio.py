@@ -73,6 +73,7 @@ from senales import (
     barras_max,
     combinaciones,
     detectar,
+    fases_escalonadas,
     rangos_fuerza,
     umbrales_funding,
     usa_intervalo,
@@ -634,8 +635,14 @@ def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_para
     extras = extras_modulo(nombre, params, ms, umbrales_por_param)
     pares = {}
     uso0 = dict(USO_FINAS)
-    for etiqueta, s, pol in (("actual", salida, "peor"), ("solo_tiempo", dict(salida, **SALIDA_SOLO_TIEMPO), "peor"),
-                             ("actual_favorable", salida, "favorable")):
+    variantes = [("actual", salida, "peor"), ("solo_tiempo", dict(salida, **SALIDA_SOLO_TIEMPO), "peor"),
+                 ("actual_favorable", salida, "favorable")]
+    # Resto de F2-02 (A1-Q-005, decisión de Roberto del 12/12): si el stop pasa a sin pérdidas ANTES del primer
+    # objetivo (p. ej. ruptura: 1 R frente a TP1 a 1,5 R), se mide con las mismas entradas el sin pérdidas en el TP1.
+    be, tp1 = salida.get("breakeven_tras_r"), salida.get("tp1_r")
+    if not salida.get("sin_objetivo") and be is not None and tp1 is not None and be < tp1:
+        variantes.append(("breakeven_tp1", dict(salida, breakeven_tras_r=tp1), "peor"))
+    for etiqueta, s, pol in variantes:
         for m in ms:
             fn = extras.get(m.moneda)
             if fn is None:
@@ -653,7 +660,20 @@ def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_para
             "r_favorable": round(vd.media([p["actual_favorable"] for p in fav]), 4) if fav else None}
     if fav:
         sens["diferencia"] = round(sens["r_favorable"] - sens["r_peor"], 4)
-    pares = {k: {e: v for e, v in p.items() if e != "actual_favorable"} for k, p in pares.items()}
+    be_tp1 = None
+    con_be = [p for p in pares.values() if "actual" in p and "breakeven_tp1" in p]
+    if con_be:
+        dif_be = [p["breakeven_tp1"] - p["actual"] for p in con_be]
+        be_tp1 = {"n": len(con_be), "breakeven_actual_r": be, "breakeven_variante_r": tp1,
+                  "r_actual": round(vd.media([p["actual"] for p in con_be]), 4),
+                  "r_variante": round(vd.media([p["breakeven_tp1"] for p in con_be]), 4),
+                  "diferencia_media": round(vd.media(dif_be), 4),
+                  "ic_diferencia": vd.bootstrap_bloques(dif_be, cfg_lab["bloque_bootstrap"],
+                                                        cfg_lab["bootstrap_iteraciones"], cfg_lab["semilla"])
+                  if len(dif_be) >= 2 else None,
+                  "nota": f"diferencia = sin pérdidas a {tp1} R − sin pérdidas a {be} R (> 0: esperar al TP1 ayuda); "
+                          "fuera de muestra, emparejado por entrada. Solo informa: en vivo no cambia nada"}
+    pares = {k: {e: v for e, v in p.items() if e in ("actual", "solo_tiempo")} for k, p in pares.items()}
     ambos = [p for p in pares.values() if len(p) == 2]
     if not ambos:
         return {"n": 0}
@@ -666,8 +686,48 @@ def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_para
            "nota": "diferencia = salida actual − solo tiempo + stop (> 0: la salida actual ayuda); fuera de muestra, "
                    "emparejado por entrada",
            "sensibilidad_intrabar": sens}
+    if be_tp1:
+        out["breakeven_en_tp1"] = be_tp1
+        print(f"  {'sin pérdidas en TP1':<22} {be_tp1['r_variante']:+.3f} R frente a {be_tp1['r_actual']:+.3f} R "
+              f"(diferencia {be_tp1['diferencia_media']:+.3f} R en {be_tp1['n']} entradas)")
     print(f"  {'estudio de salidas':<22} actual {out['r_actual']:+.3f} R · solo tiempo+stop {out['r_solo_tiempo']:+.3f} R"
           f" · diferencia {out['diferencia_media']:+.3f} R en {out['n']} entradas")
+    return out
+
+
+def estudio_fases(nombre, params, salida, bm, ms, fees, btc, umbrales_por_param, desde, hasta, embargo_seg, cfg_lab,
+                  fases):
+    """F2-04 (A1-Q-004): fuerza rebalancea cada «rebalanceo» velas con la fase anclada al epoch. Con los parámetros
+    elegidos, simula cada fase desplazada (0, R/n, 2R/n…) fuera de muestra y la cartera ESCALONADA (las n subcarteras
+    juntas, cada una con 1/n del riesgo: el R por operación es el mismo y el resultado es su media). Solo informa: la
+    que opera sigue siendo la fase 0; cambiarla sería una variante más que tendría que pasar el laboratorio."""
+    if nombre != "fuerza":
+        return None
+    extras = extras_modulo(nombre, params, ms, umbrales_por_param)
+    por_fase, todas = {}, []
+    for fase in fases_escalonadas(params["rebalanceo"], fases):
+        p = dict(params, fase=fase)
+        trs = []
+        for m in ms:
+            fn = extras.get(m.moneda)
+            if fn is None:
+                continue
+            trs += vd.en_tramo_purgado(simular(m, nombre, p, salida, bm, fees, fn, btc), desde, hasta, embargo_seg)
+        st = estadisticas(trs)
+        por_fase[str(fase)] = {k: st.get(k) for k in ("n", "r_medio", "t", "ops_mes")}
+        todas += trs
+    medias = [v["r_medio"] for v in por_fase.values() if v.get("n")]
+    st = estadisticas(todas)
+    out = {"fases": len(por_fase), "desfase_velas": round(params["rebalanceo"] / max(1, len(por_fase)), 1),
+           "por_fase": por_fase,
+           "rango_r_medio": [min(medias), max(medias)] if medias else None,
+           "escalonada": {"n": st.get("n"), "r_medio": st.get("r_medio"), "t": st.get("t"),
+                          "ops_mes_por_subcartera": round((st.get("ops_mes") or 0) / max(1, len(por_fase)), 1),
+                          "ic_dias": vd.ic_por_bloques([t["r"] for t in todas], [vd.dia_utc(t["t"]) for t in todas])},
+           "nota": "fase 0 = la que opera (anclada al epoch); escalonada = las fases juntas con 1/n del riesgo cada una"}
+    if medias:
+        print(f"  {'fases del rebalanceo':<22} R medio entre {min(medias):+.3f} y {max(medias):+.3f} en {len(medias)} fases"
+              f" · escalonada {st.get('r_medio', 0):+.3f} R en {st.get('n', 0)} operaciones")
     return out
 
 
@@ -1862,6 +1922,10 @@ def main():
                                                                        embargo[iv], lab)
             except Exception as e:  # noqa: BLE001  (un estudio nunca puede parar el laboratorio)
                 resultados[clave]["estudio_salidas"] = {"error": f"{type(e).__name__}: {e}"}
+            if nombre == "fuerza":
+                resultados[clave]["estudio_fases"] = informativo(
+                    "estudio_fases", estudio_fases, nombre, params, salida, bm, ms, fees, btc[iv], umbrales_por_param,
+                    inicio_pruebas, fin_oos, embargo[iv], lab, (c.get("fuerza_escalonada") or {}).get("fases", 6))
             marca = {"supera": "✅", "no_supera": "❌", "no_evaluable": "⚪", "exploratorio": "🔎"}[ver["estado"]]
             print(f"\n{marca} {nombre.upper()} ({iv})  parámetros finales: {params}  · {ver['estado'].replace('_', ' ')}")
             print(linea("fuera de muestra", st_oos))

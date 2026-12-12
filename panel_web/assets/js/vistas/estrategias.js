@@ -373,6 +373,7 @@ export const detalle = {
       cur.meses ? [h("p", {clase: "tenue"}, `${cur.meses_positivos} de ${cur.meses_total} meses en positivo`), meses(cur.meses)]
         : h("p", {clase: "vacio"}, "Aparece cuando el laboratorio guarde los meses de esta estrategia.")),
       comoSeOpera(lab.poblacion_produccion, oos),
+      ritmoYEstudios(lab, oos),
       seccion("En vivo (simulado)", listaDef([
         ["Operadas", viv.operadas?.n ? `${viv.operadas.n} · ${conSigno(viv.operadas.r_medio, 2)} R de media` : "ninguna"],
         ["En sombra", viv.sombra?.n ? `${viv.sombra.n} · ${conSigno(viv.sombra.r_medio, 2)} R de media` : "ninguna"],
@@ -409,6 +410,37 @@ function comoSeOpera(pp, oos) {
     ]),
     h("details", {clase: "plegable"}, h("summary", {}, "Lo que esta simulación no reproduce"),
       h("div", {clase: "cuerpo"}, h("ul", {clase: "lista-simple"}, (pp.no_reproduce || []).map((x) => h("li", {}, x))))));
+}
+
+/** F2-04: ritmo esperado (operaciones al mes del laboratorio, fuera de muestra) y estudios que solo informan: fases del
+ * rebalanceo de fuerza y, para las salidas con sin pérdidas antes del TP1 (ruptura), el sin pérdidas en el TP1. */
+function ritmoYEstudios(lab, oos) {
+  const pp = lab.poblacion_produccion || {};
+  const ppm = (pp.fuera_de_muestra || {}).ops_mes;
+  const anual = (x) => hay(x) ? `unas ${num(x * 12, 0)} al año (${num(x, 1)} al mes)` : "—";
+  const filas = [
+    ["Ritmo esperado, regla sin filtros", anual(oos.ops_mes)],
+    ["Ritmo esperado, como se opera", anual(ppm)],
+  ];
+  const f = lab.estudio_fases;
+  if (f && !f.error && f.rango_r_medio) {
+    const esc = f.escalonada || {};
+    const ic = esc.ic_dias || {};
+    filas.push(["Según la fase del rebalanceo", `R medio entre ${conSigno(f.rango_r_medio[0], 3)} y ` +
+      `${conSigno(f.rango_r_medio[1], 3)} en ${f.fases} fases (desfase de ${num(f.desfase_velas, 0)} velas)`]);
+    filas.push(["Las fases juntas (escalonada)", hay(esc.r_medio) ? `${conSigno(esc.r_medio, 3)} R en ${num(esc.n, 0)} ` +
+      `operaciones` + (hay(ic.inferior) ? ` · IC90 por días ${conSigno(ic.inferior, 3)} a ${conSigno(ic.superior, 3)} R` : "")
+      : "—"]);
+  }
+  const be = (lab.estudio_salidas || {}).breakeven_en_tp1;
+  if (be) {
+    filas.push([`Sin pérdidas a ${num(be.breakeven_variante_r, 1)} R en vez de ${num(be.breakeven_actual_r, 1)} R`,
+      `${conSigno(be.r_variante, 3)} R frente a ${conSigno(be.r_actual, 3)} R (diferencia ${conSigno(be.diferencia_media, 3)} R ` +
+      `en ${num(be.n, 0)} entradas)`]);
+  }
+  return seccion(titulo("Ritmo y estudios", "Ritmo y estudios", "Cuántas operaciones cabe esperar según el laboratorio " +
+    "(fuera de muestra) y estudios que solo informan.", "Las fases del rebalanceo y el sin pérdidas en el TP1 se miden con " +
+    "las mismas entradas; ninguno cambia lo que opera el bot."), listaDef(filas));
 }
 
 export const vista = {

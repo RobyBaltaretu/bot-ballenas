@@ -32,7 +32,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-03 | A1-Q-011, A1-Q-014, A1-Q-016, A3-I-004 (parte estadística) | hecha (el estudio de régimen hay que repetirlo en el PC) | 4846cd8 | cambia (validacion, laboratorio, liga, liga_metricas, liga_politica v2) |
 | F3-02 | A3-I-004 (presentación), A3-U-013, A3-I-005, A3-I-016, A3-I-017 | hecha (sin probar contra Groq desde la nube) | c45c9be | cambia solo por `configuracion.py` (default y validación de `noticias.ia.franjas`); noticias_ia, inteligencia y el frontal son «sin efecto» |
 | F2-01 | A1-Q-002 (y deja medible A1-Q-006) | hecha (la cifra frente a 1A_backtest.py no se pudo comparar en la nube: faltan sus datos) | 06461a8 | cambia (laboratorio.py, validacion.py, promocion.py) |
-| F2-02 | A1-Q-005 (la parte del breakeven de ruptura queda para Roberto) | hecha | (pendiente) | cambia (estrategia.py, laboratorio.py) |
+| F2-02 | A1-Q-005 (la parte del breakeven de ruptura queda para Roberto) | hecha | 1e42f93 | cambia (estrategia.py, laboratorio.py) |
+| F2-04 | A1-Q-004 (A1-Q-003 ya en 0.3) y el resto de A1-Q-005 (estudio del sin pérdidas de ruptura) | hecha | (este) | cambia (senales.py, motor.py, laboratorio.py, bot.py, liga.py, configuracion.py; `fuerza_escalonada` es config «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -68,10 +69,14 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | Régimen de BTC | **Sacar `fuerza_4h`** del filtro (`filtros_entrada.regimen_btc.excluir_estrategias`). |
 | Solo los 10 mercados del piloto | **Abrir fuera, marcado aparte** (`simulado.fuera_del_piloto: "marcado"`). |
 | `fuerza_4h` | **Medirla en sombra en todo el universo** (opción a de F2-04: sigue operando; rebalanceo escalonado en F2-04). |
+| Carry (F2-05) | **Llevar el criterio neto al laboratorio** (12/12): el laboratorio valida la regla que opera la cuenta ficticia (neto a 72 h, salida a 336 h), no la del 20 %/año. |
+| Agresiva y TMI (F2-06) | **Seguir midiendo las dos** con los controles de la auditoría (riesgo del 5 % sin tocar). |
+| Cerebro (F3-01) | **Rediseñarlo y juzgarlo**: sin indicadores de «falta», sin funding duplicado, holdout fuera del ajuste final y veredicto por estrategia; si no supera, se archiva. |
+| Sin pérdidas de ruptura (resto de F2-02) | **Medirlo en el estudio de salidas** (1 R frente a 1,5 R con las mismas entradas); en vivo no cambia. |
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01 y F2-02 hechas; sigue F2-04…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02 y F2-04 hechas; sigue F2-05 (carry)…
 
 ## Notas por tarea
 
@@ -532,4 +537,23 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   sintéticos. La prueba de humo exige `sensibilidad_intrabar`. Batería: 1653 OK.
 - No cambia ninguna entrada (solo el laboratorio). Cambia la huella (estrategia.py, laboratorio.py). Los veredictos del
   próximo laboratorio serán algo menos negativos para las salidas con objetivo 1 o sin pérdidas.
+
+### F2-04 · fuerza_4h con rebalanceo escalonado (opción a de Roberto) y sin pérdidas de ruptura
+
+- Reproducido (datos sintéticos de `tests/test_salidas_1h.mercados`, 7 monedas, paseo aleatorio): con los mismos
+  parámetros, el R medio de fuerza va de −0,331 a +0,754 según la fase del rebalanceo; las 6 fases juntas, +0,098 R en
+  158 operaciones. La auditoría, con datos reales: −0,12 a +0,26.
+- `senales.m_fuerza` admite `fase` (0 por defecto: la estrategia que opera no cambia) y `senales.fases_escalonadas`.
+- En vivo (`motor._fuerza_escalonada`): las fases 14, 28, 42, 56 y 70 van SOLO en sombra como `fuerza_fase<N>_4h`
+  (`solo_investigacion`, descarte «fase N del rebalanceo de fuerza: solo se mide en sombra»). La liga no las cuenta
+  (`liga.catalogo` las salta). Config `fuerza_escalonada {activa, fases: 6}`, en `CONFIG_SIN_EFECTO`.
+- Laboratorio: `estudio_fases` (solo fuerza, fuera de muestra): R por fase, rango y la cartera escalonada con su IC por
+  días. Solo informa.
+- Resto de F2-02 (Roberto: medirlo): `estudio_salidas → breakeven_en_tp1` cuando el sin pérdidas va antes del TP1
+  (ruptura: 1 R frente a 1,5 R), emparejado por entrada y con IC. En los datos sintéticos, +0,067 R en 151 entradas
+  (no significa nada: es un paseo aleatorio). En vivo no cambia nada.
+- Panel: ficha de la estrategia → «Ritmo y estudios» (ritmo esperado sin filtros y como se opera, fases y sin pérdidas
+  en el TP1). `ESTADO_ACTUAL.md` lleva la decisión.
+- No reduce entradas: la fase 0 sigue igual y las fases nuevas nunca operan.
+- Pruebas: `tests/test_fuerza_escalonada.py` (8; fallan en `1e42f93`). Batería: 1661 OK.
 

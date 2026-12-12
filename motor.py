@@ -34,6 +34,7 @@ from senales import (
     btc_alcista_en,
     detectar,
     funding_contra,
+    fases_escalonadas,
     rangos_fuerza,
     umbrales_funding,
     usa_intervalo,
@@ -492,6 +493,8 @@ class Motor:
                         "btc_alcista": btc_alcista_en(btc_ctx, ctx.t[i], media_regimen),
                         "rasgos": self.rasgos(ctx, i, s["lado"], moneda, s["fuerza"], flujo, btc_ctx, ahora),
                     })
+                candidatas.extend(self._fuerza_escalonada(estr, rangos, moneda, ctx, i, iv, min_v, flujo, btc_ctx,
+                                                          ahora, media_regimen))
                 # Aspirantes: misma vela, misma lógica que en el examen (investigacion.detectar). Solo observación.
                 for k, a in self.aspirantes.items():
                     if a["def"]["intervalo"] != iv:
@@ -516,6 +519,35 @@ class Motor:
                 "Cierre de vela %s: %d monedas revisadas · %d propuestas%s", iv, len(nuevos), len(props),
                 (" (" + ", ".join(ev["propuestas_detalle"]) + ")") if props else "")
         return candidatas
+
+    def _fuerza_escalonada(self, estr, rangos, moneda, ctx, i, iv, min_v, flujo, btc_ctx, ahora, media_regimen):
+        """F2-04 (A1-Q-004): las fases desplazadas del rebalanceo de fuerza, SOLO en sombra («fuerza_fase<N>_<iv>»).
+        La fase 0 es la estrategia que opera y no cambia; cada fase k va desfasada k·rebalanceo/fases velas. Nunca
+        operan (solo_investigacion) y la liga no las cuenta: sirven para ver si el resultado depende de la fase."""
+        cfg = self.c.get("fuerza_escalonada") or {}
+        if not cfg.get("activa", True):
+            return []
+        out = []
+        for e in estr:
+            if e["modulo"] != "fuerza":
+                continue
+            extra = rangos[e["params"]["lookback"]].get(moneda)
+            for fase in fases_escalonadas(e["params"]["rebalanceo"], cfg.get("fases", 6))[1:]:
+                p = dict(e["params"], fase=fase)
+                s = detectar("fuerza", ctx, i, p, extra)
+                if not s:
+                    continue
+                out.append({
+                    "moneda": moneda, "lado": s["lado"], "estrategia": f"fuerza_fase{fase}_{iv}", "modulo": "fuerza",
+                    "version": e["version"], "intervalo": iv, "sl_pct": s["sl_pct"], "fuerza": s["fuerza"],
+                    "motivo": s["motivo"] + f" (fase {fase} del rebalanceo escalonado, solo sombra)", "parametros": p,
+                    "salida": e["salida"], "duracion_min": e["barras_max"] * min_v, "validada": False,
+                    "precio_senal": ctx.c[i], "vela_ts": ctx.t[i], "solo_investigacion": True,
+                    "escalonada": {"base": e["clave"], "fase": fase},
+                    "btc_alcista": btc_alcista_en(btc_ctx, ctx.t[i], media_regimen),
+                    "rasgos": self.rasgos(ctx, i, s["lado"], moneda, s["fuerza"], flujo, btc_ctx, ahora),
+                })
+        return out
 
     def senales_ballenas(self, info, flujo):
         """Módulo 'ballenas': flujo fuerte y mayoritario de grandes cuentas en una moneda del universo."""

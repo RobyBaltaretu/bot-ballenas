@@ -1092,7 +1092,9 @@ class Bot:
             # estrategia. Su opinión queda en plan["cerebro"] (ledger.opinion_cerebro).
             if cand.get("solo_investigacion"):
                 fallos = [("estrategia apagada: se sigue en sombra para seguir aprendiendo (no opera)"
-                           if cand.get("apagada") else "solo investigación: hipótesis sin validar (no opera)")] + fallos
+                           if cand.get("apagada") else
+                           f"fase {cand['escalonada']['fase']} del rebalanceo de fuerza: solo se mide en sombra (no opera)"
+                           if cand.get("escalonada") else "solo investigación: hipótesis sin validar (no opera)")] + fallos
             # P01-T01: estado formal de la estrategia. Solo SIMULADO_VALIDACION (en simulado/shadow) y PILOTO_REAL (en
             # real, con promoción vigente) pueden crear órdenes; el resto se mide en sombra. Cerrado por defecto.
             autorizada = False

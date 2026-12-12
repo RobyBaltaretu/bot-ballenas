@@ -18,10 +18,8 @@ ventaja, y el dinero real está bloqueado por diseño.
 > `claude/awesome-heisenberg-0gfa2a`; entra en vigor al fusionarla y aplicar (`/aplicarconfig` para el bot, reinicio
 > para el panel). Hasta entonces sigue lo de abajo. Detalle: `registro_desarrollo/CORRECCIONES_AUDITORIA.md`.
 
-> **En vigor desde el 03/12/2026, 07:42 UTC.** P13-F y las decisiones del 02/12 estaban en `main` pero no en la carpeta
-> del bot, que seguía en `f371947`. Hasta esa hora ninguna estrategia podía abrir posiciones y la agresiva no medía su regla
-> base. Se desplegaron con el rediseño del panel (fases 1–4) y un arranque manual (`INICIAR.bat`), porque `piloto_real`
-> cambiaba. La agresiva mide desde entonces su regla base sin filtros, que incluye las ventas (cortos) que no opera.
+> **En vigor desde el 03/12/2026, 07:42 UTC** (arranque manual con `INICIAR.bat`): P13-F, las decisiones del 02/12 y el
+> rediseño del panel. La agresiva mide desde entonces su regla base sin filtros, que incluye los cortos que no opera.
 
 ## Qué opera y qué no
 
@@ -34,6 +32,9 @@ ventaja, y el dinero real está bloqueado por diseño.
   de stops anchos es el peor del backtest), `fuerza_4h` sin el filtro de régimen de BTC y, fuera de los 10 mercados,
   también se abre en simulado marcado «fuera_piloto» (`simulado.fuera_del_piloto: "marcado"`): no cuenta como
   evidencia de promoción y va en su propio grupo del panel.
+- **`fuerza_4h` y la fase del rebalanceo** (F2-04, Roberto 12/12): opera la fase 0, como siempre; las otras 5 (cada 14
+  velas) solo se miden en sombra (`fuerza_fase14_4h`…`70`, ni operan ni compiten en la liga) y en `estudio_fases` del
+  laboratorio. Ritmo esperado ~9,5 operaciones al año (auditoría); la ficha de la estrategia da el del último laboratorio.
 - **El resto están en `SOMBRA`** (ADR-001): generan señales, se registran y se siguen «en papel». Otra solo puede
   operar en simulado si se pone a mano en `SIMULADO_VALIDACION` o si la **liga** la promociona (ver abajo).
 - **Archivadas** (`RECHAZADO`, sin vuelta por configuración): retroceso, reversión, funding y momentum de 4 h, y

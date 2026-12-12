@@ -16,7 +16,7 @@ def candidatas(n=600, semilla=3):
         r = 0.8 * util + rng.gauss(0, 1)
         out.append({"t": i * DIA / 2, "cierre_ts": i * DIA / 2 + 3600, "r": r, "estrategia": "x",
                     "rasgos": {"tendencia": util, "impulso6": 0.0, "volatilidad": 1.0, "funding8h": 0.0,
-                               "dif_funding8h": None, "flujo1": ruido, "flujo6": None, "base_pct": None}})
+                               "flujo1": ruido, "flujo6": None, "base_pct": None}})
     return out
 
 

@@ -157,7 +157,36 @@ function cerebro(b) {
     {t: "Velas", v: ([iv]) => iv}, {t: "Veredicto", v: ([, m]) => veredicto(m.estado_laboratorio)},
     {t: "Entrenado con", v: ([, m]) => hay(m.n) ? `${m.n} casos` : "—", der: true},
     {t: "Hasta", v: ([, m]) => fecha(m.entrenado_hasta)},
-  ], filas) : vacio(c.error || "Sin modelo del cerebro."));
+    // F3-01: regla de retirada del laboratorio (sin intervención manual) y si el modelo se entrenó sin el holdout.
+    {t: "Juicio", v: ([, m]) => juicioCerebro(m)},
+  ], filas) : vacio(c.error || "Sin modelo del cerebro."),
+  ...filas.map(([iv, m]) => cerebroPorEstrategia(iv, m)));
+}
+
+const JUICIO = {vigente: ["vigente", "ok"], archivado: ["archivado", "aviso"], no_evaluable: ["sin datos para juzgarlo", null]};
+
+function juicioCerebro(m) {
+  const j = m.juicio;
+  if (!j) return h("span", {clase: "muy-tenue"}, "modelo anterior al rediseño");
+  const [txt, clase] = JUICIO[j.estado] || [j.estado || "—", null];
+  return h("span", {}, chip(txt, clase), " ", h("span", {clase: "tenue"}, j.motivo || ""),
+    m.holdout_excluido ? h("span", {clase: "muy-tenue"}, " · entrenado sin el holdout") : null);
+}
+
+function cerebroPorEstrategia(iv, m) {
+  const filas = Object.entries(m.juicio?.por_estrategia || {});
+  if (!filas.length) return null;
+  const ESTADO = {aporta: ["aporta", "ok"], no_aporta: ["no aporta", "aviso"], no_evaluable: ["pocos días", null]};
+  return h("details", {clase: "plegable"}, h("summary", {}, `Cerebro de ${iv}, estrategia por estrategia`),
+    h("div", {clase: "cuerpo"},
+      h("p", {clase: "muy-tenue"}, "Mejora = R medio de lo que elige el cerebro menos R medio de todas las propuestas de esa estrategia, fuera de muestra. El intervalo (90 %) se calcula por días: «aporta» solo si su límite inferior es mayor que 0 con 30 días o más."),
+      tabla([
+        {t: "Estrategia", v: ([k]) => h("strong", {}, k)},
+        {t: "Lectura", v: ([, f]) => { const [t, c] = ESTADO[f.estado] || [f.estado || "—", null]; return chip(t, c); }},
+        {t: "Mejora", v: ([, f]) => (hay(f.mejora_r) ? `${num(f.mejora_r, 3)} R` : "—"), der: true},
+        {t: "Intervalo 90 %", v: ([, f]) => (hay(f.ic_inferior) ? `${num(f.ic_inferior, 3)} a ${num(f.ic_superior, 3)}` : "—"), der: true},
+        {t: "Días", v: ([, f]) => num(f.dias || 0, 0), der: true},
+      ], filas)));
 }
 
 function regimenBtc(b) {

@@ -1268,6 +1268,10 @@ def evaluar_cerebro(iv, d, ms, oos_por_clave, holdout_por_clave, part, embargo_s
             if sello["abierto"]:
                 reg_ho.marcar(clave, part["holdout"][1])
             fila.update(veredicto=ver, estado=ver["estado"], holdout_reservado=sello, cartera=cart)
+            # F3-01 (A1, A3-I-002): el cerebro juzgado por estrategia, con IC por bloques de días (solo informe; la regla
+            # de retirada, cb.juicio, lo usa abajo).
+            fila["por_estrategia"] = informativo(f"cerebro_por_estrategia_{nombre}_{iv}", cb.por_estrategia, oos,
+                                                 base_oos, vd.dia_utc, vd.ic_por_bloques)
             try:
                 # CP-V03 (auditoría 26/11): cada variante del cerebro (solo Hyperliquid / con Binance-Bybit) por régimen
                 # de BTC (tendencia × volatilidad). Solo informe: retirar o no el cerebro lo decide Roberto.
@@ -1288,11 +1292,28 @@ def evaluar_cerebro(iv, d, ms, oos_por_clave, holdout_por_clave, part, embargo_s
     supera = [k for k in variantes if (out.get(k) or {}).get("estado") == "supera"]
     elegida = max(supera, key=lambda k: (out[k]["fuera_de_muestra"] or {}).get("t") or 0) if supera else "cerebro_con_todo"
     base_ent = cand_hl if elegida == "cerebro_solo_hyperliquid" else cand      # el mismo universo que se validó
-    final = cb.Modelo(variantes[elegida], {x["estrategia"] for x in base_ent}).entrenar(
-        [(x["rasgos"], x["estrategia"], x["r"]) for x in base_ent])
-    out["_modelo"] = dict(final.a_dict(), intervalo=iv, entrenado_hasta=max(x["cierre_ts"] for x in base_ent),
-                          variante=elegida, estado_laboratorio=(out.get(elegida) or {}).get("estado"))
-    print(f"  modelo para el bot: {elegida.replace('_', ' ')} ({out['_modelo']['estado_laboratorio'] or 'sin veredicto'})")
+    # F3-01 (A3-I-003): el modelo que se despliega se entrena SOLO con candidatas que cerraron antes del holdout (menos el
+    # embargo): el holdout sigue sin usar y lo que se mide allí es de estos mismos coeficientes. Antes se reentrenaba con
+    # todo, holdout incluido.
+    out["correlaciones"] = informativo(f"cerebro_correlaciones_{iv}", cb.correlaciones, cand, mu.RASGOS)
+    estado_elegida = (out.get(elegida) or {}).get("estado")
+    por_est = (out.get(elegida) or {}).get("por_estrategia") or {}
+    out["juicio"] = dict(cb.juicio(estado_elegida, por_est), variante=elegida, por_estrategia={
+        k: {"estado": f.get("estado"), "mejora_r": f.get("mejora_r"), "dias": f.get("dias_elegidas"),
+            "ic_inferior": (f.get("ic_mejora") or {}).get("inferior"), "ic_superior": (f.get("ic_mejora") or {}).get("superior")}
+        for k, f in por_est.items() if isinstance(f, dict)})
+    ent = [x for x in base_ent if x["cierre_ts"] < part["holdout"][0] - embargo_seg]
+    if len(ent) < cb.MIN_ENTRENO:
+        print(f"  sin modelo para el bot: solo {len(ent)} candidatas cerradas antes del holdout")
+        return out
+    final = cb.Modelo(variantes[elegida], {x["estrategia"] for x in ent}).entrenar(
+        [(x["rasgos"], x["estrategia"], x["r"]) for x in ent])
+    out["_modelo"] = dict(final.a_dict(), intervalo=iv, entrenado_hasta=max(x["cierre_ts"] for x in ent),
+                          variante=elegida, estado_laboratorio=estado_elegida, holdout_excluido=True,
+                          holdout_desde=part["holdout"][0], juicio=out["juicio"],
+                          archivado=out["juicio"]["estado"] == "archivado")
+    print(f"  modelo para el bot: {elegida.replace('_', ' ')} ({out['_modelo']['estado_laboratorio'] or 'sin veredicto'}; "
+          f"juicio: {out['juicio']['estado']} — {out['juicio']['motivo']}); entrenado sin el holdout ({len(ent)} candidatas)")
     pes = (out.get("cerebro_con_todo") or {}).get("pesos") or {}
     if pes:
         print("  pesos (R por desviación típica): " + ", ".join(f"{k} {v:+.3f}" for k, v in pes.items()))

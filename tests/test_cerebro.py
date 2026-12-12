@@ -68,7 +68,7 @@ class TestRasgos(unittest.TestCase):
         self.assertAlmostEqual(largo["flujo1"], 0.6)
         self.assertAlmostEqual(corto["flujo1"], -0.6)
         self.assertLess(largo["funding8h"], 0)            # el largo paga funding positivo
-        self.assertLess(largo["dif_funding8h"], 0)        # y aquí es más caro que fuera
+        self.assertNotIn("dif_funding8h", largo)          # F3-01: el funding de HL ya no entra dos veces
         self.assertAlmostEqual(largo["base_pct"], 0.0)
         # Cambiar velas FUTURAS no cambia los rasgos de la vela 100.
         velas2 = velas[:101] + [dict(v, c=1.0) for v in velas[101:]]

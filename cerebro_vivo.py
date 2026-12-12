@@ -131,6 +131,8 @@ class CerebroVivo:
         return {"generado_ts": self.generado_ts, "caduca_ts": None if self.generado_ts is None
                 else self.generado_ts + MAX_DIAS_MODELO * 86400, "version": self.version, "huella": self.huella,
                 "intervalos": {iv: {"rasgos": list(m.rasgos), "estado_laboratorio": d.get("estado_laboratorio"),
+                                    "archivado": bool(d.get("archivado")), "juicio": d.get("juicio"),
+                                    "holdout_excluido": bool(d.get("holdout_excluido")),
                                     "entrenado_hasta": d.get("entrenado_hasta"), "identidad": self.identidades.get(iv)}
                                for iv, (m, d) in self.modelos.items()},
                 "error": self.error}
@@ -156,6 +158,10 @@ class CerebroVivo:
             modelo, info = par
             out["hash_modelo"] = self.identidades.get(iv)
             estado = info.get("estado_laboratorio")
+            if self.modo == "real" and info.get("archivado"):
+                # F3-01: un cerebro archivado por la regla de retirada del laboratorio nunca decide en real.
+                return self._fin(out, "abstiene", f"modo real: el cerebro de {iv} está archivado "
+                                                  f"({(info.get('juicio') or {}).get('motivo') or 'no aporta'}): no entra")
             if self.modo == "real" and estado != "supera":
                 # En real no hay configuración que valga: solo un modelo que SUPERA el laboratorio (y además la
                 # aprobación humana con la misma identidad de modelo, que comprueba el bot).
@@ -180,8 +186,9 @@ class CerebroVivo:
             p = modelo.predecir(ra, cand.get("estrategia"))
             out["prediccion"] = round(p, 4)
             pre = "cerebro en exploración (simulado, modelo sin aprobar)" if out["exploracion"] else "cerebro"
-            # En el laboratorio casi nunca faltan (16 de 1945) y el modelo aprendió de esos pocos casos que «sin dato»
-            # suma: en vivo un dato viejo inflaba la predicción hasta abrir (ENA, 04/11). Sin ellos no se decide.
+            # En el laboratorio casi nunca faltan (16 de 1945) y el modelo aprendía de esos pocos casos que «sin dato»
+            # sumaba: en vivo un dato viejo inflaba la predicción hasta abrir (ENA, 04/11). Desde F3-01 el modelo ya no
+            # tiene indicadores de «falta», pero sin los datos externos se sigue sin decidir (no se inventan).
             sin_externos = [k for k in mu.RASGOS_EXT if k in modelo.rasgos and ra.get(k) is None]
             if sin_externos:
                 return self._fin(out, "abstiene", f"{pre}: faltan datos externos, no entra")
@@ -209,5 +216,7 @@ class CerebroVivo:
                 "modelos": {iv: {"n": d.get("n"), "entrenado_hasta": d.get("entrenado_hasta"), "variante": d.get("variante"),
                                  "estrategias": list(d.get("estrategias") or []),
                                  "estado_laboratorio": d.get("estado_laboratorio"),
+                                 "archivado": bool(d.get("archivado")), "juicio": d.get("juicio"),
+                                 "holdout_excluido": bool(d.get("holdout_excluido")),
                                  "pesos": m.pesos()} for iv, (m, d) in self.modelos.items()},
                 "contadores": dict(self.contadores), "ultimas": list(self.ultimas)}

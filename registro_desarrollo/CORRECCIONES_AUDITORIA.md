@@ -35,7 +35,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F2-02 | A1-Q-005 (la parte del breakeven de ruptura queda para Roberto) | hecha | 1e42f93 | cambia (estrategia.py, laboratorio.py) |
 | F2-04 | A1-Q-004 (A1-Q-003 ya en 0.3) y el resto de A1-Q-005 (estudio del sin pérdidas de ruptura) | hecha | a2caa01 | cambia (senales.py, motor.py, laboratorio.py, bot.py, liga.py, configuracion.py; `fuerza_escalonada` es config «sin efecto») |
 | F2-05 | A1-Q-010, A3-U-024 (parte del carry) | hecha (opción a de Roberto) | 30757e1 | cambia (laboratorio.py, veredicto.py); carry/motor.py tiene su propia huella; panel y frontal «sin efecto» |
-| F2-06 | A1-G-101, A1-G-102, A1-G-103, A1-G-104, A1-G-106, A1-G-107, A1-G-109, A1-G-110, A1-G-111, A1-G-112, A1-G-115, A2-S-011 (A1-G-105, A1-G-113 y A1-G-114 quedan para Roberto) | hecha (las cifras de A1-G-106 y A1-G-110 se sacan en el PC) | pendiente | no (la agresiva y el TMI no están en la huella; su liga abre la versión 6 con muestra cero) |
+| F2-06 | A1-G-101, A1-G-102, A1-G-103, A1-G-104, A1-G-106, A1-G-107, A1-G-109, A1-G-110, A1-G-111, A1-G-112, A1-G-115, A2-S-011 (A1-G-105, A1-G-113 y A1-G-114 quedan para Roberto) | hecha (las cifras de A1-G-106 y A1-G-110 se sacan en el PC) | b83d9d2 | no (la agresiva y el TMI no están en la huella; su liga abre la versión 6 con muestra cero) |
+| F3-01 | A3-I-002, A3-I-003, A3-I-014 | hecha (el juicio real sale del próximo laboratorio) | pendiente | cambia (cerebro.py, cerebro_vivo.py, mercado_unificado.py con VERSION_RASGOS 2, laboratorio.py): el modelo vigente deja de cargarse hasta el laboratorio; la liga de las direccionales empieza versión nueva (todas en Sombra: no quita entradas) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -78,8 +79,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05 y F2-06 hechas; sigue F3-01
-  (rediseño del cerebro, decidido por Roberto)…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01, F2-02, F2-04, F2-05 y F2-06 hechas; F3-01 hecha;
+  sigue F2-07 (frenos del real solo en la réplica)…
 
 ## Notas por tarea
 
@@ -617,3 +618,32 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   `python -m agresiva.historia --sin-techo-stop`. Sus cifras completan A1-G-106 y A1-G-110.
 - Pruebas: `tests/test_agresiva_controles.py` (24; las 24 fallan en `30757e1`). `tests/test_agresiva.py`: la migración
   llega ya a la versión 6. Batería: 1694 OK.
+
+### F3-01 · Cerebro: rediseñado y juzgado (decisión de Roberto)
+
+- **A3-I-014** `mercado_unificado`: fuera `dif_funding8h` (compartía la media de funding de Hyperliquid con `funding8h`:
+  el funding entraba dos veces). `VERSION_RASGOS` 2. `cerebro.correlaciones` informa en cada laboratorio de la
+  correlación entre cada par de rasgos (`cerebro.<iv>.correlaciones`, límite 0,7); la cifra con datos reales sale del
+  próximo laboratorio.
+- **A3-I-003** `cerebro.Modelo` sin indicadores de «falta»: un rasgo sin dato vale 0 tras tipificar (antes, faltar los
+  cuatro externos sumaba +0,28 R). Un modelo guardado con el formato viejo no carga. El modelo que se despliega se entrena
+  solo con candidatas cerradas antes del holdout menos el embargo (`holdout_excluido`, `holdout_desde`); antes se
+  reentrenaba con todo.
+- **A3-I-002 / A1** `cerebro.por_estrategia`: por estrategia, mejora = R medio de lo que elige − R medio de todas sus
+  propuestas fuera de muestra, con IC90 por bloques de días (`vd.ic_por_bloques`); «aporta» solo con IC inferior > 0 y
+  30 días o más. `cerebro.juicio`, regla fijada de antemano y aplicada por el laboratorio sin intervención:
+  - vigente: supera y aporta en alguna estrategia;
+  - archivado: no supera, o supera y no aporta en ninguna;
+  - no_evaluable: sin días suficientes.
+
+  Archivado = el modelo se guarda con `archivado` y `juicio`; su opinión se sigue registrando en sombra y en real nunca
+  decide (`cerebro_vivo` lo rechaza aunque diga «supera»). Panel → Estrategias → Cerebro: columna «Juicio» y desplegable
+  por estrategia.
+- Efecto al desplegar: el `cerebro_modelo.json` vigente (versión de rasgos 1) deja de cargarse; el cerebro se abstiene
+  hasta el laboratorio del domingo, que genera el nuevo. Solo se pierde su medición en sombra esos días: no decide nada
+  (ADR-001). La liga de las direccionales abre versión nueva (todas en Sombra; ruptura y fuerza operan por decisión de
+  configuración: no quita entradas).
+- La separación de operaciones reales y sombras modeladas del probador en vivo (resto de A3-I-002) no se ha tocado: el
+  juicio es del laboratorio.
+- Pruebas: `tests/test_cerebro_rediseno.py` (9; las 9 fallan en `b83d9d2`); `tests/test_cerebro.py` y
+  `tests/test_ablaciones.py` sin `dif_funding8h`.

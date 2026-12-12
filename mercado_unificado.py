@@ -8,19 +8,22 @@ sitios, para que lo que se prueba sea exactamente lo que se usa.
 Rasgos (los direccionales van con signo: positivo = a favor del lado de la operación):
   Hyperliquid  tendencia (precio vs media de 50 en ATR), impulso de 6 velas (en ATR), volatilidad relativa,
                funding de las últimas 8 h (positivo = la operación lo COBRA)
-  Externos     diferencia de funding Hyperliquid − Binance/Bybit (8 h), flujo comprador agresivo de Binance
-               (última vela y 6 velas), diferencia de precio Hyperliquid − Binance (base)
+  Externos     flujo comprador agresivo de Binance (última vela y 6 velas), diferencia de precio Hyperliquid −
+               Binance (base)
+F3-01 (auditoría integral de diciembre, A3-I-014): fuera la diferencia de funding Hyperliquid − Binance/Bybit
+(dif_funding8h): compartía la media de Hyperliquid con funding8h, así que el funding entraba dos veces en el modelo
+(colinealidad en el ridge). Versión de rasgos 2.
 Un rasgo que no se puede calcular vale None (el cerebro lo trata como «sin dato», nunca se inventa).
 """
 
 import bisect
 
 RASGOS_HL = ("tendencia", "impulso6", "volatilidad", "funding8h")
-RASGOS_EXT = ("dif_funding8h", "flujo1", "flujo6", "base_pct")
+RASGOS_EXT = ("flujo1", "flujo6", "base_pct")
 RASGOS = RASGOS_HL + RASGOS_EXT
 # Sube si cambia la DEFINICIÓN de cualquier rasgo (no solo la lista). Entra en la identidad del modelo y en la huella
 # de aprobación: un modelo entrenado con otra versión de rasgos no se carga.
-VERSION_RASGOS = 1
+VERSION_RASGOS = 2              # F3-01: sin dif_funding8h (antes 1)
 
 
 class SerieExterna:
@@ -58,7 +61,8 @@ class FundingHorario:
 
 
 def rasgos(ctx, i, lado, funding_hl=None, externa=None, funding_ext=None):
-    """Rasgos de una entrada decidida al CIERRE de la vela i (solo datos hasta i). ctx: senales.Contexto."""
+    """Rasgos de una entrada decidida al CIERRE de la vela i (solo datos hasta i). ctx: senales.Contexto.
+    funding_ext se acepta por compatibilidad y ya no se usa (F3-01)."""
     sg = 1 if lado in ("L", "largo") else -1
     out = dict.fromkeys(RASGOS)
     if i < 50 or i >= len(ctx):
@@ -73,9 +77,6 @@ def rasgos(ctx, i, lado, funding_hl=None, externa=None, funding_ext=None):
     fh = funding_hl.media(t_fin, 8) if funding_hl is not None else None
     if fh is not None:
         out["funding8h"] = -sg * fh                           # el largo PAGA funding positivo
-    fe = funding_ext.media(t_fin, 8) if funding_ext is not None else None
-    if fh is not None and fe is not None:
-        out["dif_funding8h"] = -sg * (fh - fe)                # HL más caro que fuera para el largo = en contra
     if externa is not None:
         j = externa.indice(ctx.t[i])
         if j is not None:

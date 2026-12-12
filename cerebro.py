@@ -9,7 +9,9 @@ Cómo funciona:
     esperado en R. Se opera solo si la estimación supera un umbral FIJADO DE ANTEMANO (no se optimiza).
   - Se entrena por tiempo (walk-forward): para decidir en un tramo solo usa operaciones que CERRARON antes de
     que empiece ese tramo, menos un embargo. Nunca ve el futuro.
-  - Un rasgo sin dato vale 0 tras estandarizar (= «ni a favor ni en contra») y se añade un indicador de «falta».
+  - Un rasgo sin dato vale 0 tras estandarizar (= «ni a favor ni en contra»). F3-01 (auditoría integral de diciembre,
+    A3-I-003): ya NO se añade un indicador de «falta»: el modelo aprendía que faltar datos sumaba +0,07 R por rasgo
+    (efecto de periodo: lo antiguo no tiene datos externos).
 
 En el laboratorio se compara: todas las candidatas · cerebro solo con Hyperliquid · cerebro con todo. Así se ve
 si los datos de Binance y Bybit aportan algo de verdad. Nada de esto activa nada en real.
@@ -55,7 +57,6 @@ class Modelo:
         for k in self.rasgos:
             val = x.get(k)
             v.append(0.0 if val is None else max(-RECORTE_Z, min(RECORTE_Z, (val - self.media[k]) / self.desv[k])))
-            v.append(1.0 if val is None else 0.0)
         v += [1.0 if est == e else 0.0 for e in self.estrategias]
         return v
 
@@ -94,7 +95,7 @@ class Modelo:
             m.n = int(d.get("n") or 0)
         except (KeyError, TypeError, ValueError):
             return None
-        esperado = 1 + 2 * len(m.rasgos) + len(m.estrategias)
+        esperado = 1 + len(m.rasgos) + len(m.estrategias)           # F3-01: sin indicadores de «falta»
         if len(m.w) != esperado or not all(math.isfinite(x) and abs(x) < 100 for x in m.w) or m.n < MIN_ENTRENO:
             return None
         if not all(math.isfinite(v) for v in list(m.media.values()) + list(m.desv.values())):
@@ -103,7 +104,7 @@ class Modelo:
 
     def pesos(self):
         """Peso de cada rasgo (en R por desviación típica) para el informe."""
-        return {k: round(self.w[1 + 2 * n], 4) for n, k in enumerate(self.rasgos)} if self.w else {}
+        return {k: round(self.w[1 + n], 4) for n, k in enumerate(self.rasgos)} if self.w else {}
 
 
 def walk_forward(candidatas, pliegues, embargo_seg, rasgos=RASGOS):
@@ -146,7 +147,7 @@ def comparar(candidatas, particion, embargo_seg, estadisticas):
 # ================================================================== P07-T04: ablaciones por familia de fuentes
 # Familias de rasgos. Las que ya no forman parte del cerebro (retiradas en P01) se listan igual para dejarlo dicho.
 FAMILIAS = {
-    "binance_bybit": ("dif_funding8h", "flujo1", "flujo6", "base_pct"),
+    "binance_bybit": ("flujo1", "flujo6", "base_pct"),          # dif_funding8h, fuera en F3-01 (A3-I-014)
     "funding_hl": ("funding8h",),
     "precio_hl": ("tendencia", "impulso6", "volatilidad"),
     "ballenas": (), "macro": (), "liquidaciones": (), "memoria": (), "texto_ia": (),
@@ -182,3 +183,87 @@ def ablaciones(candidatas, particion, embargo_seg, rasgos=RASGOS, familias=None)
     out["conjunta_sin_externos"] = dict(conjunta, contribucion_r=(
         None if completo["r_medio"] is None or conjunta["r_medio"] is None else round(completo["r_medio"] - conjunta["r_medio"], 4)))
     return out
+
+
+# ================================================================== F3-01: rediseño y juicio (auditoría de diciembre)
+MAX_CORRELACION = 0.7          # A3-I-014: ningún par de rasgos debería moverse junto por encima de esto
+MIN_DIAS_JUICIO = 30           # días UTC distintos con elegidas para juzgar una estrategia
+
+
+def correlaciones(candidatas, rasgos=RASGOS):
+    """Correlación de Pearson entre cada par de rasgos con dato en las MISMAS candidatas. Devuelve los pares, el mayor
+    |r| y los que pasan de MAX_CORRELACION (colinealidad que el ridge reparte de forma arbitraria)."""
+    pares = {}
+    for i, a in enumerate(rasgos):
+        for b in rasgos[i + 1:]:
+            xs = [(c["rasgos"].get(a), c["rasgos"].get(b)) for c in candidatas]
+            xs = [(x, y) for x, y in xs if x is not None and y is not None]
+            if len(xs) < 10:
+                continue
+            mx, my = sum(x for x, _ in xs) / len(xs), sum(y for _, y in xs) / len(xs)
+            sx = math.sqrt(sum((x - mx) ** 2 for x, _ in xs))
+            sy = math.sqrt(sum((y - my) ** 2 for _, y in xs))
+            if sx and sy:
+                pares[f"{a}~{b}"] = round(sum((x - mx) * (y - my) for x, y in xs) / (sx * sy), 4)
+    mayor = max((abs(v) for v in pares.values()), default=None)
+    return {"pares": pares, "max_abs": mayor, "limite": MAX_CORRELACION,
+            "por_encima": sorted(k for k, v in pares.items() if abs(v) >= MAX_CORRELACION)}
+
+
+def por_estrategia(elegidas, base, dia, ic_por_bloques, min_dias=MIN_DIAS_JUICIO):
+    """A1 / A3-I-002: el cerebro juzgado POR ESTRATEGIA (la mezcla de estrategias confundía «aceptadas frente a
+    rechazadas»). Para cada estrategia: lo que gana operar solo lo que elige el cerebro frente a operar TODAS sus
+    candidatas del mismo periodo fuera de muestra: mejora = R medio elegidas − R medio todas. El IC90 va por bloques de
+    días: d_i = (e_i / p − 1) · r_i (e_i = 1 si el cerebro la eligió, p = fracción elegida), cuya media es la mejora.
+    Estado: «aporta» (IC inferior > 0 con min_dias días distintos), «no_aporta» (con esos días, IC inferior ≤ 0) o
+    «no_evaluable» (menos días o ninguna elegida)."""
+    elegidas_ids = {(c["moneda"], c["t"], c["estrategia"]) for c in elegidas}
+    out = {}
+    for est in sorted({c["estrategia"] for c in base}):
+        todas = [c for c in base if c["estrategia"] == est]
+        marca = [(c["moneda"], c["t"], c["estrategia"]) in elegidas_ids for c in todas]
+        sel = [c for c, e in zip(todas, marca) if e]
+        rech = [c for c, e in zip(todas, marca) if not e]
+        fila = {"candidatas": len(todas), "elegidas": len(sel),
+                "r_medio_todas": round(sum(c["r"] for c in todas) / len(todas), 4) if todas else None,
+                "r_medio_elegidas": round(sum(c["r"] for c in sel) / len(sel), 4) if sel else None,
+                "r_medio_rechazadas": round(sum(c["r"] for c in rech) / len(rech), 4) if rech else None,
+                "dias_elegidas": len({dia(c["t"]) for c in sel})}
+        if not sel or not rech:
+            fila.update(estado="no_evaluable", motivo="el cerebro no elige ninguna" if not sel else "el cerebro las elige todas")
+            out[est] = fila
+            continue
+        p = len(sel) / len(todas)
+        d = [((1.0 if e else 0.0) / p - 1) * c["r"] for c, e in zip(todas, marca)]
+        ic = ic_por_bloques(d, [dia(c["t"]) for c in todas], min_dias=min_dias)
+        fila["mejora_r"] = round(sum(c["r"] for c in sel) / len(sel) - sum(c["r"] for c in todas) / len(todas), 4)
+        fila["ic_mejora"] = ic
+        if fila["dias_elegidas"] < min_dias or not ic or ic.get("inferior") is None:
+            fila.update(estado="no_evaluable", motivo=f"{fila['dias_elegidas']} días con elegidas (hacen falta {min_dias})")
+        elif ic["inferior"] > 0:
+            fila.update(estado="aporta", motivo="lo que elige rinde más que todas sus candidatas, con IC por días > 0")
+        else:
+            fila.update(estado="no_aporta", motivo="no mejora a operar todas sus candidatas (IC por días incluye el 0)")
+        out[est] = fila
+    return out
+
+
+def juicio(estado_variante, estrategias):
+    """Regla de retirada FIJADA DE ANTEMANO (decisión de Roberto del 12/12/2026: «rediseñarlo y juzgarlo»), aplicada por
+    el laboratorio sin intervención manual:
+      - vigente: la variante elegida «supera» el laboratorio Y aporta en al menos una estrategia;
+      - archivado: con datos suficientes, no supera o no aporta en ninguna estrategia;
+      - no_evaluable: ninguna estrategia tiene días suficientes para juzgarla (se sigue midiendo).
+    Archivado = el modelo se guarda con «archivado» y su opinión solo se registra en sombra como hasta ahora; en real
+    nunca decide (ya exigía «supera» y promoción). Reabrirlo es una decisión de Roberto."""
+    estrategias = {k: f for k, f in (estrategias or {}).items() if isinstance(f, dict)}    # un bloque fallido = sin datos
+    estados = [f.get("estado") for f in estrategias.values()]
+    aportan = sorted(k for k, f in estrategias.items() if f.get("estado") == "aporta")
+    if estado_variante == "supera" and aportan:
+        return {"estado": "vigente", "aporta_en": aportan, "motivo": "supera el laboratorio y aporta en " + ", ".join(aportan)}
+    if not any(e in ("aporta", "no_aporta") for e in estados) and estado_variante != "no_supera":
+        return {"estado": "no_evaluable", "aporta_en": aportan,
+                "motivo": "ninguna estrategia tiene días suficientes para juzgarlo: se sigue midiendo"}
+    motivo = (f"el laboratorio dice «{estado_variante or 'sin veredicto'}»" if estado_variante != "supera"
+              else "no aporta en ninguna estrategia")
+    return {"estado": "archivado", "aporta_en": aportan, "motivo": motivo + ": se archiva (solo sigue midiendo en sombra)"}

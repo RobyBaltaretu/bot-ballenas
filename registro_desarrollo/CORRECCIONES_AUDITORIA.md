@@ -31,7 +31,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F1-08 | A2-S-003, A2-S-008 | hecha | 8246e79 | no (config_panel.py, panel.py y el frontal son «sin efecto») |
 | F2-03 | A1-Q-011, A1-Q-014, A1-Q-016, A3-I-004 (parte estadística) | hecha (el estudio de régimen hay que repetirlo en el PC) | 4846cd8 | cambia (validacion, laboratorio, liga, liga_metricas, liga_politica v2) |
 | F3-02 | A3-I-004 (presentación), A3-U-013, A3-I-005, A3-I-016, A3-I-017 | hecha (sin probar contra Groq desde la nube) | c45c9be | cambia solo por `configuracion.py` (default y validación de `noticias.ia.franjas`); noticias_ia, inteligencia y el frontal son «sin efecto» |
-| F2-01 | A1-Q-002 (y deja medible A1-Q-006) | hecha (la cifra frente a 1A_backtest.py no se pudo comparar en la nube: faltan sus datos) | (pendiente) | cambia (laboratorio.py, validacion.py, promocion.py) |
+| F2-01 | A1-Q-002 (y deja medible A1-Q-006) | hecha (la cifra frente a 1A_backtest.py no se pudo comparar en la nube: faltan sus datos) | 06461a8 | cambia (laboratorio.py, validacion.py, promocion.py) |
+| F2-02 | A1-Q-005 (la parte del breakeven de ruptura queda para Roberto) | hecha | (pendiente) | cambia (estrategia.py, laboratorio.py) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -70,7 +71,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 
 ## En curso
 
-- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02 y F2-01 hechas; sigue F2-02…
+- Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2: F2-03, F3-02, F2-01 y F2-02 hechas; sigue F2-04…
 
 ## Notas por tarea
 
@@ -503,4 +504,32 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   estrategia. Batería: 1646 OK.
 - No cambia ninguna entrada del simulado (el filtro solo se usa en esta medición; la promoción no abre nada). Cambia la
   huella (laboratorio, validacion, promocion).
+
+### F2-02 · Salidas con resolución de 1 h
+
+- Antes (`F2-02_medida.txt` en el scratchpad; datos sintéticos de 1 h agregados a 4 h, 6 monedas): con la vela de 4 h
+  entera, «favorable − peor» del R medio era +0,050 R en ruptura y +0,075 R en retroceso (la auditoría estimó ~0,075 R).
+  Con «peor», si en una vela se pasaba a sin pérdidas (o se cobraba el objetivo 1) y el precio había bajado ANTES, se
+  contaba el stop recién movido.
+- `SimSalida` separa los sucesos de una vela (`_sucesos`: stop, objetivos, sin pérdidas) del cierre de la vela
+  (`_fin_vela`: stop dinámico y tiempo máximo); `paso()` hace lo mismo que antes. `paso_fino(finas, …)` recorre la vela
+  gruesa con sus velas finas: los sucesos, vela fina a vela fina («peor» solo dentro de cada una); el stop dinámico, al
+  cierre de la vela de 4 h, como el bot (CP-M04). `toca_algo` dice si la vela llega a algún umbral: si no, recorrerla
+  por dentro da exactamente lo mismo y no se hace (ahorra cómputo).
+- Laboratorio: `VELAS_FINAS` (las velas de 1 h que ya descarga) y `finas_de`: las cuatro velas de 1 h de cada vela de
+  4 h, solo si están todas y reproducen su máximo, mínimo y apertura (tolerancia 0,05 %); si no, la vela entera, contada
+  en `USO_FINAS`. Llega a los procesos en paralelo. Se aplica a todo lo que simula entradas de 4 h: variantes, walk-
+  forward, líneas base, población de producción y estudio de salidas.
+- `estudio_salidas` añade `sensibilidad_intrabar`: R con «peor» y con «favorable», su diferencia, la resolución
+  efectiva y cuántas velas se recorrieron con 1 h o enteras.
+- Después: «favorable − peor» = 0,000 R (ruptura) y 0,001 R (retroceso) con las velas de 1 h (< 0,02 R, criterio de
+  aceptación); momentum no cambia (sin objetivo ni sin pérdidas antes de 1,5 R en esa muestra).
+- **Queda para Roberto** (segunda parte de A1-Q-005): `ruptura` hereda `breakeven_tras_r` 1,0 del bloque global y su
+  objetivo 1 está a 1,5 R. Cambiarlo cambia cómo se gestionan las operaciones en vivo: no se toca sin su decisión.
+- Pruebas: `tests/test_salidas_1h.py` (7; con el código anterior fallan las 7): orden conocido dentro de la vela (baja y
+  luego sube: no es stop; sube y luego baja: stop en la hora en que ocurrió), stop dinámico solo al cierre de 4 h,
+  `paso_fino` sin velas = `paso`, `finas_de` (incompletas o que no casan: None) y la diferencia < 0,02 R con datos
+  sintéticos. La prueba de humo exige `sensibilidad_intrabar`. Batería: 1653 OK.
+- No cambia ninguna entrada (solo el laboratorio). Cambia la huella (estrategia.py, laboratorio.py). Los veredictos del
+  próximo laboratorio serán algo menos negativos para las salidas con objetivo 1 o sin pérdidas.
 

@@ -173,7 +173,7 @@ SL_MIN_PCT, SL_MAX_PCT = 0.25, 8.0   # los mismos que usa el bot (config motor.s
 
 
 def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, btc=None, flujo=None, rasgos=False,
-            filtro=None):
+            filtro=None, politica="peor"):
     """filtro (F2-01): función (mercado, i, señal) -> motivo o None; una señal con motivo se descarta ANTES de
     simularla y no ocupa la moneda (en vivo, una señal que el bot no abre tampoco bloquea la siguiente)."""
     ctx, tf = mercado.ctx, mercado.min * 60
@@ -191,7 +191,7 @@ def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, bt
             continue
         j, lado = i + 1, s["lado"]
         sg = 1 if lado == "L" else -1
-        res = simular_entrada(mercado, j, lado, s["sl_pct"], salida, barras_max, fees)
+        res = simular_entrada(mercado, j, lado, s["sl_pct"], salida, barras_max, fees, politica)
         if res is None:
             break
         r, sim, k, entrada = res
@@ -215,9 +215,35 @@ def simular(mercado, nombre, params, salida, barras_max, fees, extra_fn=None, bt
     return trades
 
 
-def simular_entrada(mercado, j, lado, sl_pct, salida, barras_max, fees):
+VELAS_FINAS = {}        # F2-02: {moneda: Mercado de 1 h} para recorrer por dentro las velas de 4 h (lo rellena main)
+USO_FINAS = {"con_1h": 0, "enteras": 0}     # velas que tocaron un umbral: recorridas con 1 h o enteras (sin 1 h válidas)
+TOLERANCIA_FINAS = 0.0005                   # las velas de 1 h deben reproducir la de 4 h (máximo, mínimo, apertura)
+
+
+def finas_de(mercado, k):
+    """Velas de 1 h que forman la vela k de `mercado`, [(o, h, l, c, ts_fin)], o None si no están todas o no casan con
+    la vela de 4 h (otra fuente u otro hueco: entonces se usa la vela entera, como antes)."""
+    fino = VELAS_FINAS.get(mercado.moneda)
+    paso = 3600
+    if fino is None or mercado.min * 60 <= paso:
+        return None
+    t0, n = mercado.ctx.t[k], mercado.min * 60 // paso
+    i = fino.idx_t.get(t0)
+    if i is None or i + n > len(fino.ctx) or fino.ctx.t[i + n - 1] != t0 + (n - 1) * paso:
+        return None
+    c, g = fino.ctx, mercado.ctx
+    out = [(c.o[x], c.h[x], c.l[x], c.c[x], c.t[x] + paso) for x in range(i, i + n)]
+    alto, bajo = max(x[1] for x in out), min(x[2] for x in out)
+    if any(abs(a - b) > TOLERANCIA_FINAS * abs(b) for a, b in ((alto, g.h[k]), (bajo, g.l[k]), (out[0][0], g.o[k]))):
+        return None
+    return out
+
+
+def simular_entrada(mercado, j, lado, sl_pct, salida, barras_max, fees, politica="peor"):
     """Entrada en la apertura de la vela j con la gestión real del bot. Devuelve (r, sim, k_cierre, entrada)
-    o None si la operación no llega a cerrarse con los datos disponibles."""
+    o None si la operación no llega a cerrarse con los datos disponibles.
+    F2-02 (A1-Q-005): una vela que llega a algún umbral (stop, objetivo o sin pérdidas) se recorre con sus velas de 1 h
+    (VELAS_FINAS), y el «peor» queda solo dentro de cada vela de 1 h. Sin ellas, la vela entera, como antes."""
     if DURACION_MAX_H:   # el bot cierra por tiempo a lo que llegue antes: la duración de la estrategia o el tope global
         barras_max = min(barras_max, int(DURACION_MAX_H * 60 // mercado.min))
     ctx, tf = mercado.ctx, mercado.min * 60
@@ -227,10 +253,21 @@ def simular_entrada(mercado, j, lado, sl_pct, salida, barras_max, fees):
     entrada = ctx.o[j] * (1 + sg * desl)
     # Entrada supuesta a mercado (taker): más prudente que la ALO del bot. Salidas a mercado con deslizamiento.
     sim = SimSalida(lado, entrada, sl_pct, salida, ctx.t[j] + barras_max * tf, fee_taker, fee_taker, fee_maker,
-                    desl_mercado=desl)
+                    desl_mercado=desl, politica_intrabar=politica)
     k = j
+    finas = bool(VELAS_FINAS) and mercado.min * 60 > 3600
     while k < len(ctx):
-        if sim.paso(ctx.h[k], ctx.l[k], ctx.c[k], ctx.t[k] + tf, ctx.o[k] if k > j else None):
+        ap = ctx.o[k] if k > j else None
+        toca = finas and sim.toca_algo(ctx.h[k], ctx.l[k])
+        f = finas_de(mercado, k) if toca else None
+        if f is None:
+            if toca:
+                USO_FINAS["enteras"] += 1           # faltaban velas de 1 h (o no casaban): la vela entera
+            cerrada = sim.paso(ctx.h[k], ctx.l[k], ctx.c[k], ctx.t[k] + tf, ap)
+        else:
+            USO_FINAS["con_1h"] += 1
+            cerrada = sim.paso_fino(f, ctx.h[k], ctx.l[k], ctx.c[k], ctx.t[k] + tf, ap)
+        if cerrada:
             break
         k += 1
     if not sim.cerrada:
@@ -520,8 +557,10 @@ def _umbrales(ms, limite, params):
     return out
 
 
-def _iniciar_trabajador(ms, c, limite):
+def _iniciar_trabajador(ms, c, limite, finas=None):
     configurar_globales(c)
+    VELAS_FINAS.clear()
+    VELAS_FINAS.update(finas or {})
     _TRABAJO.update(ms=ms, c=c, limite=limite)
 
 
@@ -550,8 +589,9 @@ def simular_todos(nombres, ms, c, fees, rapido, limite, filtro_universo=None, pr
         try:
             from concurrent.futures import ProcessPoolExecutor
             ligeros = [_copia_ligera(m) for m in ms]
+            finas = {k: _copia_ligera(m) for k, m in VELAS_FINAS.items()}
             with ProcessPoolExecutor(max_workers=min(procesos, len(nombres)), initializer=_iniciar_trabajador,
-                                     initargs=(ligeros, c, limite)) as ex:
+                                     initargs=(ligeros, c, limite, finas)) as ex:
                 for nombre, r in ex.map(_simular_modulo, [(n, fees, rapido) for n in nombres]):
                     res[nombre] = r
         except Exception as e:  # noqa: BLE001
@@ -593,13 +633,27 @@ def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_para
     nada; si algún día se quisiera cambiar la salida, sería una variante más que tendría que pasar el laboratorio."""
     extras = extras_modulo(nombre, params, ms, umbrales_por_param)
     pares = {}
-    for etiqueta, s in (("actual", salida), ("solo_tiempo", dict(salida, **SALIDA_SOLO_TIEMPO))):
+    uso0 = dict(USO_FINAS)
+    for etiqueta, s, pol in (("actual", salida, "peor"), ("solo_tiempo", dict(salida, **SALIDA_SOLO_TIEMPO), "peor"),
+                             ("actual_favorable", salida, "favorable")):
         for m in ms:
             fn = extras.get(m.moneda)
             if fn is None:
                 continue
-            for t in vd.en_tramo_purgado(simular(m, nombre, params, s, bm, fees, fn, btc), desde, hasta, embargo_seg):
+            for t in vd.en_tramo_purgado(simular(m, nombre, params, s, bm, fees, fn, btc, politica=pol), desde, hasta,
+                                         embargo_seg):
                 pares.setdefault((m.moneda, t["t"], t["lado"]), {})[etiqueta] = t["r"]
+    # F2-02: cuánto depende el resultado del orden de los extremos DENTRO de la vela más fina que se recorre
+    fav = [p for p in pares.values() if "actual" in p and "actual_favorable" in p]
+    con, ent = USO_FINAS["con_1h"] - uso0["con_1h"], USO_FINAS["enteras"] - uso0["enteras"]
+    sens = {"n": len(fav), "velas_con_1h": con, "velas_enteras": ent,
+            "resolucion": "1 h" if con and not ent else (f"mixta: {ent} de {con + ent} velas enteras (sin 1 h que casen)"
+                                                         if con else "la del intervalo (sin velas de 1 h que casen)"),
+            "r_peor": round(vd.media([p["actual"] for p in fav]), 4) if fav else None,
+            "r_favorable": round(vd.media([p["actual_favorable"] for p in fav]), 4) if fav else None}
+    if fav:
+        sens["diferencia"] = round(sens["r_favorable"] - sens["r_peor"], 4)
+    pares = {k: {e: v for e, v in p.items() if e != "actual_favorable"} for k, p in pares.items()}
     ambos = [p for p in pares.values() if len(p) == 2]
     if not ambos:
         return {"n": 0}
@@ -610,7 +664,8 @@ def estudio_salidas(nombre, params, salida, bm, ms, fees, btc, umbrales_por_para
            "ic_diferencia": vd.bootstrap_bloques(dif, cfg_lab["bloque_bootstrap"], cfg_lab["bootstrap_iteraciones"],
                                                  cfg_lab["semilla"]) if len(dif) >= 2 else None,
            "nota": "diferencia = salida actual − solo tiempo + stop (> 0: la salida actual ayuda); fuera de muestra, "
-                   "emparejado por entrada"}
+                   "emparejado por entrada",
+           "sensibilidad_intrabar": sens}
     print(f"  {'estudio de salidas':<22} actual {out['r_actual']:+.3f} R · solo tiempo+stop {out['r_solo_tiempo']:+.3f} R"
           f" · diferencia {out['diferencia_media']:+.3f} R en {out['n']} entradas")
     return out
@@ -1660,6 +1715,11 @@ def main():
     particiones = {}
     lineas_cartera = {}         # CP-A04: «BTC > EMA200» como cartera, por intervalo
     combos_prereg = {}          # operaciones de la definición prerregistrada (preregistro.py), por clave
+    # F2-02 (A1-Q-005): las salidas de las estrategias de 4 h se recorren con las velas de 1 h que ya se descargan.
+    VELAS_FINAS.clear()
+    VELAS_FINAS.update({m.moneda: m for m in mercados.get("1h") or []})
+    print(f"\nSalidas de 4 h recorridas con velas de 1 h en {len(VELAS_FINAS)} monedas (F2-02); «peor» solo dentro de "
+          f"cada vela de 1 h.")
     if "1h" not in ivs_estrategias:
         print("\n(Estrategias de 1 h: no se simulan; están retiradas. laboratorio.intervalos_estrategias = "
               f"{ivs_estrategias}.)")

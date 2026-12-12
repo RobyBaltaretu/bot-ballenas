@@ -124,6 +124,12 @@ class HumoLaboratorio(unittest.TestCase):
             self.assertIn(pp["estado"], ("supera", "no_supera", "no_evaluable", "exploratorio"), pp)
             self.assertLessEqual(pp["n"], r["fuera_de_muestra"]["n"] if r["fuera_de_muestra"].get("n") else 10 ** 9)
             self.assertIn("no_reproduce", pp)
+            # F2-02: el estudio de salidas recorre las velas de 4 h con las de 1 h y dice cuánto pesa el orden
+            sens = (r.get("estudio_salidas") or {}).get("sensibilidad_intrabar")
+            # (las velas sintéticas de 1 h y 4 h de esta prueba son series distintas: no casan y se usa la vela entera)
+            if sens and sens["n"]:
+                self.assertIn("velas_con_1h", sens)
+                self.assertTrue(sens["resolucion"])
         self.assertTrue(os.path.exists(os.path.join(self.dir, "cerebro_modelo.json")))
 
     def test_un_attributeerror_en_lo_que_decide_hace_fallar_la_prueba(self):

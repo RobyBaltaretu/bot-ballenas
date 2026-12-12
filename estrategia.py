@@ -202,6 +202,36 @@ class SimSalida:
         Criterio conservador: dentro de una vela se asume que lo malo pasa primero."""
         if self.cerrada:
             return True
+        return self._sucesos(alto, bajo, ts, apertura) or self._fin_vela(alto, bajo, cierre, ts)
+
+    def toca_algo(self, alto, bajo):
+        """¿La vela llega a algún umbral (stop, objetivo o paso a sin pérdidas)? Si no, recorrerla con velas más finas
+        da exactamente lo mismo que entera (sus extremos están dentro de los de la vela)."""
+        s, cfg = self.s, self.cfg
+        adverso, favorable = (bajo, alto) if s == 1 else (alto, bajo)
+        if self._toca_stop(adverso) or s * (favorable - self.tpf) > 0:
+            return True
+        if cfg["parcial_activo"] and not self.tp1_hecho and s * (favorable - self.tp1) > 0:
+            return True
+        return not self.en_breakeven and s * (favorable - self.entrada) / self.r_dist >= cfg["breakeven_tras_r"]
+
+    def paso_fino(self, finas, alto, bajo, cierre, ts, apertura=None):
+        """F2-02 (A1-Q-005): la vela gruesa (4 h) recorrida con sus velas finas (1 h) en orden: [(o, h, l, c, ts_fin)].
+        Stop, objetivos y paso a sin pérdidas se miran vela fina a vela fina (el «peor» solo dentro de cada una); el stop
+        dinámico y el tiempo máximo, al cierre de la vela gruesa, como el bot (CP-M04: el stop dinámico solo se mueve al
+        cerrar una vela del intervalo de la estrategia). Sin velas finas, igual que paso()."""
+        if self.cerrada:
+            return True
+        if not finas:
+            return self.paso(alto, bajo, cierre, ts, apertura)
+        self.velas_finas = getattr(self, "velas_finas", 0) + 1
+        for n, (o, h, l, c, t) in enumerate(finas):
+            if self._sucesos(h, l, t, apertura if n == 0 else o):
+                return True
+        return self._fin_vela(alto, bajo, cierre, ts)
+
+    def _sucesos(self, alto, bajo, ts, apertura=None):
+        """Stop, objetivos y paso a sin pérdidas dentro de una vela. True si la operación se cerró."""
         s, cfg = self.s, self.cfg
         adverso = bajo if s == 1 else alto
         favorable = alto if s == 1 else bajo
@@ -240,7 +270,12 @@ class SimSalida:
                 if peor:
                     self._cerrar_en_stop(None, ts)
                     return True
+        return False
 
+    def _fin_vela(self, alto, bajo, cierre, ts):
+        """Al cerrar la vela: el stop dinámico con lo visto y el tiempo máximo. True si la operación se cerró."""
+        s, cfg = self.s, self.cfg
+        favorable = alto if s == 1 else bajo
         # El stop dinámico se calcula con lo visto hasta ahora y se aplica desde la vela siguiente,
         # moviéndolo solo si mejora al menos mover_stop_min_r (igual que el bot real).
         if s * (favorable - self.mejor) > 0:

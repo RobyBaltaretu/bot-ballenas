@@ -45,6 +45,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | fb40309 | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
 | F4-03 | A2-E-009, A2-E-011, A2-S-006, A2-S-009, A2-S-024 | hecha (sin probar contra Hyperliquid ni Telegram reales) | 1e65a81 | cambia (bot, ejecucion, papel, promocion: la huella incluye ahora las versiones de requirements-bloqueado.txt) |
 | F4-04 | A2-S-016 | hecha | 829f687 | no (solo pruebas) |
+| F5-02 | A3-U-011, A3-U-012, A3-U-016, A3-U-018 | hecha | (pendiente) | no (solo el frontal, «sin efecto») |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -88,7 +89,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 ## En curso
 
 - Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). Fase 4 cerrada
-  (F4-01 a F4-04); sigue F5-02…
+  (F4-01 a F4-04). F5-02 hecha; sigue F6-02 (preparar sin registrar) y la entrega.
 
 ## Notas por tarea
 
@@ -870,3 +871,30 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   de las pruebas, porque la prueba de humo lo ejecuta en un proceso aparte; sumando las dos mediciones, al menos el 66 %.
 - `tests/mutaciones.py` en una copia: **32 de 32 detectadas** (las 30 de antes y las dos de F4-03).
 - La notificación por Telegram ya se cubrió en F4-03 (`tests/test_camino_real_f403.py`).
+
+### F5-02 · Accesibilidad del panel
+
+- **A3-U-011** contraste y tamaño:
+  - «Cerrar todas las posiciones» (`button.peligro-btn`) lleva texto oscuro en el tema oscuro (7,18:1 sobre `#ff6b5e`;
+    antes, blanco, 2,79:1) y blanco en el claro (5,56:1 sobre `#c42f22`, `--peligro-texto`);
+  - los ⓘ miden 24×24 (borde transparente; el círculo visible sigue de 18 px y de 15 px en los KPI);
+  - «Robustez por meses»: sin opacidad en el texto; cada casilla escribe su R («+0,3 R») con contraste pleno y la
+    intensidad es una barra decorativa debajo (`--k`). Antes el resultado solo se leía por color o en un `title`;
+  - estrategias apagadas (`.regleta-fila.apagada`): color `--texto-2` en vez de opacidad ,8 (la línea discontinua sigue).
+- **A3-U-012** la cinta ya tenía un botón «Pausar» (no dependía del ratón): ahora se recuerda (`localStorage`
+  «panel.cinta», comodidad visual, en la lista blanca de `tests/test_panel_web.py`). Las pestañas de
+  `dom.pestanasVista` ya seguían el patrón APG desde F5-01 (role tab, `aria-controls`, `aria-selected`, tabindex
+  itinerante, ← → Inicio Fin) y ninguna lleva `aria-pressed`; los grupos de filtros con `aria-pressed` no son pestañas.
+- **A3-U-016** no se reproduce con el código actual: recorrido con Playwright a 390 px (móvil, táctil) por 16 vistas y
+  sus 47 pestañas con las respuestas reales de la captura del 09/12 (`evidencias/vivo_20261209T1050Z`) y con la copia
+  local: 0 desbordamientos con el código de antes y con el de ahora (la auditoría lo vio solo con los datos locales del
+  29/11; «en vivo: ninguno»). Una tabla inyectada con identificadores de 90 caracteres sin espacios tampoco ensancha la
+  página. Refuerzo igualmente: `main` parte palabras largas y, en el móvil, las celdas de `table.resp` usan
+  `overflow-wrap: anywhere` y `min-width: 0`.
+- **A3-U-018** `dom.reemplazar` conserva el estado de los `<details>` al repintar (los abiertos siguen abiertos y los
+  plegados, plegados). Clave: `data-clave` o el texto del resumen sin cifras (los recuentos cambian) y su orden. No se
+  aplica al cambiar de vista (`<main>`). Las fichas de las cerradas de la agresiva llevan `data-clave` con su id.
+  Comprobado en el navegador con la liga: con el código de antes, «Condiciones de la siguiente puerta…» se pliega al
+  repintar; ahora sigue abierta. Vale para la agresiva, la liga, el carry y cualquier vista que repinte con `reemplazar`.
+- Pruebas: `tests/test_accesibilidad_f502.py` (9; en el commit anterior fallan 8: la de pestañas APG ya pasaba).
+  `node --check` de los módulos tocados.

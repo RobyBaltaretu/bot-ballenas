@@ -341,7 +341,8 @@ function meses(m) {
   const tope = Math.max(...filas.map(([, x]) => Math.abs(x.r)), 0.001);
   return h("div", {clase: "meses", role: "list"}, filas.map(([mes, x]) => h("div", {
     role: "listitem", clase: ["mes", x.r > 0 ? "sube" : x.r < 0 ? "baja" : null], title: `${mes}: ${conSigno(x.r, 2)} R en ${x.n} operaciones`,
-    estilo: {opacity: String(0.35 + 0.65 * Math.abs(x.r) / tope)}}, mes.slice(2).replace("-", "/"))));
+    estilo: {"--k": String(Math.abs(x.r) / tope)}},
+    h("span", {}, mes.slice(2).replace("-", "/")), h("span", {clase: "mes-r"}, `${conSigno(x.r, 1)} R`))));
 }
 
 /** Tarjeta «Qué es»: qué hace, cómo funciona y qué persigue la estrategia, en tres líneas. */

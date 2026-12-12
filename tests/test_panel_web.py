@@ -129,8 +129,8 @@ class CodigoDelNavegador(PanelWeb.__mro__[2]):         # unittest.TestCase (sin 
             with open(ruta, encoding="utf-8") as fh:
                 codigo = fh.read()
             for m in re.finditer(r"localStorage\.(?:setItem|getItem)\(\s*['\"]([^'\"]+)", codigo):
-                # Solo comodidades visuales locales (modo experto y tema); nunca el token ni datos del bot.
-                self.assertIn(m.group(1), ("panel.experto", "panel.tema"), os.path.basename(ruta))
+                # Solo comodidades visuales locales (modo experto, tema y cinta en pausa); nunca el token ni datos del bot.
+                self.assertIn(m.group(1), ("panel.experto", "panel.tema", "panel.cinta"), os.path.basename(ruta))
             self.assertNotRegex(codigo, r"[?&]token=", os.path.basename(ruta))
             if "TOKEN" in codigo:
                 self.assertEqual(os.path.basename(ruta), "api.js")

@@ -269,7 +269,7 @@ function tiraCerrada(x) {
   const a = x.agresiva, g = x.gemela, ref = a || g || {};
   const [ladoTxt] = LADO[String(x.lado)] || ["?"];
   const r = a?.r;
-  return h("details", {clase: ["agr-tira-op", (a?.pnl_usd ?? g?.pnl_usd ?? 0) >= 0 ? "gana" : "pierde"]},
+  return h("details", {"data-clave": `op-${x.id ?? `${x.coin}-${x.abierta_ms}`}`, clase: ["agr-tira-op", (a?.pnl_usd ?? g?.pnl_usd ?? 0) >= 0 ? "gana" : "pierde"]},
     h("summary", {},
       h("span", {clase: ["agr-op-lado", x.lado === 1 ? "largo" : "corto"], "aria-hidden": "true"}, x.lado === 1 ? "▲" : "▼"),
       h("span", {clase: "agr-op-id"}, h("strong", {}, x.coin), h("small", {}, `${ladoTxt} · ${nombreRegla(x.regla)} · ${fechaMs(x.abierta_ms)}`)),

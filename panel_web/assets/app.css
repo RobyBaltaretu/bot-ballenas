@@ -89,6 +89,7 @@
   --vivo: #0b7f45;
   --verde: #0b7f45;
   --rojo: #c42f22;
+  --peligro-texto: #ffffff;
   --ambar: #8a4a00;
   --violeta: #6247c9;
   --verde-fondo: #e4f4ea;
@@ -250,7 +251,7 @@ p { margin: 0 0 var(--e2); }
 
 /* ---------------------------------------------------------------- composición */
 .marco { max-width: 1120px; margin: 0 auto; }
-main { padding: var(--e3) var(--espacio) 88px; width: 100%; min-width: 0; }
+main { padding: var(--e3) var(--espacio) 88px; width: 100%; min-width: 0; overflow-wrap: break-word; }
 main:focus { outline: none; }
 main.ancho { max-width: 1320px; }
 main.estrecho { max-width: var(--ancho); margin: 0 auto; }
@@ -386,12 +387,14 @@ button:disabled { opacity: .42; cursor: not-allowed; }
 button.primario { background: linear-gradient(180deg, var(--acento), var(--acento-2)); color: var(--acento-texto); border-color: transparent;
                   box-shadow: 0 8px 22px -10px rgba(111, 214, 255, .6); }
 button.primario:hover:not(:disabled) { background: linear-gradient(180deg, var(--acento), var(--acento-2)); box-shadow: var(--halo-acento); }
-button.peligro-btn { background: var(--rojo); color: #fff; border-color: transparent; box-shadow: 0 8px 22px -12px rgba(255, 107, 94, .7); }
+button.peligro-btn { background: var(--rojo); color: var(--peligro-texto, #06080a); border-color: transparent; box-shadow: 0 8px 22px -12px rgba(255, 107, 94, .7); }
 button.peligro-btn:hover:not(:disabled) { background: var(--rojo); opacity: .9; }
 .boton-icono { background: var(--superficie-2); color: var(--texto-2); font-size: 1.3rem; width: 38px; height: 38px; min-height: 0; padding: 0; }
-.info-btn { background: none; border: 1.5px solid var(--texto-3); color: var(--texto-3); width: 18px; height: 18px; min-height: 0; padding: 0;
+/* F5-02 (A3-U-011): área táctil de 24×24; el círculo visible sigue de 18 px (sombra interior dentro de un borde transparente). */
+.info-btn { background: none; border: 3px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1.5px var(--texto-3);
+            color: var(--texto-3); width: 24px; height: 24px; min-height: 0; padding: 0;
             border-radius: 50%; font-size: .64rem; font-weight: 700; flex: none; }
-.info-btn:hover:not(:disabled) { background: var(--acento-fondo); color: var(--acento); border-color: var(--acento); }
+.info-btn:hover:not(:disabled) { background: var(--acento-fondo); background-clip: padding-box; color: var(--acento); box-shadow: inset 0 0 0 1.5px var(--acento); }
 input, select, textarea { font: inherit; font-size: .92rem; background: var(--fondo-2); color: var(--texto); border: 1px solid var(--borde-fuerte);
                           border-radius: 12px; padding: 9px 12px; transition: border-color var(--rapido), box-shadow var(--rapido); }
 input:focus, select:focus, textarea:focus { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fondo); outline: none; }
@@ -551,6 +554,9 @@ button:not(:disabled):active, .estacion:active, .decision:active { transform: sc
                           text-transform: uppercase; padding-top: 3px; }
   table.resp td.der { text-align: right; }
   caption { padding: 0 2px 8px; }
+  /* F5-02 (A3-U-016): un identificador o un detalle largo sin espacios se parte en vez de ensanchar la página. */
+  table.resp td { min-width: 0; overflow-wrap: anywhere; }
+  table.resp td > * { min-width: 0; }
   .feed li { grid-template-columns: 58px minmax(0, 1fr); }
   .feed li .extra { grid-column: 2; }
   .campo { grid-template-columns: 1fr; }
@@ -690,14 +696,19 @@ button:not(:disabled):active, .estacion:active, .decision:active { transform: sc
 .cifra-media { font-size: 1.9rem; margin: 2px 0 4px; }
 .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .kpis .paso::after { display: none; }
-.kpis .info-btn { width: 15px; height: 15px; font-size: .58rem; vertical-align: 1px; }
+.kpis .info-btn { border-width: 4.5px; font-size: .58rem; vertical-align: -3px; }
 .bajo-agua { height: 60px; margin: 2px -4px 0; }
 .bajo-agua svg { width: 100%; height: 100%; display: block; }
 .bajo-agua .agua { fill: var(--rojo); opacity: .35; }
-.meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
-.mes { font: .64rem var(--mono); text-align: center; padding: 6px 0; border-radius: 4px; background: var(--superficie-2); color: var(--texto); }
-.mes.sube { background: var(--verde); color: #06080a; }
-.mes.baja { background: var(--rojo); color: #06080a; }
+/* F5-02 (A3-U-011): la casilla del mes enseña su resultado como texto y con contraste pleno; la intensidad es una barra
+   (decorativa) bajo la cifra, no la opacidad del texto. */
+.meses { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
+.mes { position: relative; display: flex; flex-direction: column; gap: 1px; font: .7rem var(--mono); text-align: center; padding: 5px 0 9px;
+       border-radius: 4px; background: var(--superficie-2); color: var(--texto); overflow: hidden; }
+.mes .mes-r { font-weight: 700; }
+.mes::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--k, 0) * 100%); background: var(--texto-3); }
+.mes.sube::after { background: var(--verde); }
+.mes.baja::after { background: var(--rojo); }
 @media (max-width: 860px) { .mini { width: 64px; } .lista-estrategias .evidencia { width: 44px; } }
 
 /* Pestañas de vista: barra pegada arriba para cambiar de sección sin bajar. */
@@ -1363,7 +1374,7 @@ a.contador:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px
                 padding: 10px 12px; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
                 transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva); }
 .regleta-fila:hover { background: var(--superficie-2); border-color: var(--borde-fuerte); text-decoration: none; }
-.regleta-fila.apagada { opacity: .8; } .regleta-fila.apagada .rf-iv { border-style: dashed; }
+.regleta-fila.apagada { color: var(--texto-2); } .regleta-fila.apagada .rf-iv { border-style: dashed; }
 .rf-iv { display: grid; place-items: center; height: 32px; border-radius: 9px; border: 1px solid var(--borde-fuerte); font: 700 .74rem var(--mono); color: var(--acento); }
 .rf-nombre { display: grid; gap: 2px; min-width: 0; } .rf-nombre strong { text-transform: capitalize; }
 .rf-nombre small { color: var(--texto-3); font-size: .74rem; } .rf-nombre .resumen-estrategia { color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

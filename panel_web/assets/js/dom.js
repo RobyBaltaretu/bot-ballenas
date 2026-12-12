@@ -32,8 +32,33 @@ export function agregar(el, hijos) {
 }
 
 export function reemplazar(el, ...hijos) {
+  // F5-02 (A3-U-018): un repintado no pliega lo que el usuario desplegó (ni despliega lo que plegó). Solo dentro de
+  // una vista: al cambiar de vista (<main> entero) cada desplegable empieza como lo pinta su vista.
+  const previos = el.tagName === "MAIN" ? null : estadoDesplegables(el);
   el.replaceChildren();
-  return agregar(el, hijos);
+  agregar(el, hijos);
+  if (previos?.size) restaurarDesplegables(el, previos);
+  return el;
+}
+
+/** Clave estable de un <details>: `data-clave` si la tiene; si no, el texto del resumen sin cifras (los recuentos
+ *  cambian entre sondeos) y su orden entre los que se llaman igual. */
+function clavesDesplegables(el) {
+  const vistas = new Map();
+  return [...el.querySelectorAll("details")].map((d) => {
+    const base = d.dataset.clave || (d.querySelector(":scope > summary")?.textContent || "").replace(/[\d.,]+/g, "#").trim();
+    const n = vistas.get(base) || 0;
+    vistas.set(base, n + 1);
+    return [`${base}§${n}`, d];
+  });
+}
+
+export function estadoDesplegables(el) {
+  return new Map(clavesDesplegables(el).map(([k, d]) => [k, d.open]));
+}
+
+export function restaurarDesplegables(el, previos) {
+  for (const [k, d] of clavesDesplegables(el)) if (previos.has(k)) d.open = previos.get(k);
 }
 
 export const $ = (id) => document.getElementById(id);

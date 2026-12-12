@@ -173,14 +173,24 @@ export function iniciarMarco() {
   reloj();
   cinta();
   altoCabecera();
+  // F5-02 (A3-U-012): la cinta se para con un toque (no solo con el ratón encima) y la elección se recuerda.
   const pausar = $("pausar-cinta");
-  pausar?.addEventListener("click", () => {
-    const activo = pausar.getAttribute("aria-pressed") !== "true";
+  const fijar = (activo) => {
     pausar.setAttribute("aria-pressed", String(activo));
     pausar.setAttribute("aria-label", activo ? "Reanudar teletipo" : "Pausar teletipo");
     pausar.textContent = activo ? "Reanudar" : "Pausar";
     $("cinta")?.classList.toggle("pausada", activo);
-  });
+  };
+  if (pausar) {
+    let guardada = null;
+    try { guardada = localStorage.getItem("panel.cinta"); } catch { /* almacenamiento bloqueado: solo comodidad */ }
+    fijar(guardada === "pausada");
+    pausar.addEventListener("click", () => {
+      const activo = pausar.getAttribute("aria-pressed") !== "true";
+      fijar(activo);
+      try { localStorage.setItem("panel.cinta", activo ? "pausada" : "en_marcha"); } catch { /* sin almacenamiento */ }
+    });
+  }
 }
 
 /** Marca la sección actual en el menú lateral (la ficha de una operación cuelga de «Operaciones»). */

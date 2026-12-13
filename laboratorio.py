@@ -382,6 +382,20 @@ def operaciones_filtradas(nombre, params, salida, ms, fees, umbrales_por_param, 
     return sorted(trades, key=lambda t: t["t"])
 
 
+def operaciones_prereg_produccion(nombre, clave, defn, ms, c, fees, umbrales_por_param, btc=None, mercados_1h=None,
+                                  filtro_universo=None, semilla=12345):
+    """F6-02: operaciones de una hipótesis prerregistrada con `poblacion: "produccion"`: sus parámetros fijos, los
+    filtros de entrada reproducibles (FiltroProduccion) y la cartera del piloto (vd.cartera_produccion), que empieza
+    vacía en la fecha de registro (lo anterior no cuenta ni ocupa huecos)."""
+    import preregistro as pr
+    filtro = FiltroProduccion(c, clave, btc, mercados_1h)
+    trades = operaciones_filtradas(nombre, defn["params"], salida_de(nombre, c), ms, fees, umbrales_por_param, filtro,
+                                   filtro_universo)
+    desde = pr.registro_ts(defn)
+    trades = [t for t in trades if t["t"] >= desde]
+    return vd.cartera_produccion(trades, limites_piloto(c), semilla=semilla, con_operaciones=True)["_operaciones"]
+
+
 def limites_piloto(c):
     """Límites con los que operaría el piloto real (los del bloque riesgo recortados por piloto_real y los techos)."""
     from riesgo import limites_efectivos
@@ -1889,8 +1903,17 @@ def configurar_globales(c):
     DURACION_MAX_H = c["riesgo"]["duracion_max_global_h"]
 
 
-def evaluar_preregistro(combos_prereg, carry_por_params, mercados, c):
-    """Hipótesis prerregistradas (preregistro.py): solo con datos posteriores al registro. SOLO informe."""
+def hipotesis_produccion(clave, version):
+    """(clave, definición) de las hipótesis REGISTRADAS con la población de producción para este módulo e intervalo
+    y esta versión del módulo (los borradores no cuentan)."""
+    import preregistro as pr
+    return [(hk, d) for hk, d in pr.HIPOTESIS.items() if d.get("tipo") == "modulo" and d.get("poblacion") == "produccion"
+            and f"{d['modulo']}_{d['intervalo']}" == clave and str(d["version"]) == str(version)]
+
+
+def evaluar_preregistro(combos_prereg, carry_por_params, mercados, c, prereg_produccion=None):
+    """Hipótesis prerregistradas (preregistro.py): solo con datos posteriores al registro. SOLO informe.
+    prereg_produccion: operaciones de las hipótesis con `poblacion: "produccion"` (F6-02), ya filtradas y con cartera."""
     import preregistro as pr
     try:
         estado = pr.cargar_estado()
@@ -1909,7 +1932,9 @@ def evaluar_preregistro(combos_prereg, carry_por_params, mercados, c):
             trades = None
             if str(version) == str(defn["version"]):
                 trades = next((ts for p, ts in combos if p == defn["params"]), None)
-            if trades is not None and defn.get("filtro") == "regimen_btc_ema200_4h":
+            if defn.get("poblacion") == "produccion":
+                trades = (prereg_produccion or {}).get(clave)          # None: versión distinta o sin datos
+            elif trades is not None and defn.get("filtro") == "regimen_btc_ema200_4h":
                 # CP-A05: solo a favor del régimen de BTC en la vela de la señal (sin régimen conocido, fuera).
                 alcista = alcista_btc(next((m for m in mercados.get("4h", []) if m.moneda == "BTC"), None))
                 trades = [t for t in trades if alcista and alcista(t["t"]) is not None
@@ -2015,6 +2040,7 @@ def main():
     particiones = {}
     lineas_cartera = {}         # CP-A04: «BTC > EMA200» como cartera, por intervalo
     combos_prereg = {}          # operaciones de la definición prerregistrada (preregistro.py), por clave
+    prereg_produccion = {}      # F6-02: hipótesis prerregistradas con la población de producción, por su clave
     # F2-02 (A1-Q-005): las salidas de las estrategias de 4 h se recorren con las velas de 1 h que ya se descargan.
     VELAS_FINAS.clear()
     VELAS_FINAS.update({m.moneda: m for m in mercados.get("1h") or []})
@@ -2059,6 +2085,10 @@ def main():
             clave = f"{nombre}_{iv}"
             salida, combos = simulados[nombre]
             combos_prereg[clave] = (MODULOS[nombre].get("version"), combos)
+            for hk, defn in hipotesis_produccion(clave, MODULOS[nombre].get("version")):
+                prereg_produccion[hk] = informativo(f"preregistro {hk}", operaciones_prereg_produccion, nombre, clave,
+                                                    defn, ms, c, fees, umbrales_por_param, btc[iv], mercados.get("1h"),
+                                                    filtro_universo[iv], int(lab.get("semilla", 12345)))
             params, oos, holdout, elecciones, trades_finales = walk_forward(combos, part, embargo[iv])
             bm = barras_max(nombre, params)
             sim_base = simulador_base(ms, salida, bm, fees)
@@ -2308,7 +2338,8 @@ def main():
                 print(f"  {k}: " + (x.get("motivo") or f"correlación {x.get('correlacion')} · quintil alto "
                                      f"{x.get('ret_1h_quintil_alto_bps')} pb, bajo {x.get('ret_1h_quintil_bajo_bps')} pb"))
             print(f"  coste ida y vuelta {r['coste_ida_vuelta_bps']} pb")
-    preregistro_inf = informativo("preregistro", evaluar_preregistro, combos_prereg, carry_por_params, mercados, c)
+    preregistro_inf = informativo("preregistro", evaluar_preregistro, combos_prereg, carry_por_params, mercados, c,
+                                  {k: v for k, v in prereg_produccion.items() if isinstance(v, list)})
     investigacion["pendientes"] = {
         "carry_funding": "modelado como investigación (carry_cubierto); falta medir el riesgo de base y qué monedas "
                          "tienen spot en Hyperliquid antes de poder operarlo",

@@ -45,7 +45,8 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 | F4-02 | A2-E-013, A2-S-005, A2-S-010, A2-S-012, A2-S-013, A2-S-014, A2-S-015 | hecha | fb40309 | cambia (gestor, riesgo, bot, liga, configuracion: entrada límite sin bloqueo y liga acotada); panel, observabilidad y carry no entran en la huella |
 | F4-03 | A2-E-009, A2-E-011, A2-S-006, A2-S-009, A2-S-024 | hecha (sin probar contra Hyperliquid ni Telegram reales) | 1e65a81 | cambia (bot, ejecucion, papel, promocion: la huella incluye ahora las versiones de requirements-bloqueado.txt) |
 | F4-04 | A2-S-016 | hecha | 829f687 | no (solo pruebas) |
-| F5-02 | A3-U-011, A3-U-012, A3-U-016, A3-U-018 | hecha | bf46031 | no (solo el frontal, «sin efecto») |
+| F5-02 | A3-U-011, A3-U-012, A3-U-016, A3-U-018 | hecha | bf46031, ad916e6 | no (solo el frontal, «sin efecto») |
+| F6-02 | (plan: prerregistro de la candidata) | preparada, SIN REGISTRAR (registrar: Roberto) | (pendiente) | sí (preregistro, laboratorio) |
 | F0-03 | A2-S-002 y relacionados | fuera del encargo (contraseña, Cloudflare Access, HSTS: Roberto) | — | — |
 
 ## Paso 0.1 · Diagnóstico en vivo (12/12/2026 09:33 UTC, GET a la API del panel)
@@ -89,7 +90,7 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 ## En curso
 
 - Fase 1 cerrada (F1-01 a F1-08 y F5-01). Fase 2 cerrada (F2-01 a F2-09). Fase 3 cerrada (F3-01 a F3-03). Fase 4 cerrada
-  (F4-01 a F4-04). F5-02 hecha; sigue F6-02 (preparar sin registrar) y la entrega.
+  (F4-01 a F4-04). F5-02 hecha. F6-02 preparada sin registrar. F6-01 y F6-03 las hacen otros (pendientes). Sigue la entrega.
 
 ## Notas por tarea
 
@@ -908,3 +909,18 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
 - Pruebas: `tests/test_accesibilidad_f502.py` (11; en el commit anterior a F5-02 fallan 8 de las 9 primeras, la de
   pestañas APG ya pasaba; las dos del complemento fallan en `6a7169e`).
   `node --check` de los módulos tocados.
+
+### F6-02 · Prerregistro de la próxima candidata (preparado, sin registrar)
+
+- Detalle, motivo de la elección, alternativa y pasos para registrarlo: `registro_desarrollo/PRERREGISTRO_F6-02.md`.
+- `preregistro.BORRADORES["ruptura_4h_produccion"]`: ruptura de 4 h con los parámetros del 22/11 (los de
+  `ruptura_4h_regimen`), juzgada con la **población de producción** (filtros de entrada reproducibles, mercados y cartera
+  del piloto, vacía en la fecha de registro) y con un cuarto criterio: IC inferior por días > 0 con costes al doble
+  (`criterio: "ic_dias_costes_x2"`). El laboratorio solo recorre `HIPOTESIS`: el borrador no se evalúa ni cuenta.
+- Preparado en el código: `preregistro.definicion_para_registrar` (no registra nada), el criterio nuevo en `juzgar` (las
+  tres hipótesis registradas no lo llevan: huellas y comprobaciones iguales), `laboratorio.hipotesis_produccion` y
+  `operaciones_prereg_produccion` (bloque informativo).
+- **No registrado:** exige la aprobación expresa de Roberto (fecha de registro y corrección, por defecto α/4).
+- F6-01 (revisión independiente) y F6-03 (campaña en testnet con `HL_TESTNET_*`) quedan pendientes: las hacen otras
+  personas o Roberto.
+- Pruebas: `tests/test_prerregistro_f602.py` (10).

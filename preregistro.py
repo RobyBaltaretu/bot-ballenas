@@ -68,6 +68,34 @@ HIPOTESIS = {
 }
 CORRECCION_ORIGINAL = 2          # las dos hipótesis del 17/11 se registraron juntas: α/2, fijo para siempre
 
+# F6-02 (auditoría integral de diciembre de 2026): hipótesis PREPARADAS y SIN REGISTRAR. Nada de aquí se evalúa ni
+# cuenta: el laboratorio solo recorre HIPOTESIS. Registrar una exige la aprobación expresa de Roberto y consiste en
+# copiar la definición que da definicion_para_registrar(clave, fecha) a HIPOTESIS, con la fecha de ese día (solo
+# cuentan las operaciones abiertas desde entonces) y la corrección por el número de hipótesis registradas con ella.
+# Detalle y alternativas: registro_desarrollo/PRERREGISTRO_F6-02.md.
+BORRADORES = {
+    "ruptura_4h_produccion": {
+        "tipo": "modulo", "modulo": "ruptura", "intervalo": "4h", "version": "1",
+        "params": {"n": 20, "ema": 100, "vol_min": 1.1, "sl_atr": 2.5},
+        "poblacion": "produccion", "criterio": "ic_dias_costes_x2",
+        "unidad": "R",
+        "descripcion": "Ruptura en 4 h con los parámetros del laboratorio del 22/11/2026, juzgada SOLO con lo que el bot "
+                       "habría abierto: filtros de entrada reproducibles de config.json (régimen de BTC, funding en "
+                       "contra, volatilidad extrema), los mercados del piloto real y su cartera (huecos, riesgo abierto, "
+                       "una por moneda, frenos con lo realizado), con la configuración vigente al evaluar.",
+    },
+}
+
+
+def definicion_para_registrar(clave, registro_iso, n_hipotesis=None):
+    """La definición de un borrador tal como habría que copiarla a HIPOTESIS el día que Roberto lo apruebe: con su
+    fecha de registro y su corrección (por defecto, las hipótesis ya registradas más esta). No registra nada."""
+    defn = dict(BORRADORES[clave])
+    datetime.fromisoformat(registro_iso.replace("Z", "+00:00"))          # fecha válida o error
+    defn["registro"] = registro_iso
+    defn["correccion"] = int(n_hipotesis or len(HIPOTESIS) + 1)
+    return defn
+
 
 def registro_ts(defn):
     """Desde cuándo cuentan las operaciones de esa hipótesis (las del 17/11 no guardan la fecha: REGISTRO)."""
@@ -112,9 +140,11 @@ def progreso(trades, fin_ts, desde_ts=REGISTRO_TS):
             "objetivo": {"operaciones": MIN_OPS, "dias": MIN_DIAS}}
 
 
-def juzgar(muestra, estres_r, n_hipotesis=CORRECCION_ORIGINAL):
+def juzgar(muestra, estres_r, n_hipotesis=CORRECCION_ORIGINAL, criterio=None):
     """Prueba única sobre la muestra fija. estres_r: resultados de la misma muestra con costes al doble.
-    n_hipotesis: la corrección fijada al registrar la hipótesis (no cuántas hay ahora)."""
+    n_hipotesis: la corrección fijada al registrar la hipótesis (no cuántas hay ahora).
+    criterio «ic_dias_costes_x2» (F6-02): además, el límite inferior del IC por días (una cola, α 5 %/n_hipotesis) de
+    la media CON COSTES AL DOBLE tiene que ser > 0. Las hipótesis registradas antes no lo llevan."""
     rs = [t["r"] for t in muestra]
     por_dia = {}
     for t in muestra:
@@ -127,6 +157,12 @@ def juzgar(muestra, estres_r, n_hipotesis=CORRECCION_ORIGINAL):
              "cumple": t_dias >= req, "valor": round(t_dias, 2)},
             {"regla": "sigue > 0 con costes al doble", "cumple": bool(me is not None and me > 0),
              "valor": None if me is None else round(me, 4)}]
+    if criterio == "ic_dias_costes_x2":
+        nivel = 1 - 2 * ALFA / n_hipotesis
+        ic = vd.ic_por_bloques(estres_r or [], [int(t["t"] // 86400) for t in muestra], nivel=nivel)
+        inf = ic["inferior"] if ic else None
+        comp.append({"regla": f"IC inferior por días > 0 con costes al doble (una cola, α 5 %/{n_hipotesis})",
+                     "cumple": inf is not None and inf > 0, "valor": inf})
     return {"estado": "confirmada" if all(c["cumple"] for c in comp) else "rechazada", "n": len(rs),
             "dias": len(por_dia), "r_medio": round(m, 4), "t_dias": round(t_dias, 2), "t_requerido": round(req, 2),
             "comprobaciones": comp}
@@ -157,7 +193,7 @@ def evaluar(clave, trades, fin_ts, estres, estado, ahora=None, salida_global=Non
     if muestra is None:
         return dict(base, estado="acumulando", progreso=progreso(trades, fin_ts, desde),
                     motivo="se juzga una sola vez al llegar a la muestra fijada; hasta entonces no se mira el resultado")
-    ver = dict(juzgar(muestra, estres(muestra), correccion(defn)),
+    ver = dict(juzgar(muestra, estres(muestra), correccion(defn), defn.get("criterio")),
                fecha=datetime.fromtimestamp(ahora or datetime.now(timezone.utc).timestamp(), timezone.utc)
                .isoformat(timespec="seconds"))
     reg["veredicto"] = ver

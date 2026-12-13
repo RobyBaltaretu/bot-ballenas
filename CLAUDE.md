@@ -943,7 +943,7 @@ Revisión del analista: `revision_p13/INFORME_ANALISTA.md` (A-01..A-15, H1–H11
 
 Pedida por Roberto: que el bot vuelva a operar y corregir los defectos de la auditoría
 (`auditoria_integral_2026-12/`, rama `claude/audit-algo-trading-bot-nua1pw`). Progreso, cifras y decisiones en
-`registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Sin fusionar a `main`: lo revisa Roberto.
+`registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Fusionada en `main` el 13/12/2026 a petición de Roberto (avance directo, 1859 pruebas OK); falta desplegarla en el PC.
 
 - **Por qué no operaba** (diagnóstico en vivo del 12/12): última entrada el 03/12; 621 propuestas en 7 días, todas
   descartadas. De `ruptura_4h` (la única de 4 h activa con señales), 19: stops del 13–25 % frente a `sl_max` 12 %,

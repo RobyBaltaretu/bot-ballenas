@@ -742,7 +742,7 @@ HyperGrok no trae estrategia: se copiaron solo controles y método. Su código s
 
 ## Cómo trabajar
 
-- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1838 (auditoría integral, fase 4, 12/12/2026); sin red, ver CP-M19):
+- **Pruebas** (deben pasar todas antes de dar algo por terminado; hoy son 1859 (auditoría integral, fases 5 y 6, 13/12/2026); sin red, ver CP-M19):
   `.venv\Scripts\python -m unittest discover -s tests -t .`
 - **Reiniciar el bot** para aplicar código o config: escribir `comandos_panel.json` con
   `[{"cmd": "/aplicarconfig", "id": "<algo>"}]` (o el panel). El bot sale con código 4 y el lanzador lo rearranca.
@@ -1039,6 +1039,29 @@ Detalle en `registro_desarrollo/CORRECCIONES_AUDITORIA.md`. Ninguna tarea reduce
   (importa todos los módulos y ejecuta los `main()` en una copia). Cobertura 82 %, ninguno bajo el 50 %; mutaciones
   32 de 32.
 - Cambia la huella (gestor, riesgo, bot, liga, ejecucion, papel, promocion, configuracion y dependencias). 1838 pruebas.
+
+## Auditoría integral de diciembre: fases 5 y 6 (13/12/2026, misma rama)
+
+Detalle en `registro_desarrollo/CORRECCIONES_AUDITORIA.md`; cobertura de los 104 hallazgos en
+`registro_desarrollo/COBERTURA_HALLAZGOS.md` (103 hechos; A2-S-002, la contraseña del panel, es de Roberto).
+- **F5-02** accesibilidad del panel (solo el frontal, sin efecto en la huella):
+  - botón de peligro con texto oscuro (7,18:1; claro 5,56:1, `--peligro-texto`); ⓘ de 24×24;
+  - «Robustez por meses» escribe su R y la intensidad es una barra (`--k`), sin opacidad;
+  - `.resumen.obsoleto` y las estrategias apagadas sin opacidad;
+  - la pausa de la cinta se recuerda (`localStorage` «panel.cinta»);
+  - `dom.reemplazar` conserva los `<details>` abiertos o plegados al repintar (clave `data-clave` o el resumen sin
+    cifras), salvo al cambiar de vista;
+  - a 390 px (recorrido de `auditor3/scripts/3B_recorrido.js`, perfil iPhone 13): chips que se parten en tarjetas, tablas
+    y tiras, y «sin datos» de las columnas vacías en vertical (`.col-zona { overflow-x: clip }`).
+
+  Ojo: un viewport de 390 px sin el perfil del iPhone NO detecta el desbordamiento, porque en el emulador móvil el
+  viewport de diseño se ensancha para encajar el contenido.
+- **F6-02** `preregistro.BORRADORES["ruptura_4h_produccion"]`: preparado y **SIN registrar** (lo registra Roberto;
+  `registro_desarrollo/PRERREGISTRO_F6-02.md`). Para registrarlo se copia `definicion_para_registrar(clave, fecha)` a
+  `HIPOTESIS`. El laboratorio juzga las hipótesis registradas con `poblacion: "produccion"` (filtros, mercados y cartera
+  del piloto desde la fecha de registro) y `criterio: "ic_dias_costes_x2"`. Las tres registradas no cambian.
+- F6-01 (revisión independiente) y F6-03 (testnet) las hacen otros. Cambia la huella (preregistro, laboratorio).
+  1859 pruebas.
 
 ## Pendientes
 

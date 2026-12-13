@@ -1,7 +1,7 @@
 # Estado actual
 
-Lo que es verdad hoy en esta versión del bot (P13, las correcciones P13-F del 02/12/2026 y las fases 0 a 3 de la
-auditoría integral de diciembre, 12/12/2026). Es breve a propósito. La historia y el detalle técnico están en `LEEME.md`,
+Lo que es verdad hoy en esta versión del bot (P13, las correcciones P13-F del 02/12/2026 y las fases 0 a 6 de la
+auditoría integral de diciembre, 12–13/12/2026). Es breve a propósito. La historia y el detalle técnico están en `LEEME.md`,
 en `CLAUDE.md` y en `registro_desarrollo/`. Si algo de esos documentos contradice este manual, **manda este**.
 
 ## En una frase
@@ -106,12 +106,12 @@ ventaja, y el dinero real está bloqueado por diseño.
   estrategia y lo archiva si no aporta. Sigue sin decidir nada.
 - **Simulado** (modelo 7): el funding de cada hora se cobra con la tasa pagada (`fundingHistory`) y, tras un parón de
   más de 5 000 min, las velas se piden por páginas o el tramo sin velas queda marcado.
-- **Carry:** una sola definición, la que opera, juzgada por día de calendario. **Agresiva** v6: controles al azar y
-  apalancamiento recortado si la liquidación llegaba antes que el stop; el TMI se mide frente a ella.
-- Réplica del piloto con salto del 20 % en contra; los huecos ocupados por heredadas se dicen; ballenas «sesgado».
-- **Noticias** (fase 3): 17 fuentes, ninguna pasa del 40 % de lo que se ve; un texto con órdenes para una IA no da
-  «crítico». **Faltan las fechas de 2027** del calendario macro. **Fase 4:** la entrada límite espera en el libro sin
-  parar el ciclo; Telegram dice si rechaza un aviso; la huella incluye las versiones de las dependencias.
+- **Carry:** una definición, la que opera, por día de calendario. **Agresiva** v6: controles al azar y la liquidación
+  nunca antes que el stop; TMI frente a ella. Réplica del piloto con salto del 20 %; heredadas a la vista; ballenas «sesgado».
+- **Noticias** (fase 3): 17 fuentes, ninguna > 40 % de lo visto; órdenes para una IA no dan «crítico». **Faltan las
+  fechas de 2027** del calendario. **Fase 4:** la entrada límite espera en el libro sin parar el ciclo; Telegram dice si
+  rechaza un aviso; huella con dependencias. **Fase 5:** panel legible en el móvil. **F6-02:** `ruptura_4h_produccion`
+  preparada en `preregistro.BORRADORES`, SIN registrar (`registro_desarrollo/PRERREGISTRO_F6-02.md`).
 
 ## Dónde mirar
 

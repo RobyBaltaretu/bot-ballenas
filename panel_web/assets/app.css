@@ -557,6 +557,7 @@ button:not(:disabled):active, .estacion:active, .decision:active { transform: sc
   /* F5-02 (A3-U-016): un identificador o un detalle largo sin espacios se parte en vez de ensanchar la página. */
   table.resp td { min-width: 0; overflow-wrap: anywhere; }
   table.resp td > * { min-width: 0; }
+  table.resp td .chip, .agr-tiras .chip, .tarjeta .chip { white-space: normal; max-width: 100%; }
   .feed li { grid-template-columns: 58px minmax(0, 1fr); }
   .feed li .extra { grid-column: 2; }
   .campo { grid-template-columns: 1fr; }
@@ -1236,6 +1237,9 @@ a.contador:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px
 .col-pilar b { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); font: 600 .72rem var(--mono); white-space: nowrap; color: var(--texto); }
 .col-pilar b.abajo { bottom: auto; top: 100%; transform: translate(-50%, 3px); }
 .col-pilar.vacio b { bottom: auto; top: 50%; transform: translate(-50%, -50%); color: var(--texto-3); font-weight: 400; }
+/* F5-02 (A3-U-016): con muchas columnas cada una mide pocos px; «sin datos» va en vertical y nada sale por los lados. */
+.col-zona { overflow-x: clip; }
+.col-pilar.vacio b { writing-mode: vertical-rl; transform: translate(-50%, -50%) rotate(180deg); }
 .col-pies { display: flex; gap: 6px; padding: 6px 4px 0; border-top: 1px solid var(--borde); margin-top: 18px; }
 .col-pies > div { flex: 1 1 0; min-width: 0; text-align: center; font-size: .74rem; color: var(--texto-2); line-height: 1.25; overflow-wrap: anywhere; }
 .col-pies small { display: block; color: var(--texto-3); font-size: .68rem; }
@@ -1348,7 +1352,7 @@ a.contador:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px
   .agr-tira-op > summary { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 6px; }
   .agr-op-salida { grid-column: 2; grid-row: 2; } .agr-op-r { grid-column: 3; grid-row: 2; min-width: 84px; }
   .agr-op-pnl { grid-column: 3; grid-row: 1; }
-  .agr-sombra-fila { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 6px; }
+  .agr-sombra-fila { grid-template-columns: 18px minmax(0, 1fr) minmax(0, auto); row-gap: 6px; }
   .agr-sombra-fila > :last-child { grid-column: 2 / -1; }
 }
 
@@ -1593,7 +1597,8 @@ a.contador:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px
 }
 
 /* F1-04 (A3-U-015): con el bot sin señales, las cifras de la portada se atenúan y se rotulan con la hora del dato. */
-.resumen.obsoleto { opacity: .55; filter: grayscale(.6); }
+/* F5-02 (A3-U-011): sin opacidad (bajaba el contraste de los ⓘ y de las cifras); la nota ámbar y el borde lo dicen. */
+.resumen.obsoleto { filter: grayscale(.6); outline: 1px dashed var(--ambar); outline-offset: 4px; border-radius: var(--radio); }
 .obsoleto-nota { margin: 0 0 .5rem; padding: .35rem .6rem; border-left: 3px solid var(--ambar); color: var(--ambar); background: var(--ambar-fondo); font-size: .9em; }
 
 /* F1-05 (A3-U-003): «¿por qué opera o no?» en la portada. */

@@ -66,6 +66,11 @@ class Contraste(unittest.TestCase):
         self.assertIn("conSigno(x.r", meses.split("mes-r", 1)[1])
         self.assertNotIn("opacity", regla(self.css, ".mes") or "")
 
+    def test_resumen_obsoleto_sin_opacidad(self):
+        # Con datos viejos, la tarjeta entera iba a opacidad ,55: los ⓘ (activos) bajaban a 2,49:1.
+        cuerpo = re.search(r"\.resumen\.obsoleto \{([^}]*)\}", self.css).group(1)
+        self.assertNotIn("opacity", cuerpo)
+
     def test_estrategias_apagadas_sin_opacidad(self):
         self.assertNotIn("opacity", re.search(r"\.regleta-fila\.apagada \{([^}]*)\}", self.css).group(1))
 
@@ -101,6 +106,15 @@ class Reflujo(unittest.TestCase):
         self.assertIn("overflow-wrap: break-word", regla(css, "main"))
         self.assertIn("overflow-x: auto", regla(css, ".tabla-envoltura"))
         self.assertIn("table.resp td { min-width: 0; overflow-wrap: anywhere; }", css)
+
+    def test_lo_que_desbordaba_a_390(self):
+        # Reproducido con auditor3/scripts/3B_recorrido.js (iPhone 13) sobre la copia local: un chip sin salto en una
+        # tarjeta de la rejilla de dos columnas (Sistema → Componentes, 398 px) y la etiqueta «sin datos» de columnas
+        # de 6 px en el gráfico de barras (Agresiva, 413 px).
+        css = leer("app.css")
+        self.assertIn(".tarjeta .chip { white-space: normal; max-width: 100%; }", css)
+        self.assertIn(".col-zona { overflow-x: clip; }", css)
+        self.assertIn("writing-mode: vertical-rl", css[css.index(".col-pilar.vacio b { writing-mode"):])
 
 
 class Desplegables(unittest.TestCase):

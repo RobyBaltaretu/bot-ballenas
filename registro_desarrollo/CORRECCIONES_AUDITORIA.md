@@ -885,16 +885,26 @@ Progreso del encargo de `auditoria_integral_2026-12/13_PROMPT_CLAUDE_CODE.md` (r
   «panel.cinta», comodidad visual, en la lista blanca de `tests/test_panel_web.py`). Las pestañas de
   `dom.pestanasVista` ya seguían el patrón APG desde F5-01 (role tab, `aria-controls`, `aria-selected`, tabindex
   itinerante, ← → Inicio Fin) y ninguna lleva `aria-pressed`; los grupos de filtros con `aria-pressed` no son pestañas.
-- **A3-U-016** no se reproduce con el código actual: recorrido con Playwright a 390 px (móvil, táctil) por 16 vistas y
-  sus 47 pestañas con las respuestas reales de la captura del 09/12 (`evidencias/vivo_20261209T1050Z`) y con la copia
-  local: 0 desbordamientos con el código de antes y con el de ahora (la auditoría lo vio solo con los datos locales del
-  29/11; «en vivo: ninguno»). Una tabla inyectada con identificadores de 90 caracteres sin espacios tampoco ensancha la
-  página. Refuerzo igualmente: `main` parte palabras largas y, en el móvil, las celdas de `table.resp` usan
-  `overflow-wrap: anywhere` y `min-width: 0`.
+- **A3-U-016** reproducido con `auditor3/scripts/3B_recorrido.js` (perfil iPhone 13) contra la copia local con datos
+  del 29/11: 398 px en Sistema → Componentes y 413 px en Agresiva, igual que la auditoría. Un primer recorrido propio
+  (viewport de 390 px sin el perfil del iPhone) no lo veía: en el emulador móvil el viewport de diseño se ensancha para
+  encajar el contenido. Causas, encontradas ocultando elementos uno a uno:
+  - un chip sin salto de línea («obsoleto (hace 13,8 d)», 184 px) dentro de una tarjeta de 175 px de la rejilla de dos
+    columnas: en el móvil los chips de tarjetas, tablas y tiras pueden partirse (`white-space: normal`, `max-width: 100%`);
+  - la etiqueta «sin datos» (58 px) de las columnas vacías del gráfico de barras, centrada sobre columnas de 6 px: va en
+    vertical y la zona del gráfico recorta en horizontal (`.col-zona { overflow-x: clip }`).
+  Además, `main` parte palabras largas y las celdas de `table.resp` usan `overflow-wrap: anywhere` en el móvil. Después:
+  todas las vistas y pestañas del recorrido miden 390 px.
+- **A3-U-011 (y 2)** el mismo recorrido marcaba los ⓘ y las cifras de la portada a 2,49:1 con datos viejos:
+  `.resumen.obsoleto` ponía la tarjeta entera a opacidad ,55. Ahora la marca un borde ámbar discontinuo (con la nota que
+  ya tenía) y no baja el contraste. Lo que el guion sigue marcando no son fallos de controles activos: botones
+  deshabilitados (opacidad ,42; exentos) y `button.primario`, cuyo fondo es un degradado que el guion no lee (texto
+  `#03121a` sobre `#6fd6ff`).
 - **A3-U-018** `dom.reemplazar` conserva el estado de los `<details>` al repintar (los abiertos siguen abiertos y los
   plegados, plegados). Clave: `data-clave` o el texto del resumen sin cifras (los recuentos cambian) y su orden. No se
   aplica al cambiar de vista (`<main>`). Las fichas de las cerradas de la agresiva llevan `data-clave` con su id.
   Comprobado en el navegador con la liga: con el código de antes, «Condiciones de la siguiente puerta…» se pliega al
   repintar; ahora sigue abierta. Vale para la agresiva, la liga, el carry y cualquier vista que repinte con `reemplazar`.
-- Pruebas: `tests/test_accesibilidad_f502.py` (9; en el commit anterior fallan 8: la de pestañas APG ya pasaba).
+- Pruebas: `tests/test_accesibilidad_f502.py` (11; en el commit anterior a F5-02 fallan 8 de las 9 primeras, la de
+  pestañas APG ya pasaba; las dos del complemento fallan en `6a7169e`).
   `node --check` de los módulos tocados.

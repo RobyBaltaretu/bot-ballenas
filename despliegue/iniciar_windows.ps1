@@ -73,8 +73,17 @@ if (-not (Test-Path $VenvPy)) {
 # F4-01 (A2-S-020): se instala el entorno BLOQUEADO (requirements-bloqueado.txt, dependencias indirectas incluidas),
 # como en el VPS, y la marca de reinstalacion mira los dos archivos. Si el bloqueado no se puede instalar en este PC
 # (falta una rueda para Windows...), se instala requirements.txt para que el bot siga arrancando y se avisa.
-$HashReq = (Get-FileHash requirements.txt -Algorithm SHA256).Hash
-if (Test-Path requirements-bloqueado.txt) { $HashReq += "-" + (Get-FileHash requirements-bloqueado.txt -Algorithm SHA256).Hash }
+function HuellaSHA256([string]$ruta) {
+    # Get-FileHash puede no estar cargado en la PowerShell que abre INICIAR.bat.
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $archivo = [System.IO.File]::OpenRead((Join-Path $Raiz $ruta))
+        try { return [System.BitConverter]::ToString($sha.ComputeHash($archivo)).Replace("-", "") }
+        finally { $archivo.Dispose() }
+    } finally { $sha.Dispose() }
+}
+$HashReq = HuellaSHA256 "requirements.txt"
+if (Test-Path requirements-bloqueado.txt) { $HashReq += "-" + (HuellaSHA256 "requirements-bloqueado.txt") }
 $MarcaReq = Join-Path $Raiz ".venv\requisitos.hash"
 if (-not (Test-Path $MarcaReq) -or (Get-Content $MarcaReq -Raw).Trim() -ne $HashReq) {
     Paso "Instalando lo que necesita el bot (solo la primera vez o tras actualizar)..."

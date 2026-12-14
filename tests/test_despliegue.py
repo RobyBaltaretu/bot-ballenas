@@ -165,7 +165,7 @@ class DespliegueF401(unittest.TestCase):
     def test_windows_instala_el_entorno_bloqueado(self):
         ps = leer("iniciar_windows.ps1")
         self.assertIn("pip install -r requirements-bloqueado.txt", ps)
-        self.assertIn("Get-FileHash requirements-bloqueado.txt", ps)
+        self.assertIn('HuellaSHA256 "requirements-bloqueado.txt"', ps)
 
     def test_scripts_vps_coherentes(self):
         act = leer("actualizar_vps.sh")

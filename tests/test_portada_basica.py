@@ -133,7 +133,8 @@ class FrontalConNode(unittest.TestCase):
                 fh.write(fmt)
             with open(os.path.join(d, "prueba.mjs"), "w", encoding="utf-8") as fh:
                 fh.write('import * as f from "./formato.mjs";\n' + codigo)
-            r = subprocess.run(["node", os.path.join(d, "prueba.mjs")], capture_output=True, text=True, timeout=60,
+            r = subprocess.run(["node", os.path.join(d, "prueba.mjs")], capture_output=True, text=True,
+                               encoding="utf-8", timeout=60,
                                env={**os.environ, "TZ": "Europe/Madrid"})
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.strip()

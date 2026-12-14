@@ -38,31 +38,36 @@ def velas(n, iv_s, semilla, t0):
     return out
 
 
-fin = 1_780_000_000 // (4 * H) * 4 * H
-n4, n1 = 900, 1500
-regs = [{"time": (fin - 4000 * H + k * H) * 1000, "fundingRate": "0.0000125"} for k in range(4000)]
-mercados = {"1h": [], "4h": []}
-for i, m in enumerate(("BTC", "ETH", "SOL")):
-    f = SerieFunding(regs)
-    mercados["1h"].append(lab.Mercado(m, "1h", velas(n1, H, i + 1, fin - n1 * H), f))
-    mercados["4h"].append(lab.Mercado(m, "4h", velas(n4, 4 * H, i + 11, fin - n4 * 4 * H), f))
-d = lab.completar_datos(["BTC", "ETH", "SOL"], mercados, config()["universo"], {"1h": {}, "4h": {}}, {},
-                        {"series": {}, "funding": {}}, True, False)
-ruta = vdat.guardar("lab-humo", d, fin * 1000, carpeta=os.path.join(AQUI, "datos_lab_versiones"))
-lab.descargar_spot = lambda *a, **k: {}      # contado de Binance: descarga aparte, no versionada (sin red aquí)
-fallo = os.environ.get("HUMO_FALLO")
-if fallo == "decide":                         # control: un AttributeError en un bloque que decide tiene que verse
-    def roto(*a, **k):
-        raise AttributeError("fallo inyectado en walk_forward")
-    lab.walk_forward = roto
-elif fallo == "informa":                      # un bloque informativo roto no puede tumbar el laboratorio
-    def roto(*a, **k):
-        raise AttributeError("fallo inyectado en un bloque informativo")
-    lab.probar_libro = roto
-    lab.experimento_regimen = roto
-sys.argv = ["laboratorio.py", "--desde-version", ruta, "--sin-ballenas", "--rapido"]
-lab.main()
-print("HUMO_OK")
+def main():
+    fin = 1_780_000_000 // (4 * H) * 4 * H
+    n4, n1 = 900, 1500
+    regs = [{"time": (fin - 4000 * H + k * H) * 1000, "fundingRate": "0.0000125"} for k in range(4000)]
+    mercados = {"1h": [], "4h": []}
+    for i, m in enumerate(("BTC", "ETH", "SOL")):
+        f = SerieFunding(regs)
+        mercados["1h"].append(lab.Mercado(m, "1h", velas(n1, H, i + 1, fin - n1 * H), f))
+        mercados["4h"].append(lab.Mercado(m, "4h", velas(n4, 4 * H, i + 11, fin - n4 * 4 * H), f))
+    d = lab.completar_datos(["BTC", "ETH", "SOL"], mercados, config()["universo"], {"1h": {}, "4h": {}}, {},
+                            {"series": {}, "funding": {}}, True, False)
+    ruta = vdat.guardar("lab-humo", d, fin * 1000, carpeta=os.path.join(AQUI, "datos_lab_versiones"))
+    lab.descargar_spot = lambda *a, **k: {}      # contado de Binance: descarga aparte, no versionada (sin red aquí)
+    fallo = os.environ.get("HUMO_FALLO")
+    if fallo == "decide":                         # control: un AttributeError en un bloque que decide tiene que verse
+        def roto(*a, **k):
+            raise AttributeError("fallo inyectado en walk_forward")
+        lab.walk_forward = roto
+    elif fallo == "informa":                      # un bloque informativo roto no puede tumbar el laboratorio
+        def roto(*a, **k):
+            raise AttributeError("fallo inyectado en un bloque informativo")
+        lab.probar_libro = roto
+        lab.experimento_regimen = roto
+    sys.argv = ["laboratorio.py", "--desde-version", ruta, "--sin-ballenas", "--rapido"]
+    lab.main()
+    print("HUMO_OK")
+
+
+if __name__ == "__main__":
+    main()
 '''
 
 

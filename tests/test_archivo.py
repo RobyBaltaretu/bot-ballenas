@@ -39,6 +39,7 @@ class Archivo(ConCarpeta):
         self.assertFalse(self.a.foto_libro(m, ["BTC"], ahora=1_800_000_060, en_segundo_plano=False))   # aún no toca
         fotos = archivo.leer_libro(self.dir)
         self.assertEqual({f["m"] for f in fotos}, {"BTC", "ETH"})
+        self.assertEqual(list(archivo.iterar_libro(self.dir)), fotos)
         self.assertAlmostEqual(archivo.desequilibrio({"b": [[10, 3]], "a": [[10, 1]]}), 0.5)
         self.assertIsNone(archivo.desequilibrio({"b": [], "a": []}))
         self.assertEqual(self.a.resumen()["dias_libro"], 1)

@@ -283,26 +283,33 @@ def exposicion_lados(trades):
 
 # ============================================================ universo en el momento
 def universo_en_el_tiempo(volumenes, n_monedas, ventana_seg=30 * 86400, paso_seg=86400, vol_min_ventana=0.0):
-    """volumenes: {moneda: [(t, volumen_usd_de_la_vela), ...]} ordenados.
+    """volumenes: {moneda: iterable de (t, volumen_usd_de_la_vela)} ordenados.
     Devuelve una función f(moneda, t) -> bool: ¿estaba la moneda entre las 'n_monedas' de más volumen en los
     'ventana_seg' anteriores a t? (Se calcula por días para que sea rápido.) Evita elegir el universo con
     el volumen de HOY (sesgo de supervivencia). Con vol_min_ventana > 0 además exige ese volumen acumulado en la
     ventana (el mismo mínimo diario que aplica el bot en vivo, × días de la ventana)."""
-    if not volumenes or not any(volumenes.values()):
-        # P04-T01: sin datos de volumen no hay universo (antes valía todo: fallaba abierto).
-        vacio = lambda moneda, t: False      # noqa: E731
-        vacio.miembros, vacio.paso_seg = {}, paso_seg
-        return vacio
-    t_min = min(v[0][0] for v in volumenes.values() if v)
-    t_max = max(v[-1][0] for v in volumenes.values() if v)
+    from array import array
+
+    # Una lista de tuplas y dos listas de números por vela duplicaban millones de objetos
+    # ya presentes en Mercado.ctx. Los arrays compactos conservan el cálculo y permiten
+    # consumir cada serie una sola vez, incluso si es un generador.
     acumulados = {}
+    t_min = t_max = None
     for m, serie in volumenes.items():
-        ts, acc, s = [], [], 0.0
+        ts, acc, s = array("d"), array("d"), 0.0
         for t, vol in serie:
             s += vol
             ts.append(t)
             acc.append(s)
-        acumulados[m] = (ts, acc)
+        if ts:
+            acumulados[m] = (ts, acc)
+            t_min = ts[0] if t_min is None else min(t_min, ts[0])
+            t_max = ts[-1] if t_max is None else max(t_max, ts[-1])
+    if not acumulados:
+        # P04-T01: sin datos de volumen no hay universo (antes valía todo: fallaba abierto).
+        vacio = lambda moneda, t: False      # noqa: E731
+        vacio.miembros, vacio.paso_seg = {}, paso_seg
+        return vacio
 
     def vol_ventana(m, t):
         import bisect
@@ -316,7 +323,7 @@ def universo_en_el_tiempo(volumenes, n_monedas, ventana_seg=30 * 86400, paso_seg
     miembros = {}
     dia = t_min
     while dia <= t_max + paso_seg:
-        orden = sorted(volumenes, key=lambda m: vol_ventana(m, dia), reverse=True)
+        orden = sorted(acumulados, key=lambda m: vol_ventana(m, dia), reverse=True)
         miembros[int(dia // paso_seg)] = {m for m in orden[:n_monedas]
                                           if vol_ventana(m, dia) > 0 and vol_ventana(m, dia) >= vol_min_ventana}
         dia += paso_seg

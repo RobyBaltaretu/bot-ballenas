@@ -58,16 +58,29 @@ def combinar(velas_api, velas_archivo):
 
 def leer_libro(carpeta, desde=None):
     """Fotos del libro archivadas: [{"t", "m", "b": [[px, sz], ...], "a": [[px, sz], ...]}] en orden."""
+    return list(iterar_libro(carpeta, desde))
+
+
+def iterar_libro(carpeta, desde=None):
+    """Fotos del libro en orden, una a una, sin retener todos los días en memoria."""
     try:
         nombres = sorted(f for f in os.listdir(carpeta) if f.startswith("libro_") and f.endswith(".jsonl"))
     except OSError:
-        return []
-    out = []
+        return
     for f in nombres:
         if desde and f[6:16] < _dia(desde):
             continue
-        out += [x for x in _leer_jsonl(os.path.join(carpeta, f)) if isinstance(x, dict) and "t" in x]
-    return out
+        try:
+            with open(os.path.join(carpeta, f), encoding="utf-8", errors="replace") as fh:
+                for linea in fh:
+                    try:
+                        foto = json.loads(linea)
+                    except ValueError:
+                        continue
+                    if isinstance(foto, dict) and "t" in foto:
+                        yield foto
+        except OSError:
+            continue
 
 
 def desequilibrio(foto, niveles=5):

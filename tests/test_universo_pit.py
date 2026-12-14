@@ -30,6 +30,15 @@ class UniversoPIT(unittest.TestCase):
             f = vd.universo_en_el_tiempo(vacio, 5)
             self.assertFalse(f("BTC", 10 * DIA))
 
+    def test_generadores_dan_el_mismo_universo_y_cobertura(self):
+        generadores = {m: (vela for vela in serie) for m, serie in self.vols.items()}
+        con_generadores = vd.universo_en_el_tiempo(generadores, 2, 10 * DIA)
+        for moneda in self.vols:
+            for dia in range(101):
+                self.assertEqual(self.esta(moneda, dia * DIA), con_generadores(moneda, dia * DIA))
+        self.assertEqual(vd.cobertura_universo(self.esta, list(self.vols)),
+                         vd.cobertura_universo(con_generadores, list(self.vols)))
+
     def test_cobertura_publicada_y_reproducible(self):
         cob = vd.cobertura_universo(self.esta, list(self.vols))
         self.assertEqual(cob["version"], vd.VERSION_UNIVERSO)

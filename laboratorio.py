@@ -601,6 +601,10 @@ def simular_todos(nombres, ms, c, fees, rapido, limite, filtro_universo=None, pr
     (cada módulo es independiente); si el reparto falla por lo que sea, se hace en serie."""
     if procesos <= 0:
         procesos = max(1, min(6, (os.cpu_count() or 2) - 1))
+    # En Windows cada proceso recibe su propia copia de todas las series. Con años
+    # de historia eso agota la memoria incluso si la preparación de datos ha cabido.
+    if os.name == "nt" and sum(len(m.ctx) for m in ms) > 100_000:
+        procesos = 1
     res = {}
     if procesos > 1 and len(nombres) > 1:
         try:
@@ -1183,14 +1187,10 @@ def probar_libro(mercados_1h, fees):
     anticipa la vela de 1 h siguiente? Usa las fotos del libro que el bot archiva. Sin evaluar en el pasado
     (Hyperliquid no tiene histórico del libro): hace falta acumular al menos MIN_DIAS_LIBRO días."""
     import bisect
-    fotos = archivo.leer_libro(DIR_ARCHIVO)
-    dias = len({archivo._dia(f["t"]) for f in fotos})
-    if dias < archivo.MIN_DIAS_LIBRO:
-        return {"estado": "no_evaluable", "dias": dias,
-                "motivo": f"hay {dias} días de libro archivado; hacen falta {archivo.MIN_DIAS_LIBRO}"}
     por_m = {m.moneda: m for m in mercados_1h}
-    ultima = {}
-    for f in fotos:                       # una foto por moneda y vela: la última antes de que empiece la vela
+    ultima, dias_vistos = {}, set()
+    for f in archivo.iterar_libro(DIR_ARCHIVO):  # una foto por moneda y vela: la última antes de que empiece la vela
+        dias_vistos.add(archivo._dia(f["t"]))
         m = por_m.get(f.get("m"))
         d = archivo.desequilibrio(f)
         if m is None or d is None:
@@ -1198,6 +1198,10 @@ def probar_libro(mercados_1h, fees):
         j = bisect.bisect_right(m.ctx.t, f["t"])
         if j < len(m.ctx):
             ultima[(f["m"], j)] = (f["t"], d, (m.ctx.c[j] / m.ctx.o[j] - 1) * 1e4)
+    dias = len(dias_vistos)
+    if dias < archivo.MIN_DIAS_LIBRO:
+        return {"estado": "no_evaluable", "dias": dias,
+                "motivo": f"hay {dias} días de libro archivado; hacen falta {archivo.MIN_DIAS_LIBRO}"}
     filas = sorted(ultima.values())
     if len(filas) < 200:
         return {"estado": "no_evaluable", "dias": dias, "motivo": f"solo {len(filas)} observaciones"}
@@ -1878,7 +1882,9 @@ def completar_datos(monedas, mercados, u, inicio_hl, informe_ext, externo, rapid
     # ---------------------------------------------------------------- universo en el tiempo
     filtro_universo = {}
     for iv in ("1h", "4h"):
-        vols = {m.moneda: [(t, float(v.get("v") or 0) * cl) for t, v, cl in zip(m.ctx.t, m.ctx.v, m.ctx.c)]
+        vols = {m.moneda: (zip(m.ctx.t, m.ctx.vol_usd) if hasattr(m.ctx, "vol_usd") else
+                          ((t, float(v.get("v") or 0) * cl)
+                           for t, v, cl in zip(m.ctx.t, m.ctx.v, m.ctx.c)))
                 for m in mercados[iv]}
         n_univ = min(u["max_monedas"], len(vols)) if not rapido else len(vols)
         # Igual que el bot en vivo: además de estar entre las n de más volumen, la moneda debía superar el
@@ -1998,7 +2004,7 @@ def main():
     if args.desde_version:
         # CP-A13: repetir una ejecución con EXACTAMENTE sus datos (sin descargar nada de lo que entra en los veredictos).
         import versiones_datos
-        d, fin_ms = versiones_datos.cargar(args.desde_version)
+        d, fin_ms = versiones_datos.cargar(args.desde_version, compacto=True)
         fin = fin_ms // 1000
         print(f"Datos de la versión guardada {args.desde_version} (hash {versiones_datos.hash_de(d)}).")
     else:
@@ -2010,6 +2016,17 @@ def main():
                       + versiones_datos.guardar(run_id, d, fin_ms))
             except OSError as e:
                 print(f"⚠️ No pude guardar la versión de los datos: {e}")
+    # A partir de aquí las simulaciones usan las series de Contexto (o/h/l/c/t e
+    # indicadores), nunca los diccionarios originales de cada vela. Ya se guardaron
+    # en la versión reproducible; soltarlos deja espacio para los resultados.
+    for ms in d["mercados"].values():
+        for m in ms:
+            m.ctx.v = None
+    # Las series externas completas ya están en el archivo versionado. El cerebro
+    # y la comprobación de equivalencia solo necesitan tiempo, cierre y volumen.
+    import versiones_datos
+    if not args.desde_version:
+        versiones_datos.compactar_externo(d["externo"])
     monedas, mercados, btc, veteranas, filtro_universo = (d["monedas"], d["mercados"], d["btc"], d["veteranas"],
                                                          d["filtro_universo"])
 

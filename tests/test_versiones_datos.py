@@ -4,6 +4,7 @@ import os
 import unittest
 
 import laboratorio as lab
+import mercado_unificado as mu
 import validacion as vd
 import versiones_datos as vdat
 from senales import MODULOS, SerieFunding
@@ -61,6 +62,20 @@ class Versiones(ConCarpeta):
             self.assertEqual(m1.funding.f, m2.funding.f)
             total += len(a)
         self.assertGreater(total, 0)                         # había operaciones que comparar
+
+    def test_carga_compacta_conserva_universo_y_hash(self):
+        d = self.datos()
+        ruta = vdat.guardar("lab-compacto", d, 1, carpeta=self.dir)
+        dc, _ = vdat.cargar(ruta, compacto=True)
+        self.assertEqual(vdat.hash_de(dc), vdat.hash_de(d))
+        for iv in ("1h", "4h"):
+            self.assertEqual(dc["cobertura_universo"][iv], d["cobertura_universo"][iv])
+            self.assertTrue(all(m.ctx.v is None for m in dc["mercados"][iv]))
+        clave = ("ETH", "4h")
+        self.assertEqual(mu.SerieExterna(dc["externo"]["series"][clave]).t,
+                         mu.SerieExterna(d["externo"]["series"][clave]).t)
+        self.assertEqual(mu.SerieExterna(dc["externo"]["series"][clave]).c,
+                         mu.SerieExterna(d["externo"]["series"][clave]).c)
 
     def test_un_archivo_alterado_se_rechaza(self):
         import gzip

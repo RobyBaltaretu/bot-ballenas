@@ -2512,6 +2512,7 @@ class Bot:
                 self.sistema.contadores["peso_por_tipo"] = dict(LIMITADOR.por_tipo)
             self.sistema.ciclo(time.time() - inicio, ok)
             if ok:
+                self.sistema.resolver("ciclo", "PermissionError")
                 self.latido_externo()
             self.sistema.marcar("ciclo", "correcto" if ok else "degradado", f"último ciclo {time.time() - inicio:.1f} s")
             self.sistema.marcar("proceso", "correcto", "en marcha")

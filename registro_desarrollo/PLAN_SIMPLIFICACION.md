@@ -432,3 +432,14 @@ fase 2) y stop ≤ 8 %. La agresiva (v6) y el TMI no cambian.
 - **Posiciones de fuerza:** las 3 abiertas hoy (NEAR corto, LIT largo, LTC largo, abiertas el 17/12) no se cierran
   solas. Seguirían hasta su salida, como mucho hasta el siguiente rebalanceo (14 días), y ocuparían los 3 huecos de la
   principal. Roberto decide si se cierran al aplicar.
+
+**Aplicada el 17/12/2026 a las 21:45 UTC** (Roberto: «Sí, hazlo. Ciérralas»):
+1. `/cerrarbot CONFIRMAR` cerró las 3 posiciones de fuerza_4h: NEAR −0,01 $, LIT −0,40 $ y LTC +1,24 $.
+2. La carpeta del bot avanzó por fast-forward a esta rama (solo cambia la configuración, las pruebas y los
+   documentos; no hay código nuevo).
+3. `/reanudar` y `/aplicarconfig`: reinicio ordenado.
+
+El bot arrancó en simulado con un valor de 269,81 $, sin pausa ni bloqueos y con el carry parado. El panel y la
+agresiva con el TMI siguen siendo los procesos del 13/12, porque no cambian en esta fase.
+
+Con el reinicio se cargaron también los 3 commits del 14/12 que ya estaban en `main` y aún no corrían.

@@ -42,8 +42,8 @@ class ConfigJson(unittest.TestCase):
         self.assertEqual(c["piloto_real"]["mercados"], DIEZ)
         self.assertTrue(c["simulado"]["solo_mercados_piloto"])
         self.assertEqual(c["simulado"]["limites"], "piloto")
-        self.assertEqual(c["estados_estrategia"]["estrategias"],
-                         {"ruptura_4h": "SIMULADO_VALIDACION", "fuerza_4h": "SIMULADO_VALIDACION"})
+        # fuerza_4h operó en simulado del 02/12 al 17/12/2026; la simplificación la deja FUERA (decisión 3 de Roberto).
+        self.assertEqual(c["estados_estrategia"]["estrategias"], {"ruptura_4h": "SIMULADO_VALIDACION"})
 
     def test_validacion_de_la_opcion_nueva(self):
         c = config()

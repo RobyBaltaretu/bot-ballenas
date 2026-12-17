@@ -33,12 +33,12 @@ Generado por `python manual.py` a partir de `config.json` y del validador del bo
 
 ## Carry (cuenta simulada propia)
 
-- Activo en config.json: True
+- Activo en config.json: False
 - Funding mínimo para entrar: 20.0 %/año y, además, beneficio neto adverso positivo a 72 h (≈ 124 %/año)
 
 ## Liga de estrategias (P13: solo niveles simulados)
 
-- Activa: True · autopromoción: True · evaluación: runtime cada 60 min
+- Activa: False · autopromoción: True · evaluación: runtime cada 60 min
 - Política: liga-puertas v2 desde 2026-12-12 (hash f92d574928df5241)
 - Caducidad de una versión: 365 días · enfriamiento tras un cambio: 7 días · confianza IC90
 - Nunca promociona a testnet ni a real (estados_estrategia.TRANSICIONES_AUTOMATICAS)

@@ -397,3 +397,38 @@ Redactados en `registro_desarrollo/PRERREGISTROS_SIMPLIFICACION.md`, sin registr
    - **a)** el 8 % para las dos estrategias, una sola regla: menos operaciones con el mismo R;
    - **b)** el 8 % solo para momentum y el 25 % para la ruptura. Más operaciones, pero es un ajuste hecho mirando
      estos datos.
+
+**Respuesta de Roberto (17/12/2026):** aprueba los cuatro prerregistros, con los dos momentos de juicio y los
+cortacircuitos, y elige **el 8 % para las dos** (5 bis, opción a). **La fase 0 queda cerrada.**
+
+---
+
+## 13. Fase 1: apagar con la configuración (preparada el 17/12/2026, sin aplicar)
+
+Todo está en `config.json` de la rama; no se borra código. `python bot.py --validar-config` la da por buena.
+
+| Pieza | Cambio | Efecto real |
+|---|---|---|
+| Liga P13 | `liga.activa: false` | Sin autopromoción ni niveles. Las archivadas dejan de registrarse en sombra (antes eran la mayor parte de las 2 990 decisiones) |
+| fuerza_4h | Sale de `estados_estrategia` (pasa a SOMBRA) y de `regimen_btc.excluir_estrategias` | Deja de abrir. Decisión 3 |
+| Ballenas | `ballenas.activo: false`, `modo_senal: investigacion`, `usar_como_veto: false`, `ballenas_1h.activa: false` | Sin selección, sin seguimiento de cuentas y sin veto. El universo de monedas del motor no depende de esto (comprobado en `motor.actualizar_universo`) |
+| Contexto de Binance y Bybit en vivo | `contexto_externo.activo: false` | Ya solo era telemetría. El laboratorio conserva su historia externa |
+| Carry | `carry.activa: false` | El hilo no arranca. Sin posiciones abiertas. Decisión 1 |
+| Piramidación | `piramide.activa: false` | No amplía ganadoras |
+| Stop máximo | `riesgo.sl_max_pct: 8` | Para todas las entradas de la principal y para el laboratorio del domingo (lee el mismo valor). Decisiones 5 y 5 bis |
+| Fuera del piloto | `simulado.fuera_del_piloto: sombra` | Fuera de las 10 monedas ya no se abre; se sigue en sombra |
+| Cerebro, exploración amplia, cartera de funding | `decide: false`, `exploracion_simulado: []`, `activa: false` | Ya no tenían efecto (ADR-001, P01-T02 y P01-T04). Se ponen a false para que la configuración diga la verdad |
+
+**Se quedan:** noticias e inteligencia (decisión 6), la agresiva y el TMI tal cual hasta la fase 2, y la memoria por
+vecinos, que solo mide y alimenta las sombras del panel. Los filtros del §5.3 (funding en contra y demás) salen en la
+fase 3.
+
+**Lo que operará tras aplicarla:** en la principal, solo ruptura_4h con su salida actual (la v2 simple llega en la
+fase 2) y stop ≤ 8 %. La agresiva (v6) y el TMI no cambian.
+
+**Al aplicar:**
+- **Reinicio ordenado con `/aplicarconfig`.** `piloto_real` no cambia, así que no hace falta `INICIAR.bat`.
+- **Cambia la huella**, y la evidencia para promoción empieza de nuevo; hoy no había nada promovible.
+- **Posiciones de fuerza:** las 3 abiertas hoy (NEAR corto, LIT largo, LTC largo, abiertas el 17/12) no se cierran
+  solas. Seguirían hasta su salida, como mucho hasta el siguiente rebalanceo (14 días), y ocuparían los 3 huecos de la
+  principal. Roberto decide si se cierran al aplicar.

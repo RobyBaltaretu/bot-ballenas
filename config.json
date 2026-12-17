@@ -25,13 +25,12 @@
   "simulado": {
     "limites": "piloto",
     "solo_mercados_piloto": true,
-    "fuera_del_piloto": "marcado"
+    "fuera_del_piloto": "sombra"
   },
   "estados_estrategia": {
     "por_defecto": "SOMBRA",
     "estrategias": {
-      "ruptura_4h": "SIMULADO_VALIDACION",
-      "fuerza_4h": "SIMULADO_VALIDACION"
+      "ruptura_4h": "SIMULADO_VALIDACION"
     }
   },
   "shadow": {
@@ -85,9 +84,7 @@
     "regimen_btc": {
       "activo": true,
       "media": 200,
-      "excluir_estrategias": [
-        "fuerza_4h"
-      ]
+      "excluir_estrategias": []
     }
   },
   "estrategias": {
@@ -107,7 +104,7 @@
       "activa": false
     },
     "ballenas_1h": {
-      "activa": true
+      "activa": false
     },
     "retroceso_4h": {
       "activa": false
@@ -120,7 +117,7 @@
     }
   },
   "carry": {
-    "activa": true,
+    "activa": false,
     "en_bot": true,
     "cuenta_simulada_usd": 200.0,
     "intervalo_s": 600,
@@ -132,7 +129,7 @@
     "apalancamiento_perp": 2
   },
   "cartera_funding": {
-    "activa": true,
+    "activa": false,
     "riesgo_por_operacion_pct": 1.0,
     "max_por_lado": 2
   },
@@ -189,7 +186,7 @@
     "dias_funding_vivo": 90
   },
   "ballenas": {
-    "modo_senal": "simulado",
+    "modo_senal": "investigacion",
     "ventana_min": 60,
     "aumento_min_usd": 50000,
     "flujo_min_usd": 100000,
@@ -202,7 +199,8 @@
       "tp_final_r": 2.5,
       "trailing_r": 1.0
     },
-    "usar_como_veto": true
+    "usar_como_veto": false,
+    "activo": false
   },
   "laboratorio": {
     "dias_funding": 850,
@@ -260,18 +258,18 @@
     "spread_max_pct": 0.15,
     "correlacion_max": 0.8,
     "sl_min_pct": 0.25,
-    "sl_max_pct": 25,
+    "sl_max_pct": 8,
     "max_mismo_lado": 4,
     "riesgo_abierto_max_pct": 9.0,
     "minutos_pausa_tras_racha": 120
   },
   "exploracion_amplia": {
-    "activa": true,
+    "activa": false,
     "riesgo_por_operacion_pct": 0.5,
     "max_abiertas": 4
   },
   "piramide": {
-    "activa": true,
+    "activa": false,
     "fraccion": 0.5,
     "riesgo_max_frac_original": 1.0
   },
@@ -279,5 +277,15 @@
     "maker_pct": 0.015,
     "taker_pct": 0.045
   },
-  "version_config": 2
+  "version_config": 2,
+  "liga": {
+    "activa": false
+  },
+  "cerebro": {
+    "decide": false,
+    "exploracion_simulado": []
+  },
+  "contexto_externo": {
+    "activo": false
+  }
 }

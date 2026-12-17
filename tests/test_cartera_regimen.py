@@ -50,7 +50,9 @@ class Estrategias1hRetiradas(unittest.TestCase):
                       and k not in ("ballenas_1h", "retroceso_1h")]
         self.assertEqual(activas_1h, [])
         self.assertTrue(c["filtros_entrada"]["regimen_btc"]["activo"])
-        self.assertTrue(c["cartera_funding"]["activa"])
+        # La cartera de funding estaba activa hasta el 17/12/2026; desde la fase 1 de la simplificación (decisión de
+        # Roberto) está apagada en config.json (ya no operaba desde P01-T04): ver test_decisiones_20261217.
+        self.assertFalse(c["cartera_funding"]["activa"])
         self.assertEqual(c["modo"], "simulado")
 
     def test_defectos_no_activan_nada_nuevo_y_validan_rangos(self):

@@ -20,11 +20,13 @@ class ConfigJson(unittest.TestCase):
     def test_config_del_repositorio_refleja_las_decisiones(self):
         with open(os.path.join(RAIZ, "config.json"), encoding="utf-8") as fh:
             c = json.load(fh)
-        self.assertEqual(c["riesgo"]["sl_max_pct"], 25)
-        self.assertEqual(c["filtros_entrada"]["regimen_btc"]["excluir_estrategias"], ["fuerza_4h"])
+        # Las tres decisiones del 12/12 quedan sustituidas por las del 17/12/2026 (simplificación, fase 1): stop
+        # máximo del 8 %, fuerza_4h fuera (ya no hace falta excluirla del régimen) y nada se abre fuera del piloto.
+        self.assertEqual(c["riesgo"]["sl_max_pct"], 8)
+        self.assertEqual(c["filtros_entrada"]["regimen_btc"]["excluir_estrategias"], [])
         self.assertTrue(c["filtros_entrada"]["regimen_btc"]["activo"])
         self.assertTrue(c["simulado"]["solo_mercados_piloto"])
-        self.assertEqual(c["simulado"]["fuera_del_piloto"], "marcado")
+        self.assertEqual(c["simulado"]["fuera_del_piloto"], "sombra")
         self.assertEqual(c["modo"], "simulado")
 
     def test_validacion_de_las_opciones_nuevas(self):

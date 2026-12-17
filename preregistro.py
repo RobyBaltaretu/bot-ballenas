@@ -68,6 +68,10 @@ HIPOTESIS = {
 }
 CORRECCION_ORIGINAL = 2          # las dos hipótesis del 17/11 se registraron juntas: α/2, fijo para siempre
 
+# 17/12/2026 (simplificación): hipótesis que ya no se pueden juzgar porque su módulo cambió de versión. No se editan (su
+# huella cambiaría); el laboratorio las da por «no evaluables» y la que las sustituye está en PRERREGISTROS_VIVOS.
+SUSTITUIDAS = {"ruptura_4h_regimen": "ruptura_4h_v2"}
+
 # F6-02 (auditoría integral de diciembre de 2026): hipótesis PREPARADAS y SIN REGISTRAR. Nada de aquí se evalúa ni
 # cuenta: el laboratorio solo recorre HIPOTESIS. Registrar una exige la aprobación expresa de Roberto y consiste en
 # copiar la definición que da definicion_para_registrar(clave, fecha) a HIPOTESIS, con la fecha de ese día (solo
@@ -357,10 +361,155 @@ def salida_real(modulo, salida_global=None):
     else:
         partes.append("sin cierre parcial")
     partes.append("sin objetivo final" if sal.get("sin_objetivo") else f"objetivo final {_num(sal['tp_final_r'])} R")
-    if sal.get("breakeven_tras_r"):
-        partes.append(f"stop a sin pérdidas a {_num(sal['breakeven_tras_r'])} R")
-    if sal.get("trailing_r"):
+    # 17/12/2026: 1000 R (laboratorio.SALIDA_SOLO_TIEMPO) o 98-99 R son «nunca»; y sin parcial ni trailing_sin_parcial
+    # el stop no persigue (gestor.trailing_activo).
+    be = sal.get("breakeven_tras_r")
+    sigue = sal.get("trailing_r") and (sal.get("parcial_activo") or sal.get("trailing_sin_parcial"))
+    if be and be < 50:
+        partes.append(f"stop a sin pérdidas a {_num(be)} R")
+    if sigue and sal["trailing_r"] < 50:
         partes.append(f"trailing {_num(sal['trailing_r'])} R" +
                       (" (también sin parcial)" if sal.get("trailing_sin_parcial") else " (tras el TP1)"))
+    if not (be and be < 50) and not (sigue and sal["trailing_r"] < 50):
+        partes.append("sin stop a sin pérdidas ni trailing")
     partes.append(f"tiempo máximo {mod['barras_max']} velas")
     return f"{modulo} versión {mod.get('version', '1')}: " + ", ".join(partes)
+
+
+# ================================================================== simplificación (17/12/2026): prerregistros EN VIVO
+# Aprobados por Roberto el 17/12/2026 («Apruebo los prerregistros y 8 % para las dos»); texto completo en
+# registro_desarrollo/PRERREGISTROS_SIMPLIFICACION.md. A diferencia de HIPOTESIS (operaciones que genera el laboratorio),
+# estos se juzgan con las operaciones de verdad de cada cuenta simulada. Registrados con fecha 18/12/2026 00:00 UTC:
+# ningún dato posterior se había mirado al fijarlos. Cambiar cualquier campo cambia la huella: sería otra hipótesis.
+#   - Cortacircuitos (la única parada antes de tiempo): con ≥ CORTA_MIN_OPS operaciones cerradas, si el R medio de las
+#     primeras k (k ≥ 30) cae por debajo del límite, salta y se queda saltado (no depende de cómo vaya después).
+#   - Revisión a REVISION_OPS operaciones o REVISION_DIAS días: se enseña la dirección (R medio), nunca «funciona».
+#   - Veredicto UNA vez con las primeras «muestra» operaciones (y «min_dias» días distintos): R medio > 0, límite
+#     inferior del IC al 90 % por días > 0, > 0 con costes al doble y mejor que su referencia. Sin dato de una de
+#     las dos últimas, «incompleto» (nunca «funciona»).
+# Solo informa y, con el cortacircuitos, PARA esa estrategia en simulado. Nunca autoriza nada en real.
+CORTA_MIN_OPS = 30
+REVISION_OPS = 50
+REVISION_DIAS = 182
+REGISTRO_VIVO = "2026-12-18T00:00:00Z"
+
+PRERREGISTROS_VIVOS = {
+    "ruptura_4h_v2": {
+        "cuenta": "principal", "estrategia": "ruptura_4h", "modulo": "ruptura", "version": "2",
+        "registro": REGISTRO_VIVO,
+        "definicion": {"params": {"n": 20, "ema": 100, "vol_min": 1.1, "sl_atr": 2.5}, "regimen": "btc_ema200_4h",
+                       "stop": "2,5 ATR; no entra si > 8 % o < sl_min_pct",
+                       "salida": "solo stop o tiempo máximo (30 velas de 4 h)", "mercados": "las 10 del piloto",
+                       "riesgo_pct": 1.0, "huecos": "3 compartidos con momentum_4h, 3 % de riesgo abierto"},
+        "referencia": "mercado en el mismo lado y las mismas fechas",
+        "esperable": "~7 operaciones/mes; +0,165 R fuera de muestra (IC90 −0,01..+0,35), +0,33 R en el holdout",
+        "cortacircuitos_r": -0.01, "muestra": 300, "min_dias": 0,
+    },
+    "momentum_4h_v3": {
+        "cuenta": "principal", "estrategia": "momentum_4h", "modulo": "momentum", "version": "2",
+        "registro": REGISTRO_VIVO,
+        "definicion": {"params": {"lookback": 180, "rebalanceo": 42, "umbral_atr": 6.0, "eficiencia_min": 0.1,
+                                  "sl_atr": 3.0}, "regimen": "btc_ema200_4h", "stop": "3 ATR; no entra si > 8 %",
+                       "salida": "la de la v2 (sin objetivo, sin pérdidas a 1,5 R y trailing 1,5 R, antes del "
+                                 "rebalanceo)", "mercados": "las 10 del piloto", "riesgo_pct": 0.5,
+                       "huecos": "compartidos con ruptura_4h"},
+        "referencia": "mercado en el mismo lado y las mismas fechas",
+        "esperable": "~4-5 operaciones/mes; +0,07 R fuera de muestra (IC90 −0,15..+0,31): empate",
+        "cortacircuitos_r": -0.15, "muestra": 300, "min_dias": 0,
+    },
+    "agresiva_v7": {
+        "cuenta": "agresiva", "version": 7, "registro": REGISTRO_VIVO,
+        "definicion": {"regla": "ruptura_15m en los dos lados", "stop_min_operar_pct": 2.0,
+                       "stop": "1,5 ATR entre 0,8 % y 3 %", "objetivos_r": [0.5, 1, 1.5, 2, 3], "horas_max": 48,
+                       "riesgo_pct": 5.0, "max_abiertas": 3, "frenos": "pausa 50 %, diario 15 %, quiebra 10 %"},
+        "referencia": "regla base sin filtros (referencias REF-) y la gemela",
+        "esperable": "en sombra 03-17/12: 149 señales a +0,063 R (t por días 0,55), llegan a golpes",
+        "cortacircuitos_r": -0.15, "muestra": 200, "min_dias": 30,
+    },
+    "tmi_original": {
+        "cuenta": "tmi", "registro": REGISTRO_VIVO,
+        "definicion": {"regla": "The Mathematical Indicator, preset ORIGINAL (Pine 8a53719), sin tocar",
+                       "riesgo_pct": 0.5, "apalancamiento_max": 10, "proceso": "propio, aparte de la agresiva"},
+        "referencia": "no operar (R = 0)",
+        "esperable": "backtest 2023-2026: −0,13 R (t −5,1): lo esperable es que pierda",
+        "cortacircuitos_r": None, "confirma_perdida_r": -0.13, "muestra": 150, "min_dias": 0,
+    },
+}
+
+
+def huella_vivo(clave):
+    return huella(PRERREGISTROS_VIVOS[clave])
+
+
+def ops_principal(registros, clave):
+    """Operaciones de la cuenta principal de ese prerregistro (aprendizaje.json → registros): tipo real, misma
+    estrategia y versión del módulo. Devuelve [{"t", "cierre_ts", "r"}]."""
+    p = PRERREGISTROS_VIVOS[clave]
+    return [{"t": r.get("ts"), "cierre_ts": r.get("cierre_ts"), "r": r.get("resultado_r")}
+            for r in registros or [] if r.get("tipo") == "real" and r.get("modulo") == p["estrategia"]
+            and str(r.get("version")) == str(p["version"]) and r.get("ts") is not None]
+
+
+def estado_vivo(clave, ops, ahora_ts, desde_ts=None, estres_r=None, referencia_r=None):
+    """Estado de un prerregistro en vivo. ops: [{"t": apertura (s), "cierre_ts": cierre (s), "r"}]. desde_ts: si la
+    cuenta empezó a aplicar la definición DESPUÉS del registro (p. ej. la migración a la v7), desde entonces.
+    estres_r / referencia_r: R de la muestra con costes al doble / de su referencia, si se tienen."""
+    p = PRERREGISTROS_VIVOS[clave]
+    desde = max(registro_ts(p), desde_ts or 0)
+    validas = sorted((o for o in ops or [] if o.get("t") is not None and o["t"] >= desde and o.get("cierre_ts")
+                      and o.get("r") is not None), key=lambda o: (o["cierre_ts"], o["t"]))
+    rs = [float(o["r"]) for o in validas]
+    dias = {int(o["t"] // 86400) for o in validas}
+    base = {"clave": clave, "cuenta": p["cuenta"], "registrado": p["registro"], "huella": huella_vivo(clave),
+            "desde": datetime.fromtimestamp(desde, timezone.utc).isoformat(timespec="seconds"),
+            "n": len(rs), "dias": len(dias), "muestra": p["muestra"], "min_dias": p["min_dias"]}
+    cc = p.get("cortacircuitos_r")
+    if cc is not None:
+        suma = 0.0
+        for k, r in enumerate(rs, 1):
+            suma += r
+            if k >= CORTA_MIN_OPS and suma / k < cc:
+                return dict(base, estado="cortacircuitos", r_medio=round(suma / k, 4), en_operacion=k,
+                            motivo=f"R medio {suma / k:+.3f} con {k} operaciones, por debajo de {cc:+.2f} R: "
+                                   f"se para y se avisa (prerregistro, no se retoca en caliente)")
+    if len(rs) >= p["muestra"] and len(dias) >= p["min_dias"]:
+        m = rs[:p["muestra"]]
+        dias_m = [int(o["t"] // 86400) for o in validas[:p["muestra"]]]
+        ic = vd.ic_por_bloques(m, dias_m, nivel=0.90)
+        media = sum(m) / len(m)
+        me = sum(estres_r[:len(m)]) / len(m) if estres_r and len(estres_r) >= len(m) else None
+        mref = sum(referencia_r[:len(m)]) / len(m) if referencia_r and len(referencia_r) >= len(m) else None
+        if p["cuenta"] == "tmi":
+            mref = 0.0                                 # su referencia es no operar
+        comp = [{"regla": "R medio > 0", "cumple": media > 0, "valor": round(media, 4)},
+                {"regla": "IC al 90 % por días: límite inferior > 0", "cumple": bool(ic and ic["inferior"] is not None
+                                                                                   and ic["inferior"] > 0),
+                 "valor": ic and ic["inferior"]},
+                {"regla": "> 0 con costes al doble", "cumple": None if me is None else me > 0,
+                 "valor": None if me is None else round(me, 4)},
+                {"regla": f"mejor que su referencia ({p['referencia']})",
+                 "cumple": None if mref is None else media > mref, "valor": None if mref is None else round(mref, 4)}]
+        if any(c["cumple"] is False for c in comp):
+            est = "no_funciona"
+        elif all(c["cumple"] for c in comp):
+            est = "funciona"
+        else:
+            est = "incompleto"
+        return dict(base, estado=est, r_medio=round(media, 4), comprobaciones=comp, definitivo=est != "incompleto")
+    if len(rs) >= REVISION_OPS or (ahora_ts - desde) >= REVISION_DIAS * 86400:
+        return dict(base, estado="revision", r_medio=round(sum(rs) / len(rs), 4) if rs else None,
+                    motivo="revisión (50 operaciones o 6 meses): solo dice la dirección; «funciona» exige la muestra "
+                           f"de {p['muestra']} operaciones")
+    return dict(base, estado="acumulando", motivo=f"{len(rs)}/{p['muestra']} operaciones: el resultado no se mira "
+                                                  f"hasta la revisión de las {REVISION_OPS}")
+
+
+def cortacircuitos_principal(registros, estrategia, ahora_ts):
+    """¿Ha saltado el cortacircuitos del prerregistro de esa estrategia de la cuenta principal? Devuelve el motivo o
+    None (también si no tiene prerregistro en vivo)."""
+    for clave, p in PRERREGISTROS_VIVOS.items():
+        if p["cuenta"] == "principal" and p["estrategia"] == estrategia:
+            e = estado_vivo(clave, ops_principal(registros, clave), ahora_ts)
+            if e["estado"] == "cortacircuitos":
+                return f"cortacircuitos del prerregistro {clave}: {e['motivo']}"
+    return None

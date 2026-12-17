@@ -19,19 +19,20 @@ DIEZ = ["BTC", "ETH", "SOL", "HYPE", "ZEC", "TRUMP", "NEAR", "XMR", "WLFI", "XRP
 
 
 class Estados(unittest.TestCase):
-    def test_fuerza_4h_ya_no_esta_archivada_pero_momentum_si(self):
-        self.assertNotIn("fuerza_4h", ee.ARCHIVADAS)
-        self.assertIn("momentum_4h", ee.ARCHIVADAS)
+    def test_fuerza_4h_vuelve_al_archivo_y_momentum_sale(self):
+        # 02/12: fuerza salió del archivo; 17/12 (simplificación, decisiones 2 y 3): fuerza vuelve y momentum sale.
+        self.assertIn("fuerza_4h", ee.ARCHIVADAS)
+        self.assertNotIn("momentum_4h", ee.ARCHIVADAS)
 
-    def test_ruptura_y_fuerza_operan_en_simulado_y_no_en_real_sin_promocion(self):
+    def test_ruptura_y_momentum_operan_en_simulado_y_no_en_real_sin_promocion(self):
         cfg = {"estados_estrategia": {"por_defecto": "SOMBRA",
                                       "estrategias": {"ruptura_4h": "SIMULADO_VALIDACION",
-                                                      "fuerza_4h": "SIMULADO_VALIDACION"}}}
-        for clave in ("ruptura_4h", "fuerza_4h"):
+                                                      "momentum_4h": "SIMULADO_VALIDACION"}}}
+        for clave in ("ruptura_4h", "momentum_4h"):
             est = ee.estado_efectivo(cfg, clave, "simulado")
             self.assertTrue(ee.puede_operar(est, "simulado"), clave)
             self.assertEqual(ee.estado_efectivo(cfg, clave, "real"), ee.SOMBRA, clave)
-        self.assertEqual(ee.estado_efectivo(cfg, "momentum_4h", "simulado"), ee.RECHAZADO)
+        self.assertEqual(ee.estado_efectivo(cfg, "fuerza_4h", "simulado"), ee.RECHAZADO)
 
 
 class ConfigJson(unittest.TestCase):
@@ -42,8 +43,10 @@ class ConfigJson(unittest.TestCase):
         self.assertEqual(c["piloto_real"]["mercados"], DIEZ)
         self.assertTrue(c["simulado"]["solo_mercados_piloto"])
         self.assertEqual(c["simulado"]["limites"], "piloto")
-        # fuerza_4h operó en simulado del 02/12 al 17/12/2026; la simplificación la deja FUERA (decisión 3 de Roberto).
-        self.assertEqual(c["estados_estrategia"]["estrategias"], {"ruptura_4h": "SIMULADO_VALIDACION"})
+        # fuerza_4h operó en simulado del 02/12 al 17/12/2026; la simplificación la deja FUERA (decisión 3 de Roberto)
+        # y momentum_4h entra a prueba (decisión 2, fase 2).
+        self.assertEqual(c["estados_estrategia"]["estrategias"], {"ruptura_4h": "SIMULADO_VALIDACION",
+                                                                  "momentum_4h": "SIMULADO_VALIDACION"})
 
     def test_validacion_de_la_opcion_nueva(self):
         c = config()

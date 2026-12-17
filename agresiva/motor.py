@@ -30,7 +30,6 @@ import requests
 
 from agresiva import logica
 from agresiva.cuenta import Cuenta, estado_nuevo, migrar_estado
-from agresiva.tmi.vivo import MotorTMI
 from compat import reemplazar
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -139,6 +138,30 @@ def tramos_margen(meta):
             if a.get("marginTableId") in tablas and tablas[a["marginTableId"]]}
 
 
+def leer_mercado(post):
+    """{moneda: {sz_dec, apal_max, tramos, marca, funding, vol}} de todas las monedas activas (metaAndAssetCtxs, una
+    consulta pública). La usan la agresiva y el proceso del TMI (agresiva/tmi/motor.py), cada uno con la suya."""
+    meta, ctxs = _info({"type": "metaAndAssetCtxs"}, post)
+    tramos = tramos_margen(meta)
+    mercado = {}
+    for a, x in zip(meta.get("universe") or [], ctxs or []):
+        if a.get("isDelisted") or not x.get("markPx"):
+            continue
+        try:
+            mercado[a["name"]] = {"sz_dec": int(a.get("szDecimals", 0)), "apal_max": int(a.get("maxLeverage", 1)),
+                                  "tramos": tramos.get(a["name"], []), "marca": float(x["markPx"]),
+                                  "funding": float(x.get("funding") or 0), "vol": float(x.get("dayNtlVlm") or 0)}
+        except (TypeError, ValueError):
+            continue
+    return mercado
+
+
+def universo_por_volumen(mercado, c):
+    """Las c["universo_n"] monedas de más volumen con al menos c["volumen_min_usd"] al día."""
+    buenas = [k for k, v in mercado.items() if v["vol"] >= c["volumen_min_usd"]]
+    return sorted(buenas, key=lambda k: -mercado[k]["vol"])[: int(c["universo_n"])]
+
+
 def barrer(niveles, sz):
     """Precio medio al comer niveles [(px, sz)] hasta llenar sz; None si no hay profundidad."""
     faltan, coste = sz, 0.0
@@ -199,11 +222,6 @@ class MotorAgresiva:
         self.velas15 = {}
         self.graf = {}                     # coin -> {"id", "1m": [velas], "15m": [velas], "b15": bloque}
         self.ultimas_senales, self.descartadas, self.alertas = [], [], []
-        self.tmi = None                    # The Mathematical Indicator (tmi_15m): cuenta y registros propios, SIMULADO
-        try:
-            self.tmi = MotorTMI(raiz, info=lambda carga: _info(carga, self.post), esperar=self.esperar, reloj=self.reloj)
-        except Exception as e:             # noqa: BLE001 — el indicador nunca impide arrancar la agresiva
-            self._alerta(f"TMI: no pude arrancar ({type(e).__name__}: {e})")
 
     # ------------------------------------------------------------ configuración y seguridad
     def recargar_config(self):
@@ -225,22 +243,10 @@ class MotorAgresiva:
 
     # ------------------------------------------------------------ mercado
     def _leer_mercado(self, ahora):
-        meta, ctxs = _info({"type": "metaAndAssetCtxs"}, self.post)
-        tramos = tramos_margen(meta)
-        mercado = {}
-        for a, x in zip(meta.get("universe") or [], ctxs or []):
-            if a.get("isDelisted") or not x.get("markPx"):
-                continue
-            try:
-                mercado[a["name"]] = {"sz_dec": int(a.get("szDecimals", 0)), "apal_max": int(a.get("maxLeverage", 1)),
-                                      "tramos": tramos.get(a["name"], []), "marca": float(x["markPx"]),
-                                      "funding": float(x.get("funding") or 0), "vol": float(x.get("dayNtlVlm") or 0)}
-            except (TypeError, ValueError):
-                continue
+        mercado = leer_mercado(self.post)
         self.mercado = mercado
         if not self.universo or ahora - self.universo_ts > TTL_UNIVERSO_S:
-            buenas = [k for k, v in mercado.items() if v["vol"] >= self.c["volumen_min_usd"]]
-            self.universo = sorted(buenas, key=lambda k: -mercado[k]["vol"])[: int(self.c["universo_n"])]
+            self.universo = universo_por_volumen(mercado, self.c)
             self.universo_ts = ahora
         return {k: v["marca"] for k, v in mercado.items()}
 
@@ -415,6 +421,8 @@ class MotorAgresiva:
         if self.cuenta.d.get("ultimo_bloque") == bloque:
             return
         self.cuenta.d["ultimo_bloque"] = bloque
+        pre = self._prerregistro(ahora)
+        corta = pre.get("motivo") if pre.get("estado") == "cortacircuitos" else None
         for coin in self.universo:
             if coin in self.cuenta.d["abiertas"] or coin not in self.mercado:
                 continue
@@ -438,6 +446,8 @@ class MotorAgresiva:
             self.cuenta.d["contadores"]["senales"] += 1
             info = {"coin": coin, "regla": det["regla"], "lado": det["lado"], "precio": det["precio"], "t": det["t"]}
             self.ultimas_senales = (self.ultimas_senales + [info])[-20:]
+            if corta and not det.get("filtrada"):         # 17/12/2026: cortacircuitos del prerregistro de la v7
+                det["filtrada"] = corta
             if det.get("filtrada"):                       # patrón perdedor (29/11/2026): se anota y no se opera
                 self.descartadas = (self.descartadas + [dict(info, motivo=det["filtrada"])])[-20:]
                 self.registro.anotar("senal_descartada", **dict(info, motivo=det["filtrada"]))
@@ -461,10 +471,8 @@ class MotorAgresiva:
         ahora = self.reloj()
         self.recargar_config()
         if not self.extra["activo"]:
-            self._tmi_parado(ahora, "la cuenta agresiva está apagada")
             return self._estado(ahora, "apagado", "agresiva_config.json tiene activo=false", {})
         if not self.modo_permitido():
-            self._tmi_parado(ahora, "el bot no está en modo simulado")
             return self._estado(ahora, "parado", "el bot no está en modo simulado: la cuenta agresiva solo funciona con dinero ficticio", {})
         marcas = self._leer_mercado(ahora)
         if os.path.exists(self.ruta_reinicio):
@@ -491,9 +499,7 @@ class MotorAgresiva:
             self.registro.anotar(ev.pop("tipo"), **ev)
         self.cuenta.anotar_curva(ahora, marcas)
         self._guardar()
-        out = self._estado(ahora, "activo", None, marcas, duracion=time.time() - t0)
-        self._tmi(marcas)
-        return out
+        return self._estado(ahora, "activo", None, marcas, duracion=time.time() - t0)
 
     def _sesgo_disparo(self, marcas):
         """F2-06 (A1-G-112): ¿la vela de disparo (el extremo en contra MENOS extremo entre Hyperliquid y Binance) se
@@ -518,22 +524,19 @@ class MotorAgresiva:
                 acc["n_binance"] += 1
                 acc["binance_r"] += lado * (ref["c"] - v["c"]) / r_unidad
 
-    def _tmi(self, marcas):
-        """The Mathematical Indicator, después de lo de la agresiva y con lo que ella ya leyó (mercado, universo, velas de
-        15 min). Su cuenta es otra: un fallo aquí se anota y la agresiva sigue igual."""
-        if self.tmi is None:
-            return
+    def _prerregistro(self, ahora):
+        """Estado del prerregistro en vivo de la v7 (preregistro.PRERREGISTROS_VIVOS["agresiva_v7"], 17/12/2026): cuenta
+        desde el registro y, si la cuenta pasó a la v7 después, desde ese cambio. Un fallo aquí no para la agresiva."""
         try:
-            self.tmi.pasada(self.reloj(), self.mercado, marcas, self.universo, self.velas15, self.extra["pausa_peticion_s"])
+            import preregistro
+            d = self.cuenta.d
+            v7 = [x["ts"] for x in d.get("cambios_reglas") or [] if x.get("version") == 7]
+            desde = min(v7) if v7 else (d.get("creado") if d.get("version") == 7 else None)
+            ops = [{"t": f["abierta_ms"] / 1000, "cierre_ts": f["cerrada_ms"] / 1000, "r": (f.get("agresiva") or {}).get("r")}
+                   for f in d.get("cerradas") or [] if f.get("abierta_ms") and f.get("cerrada_ms")]
+            return preregistro.estado_vivo("agresiva_v7", ops, ahora, desde_ts=desde)
         except Exception as e:             # noqa: BLE001
-            self._alerta(f"TMI: fallo en la pasada ({type(e).__name__}: {e})")
-
-    def _tmi_parado(self, ahora, motivo):
-        if self.tmi is not None:
-            try:
-                self.tmi.parado(ahora, motivo)
-            except Exception:              # noqa: BLE001
-                pass
+            return {"estado": "error", "motivo": f"{type(e).__name__}: {e}"}
 
     def _guardar(self):
         _escribir_json(self.ruta_cuenta, self.cuenta.d)
@@ -551,6 +554,7 @@ class MotorAgresiva:
                     "alertas": self.alertas[::-1], "reinicio_pedido": os.path.exists(self.ruta_reinicio),
                     "sin_binance": sorted(self.sin_binance),
                     "sesgo_disparo": sesgo_disparo(self.cuenta.d.get("sesgo_disparo")),
+                    "prerregistro": self._prerregistro(ahora),
                     "historia": _leer_json(os.path.join(self.raiz, "agresiva_historia.json"), None),
                     "historia_variantes": {k: _resumen_historia(_leer_json(os.path.join(self.raiz, archivo), None))
                                            for k, archivo in ARCHIVOS_HISTORIA.items() if k != "base"}})

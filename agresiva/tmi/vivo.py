@@ -1,7 +1,7 @@
-"""The Mathematical Indicator (tmi_15m) en vivo, SIMULADO, dentro del proceso de la cuenta agresiva.
+"""The Mathematical Indicator (tmi_15m) en vivo, SIMULADO.
 
-Lo arranca agresiva/motor.py en cada pasada (después de lo suyo y dentro de un try: un fallo aquí nunca para la
-agresiva). Cuenta, órdenes, posiciones y registros PROPIOS:
+Desde el 17/12/2026 corre en su PROPIO proceso (agresiva/tmi/motor.py, `python -m agresiva.tmi.motor`), aparte de la
+cuenta agresiva: un fallo, una pausa o el apagado de una no paran a la otra. Cuenta, órdenes, posiciones y registros PROPIOS:
   papel_tmi.json          cuenta ficticia del indicador (capa B) + estado de cada gráfico (capa A) para reanudar;
   tmi_estado.json         lo que lee el panel (/api/agresiva → «tmi»);
   registro/tmi.jsonl      paquetes del indicador (PACKET_SCHEMA) y eventos de la cuenta, cada uno con su id (sin duplicados);
@@ -394,10 +394,21 @@ class MotorTMI:
                "ordenes": list(cu["ordenes"].values()), "abiertas": abiertas, "cerradas": cu["cerradas"][-50:][::-1],
                "senales": cu["senales"][-60:][::-1], "graficos": graficos, "paquetes": self.paquetes[::-1],
                "analista": self.analisis[::-1], "contadores_analista": self.contadores, "alertas": self.alertas[::-1],
-               "curva": cu["curva"][-500:],
+               "curva": cu["curva"][-500:], "prerregistro": self._prerregistro(ahora_s),
                "historia": resumen_historia(_leer(os.path.join(self.raiz, "tmi_historia.json"), None))}
         _escribir(self.ruta_estado, out)
         return out
+
+    def _prerregistro(self, ahora_s):
+        """Estado del prerregistro en vivo (preregistro.PRERREGISTROS_VIVOS["tmi_original"], 17/12/2026). Solo informa:
+        el TMI no tiene cortacircuitos propio (sus frenos de cuenta ya existen). Un fallo aquí no para nada."""
+        try:
+            import preregistro
+            ops = [{"t": f["t_entrada"] / 1000, "cierre_ts": f["t_salida"] / 1000, "r": f.get("r")}
+                   for f in self.cuenta.d.get("cerradas") or [] if f.get("t_entrada") and f.get("t_salida")]
+            return preregistro.estado_vivo("tmi_original", ops, ahora_s)
+        except Exception as e:             # noqa: BLE001
+            return {"estado": "error", "motivo": f"{type(e).__name__}: {e}"}
 
     def parado(self, ahora_s, motivo):
         return self._estado(ahora_s, "parado", motivo, {})

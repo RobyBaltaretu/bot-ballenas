@@ -572,6 +572,30 @@ class BotShadowYSimulado(ConCarpeta):
         self.assertTrue(resultados[0][0])
         self.assertEqual(resultados[0], resultados[1])
 
+    def test_tope_de_riesgo_propio_de_una_estrategia_solo_reduce(self):
+        """17/12/2026 (simplificación): estados_estrategia.riesgo_max_pct limita el riesgo por operación de UNA
+        estrategia (momentum_4h va a 0,5 %); nunca lo sube por encima del general."""
+        resultados = {}
+        raiz = self.dir
+        self.addCleanup(lambda: setattr(self, "dir", raiz) or shutil.rmtree(raiz, ignore_errors=True))
+        for nombre, tope in (("sin_tope", None), ("tope_bajo", 0.25), ("tope_alto", 5.0)):
+            self.dir = os.path.join(raiz, nombre)
+            os.makedirs(self.dir)
+            preparar_rutas(self.bot, self.dir)
+            b, ledger = self.nuevo("simulado")
+            b.leer_precios()
+            b.conciliacion_ok = b.conciliacion_inicial()
+            b.c["ordenes"]["entrada_limite"] = False
+            b.c["estados_estrategia"]["riesgo_max_pct"] = {"ruptura_4h": tope} if tope else {}
+            b.procesar_candidatas([self.candidata()])
+            dec = [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
+            self.assertTrue(dec["aprobada"], dec["motivos"])
+            resultados[nombre] = dec["plan"]
+        self.assertIsNone(resultados["sin_tope"]["riesgo_max_estrategia_pct"])
+        self.assertEqual(resultados["tope_bajo"]["riesgo_max_estrategia_pct"], 0.25)
+        self.assertLess(resultados["tope_bajo"]["riesgo_usd"], resultados["sin_tope"]["riesgo_usd"] * 0.5)
+        self.assertAlmostEqual(resultados["tope_alto"]["riesgo_usd"], resultados["sin_tope"]["riesgo_usd"], places=6)
+
     def test_aspirante_solo_se_observa(self):
         for modo in ("simulado", "shadow"):
             b, ledger = self.nuevo(modo)

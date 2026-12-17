@@ -20,7 +20,11 @@ from agresiva import logica
 MAX_CERRADAS = 5000
 MAX_CURVA = 3000
 MAX_REFERENCIAS = 600          # A-03 (y los controles de F2-06): piernas abiertas a la vez como mucho (solo medición)
-VERSION = 6
+VERSION = 7
+CAMBIOS_V7 = ("Simplificación del 17/12/2026 (decisión de Roberto, prerregistrada): ruptura_15m se opera en los DOS lados "
+              "(antes solo largos) con stop ≥ 2 %; fuera la lista de reglas archivadas (retroceso_15m deja de anotarse). "
+              "En sombra del 03 al 17/12: 149 señales a +0,063 R, sin evidencia (t por días 0,55). Riesgo del 5 %, "
+              "frenos y resto de reglas sin cambios. Se juzga a las 200 operaciones y ≥ 30 días.")
 CAMBIOS_V6 = ("Auditoría integral del 12/12/2026 (F2-06; Roberto decidió seguir midiendo): el apalancamiento de la agresiva "
               "baja hasta que la liquidación quede al menos un 10 % más lejos que el stop (con 20x y stops del 2,6–3 % la "
               "liquidación llegaba antes, A1-G-111). Las reglas de entrada y el riesgo del 5 % no cambian. Se añaden dos "
@@ -74,6 +78,8 @@ def migrar_estado(d, ahora):
         nuevos.append({"ts": ahora, "version": 5, "texto": CAMBIOS_V5})
     if d.get("version", 1) < 6:
         nuevos.append({"ts": ahora, "version": 6, "texto": CAMBIOS_V6})
+    if d.get("version", 1) < 7:
+        nuevos.append({"ts": ahora, "version": 7, "texto": CAMBIOS_V7})
     d["version"] = max(d.get("version", 1), VERSION)
     d.setdefault("cambios_reglas", []).extend(nuevos)
     d["contadores"].setdefault("solo_agresiva", 0)

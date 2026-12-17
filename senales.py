@@ -277,11 +277,18 @@ def rangos_fuerza(contextos, lookback, min_monedas=6):
 
 MODULOS = {
     "ruptura": {
-        "version": "1",
+        # v2 (17/12/2026, simplificación, decisión de Roberto): salida SOLO por stop o por tiempo máximo (30 velas).
+        # Sin cobro parcial, sin stop a la entrada, sin stop que persigue y sin objetivo. En el laboratorio del 14/12, con
+        # las mismas entradas, rendía +0,155 R frente a +0,027 R de la v1 (estudio_salidas) y en la fase 0 del plan
+        # (registro_desarrollo/PLAN_SIMPLIFICACION.md, §11) +0,17 R en las 10 monedas del piloto. Prerregistrada:
+        # preregistro.HIPOTESIS["ruptura_4h_v2"]. La v1 tenía {"tp1_r": 1.5, "tp_final_r": 4.0, "trailing_r": 1.5}.
+        "version": "2",
         "funcion": m_ruptura,
         "defecto": {"n": 20, "ema": 50, "vol_min": 1.0, "sl_atr": 2.0},
         "rejilla": {"n": [20, 40], "ema": [50, 100], "vol_min": [0.8, 1.1], "sl_atr": [1.5, 2.5]},
-        "salida": {"tp1_r": 1.5, "tp_final_r": 4.0, "trailing_r": 1.5},
+        # Igual que laboratorio.SALIDA_SOLO_TIEMPO (lo medido en la fase 0) + sin_objetivo: en vivo no se pone objetivo.
+        "salida": {"parcial_activo": False, "tp1_r": 1000.0, "tp_final_r": 1000.0, "breakeven_tras_r": 1000.0,
+                   "trailing_sin_parcial": False, "sin_objetivo": True},
         "barras_max": 30,
     },
     "retroceso": {
@@ -338,6 +345,15 @@ MODULOS["momentum"] = {
                "trailing_sin_parcial": True, "mover_stop_min_r": 0.25, "sin_objetivo": True},
     "barras_max": 41,
     "intervalos": ["4h"],     # en velas de 1 h 'varias semanas' superaría la historia que se descarga en vivo
+}
+
+
+# Simplificación (17/12/2026, prerregistros aprobados por Roberto): en VIVO estas estrategias usan SIEMPRE estos
+# parámetros, no los que elija cada laboratorio. Son los de su prerregistro (preregistro.HIPOTESIS); cambiarlos crea una
+# hipótesis nueva. El laboratorio sigue eligiendo por walk-forward para informar, pero no manda sobre lo que se opera.
+PARAMS_FIJADOS = {
+    "ruptura_4h": {"n": 20, "ema": 100, "vol_min": 1.1, "sl_atr": 2.5},
+    "momentum_4h": {"lookback": 180, "rebalanceo": 42, "umbral_atr": 6.0, "eficiencia_min": 0.1, "sl_atr": 3.0},
 }
 
 

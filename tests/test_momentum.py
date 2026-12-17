@@ -75,7 +75,9 @@ class SalidaV2(ConCarpeta):
     def test_un_veredicto_de_la_version_anterior_no_manda_sobre_la_salida(self):
         vieja = dict(self.salida(), breakeven_tras_r=99, trailing_r=99, trailing_sin_parcial=False)
         ruta = os.path.join(self.dir, "estrategia_elegida.json")
-        for version, esperado in (("1", 1.5), ("2", 99)):
+        # Desde el 17/12/2026 momentum_4h tiene prerregistro (senales.PARAMS_FIJADOS): su salida es SIEMPRE la del
+        # módulo, también con un veredicto de la misma versión.
+        for version, esperado in (("1", 1.5), ("2", 1.5)):
             with open(ruta, "w", encoding="utf-8") as fh:
                 json.dump({"resultados": {"momentum_4h": {"version": version, "params": dict(MODULOS["momentum"]["defecto"]),
                                                           "salida": vieja, "barras_max": 20, "supera": False}}}, fh)

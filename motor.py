@@ -28,6 +28,7 @@ from configuracion import estrategia_activa
 from senales import (
     INTERVALOS,
     MODULOS,
+    PARAMS_FIJADOS,
     Contexto,
     SerieFunding,
     barras_max,
@@ -126,15 +127,21 @@ class Motor:
                 clave = f"{nombre}_{iv}"
                 r = resultados.get(clave)
                 params = dict(mod["defecto"], **(r["params"] if r else {}))
+                fijados = clave in PARAMS_FIJADOS
+                if fijados:             # prerregistro (17/12/2026): en vivo mandan sus parámetros, no los del laboratorio
+                    params = dict(mod["defecto"], **PARAMS_FIJADOS[clave])
+                bm = barras_max(nombre, params) if fijados or not r else r["barras_max"]
                 estrategias.append({
                     "clave": clave, "modulo": nombre, "intervalo": iv, "params": params,
                     "version": mod.get("version", "1"),
                     # Un veredicto hecho con otra versión del módulo no manda sobre su salida actual (la salida de v1
                     # de momentum quedaba guardada en estrategia_elegida.json y anulaba la v2 hasta el próximo laboratorio).
-                    "salida": dict(self.c["salida"], **(r["salida"] if r and str(r.get("version", "1")) == str(mod.get("version", "1"))
-                                                        else mod["salida"])),
-                    "barras_max": r["barras_max"] if r else barras_max(nombre, params),
-                    "duracion_min": (r["barras_max"] if r else barras_max(nombre, params)) * INTERVALOS[iv],
+                    # Prerregistradas (PARAMS_FIJADOS): su salida es SIEMPRE la del módulo, nunca la del laboratorio.
+                    "salida": dict(self.c["salida"], **(r["salida"] if r and not fijados and str(r.get("version", "1"))
+                                                        == str(mod.get("version", "1")) else mod["salida"])),
+                    "barras_max": bm,
+                    "duracion_min": bm * INTERVALOS[iv],
+                    "params_fijados": fijados,
                     "activa": estrategia_activa(self.c, clave),
                     "validada": bool(r and r.get("supera")),
                     "validacion": (r or {}).get("validacion"),

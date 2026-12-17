@@ -339,8 +339,9 @@ class CuentaYFrenos(unittest.TestCase):
         d["version"] = 1
         d["contadores"].pop("solo_agresiva")
         cambios = migrar_estado(d, 5.0)
-        self.assertEqual(len(cambios), 5)       # v2 (25/11), v3 (patrones), v4 (estudio), v5 (01/12) y v6 (12/12, F2-06)
-        self.assertEqual(d["version"], 6)
+        self.assertEqual(len(cambios), 6)       # v2 (25/11), v3, v4, v5 (01/12), v6 (12/12, F2-06) y v7 (17/12)
+        self.assertEqual(d["version"], 7)
+        self.assertIn("DOS lados", d["cambios_reglas"][5]["texto"])
         self.assertIn("ARCHIVADA", d["cambios_reglas"][3]["texto"])
         self.assertIn("liquidación", d["cambios_reglas"][4]["texto"])
         self.assertIn("riesgo fijo", d["cambios_reglas"][0]["texto"])
@@ -586,12 +587,11 @@ class FiltrosPatrones(unittest.TestCase):
         det = L.detectar(serie_ruptura(), self.c(excluir_regla_lado=[["ruptura_15m", -1]], stop_min_operar_pct=0))
         self.assertEqual(det["regla"], "ruptura_15m")                   # el otro lado sí
 
-    def test_v5_solo_ruptura_y_retroceso_archivada(self):
+    def test_v7_solo_ruptura_en_los_dos_lados(self):
         c = L.cfg(**FILTROS)
         self.assertEqual(c["reglas"], ["ruptura_15m"])               # v5 (01/12/2026): retroceso apagado
-        self.assertIn("retroceso_15m", c["reglas_archivadas"])
-        self.assertIn("no pasa el filtro", c["reglas_archivadas"]["retroceso_15m"])
-        self.assertIn(["ruptura_15m", -1], c["excluir_regla_lado"])
+        self.assertEqual(c["reglas_archivadas"], {})                 # v7 (17/12/2026): sin reglas archivadas
+        self.assertEqual(c["excluir_regla_lado"], [])                # v7: los dos lados
         self.assertEqual(c["stop_min_operar_pct"], 2.0)
 
     def test_una_regla_archivada_se_anota_y_nunca_se_opera(self):
@@ -601,7 +601,8 @@ class FiltrosPatrones(unittest.TestCase):
         try:
             L.REGLAS["ruptura_15m"] = lambda *a: None
             L.REGLAS["retroceso_15m"] = lambda *a: -1
-            det = L.detectar_en(velas, len(velas) - 1, ind, L.cfg(**FILTROS))      # reglas de producción (v5)
+            archivo = {"retroceso_15m": "regla archivada (v5, 01/12/2026): retroceso a la media no pasa el filtro"}
+            det = L.detectar_en(velas, len(velas) - 1, ind, L.cfg(**dict(FILTROS, reglas_archivadas=archivo)))  # mecanismo de la v5
         finally:
             L.REGLAS.clear()
             L.REGLAS.update(orig)
@@ -609,7 +610,7 @@ class FiltrosPatrones(unittest.TestCase):
         self.assertTrue(det["archivada"])
         self.assertIn("no pasa el filtro", det["filtrada"])          # el motor la anota como senal_descartada
         # Una regla no puede estar a la vez activa y archivada: la activa manda.
-        c = L.cfg(reglas=["ruptura_15m", "retroceso_15m"])
+        c = L.cfg(reglas=["ruptura_15m", "retroceso_15m"], reglas_archivadas=archivo)
         self.assertNotIn("retroceso_15m", c["reglas_archivadas"])
 
     def test_la_historia_no_abre_lo_filtrado(self):

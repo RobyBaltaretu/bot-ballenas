@@ -106,7 +106,10 @@ class Preregistro(unittest.TestCase):
         self.assertEqual(str(MODULOS["fuerza"]["version"]), f["version"])
         self.assertIn(f["params"], combinaciones(MODULOS["fuerza"]["rejilla"]))
         r = pr.HIPOTESIS["ruptura_4h_regimen"]                       # CP-A05 (29/11): la tercera
-        self.assertEqual(str(MODULOS["ruptura"].get("version", "1")), r["version"])
+        # 17/12/2026: el módulo pasó a la v2; la hipótesis v1 no se edita (cambiaría su huella) y queda sustituida.
+        self.assertEqual(r["version"], "1")
+        self.assertEqual(pr.SUSTITUIDAS["ruptura_4h_regimen"], "ruptura_4h_v2")
+        self.assertEqual(str(MODULOS["ruptura"]["version"]), pr.PRERREGISTROS_VIVOS["ruptura_4h_v2"]["version"])
         self.assertIn(r["params"], combinaciones(MODULOS["ruptura"]["rejilla"]))
         self.assertEqual(len(pr.HIPOTESIS), 3)
 

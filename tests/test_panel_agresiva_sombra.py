@@ -102,8 +102,8 @@ class EstrategiasOperativas(Panel):
         op = json.loads(self.get("/api/laboratorio")[1])["operativas"]
         f = {x["clave"]: x for x in op["filas"]}
         self.assertTrue(f["ruptura_4h"]["opera"])
-        self.assertFalse(f["fuerza_4h"]["opera"])                            # sin estado configurado: sombra
-        self.assertIn("archivada", f["momentum_4h"]["motivo"])
+        self.assertFalse(f["momentum_4h"]["opera"])                          # sin estado configurado: sombra
+        self.assertIn("archivada", f["fuerza_4h"]["motivo"])                 # archivada de nuevo el 17/12/2026
         self.assertIn("observación", f["ballenas_1h"]["motivo"])
         self.assertEqual(op["mercados"], ["BTC", "ETH"])
         self.assertTrue(os.path.exists(os.path.join(self.dir, "config.json")))

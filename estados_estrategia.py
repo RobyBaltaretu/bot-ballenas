@@ -109,7 +109,10 @@ OPERA_EN = {SIMULADO_VALIDACION: ("simulado", "shadow"), PILOTO_REAL: ("real",),
 # ruptura_4h sigue en SOMBRA: su variante con régimen (ruptura_4h_regimen) es la hipótesis prerregistrada activa.
 # 02/12/2026, decisión de Roberto: fuerza_4h sale del archivo para operar en SIMULADO (con ruptura_4h). En real nada
 # cambia: sin promoción vigente (promocion.py + Roberto) sigue en SOMBRA.
-ARCHIVADAS = frozenset({"retroceso_4h", "reversion_4h", "funding_4h", "momentum_4h",
+# 17/12/2026, simplificación (decisiones 2 y 3 de Roberto): momentum_4h sale del archivo con una hipótesis nueva
+# prerregistrada (preregistro.HIPOTESIS["momentum_4h_v3"], a prueba con 0,5 % de riesgo) y fuerza_4h vuelve a él (FUERA:
+# sin ventaja en el laboratorio y un rebalanceo cada 14 días que la hacía frágil).
+ARCHIVADAS = frozenset({"retroceso_4h", "reversion_4h", "funding_4h", "fuerza_4h",
                         "ruptura_1h", "retroceso_1h", "reversion_1h", "funding_1h", "fuerza_1h", "liquidaciones_1h"})
 
 # P01-T03: módulos que solo se observan, sea cual sea su estado, hasta que una ablación demuestre que aportan.

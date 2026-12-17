@@ -162,7 +162,9 @@ DEFECTOS = {
     # P01-T01 / ADR-001 (aprobada por Roberto el 30/11/2026): estado formal de cada estrategia (estados_estrategia.py).
     # Por defecto SOMBRA: nada sin validar opera, ni siquiera en simulado; se mide en sombra. Solo se pueden escribir
     # INVESTIGACION, SOMBRA, SIMULADO_VALIDACION o RECHAZADO; PILOTO_REAL solo nace de una promoción (promocion.py).
-    "estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {}},
+    # riesgo_max_pct (17/12/2026, simplificación): tope de riesgo por operación PROPIO de una estrategia {clave: %}. Solo
+    # REDUCE el riesgo general (nunca lo sube): momentum_4h va «a prueba» con 0,5 %.
+    "estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {}, "riesgo_max_pct": {}},
     # P13: liga de estrategias en sombra con autopromoción SOLO a niveles simulados (liga.py). Los valores por defecto
     # viven en liga_politica.DEFECTO (una sola fuente; config.json solo los sobrescribe si hace falta).
     "liga": _LIGA_DEFECTO,
@@ -660,6 +662,11 @@ def validar(c, entorno=None, modulos=None):
                 errores.append(f"estados_estrategia.{k} = {v!r} no se puede configurar: usa uno de "
                                f"{', '.join(ESTADOS_CONFIGURABLES)} (CANDIDATO_TESTNET y PILOTO_REAL solo los da "
                                f"promocion.py con aprobación de Roberto)")
+        rm = ee.get("riesgo_max_pct", {})
+        if not isinstance(rm, dict) or not all(isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool)
+                                               and 0 < v <= 5 for k, v in rm.items()):
+            errores.append("estados_estrategia.riesgo_max_pct debe ser {clave: % de riesgo por operación} con valores "
+                           "entre 0 (excluido) y 5")
         from estados_estrategia import ARCHIVADAS, RECHAZADO
         for x, est in ee["estrategias"].items():
             if modulos is not None and x not in modulos:

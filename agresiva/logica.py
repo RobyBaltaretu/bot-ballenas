@@ -70,14 +70,18 @@ CFG_DEFECTO = {
     "reglas": ["ruptura_15m"],
     # Reglas archivadas: se siguen DETECTANDO, pero cada señal se descarta con su motivo («senal_descartada»), igual que
     # los patrones perdedores; así se sabe cuántas habrían salido sin operarlas. {regla: motivo}.
-    "reglas_archivadas": {"retroceso_15m": "regla archivada (v5, 01/12/2026): retroceso a la media no pasa el filtro"},
+    # v7 (17/12/2026, simplificación): sin reglas archivadas; retroceso_15m ya no se detecta ni se anota.
+    "reglas_archivadas": {},
     # Patrones perdedores. v3 (29/11/2026): largos de retroceso_15m y stop < 1,2 %. v4 (29/11/2026, estudio de 2021-2026,
     # 21 042 operaciones): antes de costes las señales no tienen ventaja (+0,00..+0,04 R) y las comisiones y el
     # deslizamiento pesan más cuanto más corto es el stop; solo con stop ≥ 2 % (monedas que se mueven mucho) el resultado
     # queda cerca de cero. Dentro de eso, los cortos de ruptura y los largos de retroceso pierden casi todos los años.
     # Con todo (solo largos de ruptura y cortos de retroceso, stop ≥ 2 %): −0,013 R en 2021-23 y −0,028 R en 2024-26
     # sobre 241 165 señales (sin filtros, −0,12 R). Pierde poco, pero no gana. Vacíos / 0 = sin filtro.
-    "excluir_regla_lado": [["ruptura_15m", -1]],
+    # v7 (17/12/2026, simplificación aprobada por Roberto): ruptura_15m en los DOS lados con stop ≥ 2 %. En sombra
+    # (03–17/12, referencias) 149 señales a +0,063 R (cortos +0,137 R en 108; largos −0,132 R en 41), t por días 0,55:
+    # sin evidencia. Prerregistrada (registro_desarrollo/PRERREGISTROS_SIMPLIFICACION.md): veredicto a 200 operaciones.
+    "excluir_regla_lado": [],
     "stop_min_operar_pct": 2.0,
     "universo_n": 25,
     "volumen_min_usd": 20_000_000.0,

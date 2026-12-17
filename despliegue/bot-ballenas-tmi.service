@@ -1,0 +1,37 @@
+[Unit]
+Description=THE MATHEMATICAL INDICATOR SIMULADO del bot de ballenas (proceso propio desde el 17/12/2026) (dinero ficticio, solo lectura de la API publica)
+After=network-online.target
+
+[Service]
+Type=simple
+User=botballenas
+WorkingDirectory=/opt/bot-ballenas
+ExecStart=/opt/bot-ballenas/.venv/bin/python -u -m agresiva.tmi.motor
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+# F4-01 (A2-S-019): endurecimiento. Solo puede escribir en su carpeta; sin dispositivos, sin tocar el núcleo, sin
+# capacidades de root y solo con sockets de red y locales. Comprobar con: systemd-analyze security <unidad>
+ProtectSystem=strict
+ReadWritePaths=/opt/bot-ballenas
+ProtectHome=read-only
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

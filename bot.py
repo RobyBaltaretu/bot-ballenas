@@ -52,6 +52,7 @@ import revisiones
 import liga as liga_mod
 import liga_politica
 import parada_experimental
+import preregistro
 import vigilancia
 from aprendizaje import Memoria
 from ballenas import FlujoBallenas, moneda_valida
@@ -1115,6 +1116,9 @@ class Bot:
                 fallos = [estados_estrategia.motivo_no_opera(estado_e, self.modo)] + fallos
             elif parada["activa"]:
                 fallos = ["parada experimental activa (revisión pendiente): " + "; ".join(parada["motivos"].values())] + fallos
+            elif self.modo != "real" and (corta := preregistro.cortacircuitos_principal(
+                    self.memoria.datos["registros"], clave, time.time())):
+                fallos = [corta] + fallos          # 17/12/2026: la única parada antes de tiempo del prerregistro
             elif estado_e in estados_estrategia.NIVELES_SIMULADOS:
                 fallos = self._limites_liga(clave, estado_e, eq) + fallos
             # Régimen de BTC: solo a favor de su tendencia. Va antes del cerebro y la exploración amplia NO lo salta.
@@ -1173,6 +1177,11 @@ class Bot:
                                                                  ln["riesgo_por_operacion_pct"]),
                               apalancamiento_max=min(lim["apalancamiento_max"], ln["apalancamiento_max"]))
                 plan["nivel_liga"] = estado_e
+            tope_e = ((self.c.get("estados_estrategia") or {}).get("riesgo_max_pct") or {}).get(clave)
+            if not fallos and tope_e:
+                # 17/12/2026 (simplificación, Roberto): tope de riesgo propio de la estrategia; solo reduce.
+                lim_op = dict(lim_op, riesgo_por_operacion_pct=min(lim_op["riesgo_por_operacion_pct"], float(tope_e)))
+                plan["riesgo_max_estrategia_pct"] = float(tope_e)
             if not fallos:
                 f_cap, motivos_cap = self.factor_capital(eq)
                 factor = min(1.0, (val or {}).get("factor", 1.0) * f_cap)
@@ -1211,7 +1220,7 @@ class Bot:
                                                           "duracion_min", "duracion_estrategia_min", "factor",
                                                           "impacto_pct", "exploracion_amplia", "explorando",
                                                           "cartera_funding", "estado_estrategia", "libro_publico",
-                                                          "nivel_liga", "fuera_piloto")},
+                                                          "nivel_liga", "fuera_piloto", "riesgo_max_estrategia_pct")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
                         # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
                         "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},
@@ -1607,6 +1616,15 @@ class Bot:
         for moneda in self._salidas_atascadas - set(atascadas):
             self.sistema.resolver("ejecucion", f"salida_atascada:{moneda}")
         self._salidas_atascadas = set(atascadas)
+
+    def _prerregistros_vivos(self):
+        """Estado de los prerregistros en vivo de la cuenta principal (17/12/2026). Solo informa."""
+        try:
+            regs = self.memoria.datos["registros"]
+            return {k: preregistro.estado_vivo(k, preregistro.ops_principal(regs, k), time.time())
+                    for k, p in preregistro.PRERREGISTROS_VIVOS.items() if p["cuenta"] == "principal"}
+        except Exception as e:  # noqa: BLE001  (solo informa)
+            return {"error": f"{type(e).__name__}: {e}"}
 
     def _desviacion_laboratorio(self):
         """CP-A07: si las últimas 30 operaciones de una estrategia quedan por debajo del IC del laboratorio, incidente y
@@ -2165,6 +2183,7 @@ class Bot:
                     "ESTIMACIÓN: tarifa manual de config.json (nivel 0 de Hyperliquid sin descuentos); "
                     "la real depende del volumen de 14 días y del HYPE en staking")),
                 "vigilancia": self.vigilancia, "factor_estrategia": self.estado.get("factor_estrategia", {}),
+                "prerregistros": self._prerregistros_vivos(),
                 "vigilancia_fases": self.estado.get("vigilancia_fases", {}),
                 "investigacion": self.resumen_investigacion(),
                 "contexto_externo": self.ctx_externo.resumen(),

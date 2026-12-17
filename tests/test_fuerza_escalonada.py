@@ -107,7 +107,11 @@ class EstudioDelLaboratorio(unittest.TestCase):
         m4, _ = mercados(n1=4 * 1200, monedas=3)
         from senales import MODULOS, combinaciones
         params = combinaciones(MODULOS["ruptura"]["rejilla"])[0]
-        sal = lab.salida_de("ruptura", self.c)
+        # La ruptura v2 (17/12/2026) ya no tiene TP1 ni sin pérdidas: el estudio se comprueba con la salida de la v1.
+        v2 = lab.salida_de("ruptura", self.c)
+        self.assertGreaterEqual(v2["breakeven_tras_r"], v2["tp1_r"])      # con la v2 el estudio no añade la variante
+        sal = dict(lab.salida_de("ruptura", self.c), parcial_activo=True, tp1_r=1.5, tp_final_r=4.0, trailing_r=1.5,
+                   breakeven_tras_r=1.0, sin_objetivo=False)
         self.assertLess(sal["breakeven_tras_r"], sal["tp1_r"])
         lab_cfg = {"bloque_bootstrap": 10, "bootstrap_iteraciones": 200, "semilla": 1}
         out = lab.estudio_salidas("ruptura", params, sal, lab.barras_max("ruptura", params), m4, self.fees, None,

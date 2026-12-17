@@ -1,7 +1,13 @@
-# Prerregistros de la simplificación: borradores para aprobar (fase 0, 17/12/2026)
+# Prerregistros de la simplificación (aprobados el 17/12/2026, registrados en la fase 2)
 
-Son las cuatro estrategias que operarán en las tres cuentas según el plan (`PLAN_SIMPLIFICACION.md`). **Ninguno está
-registrado.** Cuando Roberto apruebe cada definición y sus umbrales, la fase 2 los copia a `preregistro.HIPOTESIS` (las
+> **Aprobados por Roberto el 17/12/2026** («Apruebo los prerregistros y 8 % para las dos»), junto con los dos momentos
+> de juicio y los umbrales del cortacircuitos. **Registrados** en `preregistro.PRERREGISTROS_VIVOS` con fecha
+> **18/12/2026 00:00 UTC** (claves `ruptura_4h_v2`, `momentum_4h_v3`, `agresiva_v7` y `tmi_original`): solo cuentan
+> las operaciones abiertas desde entonces; la agresiva, además, desde su paso a la v7. El texto de abajo es el
+> aprobado y no se edita: un cambio sería otra hipótesis.
+
+Son las cuatro estrategias que operarán en las tres cuentas según el plan (`PLAN_SIMPLIFICACION.md`). Cuando se
+escribió este borrador, **ninguno estaba registrado.** Cuando Roberto apruebe cada definición y sus umbrales, la fase 2 los copia a `preregistro.HIPOTESIS` (las
 dos de la principal) o a un registro equivalente de la agresiva y del TMI, con la fecha del registro. Desde esa fecha
 solo cuentan las operaciones nuevas, y cualquier cambio en la definición crea una hipótesis nueva: la anterior queda
 «invalidada», no se retoca.

@@ -26,7 +26,7 @@ sistema() { if [ "$PRUEBA" = "1" ]; then echo "   (prueba) $*"; else "$@"; fi; }
 if [ "$PRUEBA" != "1" ] && [ "$(id -u)" -ne 0 ]; then echo "Ejecútalo con sudo."; exit 1; fi
 
 echo ">> Parando el bot (apagado ordenado: conserva los stops)..."
-sistema systemctl stop bot-ballenas bot-ballenas-panel bot-ballenas-carry bot-ballenas-agresiva || true
+sistema systemctl stop bot-ballenas bot-ballenas-panel bot-ballenas-carry bot-ballenas-agresiva bot-ballenas-tmi || true
 
 echo ">> Copiando solo el código..."
 rsync -a --prune-empty-dirs \
@@ -53,7 +53,7 @@ if [ "$PRUEBA" = "1" ]; then
 else
   (cd "$DESTINO" && sudo -u "$USUARIO" .venv/bin/python bot.py --validar-config) || {
     echo "La configuración no es válida. El bot NO se ha arrancado. Corrige config.json y ejecuta:"
-    echo "  sudo systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva"; exit 1; }
+    echo "  sudo systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva bot-ballenas-tmi"; exit 1; }
 fi
 
 if [ "$PRUEBA" != "1" ]; then
@@ -67,12 +67,12 @@ if [ "$PRUEBA" != "1" ]; then
   done
   systemctl daemon-reload
   systemctl disable bot-ballenas-carry >/dev/null 2>&1 || true
-  systemctl enable bot-ballenas bot-ballenas-panel bot-ballenas-agresiva >/dev/null
+  systemctl enable bot-ballenas bot-ballenas-panel bot-ballenas-agresiva bot-ballenas-tmi >/dev/null
   systemctl enable --now bot-ballenas-investigacion.timer bot-ballenas-laboratorio.timer bot-ballenas-copia.timer >/dev/null
   systemctl enable --now bot-ballenas-laboratorio.path bot-ballenas-investigacion.path >/dev/null
   if [ "$PROVEEDOR" = "oracle" ]; then systemctl enable --now bot-ballenas-recordatorio.timer >/dev/null
   else systemctl disable --now bot-ballenas-recordatorio.timer >/dev/null 2>&1 || true; fi
 fi
-sistema systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva
+sistema systemctl start bot-ballenas bot-ballenas-panel bot-ballenas-agresiva bot-ballenas-tmi
 echo "Actualizado y en marcha. Ver lo que hace: journalctl -u bot-ballenas -f"
 if [ "$PRUEBA" != "1" ]; then sleep 20; (cd "$DESTINO" && sudo -u "$USUARIO" .venv/bin/python comprobar.py) || true; fi

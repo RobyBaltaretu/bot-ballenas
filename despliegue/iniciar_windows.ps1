@@ -208,6 +208,15 @@ try {
         "-File", "`"$vigilante`"", "-Raiz", "`"$Raiz`"", "-Python", "`"$carryExe`"") -PassThru -WindowStyle Hidden
 } catch { $agresiva = $null }
 
+# THE MATHEMATICAL INDICATOR simulado: desde el 17/12/2026 proceso PROPIO (antes iba dentro de la agresiva), con su
+# bloqueo tmi.lock y su vigilante (vigilar_tmi.ps1). Asi un fallo o una pausa de una cuenta no para a la otra.
+$tmi = $null
+try {
+    $vigilanteTmi = Join-Path $PSScriptRoot "vigilar_tmi.ps1"
+    $tmi = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass",
+        "-File", "`"$vigilanteTmi`"", "-Raiz", "`"$Raiz`"", "-Python", "`"$carryExe`"") -PassThru -WindowStyle Hidden
+} catch { $tmi = $null }
+
 Paso "Comprobando la configuracion..."
 # Pasa config.json al formato actual (guarda antes una copia config.json.v1-....bak) y lo valida SIN conectar ni operar.
 & $VenvPy bot.py --validar-config
@@ -239,6 +248,11 @@ try {
         Get-CimInstance Win32_Process -Filter "ParentProcessId=$($agresiva.Id)" -ErrorAction SilentlyContinue |
             ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
         Stop-Process -Id $agresiva.Id -ErrorAction SilentlyContinue
+    }
+    if ($tmi -and -not $tmi.HasExited) {
+        Get-CimInstance Win32_Process -Filter "ParentProcessId=$($tmi.Id)" -ErrorAction SilentlyContinue |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
+        Stop-Process -Id $tmi.Id -ErrorAction SilentlyContinue
     }
 }
 Write-Host ""

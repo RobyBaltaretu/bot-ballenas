@@ -30,7 +30,11 @@
   "estados_estrategia": {
     "por_defecto": "SOMBRA",
     "estrategias": {
-      "ruptura_4h": "SIMULADO_VALIDACION"
+      "ruptura_4h": "SIMULADO_VALIDACION",
+      "momentum_4h": "SIMULADO_VALIDACION"
+    },
+    "riesgo_max_pct": {
+      "momentum_4h": 0.5
     }
   },
   "shadow": {

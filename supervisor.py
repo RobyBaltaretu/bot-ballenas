@@ -33,6 +33,7 @@ PROCESOS = {
     "laboratorio_semanal.py": "domingos ≥ 04:00 (agenda del bot) · laboratorio.lock · ficha experimentos.laboratorio_semanal",
     "investigacion.py": "CONGELADA (ADR-002, experimentos.investigacion_nocturna) · investigacion.lock",
     "agresiva/motor.py": "proceso aparte (bot-ballenas-agresiva.service / lanzador): Roberto la mantiene (ADR-003)",
+    "agresiva/tmi/motor.py": "proceso aparte desde el 17/12/2026 (bot-ballenas-tmi.service / vigilar_tmi.ps1) · tmi.lock",
     "panel.py": "proceso aparte; el bot lo relanza si deja de dar señales (como mucho cada 10 min)",
 }
 

@@ -116,14 +116,14 @@ class Archivadas(unittest.TestCase):
         self.assertEqual(ee.estado_efectivo(c, "ruptura_4h", "simulado"), ee.SIMULADO_VALIDACION)
 
     def test_la_configuracion_no_puede_reactivarlas(self):
-        for clave in ("momentum_4h", "ruptura_1h", "retroceso_4h"):
+        for clave in ("fuerza_4h", "ruptura_1h", "retroceso_4h"):
             for est in (ee.SOMBRA, ee.SIMULADO_VALIDACION, ee.INVESTIGACION):
                 c = copy.deepcopy(config())
                 c["estados_estrategia"]["estrategias"][clave] = est
                 with self.subTest(clave=clave, estado=est), self.assertRaises(conf.ErrorConfig):
                     conf.validar(c, entorno={})
         c = copy.deepcopy(config())
-        c["estados_estrategia"]["estrategias"]["momentum_4h"] = ee.RECHAZADO          # declararla rechazada, sí
+        c["estados_estrategia"]["estrategias"]["fuerza_4h"] = ee.RECHAZADO            # declararla rechazada, sí
         conf.validar(c, entorno={})
 
     def test_estan_en_el_cementerio(self):
@@ -168,11 +168,11 @@ class LigaSoloSimulado(unittest.TestCase):
 
     def test_el_nivel_de_la_liga_no_cuenta_en_real_ni_contra_la_configuracion(self):
         cfg = {"estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {"x_4h": "RECHAZADO"}}}
-        liga = {"ruptura_4h": ee.SIMULADO_PROBATORIO, "x_4h": ee.SIMULADO_APROBADO, "momentum_4h": ee.SIMULADO_APROBADO}
+        liga = {"ruptura_4h": ee.SIMULADO_PROBATORIO, "x_4h": ee.SIMULADO_APROBADO, "fuerza_4h": ee.SIMULADO_APROBADO}
         self.assertEqual(ee.estado_efectivo(cfg, "ruptura_4h", "simulado", liga=liga), ee.SIMULADO_PROBATORIO)
         self.assertEqual(ee.estado_efectivo(cfg, "ruptura_4h", "real", liga=liga), ee.SOMBRA)
         self.assertEqual(ee.estado_efectivo(cfg, "x_4h", "simulado", liga=liga), ee.RECHAZADO)
-        self.assertEqual(ee.estado_efectivo(cfg, "momentum_4h", "simulado", liga=liga), ee.RECHAZADO)   # archivada
+        self.assertEqual(ee.estado_efectivo(cfg, "fuerza_4h", "simulado", liga=liga), ee.RECHAZADO)     # archivada
         # Un estado no simulado de la liga (BLOQUEADA, etiqueta...) nunca opera.
         self.assertEqual(ee.estado_efectivo(cfg, "ruptura_4h", "simulado", liga={"ruptura_4h": "CANDIDATA_TESTNET"}),
                          ee.SOMBRA)

@@ -443,3 +443,48 @@ El bot arrancó en simulado con un valor de 269,81 $, sin pausa ni bloqueos y co
 agresiva con el TMI siguen siendo los procesos del 13/12, porque no cambian en esta fase.
 
 Con el reinicio se cargaron también los 3 commits del 14/12 que ya estaban en `main` y aún no corrían.
+
+## 14. Fase 2: reglas nuevas, cuentas separadas y prerregistros (preparada el 17/12/2026, sin aplicar)
+
+Rama `desarrollo/simplificacion-fase2`. Roberto: «Sigue con la fase 2».
+
+| Cuenta | Qué cambia | Dónde |
+|---|---|---|
+| Principal | **ruptura_4h v2:** salida solo por stop o tiempo máximo (30 velas de 4 h), igual que `laboratorio.SALIDA_SOLO_TIEMPO`, y sin objetivo en vivo. Módulo `ruptura` versión 2 | `senales.MODULOS` |
+| Principal | En vivo mandan los **parámetros del prerregistro**, no los que elija cada laboratorio. Su salida es siempre la del módulo | `senales.PARAMS_FIJADOS`, `motor._cargar_estrategias` |
+| Principal | **momentum_4h v3:** sale del archivo, opera en `SIMULADO_VALIDACION` con **0,5 %** de riesgo, con su salida de la v2 y los parámetros finales del laboratorio | `estados_estrategia.ARCHIVADAS`, `config.json` |
+| Principal | **fuerza_4h vuelve al archivo** (decisión 3) | `estados_estrategia.ARCHIVADAS` |
+| Principal | Tope de riesgo **por estrategia**, que solo reduce: `estados_estrategia.riesgo_max_pct` | `configuracion`, `bot.procesar_candidatas` |
+| Agresiva | **v7:** `ruptura_15m` en los dos lados con stop ≥ 2 %; fuera `excluir_regla_lado` y las reglas archivadas. Evento `cambio_reglas` versión 7 | `agresiva/logica.py`, `agresiva/cuenta.py` |
+| TMI | **Proceso propio** `python -m agresiva.tmi.motor`, con bloqueo `tmi.lock`. Lee el mercado él mismo y ya no depende de que la agresiva esté encendida o viva | `agresiva/tmi/motor.py` |
+| TMI | Vigilante `despliegue/vigilar_tmi.ps1`, que arranca el lanzador; en VPS, `bot-ballenas-tmi.service` | `iniciar_windows.ps1`, `parar_windows.ps1`, scripts de VPS |
+| Las tres | **Prerregistros en vivo** con fecha 18/12/2026 00:00 UTC | `preregistro.PRERREGISTROS_VIVOS` |
+
+**Cortacircuitos.** Las tres cuentas llevan los prerregistros aprobados (`PRERREGISTROS_SIMPLIFICACION.md`). En la
+principal y en la agresiva el cortacircuitos **para** la estrategia: el bot descarta sus entradas y la agresiva anota
+la señal como descartada. Con ≥ 30 operaciones, si el R medio de las k primeras baja del límite, salta y se queda
+saltado. El TMI no tiene cortacircuitos propio; sus frenos de cuenta ya existen.
+
+**Dónde se ve el estado.** El estado de cada prerregistro va en `panel_datos.json → prerregistros`, en
+`agresiva_estado.json → prerregistro` y en `tmi_estado.json → prerregistro`. Dice:
+- «acumulando», sin enseñar el resultado;
+- «revisión» a las 50 operaciones o a los 6 meses, que solo da la dirección;
+- veredicto a la muestra fijada.
+
+**Qué no se ha hecho:**
+- **El veredicto no calcula aún dos de sus criterios:** los costes al doble y la referencia de la principal y de la
+  agresiva. Sin ellos sale «incompleto», nunca «funciona». Hay tiempo: faltan cientos de operaciones.
+- **El panel no tiene vista nueva:** los estados están en los JSON. La vista llegará cuando haya algo que mirar, a la
+  revisión de las 50.
+- **ruptura_4h_regimen** (la hipótesis del laboratorio del 29/11) se juzgaba con la ruptura v1. Al pasar el módulo a
+  la versión 2, el laboratorio dejará de generar operaciones v1 y quedará «no evaluable». La sustituye `ruptura_4h_v2`.
+
+**Al aplicar** (necesita el permiso de Roberto):
+1. **Fusión a la carpeta del bot** y `/aplicarconfig`. `piloto_real` no cambia.
+2. **Reiniciar la agresiva**, para que cargue la v7 y deje de llevar el TMI dentro. Su vigilante la relanza al pararla.
+3. **Arrancar el vigilante del TMI.** El lanzador en marcha es del 13/12 y no lo conoce: hay que arrancarlo a mano o
+   con `INICIAR.bat`.
+4. **Reiniciar el panel**, para el estado de los prerregistros.
+
+Cambia la huella (senales, motor, bot, estados_estrategia, configuracion, preregistro y config): la evidencia para
+promoción empieza de nuevo.

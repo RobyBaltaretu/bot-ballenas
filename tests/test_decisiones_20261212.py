@@ -66,9 +66,12 @@ class Decisiones(tb.BotShadowYSimulado):
     def ultima_decision(self, ledger):
         return [e for e in ledger.leer()[0] if e["tipo"] == "decision"][-1]
 
-    def test_fuerza_4h_no_pasa_por_el_filtro_de_regimen(self):
+    def test_la_exclusion_del_filtro_de_regimen_sigue_funcionando(self):
+        # 12/12: fuerza_4h se excluía del régimen. Desde el 17/12 fuerza está archivada y la lista va vacía en
+        # config.json, pero el mecanismo sigue: una estrategia de la lista entra contra el régimen.
         b, ledger = self._bot()
-        b.procesar_candidatas([self.cand("fuerza_4h", alcista=False)])        # largo con BTC bajista
+        b.f["regimen_btc"]["excluir_estrategias"] = ["ruptura_4h"]
+        b.procesar_candidatas([self.cand("ruptura_4h", alcista=False)])       # largo con BTC bajista
         self.assertIn("ETH", b.estado["posiciones"], self.ultima_decision(ledger)["motivos"])
 
     def test_ruptura_4h_sigue_con_el_filtro_de_regimen(self):

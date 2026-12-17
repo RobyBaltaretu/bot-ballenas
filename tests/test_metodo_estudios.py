@@ -27,9 +27,12 @@ class Preregistro(unittest.TestCase):
         pub = pr.publicacion_formal("ruptura_4h_regimen")
         sal = senales.MODULOS["ruptura"]["salida"]
         real = pub["fe_de_erratas"]["salida_real"]
-        self.assertIn(f"TP1 {sal['tp1_r']:g} R".replace(".", ","), real)
-        self.assertIn(f"objetivo final {sal['tp_final_r']:g} R".replace(".", ","), real)
-        self.assertIn(f"trailing {sal['trailing_r']:g} R".replace(".", ","), real)
+        # Ruptura v2 (17/12/2026): solo stop o tiempo máximo.
+        self.assertFalse(sal["parcial_activo"])
+        self.assertIn("sin cierre parcial", real)
+        self.assertIn("sin objetivo final", real)
+        self.assertIn("sin stop a sin pérdidas ni trailing", real)
+        self.assertNotIn("trailing 1", real)
         self.assertIn(f"{senales.MODULOS['ruptura']['barras_max']} velas", real)
         self.assertIn("salida estándar del bot", pub["fe_de_erratas"]["texto_original"])
         self.assertAlmostEqual(pub["ventaja_minima_detectable_r"], 0.72, places=2)

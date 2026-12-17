@@ -1,0 +1,424 @@
+{
+ "generado": "2026-12-17T20:56:10+00:00",
+ "datos": "lab-20261214T155723Z",
+ "hash_datos": "0b4b525afa8e0107",
+ "monedas": [
+  "BTC",
+  "ETH",
+  "HYPE",
+  "SOL",
+  "ZEC",
+  "XMR",
+  "XRP",
+  "NEAR",
+  "TRUMP",
+  "WLFI"
+ ],
+ "limites": {
+  "riesgo_por_operacion_pct": 1.0,
+  "max_posiciones_abiertas": 3,
+  "riesgo_abierto_max_pct": 3.0
+ },
+ "periodo": {
+  "pruebas_desde": "2022-12-29",
+  "holdout_desde": "2026-01-19",
+  "hasta": "2026-12-14"
+ },
+ "nota": "Mismos datos que el laboratorio del que salen las ideas: orienta, no valida.",
+ "estrategias": {
+  "ruptura_4h": {
+   "hoy": {
+    "fuera_de_muestra": {
+     "n": 340,
+     "ops_mes": 9.26,
+     "r_medio": 0.0406,
+     "ganan_pct": 41.5,
+     "ic90_dias": [
+      -0.070866,
+      0.146983
+     ],
+     "resultado_pct": 9.56,
+     "caida_max_pct": 17.02,
+     "descartadas_cartera": {
+      "máximo de posiciones": 127
+     },
+     "salidas": {
+      "stop dinámico": 39,
+      "stop-loss": 131,
+      "tiempo máximo": 100,
+      "objetivo final": 10,
+      "stop sin pérdidas": 60
+     },
+     "candidatas": 467
+    },
+    "holdout": {
+     "n": 113,
+     "ops_mes": 10.47,
+     "r_medio": 0.0506,
+     "ganan_pct": 38.1,
+     "ic90_dias": [
+      -0.166933,
+      0.262974
+     ],
+     "resultado_pct": 5.03,
+     "caida_max_pct": 15.85,
+     "descartadas_cartera": {
+      "máximo de posiciones": 49
+     },
+     "salidas": {
+      "stop-loss": 44,
+      "tiempo máximo": 36,
+      "stop dinámico": 11,
+      "stop sin pérdidas": 15,
+      "objetivo final": 7
+     },
+     "candidatas": 162
+    },
+    "descartes_filtros_params_finales": {
+     "régimen de BTC desconocido": 34,
+     "funding en contra": 242,
+     "contra el régimen de BTC": 359,
+     "volatilidad extrema": 19
+    }
+   },
+   "hoy_stop8": {
+    "fuera_de_muestra": {
+     "n": 266,
+     "ops_mes": 7.25,
+     "r_medio": 0.1032,
+     "ganan_pct": 43.6,
+     "ic90_dias": [
+      -0.02443,
+      0.230961
+     ],
+     "resultado_pct": 25.94,
+     "caida_max_pct": 10.86,
+     "descartadas_cartera": {
+      "máximo de posiciones": 70
+     },
+     "salidas": {
+      "stop dinámico": 29,
+      "stop-loss": 99,
+      "tiempo máximo": 75,
+      "objetivo final": 10,
+      "stop sin pérdidas": 53
+     },
+     "candidatas": 336
+    },
+    "holdout": {
+     "n": 90,
+     "ops_mes": 8.34,
+     "r_medio": 0.0994,
+     "ganan_pct": 36.7,
+     "ic90_dias": [
+      -0.166723,
+      0.391563
+     ],
+     "resultado_pct": 5.13,
+     "caida_max_pct": 9.55,
+     "descartadas_cartera": {
+      "máximo de posiciones": 26
+     },
+     "salidas": {
+      "stop-loss": 33,
+      "tiempo máximo": 30,
+      "stop dinámico": 8,
+      "stop sin pérdidas": 11,
+      "objetivo final": 8
+     },
+     "candidatas": 116
+    },
+    "descartes_filtros_params_finales": {
+     "régimen de BTC desconocido": 2,
+     "contra el régimen de BTC": 179,
+     "funding en contra": 75,
+     "volatilidad extrema": 16
+    }
+   },
+   "simple_stop25": {
+    "fuera_de_muestra": {
+     "n": 317,
+     "ops_mes": 8.63,
+     "r_medio": 0.1715,
+     "ganan_pct": 45.1,
+     "ic90_dias": [
+      0.022672,
+      0.321465
+     ],
+     "resultado_pct": 54.38,
+     "caida_max_pct": 9.97,
+     "descartadas_cartera": {
+      "máximo de posiciones": 163
+     },
+     "salidas": {
+      "tiempo máximo": 183,
+      "stop-loss": 134
+     },
+     "candidatas": 480
+    },
+    "holdout": {
+     "n": 105,
+     "ops_mes": 9.72,
+     "r_medio": 0.3221,
+     "ganan_pct": 38.1,
+     "ic90_dias": [
+      -0.111692,
+      0.811313
+     ],
+     "resultado_pct": 33.65,
+     "caida_max_pct": 9.79,
+     "descartadas_cartera": {
+      "máximo de posiciones": 60
+     },
+     "salidas": {
+      "stop-loss": 45,
+      "tiempo máximo": 60
+     },
+     "candidatas": 165
+    },
+    "descartes_filtros_params_finales": {
+     "régimen de BTC desconocido": 34,
+     "contra el régimen de BTC": 355
+    }
+   },
+   "simple": {
+    "fuera_de_muestra": {
+     "n": 258,
+     "ops_mes": 7.03,
+     "r_medio": 0.1652,
+     "ganan_pct": 43.4,
+     "ic90_dias": [
+      -0.007996,
+      0.348527
+     ],
+     "resultado_pct": 36.56,
+     "caida_max_pct": 15.05,
+     "descartadas_cartera": {
+      "máximo de posiciones": 88
+     },
+     "salidas": {
+      "tiempo máximo": 143,
+      "stop-loss": 115
+     },
+     "candidatas": 346
+    },
+    "holdout": {
+     "n": 87,
+     "ops_mes": 8.06,
+     "r_medio": 0.3256,
+     "ganan_pct": 35.6,
+     "ic90_dias": [
+      -0.202554,
+      0.96041
+     ],
+     "resultado_pct": 26.83,
+     "caida_max_pct": 10.4,
+     "descartadas_cartera": {
+      "máximo de posiciones": 33
+     },
+     "salidas": {
+      "stop-loss": 37,
+      "tiempo máximo": 50
+     },
+     "candidatas": 120
+    },
+    "descartes_filtros_params_finales": {
+     "régimen de BTC desconocido": 2,
+     "contra el régimen de BTC": 179
+    }
+   }
+  },
+  "momentum_4h": {
+   "hoy": {
+    "fuera_de_muestra": {
+     "n": 217,
+     "ops_mes": 5.91,
+     "r_medio": -0.0242,
+     "ganan_pct": 42.9,
+     "ic90_dias": [
+      -0.191891,
+      0.156
+     ],
+     "resultado_pct": -6.64,
+     "caida_max_pct": 25.47,
+     "descartadas_cartera": {
+      "máximo de posiciones": 48,
+      "caída máxima": 38
+     },
+     "salidas": {
+      "stop sin pérdidas": 30,
+      "tiempo máximo": 97,
+      "stop-loss": 90
+     },
+     "candidatas": 303
+    },
+    "holdout": {
+     "n": 79,
+     "ops_mes": 7.32,
+     "r_medio": 0.3035,
+     "ganan_pct": 50.6,
+     "ic90_dias": [
+      -0.056605,
+      0.687013
+     ],
+     "resultado_pct": 14.91,
+     "caida_max_pct": 11.04,
+     "descartadas_cartera": {
+      "máximo de posiciones": 62
+     },
+     "salidas": {
+      "tiempo máximo": 35,
+      "stop sin pérdidas": 18,
+      "stop-loss": 26
+     },
+     "candidatas": 141
+    },
+    "descartes_filtros_params_finales": {
+     "régimen de BTC desconocido": 3,
+     "funding en contra": 80,
+     "contra el régimen de BTC": 103
+    }
+   },
+   "hoy_stop8": {
+    "fuera_de_muestra": {
+     "n": 160,
+     "ops_mes": 4.36,
+     "r_medio": 0.0715,
+     "ganan_pct": 46.9,
+     "ic90_dias": [
+      -0.14564,
+      0.305351
+     ],
+     "resultado_pct": 11.86,
+     "caida_max_pct": 14.88,
+     "descartadas_cartera": {
+      "máximo de posiciones": 14
+     },
+     "salidas": {
+      "stop sin pérdidas": 27,
+      "tiempo máximo": 65,
+      "stop-loss": 68
+     },
+     "candidatas": 174
+    },
+    "holdout": {
+     "n": 62,
+     "ops_mes": 5.74,
+     "r_medio": 0.4167,
+     "ganan_pct": 54.8,
+     "ic90_dias": [
+      -0.023698,
+      0.86925
+     ],
+     "resultado_pct": 17.21,
+     "caida_max_pct": 7.54,
+     "descartadas_cartera": {
+      "máximo de posiciones": 20
+     },
+     "salidas": {
+      "stop sin pérdidas": 16,
+      "tiempo máximo": 27,
+      "stop-loss": 19
+     },
+     "candidatas": 82
+    },
+    "descartes_filtros_params_finales": {
+     "funding en contra": 22,
+     "contra el régimen de BTC": 47
+    }
+   },
+   "simple_stop25": {
+    "fuera_de_muestra": {
+     "n": 200,
+     "ops_mes": 5.45,
+     "r_medio": -0.0292,
+     "ganan_pct": 40.0,
+     "ic90_dias": [
+      -0.213246,
+      0.168025
+     ],
+     "resultado_pct": -7.36,
+     "caida_max_pct": 25.27,
+     "descartadas_cartera": {
+      "máximo de posiciones": 47,
+      "caída máxima": 89
+     },
+     "salidas": {
+      "stop-loss": 88,
+      "tiempo máximo": 112
+     },
+     "candidatas": 336
+    },
+    "holdout": {
+     "n": 81,
+     "ops_mes": 7.5,
+     "r_medio": 0.3071,
+     "ganan_pct": 50.6,
+     "ic90_dias": [
+      -0.066558,
+      0.689057
+     ],
+     "resultado_pct": 18.32,
+     "caida_max_pct": 11.46,
+     "descartadas_cartera": {
+      "máximo de posiciones": 66
+     },
+     "salidas": {
+      "tiempo máximo": 52,
+      "stop-loss": 29
+     },
+     "candidatas": 147
+    },
+    "descartes_filtros_params_finales": {
+     "régimen de BTC desconocido": 3,
+     "contra el régimen de BTC": 103
+    }
+   },
+   "simple": {
+    "fuera_de_muestra": {
+     "n": 171,
+     "ops_mes": 4.66,
+     "r_medio": 0.0437,
+     "ganan_pct": 43.3,
+     "ic90_dias": [
+      -0.166212,
+      0.256185
+     ],
+     "resultado_pct": 7.25,
+     "caida_max_pct": 17.86,
+     "descartadas_cartera": {
+      "máximo de posiciones": 15
+     },
+     "salidas": {
+      "stop-loss": 77,
+      "tiempo máximo": 94
+     },
+     "candidatas": 186
+    },
+    "holdout": {
+     "n": 64,
+     "ops_mes": 5.93,
+     "r_medio": 0.4208,
+     "ganan_pct": 57.8,
+     "ic90_dias": [
+      -0.030589,
+      0.881845
+     ],
+     "resultado_pct": 21.03,
+     "caida_max_pct": 7.98,
+     "descartadas_cartera": {
+      "máximo de posiciones": 21
+     },
+     "salidas": {
+      "tiempo máximo": 43,
+      "stop-loss": 21
+     },
+     "candidatas": 85
+    },
+    "descartes_filtros_params_finales": {
+     "contra el régimen de BTC": 47
+    }
+   }
+  }
+ }
+}

@@ -5,8 +5,8 @@ archivar la cuenta agresiva ni The Mathematical Indicator (TMI)**. Las tres cuen
 operan **a la vez**, cada una en su cuenta simulada separada y con sus reglas. Además se evalúan **todas** las
 estrategias para decidir cuáles se quedan.
 
-Este documento es una propuesta. **No se ha cambiado nada del bot.** Cada fase empieza solo con el visto bueno de
-Roberto.
+Roberto aprobó el plan el 17/12/2026 con sus decisiones del §9. **El bot en marcha no se ha tocado.** Cada fase
+empieza solo con el visto bueno de Roberto. La fase 0 está en el §11.
 
 Datos usados, todos leídos en solo lectura el 17/12/2026:
 - el laboratorio del 14/12 (`estrategia_elegida.json`, run `lab-20261214T155723Z`);
@@ -61,8 +61,8 @@ se juzgan con datos nuevos.
 4. **Pocas salvaguardas de mercado y todas las técnicas.** Se quitan los muros que solo frenan; se quedan los que
    protegen el dinero y la contabilidad (stop verificado, conciliación, datos frescos, frenos de pérdida, cerrojo del
    real).
-5. **Congelación del código material durante 3 meses** desde el arranque: solo arreglos de fallos claros. Todo
-   cambio en una estrategia crea una versión nueva y se anota.
+5. **Congelación del código material durante 3 meses**, en el backlog (decisión 7 del §9): se aplicará cuando el
+   desarrollo esté terminado. Mientras tanto, todo cambio en una estrategia crea una versión nueva y se anota.
 6. **Nada se borra de golpe.** Primero se apaga con la configuración; después de 4 semanas estables se mueve a una rama
    de archivo.
 7. **Real:** como hoy. Bloqueado por `cerrojo_real` y solo con `promocion.py` y la aprobación expresa de Roberto. Este
@@ -92,7 +92,7 @@ Veredictos posibles:
 |---|---|---|---|---|
 | **ruptura_4h** | +0,019 R (t 0,66, n 1 479), holdout +0,057. **Con salida simple: +0,155 R.** Stops ≤ 6 %: +0,10 a +0,17 R | Operadas 14 a +0,33 R, exploración 8 a +0,09 R, sombra 58 a +0,01 R | **OPERA, versión simple** | La única con señal coherente en las dos fuentes y un estudio robusto de su salida. Nueva versión: salida solo por stop o tiempo, stop ≤ 8 %, régimen de BTC dentro de la regla |
 | **momentum_4h** | −0,035 R (t −0,93, n 947), pero **holdout +0,295 R** | **Operadas 5 a +0,99 R, exploración 49 a +1,11 R, sombra 100 a +0,72 R** | **OPERA a prueba, prerregistrada** | La mayor evidencia en vivo de todo el bot, con ejecución simulada. Contradice la historia larga: es una estrategia de tendencia que funciona cuando hay tendencia. Hoy está archivada; reabrirla exige editar `estados_estrategia.ARCHIVADAS` con una hipótesis nueva. Riesgo reducido (0,5 %) hasta juzgarla |
-| fuerza_4h | +0,015 R (t 0,11, n 218), holdout +0,071 | Operadas 1, exploración 2, sombra 5 (todas positivas, muestra ínfima) | **FUERA** (pasa a sombra barata) | Sin ventaja en la historia, ~9,5 operaciones al año y un rebalanceo cada 14 días que lo hace frágil (perdió el del 03/12 por horas). Necesita las fases escalonadas y su propia lógica de cartera |
+| fuerza_4h | +0,015 R (t 0,11, n 218), holdout +0,071 | Operadas 1, exploración 2, sombra 5 (todas positivas, muestra ínfima) | **FUERA** (decisión 3) | Sin ventaja en la historia, ~9,5 operaciones al año y un rebalanceo cada 14 días que lo hace frágil (perdió el del 03/12 por horas). Necesita las fases escalonadas y su propia lógica de cartera |
 | ruptura_4h_regimen (prerregistro) | — | 1 operación | **Se integra** | Queda dentro de la nueva ruptura_4h simple (el régimen pasa a formar parte de la regla). Se cierra su prerregistro con una nota |
 | retroceso_4h | −0,054 R (t −1,1), holdout −0,184 | Operadas 3 a −1,02 R | **FUERA** | Negativa en todas las fuentes. Con salida simple daría +0,14 R, pero es un hallazgo a posteriori: queda solo como idea para un prerregistro futuro |
 | reversion_4h | −0,042 R, holdout −0,312 | Exploración 4 a −0,86 R, sombra 8 a −0,88 R | **FUERA** | Negativa en todas |
@@ -134,7 +134,7 @@ proceso con su vigilante), con su estado y sus frenos.
 
 | Historia | En vivo | Veredicto propuesto | Por qué |
 |---|---|---|---|
-| Regla del 20 %/año: 27 %/año fuera de muestra y 15 % en el holdout. Regla operada (neto 124 %/año): 9 ciclos en 3 años | **0 operaciones desde el 19/11.** Funding de hoy: 7–11 %/año | **Decide Roberto** (§9): **a)** pausarlo sin borrar nada, o **b)** cuarta cuenta con la regla del 20 % y salida a 14 días | No entra en las tres cuentas que pidió Roberto. Con su puerta actual no producirá datos en años |
+| Regla del 20 %/año: 27 %/año fuera de muestra y 15 % en el holdout. Regla operada (neto 124 %/año): 9 ciclos en 3 años | **0 operaciones desde el 19/11.** Funding de hoy: 7–11 %/año | **Pausado** (decisión 1 del §9): sin borrar nada | No entra en las tres cuentas que pidió Roberto. Con su puerta actual no producirá datos en años |
 
 ### 3.5 Resumen
 
@@ -142,9 +142,8 @@ proceso con su vigilante), con su estado y sus frenos.
   - **principal:** ruptura_4h simple y momentum_4h a prueba;
   - **agresiva:** ruptura_15m v7;
   - **TMI:** el preset ORIGINAL.
-- **Carry:** decisión de Roberto.
-- **Sombra barata:** fuerza_4h, solo si no exige mantener su código de fases. Si lo exige, FUERA.
-- **Fuera:** las otras 13 de la cuenta principal, los 3 selectores, retroceso_15m y giro_15m.
+- **Carry:** pausado (decisión 1).
+- **Fuera:** fuerza_4h (decisión 3), las otras 12 de la cuenta principal, los 3 selectores, retroceso_15m y giro_15m.
 
 ---
 
@@ -224,7 +223,9 @@ Todas siguen en el código hasta la fase 4. Si alguna demuestra en el laboratori
 
 - **Prerregistro antes de arrancar** (`preregistro.py`): definición exacta, huella, muestra fijada y umbral. Uno por
   estrategia que opera: ruptura_4h v2, momentum_4h v3, ruptura_15m v7 y TMI ORIGINAL.
-- **Muestra:** 50 operaciones o 6 meses, lo que llegue antes. Con menos no se concluye nada, ni a favor ni en contra.
+- **Muestra:** revisión a las 50 operaciones o 6 meses, para seguir o parar. El veredicto llega con la muestra que
+  tiene potencia para la ventaja esperada: 300 operaciones en la principal, 200 en la agresiva y 150 en el TMI. Lo
+  explica el §11 y está pendiente de que Roberto lo apruebe.
 - **Veredicto, una sola vez:**
   - R medio > 0 con el intervalo de confianza por días por encima de 0;
   - sigue > 0 con costes al doble;
@@ -245,12 +246,14 @@ Todas siguen en el código hasta la fase 4. Si alguna demuestra en el laboratori
 | Cerebro, memoria y exploración amplia | Apagados y el laboratorio deja de entrenar el cerebro | Se archivan |
 | Ballenas (websocket, selección, flujo) | `ballenas.modo_senal: off` y sin suscripciones | Se archivan |
 | Contexto de Binance y Bybit en vivo | Apagado | Se archiva (el laboratorio conserva su historia) |
-| Noticias, IA e inteligencia | `noticias.activa: false` | Se archiva, salvo que Roberto quiera la vista |
+| Noticias, IA e inteligencia | **Se quedan** (decisión 6 de Roberto) | **Se quedan**, con su vista. No deciden nada |
 | Analista de IA y escéptico | Ya retirado | Se archiva |
 | Investigación nocturna | Ya congelada | Se archiva; el laboratorio de los domingos sigue, solo con las estrategias que operan |
 | Piramidación, réplica del piloto, cartera de funding | Apagadas | Se archivan |
 | Estrategias FUERA (§3.5) | `activa: false` y sin sombra | Se archivan |
-| Panel | Vistas de lo apagado ocultas | Quedan 6: Cuenta, Operaciones, Estrategias, Agresiva, TMI y Salud (con la configuración) |
+| Carry de funding | `carry.activa: false` (decisión 1: pausado) | No se archiva: queda parado con su cuenta y su historia |
+| fuerza_4h | `activa: false` y sin sombra (decisión 3) | Se archiva |
+| Panel | Vistas de lo apagado ocultas | Quedan 7: Cuenta, Operaciones, Estrategias, Agresiva, TMI, Noticias e inteligencia, y Salud (con la configuración) |
 
 Objetivo al final de la fase 4: un núcleo de unas 15 000–20 000 líneas y menos de 100 ajustes de configuración.
 
@@ -265,7 +268,7 @@ siguiente. Todo en **simulado**.
 |---|---|---|
 | **0. Medir** (sin tocar el bot) | El laboratorio con la ruptura_4h simple y momentum en las 10 monedas da frecuencia, R e IC. La sombra de la agresiva da la frecuencia de la v7. Se redactan los 4 prerregistros | Roberto aprueba las 4 definiciones y sus umbrales |
 | **1. Apagar** | Interruptores del §7, sin borrar código. Aplicado con un reinicio ordenado | El bot abre solo por las estrategias que operan y el panel lo enseña |
-| **2. Tres cuentas** | ruptura_4h v2 y momentum_4h v3 en la principal; ruptura_15m v7 en la agresiva; el TMI en su propio bucle. Prerregistros registrados. Congelación de 3 meses | Las tres abren de forma independiente: un fallo o una pausa de una no para las otras (con prueba) |
+| **2. Tres cuentas** | ruptura_4h v2 y momentum_4h v3 en la principal; ruptura_15m v7 en la agresiva; el TMI en su propio bucle. Prerregistros registrados (la congelación queda en el backlog, §9) | Las tres abren de forma independiente: un fallo o una pausa de una no para las otras (con prueba) |
 | **3. Riesgo simple** | Las 7 reglas del §4.1 y el §5.2 en `riesgo.py` y `bot.py`; los muros del §5.3 fuera de la entrada | Una señal válida llega a la orden con ≤ 12 comprobaciones, y la portada dice cuál la paró |
 | **4. Archivar** | Tras 4 semanas estables, lo apagado pasa a `archivo/complejo` y se borra de `main`. Pruebas, docs y `CLAUDE.md` al núcleo | `main` con el núcleo y un `ESTADO_ACTUAL.md` de una página |
 
@@ -274,7 +277,21 @@ estable.
 
 ---
 
-## 9. Decisiones de Roberto antes de empezar
+## 9. Decisiones de Roberto (17/12/2026)
+
+Roberto aceptó las recomendaciones salvo la 6 y aplazó la 7:
+
+| # | Pregunta | Decisión |
+|---|---|---|
+| 1 | Carry | **Pausado sin borrar nada** (`carry.activa: false` en la fase 1). Su código, su cuenta y su historia se quedan |
+| 2 | momentum_4h | **A prueba con 0,5 %**, prerregistrada (ver el aviso de la fase 0 en el §11) |
+| 3 | fuerza_4h | **FUERA** |
+| 4 | Agresiva v7 | **Los dos lados con stop ≥ 2 %** |
+| 5 | Stop máximo de la principal | **8 %** |
+| 6 | Noticias e inteligencia | **Se quedan**, con su vista en el panel: son información personal de Roberto. Ya corren en el proceso del panel y ningún módulo de decisión los lee, así que no añaden muros al bot |
+| 7 | Congelación de 3 meses | **Al backlog.** De acuerdo en el fondo, pero se aplicará cuando el desarrollo esté terminado al 100 %, no al acabar la fase 2 |
+
+Preguntas originales:
 
 1. **Carry:** a) pausarlo sin borrar nada, o b) cuarta cuenta con la regla del 20 %/año y salida a 14 días.
 2. **momentum_4h:** ¿reabrirla a prueba con 0,5 %, o dejarla en sombra barata?
@@ -284,6 +301,12 @@ estable.
 6. **Noticias e inteligencia:** ¿se apagan con el resto o se mantiene su vista?
 7. **Congelación de 3 meses** del código material tras la fase 2: ¿de acuerdo?
 
+### Backlog
+
+- **Congelación del código material durante 3 meses** (decisión 7). Se activa cuando Roberto dé el desarrollo por
+  terminado. Hasta entonces, cada cambio en una estrategia sigue creando una versión nueva y se anota, y el
+  prerregistro de cada estrategia sigue siendo el juez.
+
 ## 10. Riesgos de este plan
 
 - **Las versiones simples salen de mirar los mismos datos.** Por eso se prerregistran y se juzgan solo con datos
@@ -292,3 +315,85 @@ estable.
 - **El TMI y la agresiva tienen historia negativa.** Operan porque Roberto quiere medirlos, no porque se espere que
   ganen.
 - **Nada de esto acerca el real.** Pasar a real sigue exigiendo `promocion.py` y la aprobación expresa de Roberto.
+
+---
+
+## 11. Fase 0: resultados (17/12/2026)
+
+Script: `audit/simplificacion/fase0.py`; cifras completas en `audit/simplificacion/fase0_resultados.json`.
+
+- **Datos:** los exactos del laboratorio del 14/12 (`datos_lab_versiones/lab-20261214T155723Z.json.gz`, hash
+  `0b4b525afa8e0107`).
+- **Población:** las 10 monedas del piloto, con la cartera del piloto (1 %, 3 posiciones, 3 % abierto). Cada
+  estrategia se mide sola.
+- **Fuera de muestra:** del 29/12/2022 al 19/01/2026, con los parámetros que eligió el walk-forward en cada tramo.
+- **Holdout:** del 19/01/2026 al 14/12/2026, con los parámetros finales.
+- **Variantes**, con las mismas señales:
+  - «hoy»: salida actual, stop ≤ 25 % y los filtros de hoy;
+  - «simple»: solo stop o tiempo, stop ≤ 8 % y solo el régimen;
+  - y dos intermedias para separar efectos.
+
+**Ojo:** las ideas simples salen de estudios hechos con estos mismos datos. Esto orienta sobre qué cabe esperar y con
+qué frecuencia; no valida nada.
+
+### ruptura_4h
+
+| Variante | Ops/mes | R medio fuera de muestra (IC90 por días) | Cartera fuera de muestra | Caída máx. | R medio holdout | Cartera holdout |
+|---|---|---|---|---|---|---|
+| Hoy | 9,3 | +0,041 (−0,07 a +0,15) | +9,6 % | 17,0 % | +0,051 | +5,0 % |
+| Hoy con stop ≤ 8 % | 7,3 | +0,103 (−0,02 a +0,23) | +25,9 % | 10,9 % | +0,099 | +5,1 % |
+| Salida simple, stop ≤ 25 % | 8,6 | **+0,172 (+0,02 a +0,32)** | **+54,4 %** | 10,0 % | +0,322 | +33,7 % |
+| **Simple (lo del plan), stop ≤ 8 %** | 7,0 | +0,165 (−0,01 a +0,35) | +36,6 % | 15,1 % | +0,326 | +26,8 % |
+
+- **La salida simple es lo que más suma:** de +0,04 a +0,17 R, y se repite en el holdout.
+- **Con la salida simple, el tope del 8 % no mejora el R:** +0,165 frente a +0,172. Solo quita operaciones, de 8,6
+  a 7,0 al mes, y con ellas resultado de cartera. El estudio de tramos que lo justificaba se hizo con la salida actual.
+  Vuelve a Roberto como decisión 5 bis (§12).
+
+### momentum_4h
+
+| Variante | Ops/mes | R medio fuera de muestra (IC90 por días) | Cartera fuera de muestra | Caída máx. | R medio holdout | Cartera holdout |
+|---|---|---|---|---|---|---|
+| Hoy | 5,9 | −0,024 (−0,19 a +0,16) | −6,6 % | 25,5 % | +0,304 | +14,9 % |
+| **Hoy con stop ≤ 8 % (lo del prerregistro)** | 4,4 | +0,072 (−0,15 a +0,31) | +11,9 % | 14,9 % | +0,417 | +17,2 % |
+| Salida simple, stop ≤ 25 % | 5,5 | −0,029 (−0,21 a +0,17) | −7,4 % | 25,3 % | +0,307 | +18,3 % |
+| Salida simple, stop ≤ 8 % | 4,7 | +0,044 (−0,17 a +0,26) | +7,3 % | 17,9 % | +0,421 | +21,0 % |
+
+- **En las 10 monedas del piloto, momentum empata fuera de muestra.** Lo bueno está en el holdout (2026) y en vivo,
+  que es el mismo periodo: un buen año de tendencia, no una ventaja demostrada.
+- El tope del 8 % sí le ayuda (de −0,02 a +0,07 R y la mitad de caída).
+- Sigue a prueba con 0,5 % (decisión 2), sabiendo que lo esperable fuera de 2026 es un empate.
+
+### Agresiva v7: frecuencia en la sombra
+
+Datos: referencias de `ruptura_15m` en `registro/agresiva.jsonl`, del 03/12 al 17/12 (14,5 días).
+
+| Grupo | Señales | R medio | t por días | Días con señal |
+|---|---|---|---|---|
+| Todas (regla base) | 649 | −0,078 | −1,41 | 15 |
+| **v7: stop ≥ 2 %, dos lados** | 149 | +0,063 | +0,55 | 10 |
+| Cortos con stop ≥ 2 % | 108 | +0,137 | +0,79 | 10 |
+| Largos con stop ≥ 2 % | 41 | −0,132 | −1,25 | 7 |
+| Stop < 2 % (lo que se deja fuera) | 500 | −0,120 | −1,99 | 15 |
+
+- **Las señales llegan a golpes:** 114 de las 149 fueron del 03 al 05/12; del 10 al 17/12, solo 4. Con 3 huecos, la
+  v7 abrirá mucho en días violentos y casi nada en días tranquilos.
+- **Por días, nada es concluyente:** solo hay 10 días con señal.
+
+### Prerregistros
+
+Redactados en `registro_desarrollo/PRERREGISTROS_SIMPLIFICACION.md`, sin registrar.
+
+**Hallazgo que cambia el §6:** con la dispersión de estas estrategias, 50 operaciones solo confirman ventajas de unos
++0,45 R. Se proponen dos momentos:
+- una revisión a las 50 operaciones o 6 meses, para seguir o parar;
+- un veredicto con la muestra que tiene potencia para la ventaja esperada: 300 operaciones en la principal, 200 en la
+  agresiva y 150 en el TMI.
+
+## 12. Pendiente de Roberto para cerrar la fase 0
+
+1. Aprobar los cuatro prerregistros, los dos momentos de juicio y los cortacircuitos.
+2. **Decisión 5 bis**, el stop máximo de la ruptura con la salida simple:
+   - **a)** el 8 % para las dos estrategias, una sola regla: menos operaciones con el mismo R;
+   - **b)** el 8 % solo para momentum y el 25 % para la ruptura. Más operaciones, pero es un ajuste hecho mirando
+     estos datos.

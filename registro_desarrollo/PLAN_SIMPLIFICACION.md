@@ -635,3 +635,10 @@ decidir y el veredicto es «incompleto» (nunca «funciona»). Las operaciones c
 `agresiva/cuenta.py`, `agresiva/motor.py` y `agresiva/tmi/vivo.py`; sus vigilantes los relanzan) y reiniciar el panel.
 Cambia la huella de código (bot, gestor, aprendizaje, preregistro): la evidencia para promoción empieza de nuevo. Los
 prerregistros no cambian de huella. La liga está apagada, así que tocar la agresiva no reinicia ninguna muestra.
+
+**Aplicado el 18/12/2026** (Roberto: «Si hazlo»), entre las 09:05 y las 09:08 UTC, sin posiciones abiertas en ninguna
+cuenta: la carpeta del bot avanzó a `1e6e646` (avance directo; ningún archivo local tocado por la fusión);
+`/aplicarconfig` reinició el bot a la primera (09:05); los motores de la agresiva y del TMI se pararon y sus vigilantes
+los relanzaron (09:07); panel reiniciado (09:07, responde 200 en `/` y en `/api/cuenta` de las tres). Comprobado:
+simulado y sin bloqueos, `limites` ya sin `operaciones_hoy`, los cuatro prerregistros «acumulando» (TMI 2/150) y el
+resumen nuevo con datos en vivo.

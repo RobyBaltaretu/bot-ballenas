@@ -1,0 +1,11 @@
+{
+ "tipo": "semanal",
+ "ts": 1796602110.5217922,
+ "comprobaciones": {
+  "ledger_lineas_ilegibles": 0,
+  "holdout_cadena": "ok",
+  "manifiesto_datos": "versión antigua (sin verificación)",
+  "estado_copia_buena": true,
+  "configuracion_efectiva_al_dia": true
+ }
+}

@@ -1,114 +1,4 @@
 {
-  "claude-riesgo-2": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792765371.0099504
-  },
-  "claude-cerebro-validado": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792765470.8927531
-  },
-  "claude-lab-6": {
-    "ok": true,
-    "mensaje": "Laboratorio lanzado en segundo plano. Tarda horas; el resultado queda en registro/ y en el panel.",
-    "ts": 1792766188.6629448
-  },
-  "claude-agenda": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792766588.1966064
-  },
-  "claude-recarga-cerebro": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792772246.647769
-  },
-  "claude-inv-1": {
-    "ok": true,
-    "mensaje": "Investigacion lanzado en segundo plano. El resultado queda en registro/ y en el panel.",
-    "ts": 1792772257.2055194
-  },
-  "claude-exploracion-4h": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792773358.01615
-  },
-  "claude-resumen-cierres": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792847677.6897988
-  },
-  "claude-exploracion-amplia": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1792858428.677504
-  },
-  "reinicio-auditoria-20261028": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793227084.2952893
-  },
-  "reinicio-puesta-a-cero": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793227488.777489
-  },
-  "reinicio-diseno-083335": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793259225.6088994
-  },
-  "revision-corte-194117": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793731733.8214698
-  },
-  "espabilar-200847": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793732946.4421384
-  },
-  "prueba-2-semanas-155349": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793804040.5350714
-  },
-  "riesgo-monedas-162839": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793806120.2838018
-  },
-  "exploracion-170807": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793808490.7402103
-  },
-  "bloqueos-172333": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1793809426.6838624
-  },
-  "corte-red-104643": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1794044829.0537546
-  },
-  "fix-degradado-1211": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1794512488.2896652
-  },
-  "carry-analista-1112": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1794515950.8697488
-  },
-  "ajustes-20261113b": {
-    "ok": true,
-    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
-    "ts": 1794573825.6488
-  },
   "cartera-regimen-193005": {
     "ok": true,
     "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
@@ -248,5 +138,115 @@
     "ok": true,
     "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
     "ts": 1795906586.5845354
+  },
+  "fusion-plan-auditoria-ed44974": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796116505.2329667
+  },
+  "liga-sombras-7893328": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796120411.3714721
+  },
+  "correcciones-h1-h4-f371947": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796143637.4159608
+  },
+  "reinicio-roberto-20261202": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796220326.0537353
+  },
+  "winerror5-0512": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796504529.3963583
+  },
+  "inteligencia-0512": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796509648.4492764
+  },
+  "reinicio-0612": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796557799.3132837
+  },
+  "resolver-permissionerror-0712": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796658526.7249427
+  },
+  "reinicio-tmi-0912": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796812963.3836527
+  },
+  "front-ac8d0b9-1211": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1796979787.5418274
+  },
+  "lab-20261213": {
+    "ok": true,
+    "mensaje": "Laboratorio lanzado en segundo plano. El resultado queda en registro/ y en el panel.",
+    "ts": 1797183419.003701
+  },
+  "lab-memoria-20261213": {
+    "ok": true,
+    "mensaje": "Laboratorio lanzado en segundo plano. El resultado queda en registro/ y en el panel.",
+    "ts": 1797188353.1191707
+  },
+  "lab-memoria-v2-20261213": {
+    "ok": true,
+    "mensaje": "Laboratorio lanzado en segundo plano. El resultado queda en registro/ y en el panel.",
+    "ts": 1797190181.6420112
+  },
+  "simplificacion-f1-cerrar-fuerza": {
+    "ok": true,
+    "mensaje": "Cerradas las posiciones del bot y bot en pausa.",
+    "ts": 1797543866.1163845
+  },
+  "simplificacion-f1-reanudar": {
+    "ok": true,
+    "mensaje": "Reanudado.",
+    "ts": 1797543914.614609
+  },
+  "simplificacion-f1-aplicar": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1797543914.6430814
+  },
+  "fase2-20261218": {
+    "ok": false,
+    "mensaje": "La configuraci\u00f3n guardada NO es v\u00e1lida; sigo con la actual. Motivo: Configuraci\u00f3n no v\u00e1lida:\n  - estados_estrategia.estrategias.momentum_4h: est\u00e1 ARCHIVADA (P05-T01); reabrirla exige una hip\u00f3tesis nueva y cambiar estados_estrategia.ARCHIVADAS, no la configuraci\u00f3n",
+    "ts": 1797575133.8815954
+  },
+  "fase2-paso1-20261218": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1797575182.785974
+  },
+  "fase2-paso2-20261218": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1797575247.091818
+  },
+  "fase3-20261218": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1797579354.0238345
+  },
+  "panel-tres-cuentas-1812": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1797584731.1656559
+  },
+  "fase4-limpieza-1812": {
+    "ok": true,
+    "mensaje": "Configuraci\u00f3n v\u00e1lida. Me reinicio de forma ordenada para aplicarla (unos segundos).",
+    "ts": 1797601870.9060497
   }
 }

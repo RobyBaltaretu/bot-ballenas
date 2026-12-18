@@ -1,0 +1,68 @@
+Eligiendo las monedas más líquidas...
+  BTC, ETH, HYPE, SOL, ZEC, XRP, NEAR, XMR, AAVE, MON, LIT, PUMP, UNI, DOGE, INIT, VVV, ENA, PONS, LTC, STRK, TRUMP, kPEPE, WLFI, BNB, FARTCOIN, WLD, ETC, ADA, JUP, CFX, SUI, XPL, AVAX, TAO, WIF, kBONK
+Descargando velas de 1 h y 4 h y funding (la primera vez tarda unos minutos)...
+  Historia ampliada con datos públicos de binance y bybit (6 años en 4 h, 4 en 1 h; Hyperliquid manda donde tiene datos)
+  [1/36] BTC · +8149 velas 4 h y +30065 de 1 h de binance
+  [2/36] ETH · +8149 velas 4 h y +30065 de 1 h de binance
+  [3/36] HYPE · +0 velas 4 h y +8498 de 1 h de binance
+  [4/36] SOL · +8149 velas 4 h y +30065 de 1 h de binance
+  [5/36] ZEC · +9526 velas 4 h y +30065 de 1 h de binance
+  [6/36] XRP · +8149 velas 4 h y +30065 de 1 h de binance
+  [7/36] NEAR · +8149 velas 4 h y +30065 de 1 h de binance
+  [8/36] XMR · +10155 velas 4 h y +30065 de 1 h de binance
+  [9/36] AAVE · +8149 velas 4 h y +30065 de 1 h de binance
+  [10/36] MON · +0 velas 4 h y +5309 de 1 h de binance
+  [11/36] LIT · +0 velas 4 h y +3523 de 1 h de binance
+  [12/36] PUMP · +0 velas 4 h y +7517 de 1 h de binance
+  [13/36] UNI · +8149 velas 4 h y +30065 de 1 h de binance
+  [14/36] DOGE · +8149 velas 4 h y +30065 de 1 h de binance
+  [15/36] INIT · +0 velas 4 h y +9558 de 1 h de binance
+  [16/36] VVV · +0 velas 4 h y +11404 de 1 h de binance
+  [17/36] ENA · +912 velas 4 h y +18648 de 1 h de binance
+  [18/36] PONS · +0 velas 4 h y +0 de 1 h de binance
+  [19/36] LTC · +8149 velas 4 h y +30065 de 1 h de binance
+  [20/36] STRK · +1163 velas 4 h y +19651 de 1 h de binance
+  [21/36] TRUMP · +0 velas 4 h y +11663 de 1 h de binance
+  [22/36] kPEPE · +2909 velas 4 h y +26636 de 1 h de binance
+  [23/36] WLFI · +0 velas 4 h y +6460 de 1 h de binance
+  [24/36] BNB · +8149 velas 4 h y +30065 de 1 h de binance
+  [25/36] FARTCOIN · +0 velas 4 h y +12354 de 1 h de binance
+  [26/36] WLD · +2430 velas 4 h y +24720 de 1 h de binance
+  [27/36] ETC · +8149 velas 4 h y +30065 de 1 h de binance
+  [28/36] ADA · +8149 velas 4 h y +30065 de 1 h de binance
+  [29/36] JUP · +1283 velas 4 h y +20130 de 1 h de binance
+  [30/36] CFX · +3354 velas 4 h y +28414 de 1 h de binance
+  [31/36] SUI · +2921 velas 4 h y +26684 de 1 h de binance
+  [32/36] XPL · +0 velas 4 h y +6483 de 1 h de binance
+  [33/36] AVAX · +8149 velas 4 h y +30065 de 1 h de binance
+  [34/36] TAO · +858 velas 4 h y +18430 de 1 h de binance
+  [35/36] WIF · +1362 velas 4 h y +20446 de 1 h de binance
+  [36/36] kBONK · +1704 velas 4 h y +21814 de 1 h de binance
+  Velas añadidas desde el archivo propio del bot: 4h: 0, 1h: 0
+  Historia externa aceptada en 36 de 36 monedas.
+  Monedas veteranas (historia completa): AAVE, ADA, AVAX, BNB, BTC, DOGE, ETC, ETH, LTC, NEAR, SOL, UNI, XMR, XRP, ZEC
+  Universo 1h en el tiempo: 0–32 monedas por día, 0 nunca entraron, huella 8d03649bf5c2bd95
+  Universo 4h en el tiempo: 0–32 monedas por día, 0 nunca entraron, huella e3ad5790ac4be04d
+Datos guardados para poder repetir esta ejecución: C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\datos_lab_versiones\lab-20261213T192942Z.json.gz
+
+Variantes en esta ejecución: 128 · probadas desde siempre (lab + investigación): 1098 en 27 familias. El umbral de t se corrige por las familias (Student, una cola; con 60 operaciones: t ≥ 3.02).
+
+Salidas de 4 h recorridas con velas de 1 h en 36 monedas (F2-02); «peor» solo dentro de cada vela de 1 h.
+
+(Estrategias de 1 h: no se simulan; están retiradas. laboratorio.intervalos_estrategias = ['4h'].)
+
+================ VELAS DE 4H · 2020-12-13 → 2026-12-13 · 5 tramos de prueba desde 2022-12-28 · holdout 2026-01-18 → 2026-12-13 ================
+Traceback (most recent call last):
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\laboratorio.py", line 2565, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\laboratorio.py", line 2083, in main
+    simulados = simular_todos([n for n in MODULOS if usa_intervalo(n, iv)], ms, c, fees, args.rapido,
+                              inicio_pruebas, filtro_universo[iv], int(lab.get("procesos", 0)))
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\laboratorio.py", line 623, in simular_todos
+    res[n] = simular_combos(n, ms, c, fees, rapido, lambda p: _umbrales(ms, limite, p), None)
+             ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\laboratorio.py", line 558, in simular_combos
+    out.append((params, sorted(trades, key=lambda t: t["t"])))
+                        ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+MemoryError

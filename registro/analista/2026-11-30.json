@@ -1,0 +1,50 @@
+{
+ "ts": 1795997318.379373,
+ "dia": "2026-11-30",
+ "periodo": 3,
+ "periodo_id": "3@1795996800",
+ "hallazgos": [
+  "Últimos 7 días: 8 cerradas, -2.60 $ netos. La peor fue ZRO (retroceso_1h): -1.29 $.",
+  "Estrategias que superan el laboratorio de este periodo: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "Con menos de 30 operaciones totales (6 abiertas + 8 cerradas) no hay evidencia concluyente de ventaja. Ninguna estrategia supera el laboratorio y el único dato en vivo (cartera_funding_4h) muestra R medio negativo.",
+  "hallazgos": [
+   {
+    "texto": "El bot tiene 6 posiciones abiertas con un PnL neto latente total de 1.57 USD",
+    "verificacion": "contradicho"
+   },
+   {
+    "texto": "De las 8 operaciones cerradas, el R medio es negativo (ejemplo: ZRO r_neto -1.07)",
+    "verificacion": "verificado"
+   },
+   {
+    "texto": "El carry muestra t=7.44, n=84, pero se advierte que los costes no están totalmente medidos",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "En vivo, la estrategia cartera_funding_4h tiene n=1, r_medio=-0.031, pnl_usd=-0.04",
+    "verificacion": "no_verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "general",
+    "recomendacion": "vigilar",
+    "motivo": "menos de 5 operaciones en vivo con R medio negativo y t del laboratorio no negativo; no hay ventaja demostrada"
+   },
+   {
+    "clave": "cartera_funding_4h",
+    "recomendacion": "vigilar",
+    "motivo": "n=1, r_medio=-0.031 (negativo) y t del laboratorio=7.44 pero sin cumplimiento de criterios de laboratorio"
+   }
+  ],
+  "correcciones": [
+   "Verificar que el stop de XMR (sl=452.86) está por debajo del sl_inicial (499) y en_breakeven=true, lo cual es correcto según regla.",
+   "Confirmar que los datos de pnl_no_realizado suman 1.57 USD, coincidiendo con latente_usd de la semana 5."
+  ],
+  "ideas": []
+ }
+}

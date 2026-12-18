@@ -1,5 +1,5 @@
 {
- "generado": "2026-11-29T13:16:05Z",
+ "generado": "2026-12-17T18:00:45Z",
  "criterios": {
   "base_max_pct": 0.5,
   "vol_min_usd": 1000000,
@@ -11,65 +11,87 @@
   "BTC",
   "ETH",
   "HYPE",
-  "SOL"
+  "PUMP",
+  "SOL",
+  "ZEC"
  ],
  "aptas": {
   "BTC": {
    "par": "@142",
    "token": "UBTC",
    "sz_decimals": 5,
-   "mid": 58852.5,
-   "vol_24h_usd": 13958385.34,
-   "perp_mark": 58871.0,
-   "base_pct": -0.0314,
-   "horquilla_pct": 0.0017,
-   "profundidad_usd": 497593.06
+   "mid": 46249.5,
+   "vol_24h_usd": 43221737.7,
+   "perp_mark": 46274.0,
+   "base_pct": -0.0529,
+   "horquilla_pct": 0.0022,
+   "profundidad_usd": 362785.68
   },
   "ETH": {
    "par": "@151",
    "token": "UETH",
    "sz_decimals": 4,
-   "mid": 1631.85,
-   "vol_24h_usd": 5030125.14,
-   "perp_mark": 1632.5,
-   "base_pct": -0.0398,
-   "horquilla_pct": 0.0061,
-   "profundidad_usd": 439088.19
+   "mid": 1492.25,
+   "vol_24h_usd": 13201100.72,
+   "perp_mark": 1493.5,
+   "base_pct": -0.0837,
+   "horquilla_pct": 0.0201,
+   "profundidad_usd": 348257.59
   },
   "HYPE": {
    "par": "@107",
    "token": "HYPE",
    "sz_decimals": 2,
-   "mid": 62.962,
-   "vol_24h_usd": 18021978.22,
-   "perp_mark": 62.941,
-   "base_pct": 0.0334,
-   "horquilla_pct": 0.0016,
-   "profundidad_usd": 71642.36
+   "mid": 66.2055,
+   "vol_24h_usd": 59651282.65,
+   "perp_mark": 66.228,
+   "base_pct": -0.034,
+   "horquilla_pct": 0.0015,
+   "profundidad_usd": 64152.18
+  },
+  "PUMP": {
+   "par": "@188",
+   "token": "UPUMP",
+   "sz_decimals": 0,
+   "mid": 0.00260765,
+   "vol_24h_usd": 1311609.47,
+   "perp_mark": 0.002611,
+   "base_pct": -0.1283,
+   "horquilla_pct": 0.0422,
+   "profundidad_usd": 20944.19
   },
   "SOL": {
    "par": "@156",
    "token": "USOL",
    "sz_decimals": 3,
-   "mid": 70.5565,
-   "vol_24h_usd": 5303510.59,
-   "perp_mark": 70.569,
-   "base_pct": -0.0177,
-   "horquilla_pct": 0.0014,
-   "profundidad_usd": 35671.37
+   "mid": 58.4175,
+   "vol_24h_usd": 16503175.3,
+   "perp_mark": 58.485,
+   "base_pct": -0.1154,
+   "horquilla_pct": 0.0017,
+   "profundidad_usd": 71607.3
+  },
+  "ZEC": {
+   "par": "@272",
+   "token": "UZEC",
+   "sz_decimals": 4,
+   "mid": 676.205,
+   "vol_24h_usd": 6828111.5,
+   "perp_mark": 676.6,
+   "base_pct": -0.0584,
+   "horquilla_pct": 0.0222,
+   "profundidad_usd": 80944.09
   }
  },
  "excluidas": {
-  "AVAX": "base +0.61 % (máx. 0.5 %); volumen 440 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "AZTEC": "volumen 415 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "BERA": "base -98.63 % (máx. 0.5 %); volumen 0 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "ENA": "volumen 13,921 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "MON": "volumen 1,201 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "PUMP": "volumen 245,103 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "PURR": "volumen 339,259 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "STABLE": "volumen 1,070 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "TRUMP": "base -99.91 % (máx. 0.5 %); volumen 0 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "XPL": "volumen 37,153 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
-  "ZEC": "horquilla 0.0584 % (máx. 0.05 %)"
+  "AVAX": "volumen 11,280 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "AZTEC": "volumen 0 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "BERA": "base -99.12 % (máx. 0.5 %); volumen 0 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "ENA": "horquilla 0.1016 % (máx. 0.05 %); profundidad 4,757 $ < 20,000 $",
+  "MON": "volumen 14,062 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "PURR": "base -0.88 % (máx. 0.5 %); horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "STABLE": "volumen 3,843 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "TRUMP": "base -99.92 % (máx. 0.5 %); volumen 350 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $",
+  "XPL": "volumen 55,773 $ < 1,000,000 $; horquilla None % (máx. 0.05 %); profundidad 0 $ < 20,000 $"
  }
 }

@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 7,
  "creado": 1795628461.3747382,
  "etapa": {
   "n": 1,
@@ -7,20 +7,20 @@
   "inicial_usd": 232.0
  },
  "agresiva": {
-  "libre_usd": 237.03396152084187,
-  "estado": "pausa",
-  "pausa_hasta": 1795996800,
-  "motivo_pausa": "perdido el 15 % hoy: sin entradas hasta las 00:00 UTC",
+  "libre_usd": 234.18824990037896,
+  "estado": "activa",
+  "pausa_hasta": 0,
+  "motivo_pausa": null,
   "freno50_usado": false,
-  "dia": "2026-11-29",
-  "equity_dia": 281.4262133076962,
-  "pico_usd": 298.0835759465233,
-  "caida_max_pct": 25.92053573505678
+  "dia": "2026-12-18",
+  "equity_dia": 234.18824990037896,
+  "pico_usd": 330.18677545902693,
+  "caida_max_pct": 30.382924598002504
  },
  "gemela": {
-  "libre_usd": 248.07541698262062,
+  "libre_usd": 257.53239160971515,
   "inicial_usd": 232.0,
-  "pico_usd": 275.1593949504575,
+  "pico_usd": 293.95107747945747,
   "caida_max_pct": 14.777179947491149
  },
  "abiertas": {},
@@ -3125,6 +3125,2521 @@
     "pct_cuenta": 0.096
    },
    "cerrada_ms": 1795958700000
+  },
+  {
+   "id": "AGR-WLFI-1795959000000",
+   "coin": "WLFI",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1795959902715,
+   "precio_senal": 0.016562,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": "en pausa: perdido el 15 % hoy: sin entradas hasta las 00:00 UTC",
+   "sin_gemela": null,
+   "agresiva": null,
+   "gemela": {
+    "entrada": 0.016573714772023934,
+    "salida_px": 0.01508208044254178,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1795996860000,
+    "apal": 5,
+    "margen_usd": 32.1331,
+    "liq": 0.01801290054502429,
+    "objetivos_tocados": 5,
+    "pnl_usd": 7.3224,
+    "r": 1.5192,
+    "comisiones_usd": 0.0952,
+    "funding_usd": -0.2949,
+    "riesgo_pct": 1.943,
+    "pct_cuenta": 2.952
+   },
+   "cerrada_ms": 1795996860000
+  },
+  {
+   "id": "AGR-WLFI-1796014800000",
+   "coin": "WLFI",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1796015702918,
+   "precio_senal": 0.013493,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.013496,
+    "salida_px": 0.013907830439999998,
+    "salida": "stop",
+    "cerrada_ms": 1796018040000,
+    "apal": 5,
+    "margen_usd": 71.1239,
+    "liq": 0.01472290909090909,
+    "objetivos_tocados": 0,
+    "pnl_usd": -11.1767,
+    "r": -1.0476,
+    "comisiones_usd": 0.3249,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.501,
+    "pct_cuenta": -4.715
+   },
+   "gemela": {
+    "entrada": 0.013496,
+    "salida_px": 0.013907830439999998,
+    "salida": "stop",
+    "cerrada_ms": 1796018040000,
+    "apal": 5,
+    "margen_usd": 33.0679,
+    "liq": 0.01472290909090909,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.1964,
+    "r": -1.0476,
+    "comisiones_usd": 0.1511,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.942,
+    "pct_cuenta": -2.035
+   },
+   "cerrada_ms": 1796018040000
+  },
+  {
+   "id": "AGR-WLFI-1796017500000",
+   "coin": "WLFI",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1796018402963,
+   "precio_senal": 0.013642,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.013600037327856971,
+    "salida_px": 0.014015042466916526,
+    "salida": "stop",
+    "cerrada_ms": 1796019120000,
+    "apal": 5,
+    "margen_usd": 67.5487,
+    "liq": 0.01483640435766215,
+    "objetivos_tocados": 0,
+    "pnl_usd": -10.6148,
+    "r": -1.0476,
+    "comisiones_usd": 0.3086,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.486,
+    "pct_cuenta": -4.7
+   },
+   "gemela": {
+    "entrada": 0.013600078096040436,
+    "salida_px": 0.014015084479141108,
+    "salida": "stop",
+    "cerrada_ms": 1796019120000,
+    "apal": 5,
+    "margen_usd": 32.2866,
+    "liq": 0.014836448832044111,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.0736,
+    "r": -1.0476,
+    "comisiones_usd": 0.1475,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.936,
+    "pct_cuenta": -2.028
+   },
+   "cerrada_ms": 1796019120000
+  },
+  {
+   "id": "AGR-WLFI-1796037300000",
+   "coin": "WLFI",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1796038202727,
+   "precio_senal": 0.013492,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.013484172926676415,
+    "salida_px": 0.012270597363275538,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796052960000,
+    "apal": 5,
+    "margen_usd": 64.5487,
+    "liq": 0.014689777052343998,
+    "objetivos_tocados": 5,
+    "pnl_usd": 15.0664,
+    "r": 1.5561,
+    "comisiones_usd": 0.1913,
+    "funding_usd": -0.2339,
+    "riesgo_pct": 4.497,
+    "pct_cuenta": 6.998
+   },
+   "gemela": {
+    "entrada": 0.013484351925856645,
+    "salida_px": 0.012270760252529548,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796052960000,
+    "apal": 5,
+    "margen_usd": 31.7179,
+    "liq": 0.014689972324176976,
+    "objetivos_tocados": 5,
+    "pnl_usd": 7.4039,
+    "r": 1.5562,
+    "comisiones_usd": 0.094,
+    "funding_usd": -0.115,
+    "riesgo_pct": 1.941,
+    "pct_cuenta": 3.02
+   },
+   "cerrada_ms": 1796052960000
+  },
+  {
+   "id": "AGR-XMR-1796037300000",
+   "coin": "XMR",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1796038202727,
+   "precio_senal": 385.58,
+   "stop_pct": 2.2176,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 385.67154121863797,
+    "salida_px": 385.86437698924726,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796054520000,
+    "apal": 5,
+    "margen_usd": 64.5614,
+    "liq": 420.7261031687514,
+    "objetivos_tocados": 3,
+    "pnl_usd": 4.0021,
+    "r": 0.5591,
+    "comisiones_usd": 0.2318,
+    "funding_usd": 0.0008,
+    "riesgo_pct": 3.326,
+    "pct_cuenta": 1.859
+   },
+   "gemela": {
+    "entrada": 385.67234545454545,
+    "salida_px": 385.8651816272727,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796054520000,
+    "apal": 5,
+    "margen_usd": 42.424,
+    "liq": 420.7269805170141,
+    "objetivos_tocados": 3,
+    "pnl_usd": 2.6282,
+    "r": 0.5587,
+    "comisiones_usd": 0.1523,
+    "funding_usd": 0.0005,
+    "riesgo_pct": 1.919,
+    "pct_cuenta": 1.072
+   },
+   "cerrada_ms": 1796054520000
+  },
+  {
+   "id": "AGR-WLFI-1796059800000",
+   "coin": "WLFI",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1796060703205,
+   "precio_senal": 0.012589,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.012589007844401461,
+    "salida_px": 0.01297316141877337,
+    "salida": "stop",
+    "cerrada_ms": 1796061540000,
+    "apal": 5,
+    "margen_usd": 70.292,
+    "liq": 0.013726766650217138,
+    "objetivos_tocados": 0,
+    "pnl_usd": -11.2516,
+    "r": -1.0671,
+    "comisiones_usd": 0.3211,
+    "funding_usd": -0.2056,
+    "riesgo_pct": 4.5,
+    "pct_cuenta": -4.802
+   },
+   "gemela": {
+    "entrada": 0.012590245235554201,
+    "salida_px": 0.012974436568917136,
+    "salida": "stop",
+    "cerrada_ms": 1796061540000,
+    "apal": 5,
+    "margen_usd": 33.0318,
+    "liq": 0.013728116531474674,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.2874,
+    "r": -1.0671,
+    "comisiones_usd": 0.1509,
+    "funding_usd": -0.0966,
+    "riesgo_pct": 1.942,
+    "pct_cuenta": -2.072
+   },
+   "cerrada_ms": 1796061540000
+  },
+  {
+   "id": "AGR-WLFI-1796065200000",
+   "coin": "WLFI",
+   "regla": "retroceso_15m",
+   "lado": -1,
+   "abierta_ms": 1796066103353,
+   "precio_senal": 0.012697,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.012738000000000001,
+    "salida_px": 0.01312670007,
+    "salida": "stop",
+    "cerrada_ms": 1796069340000,
+    "apal": 5,
+    "margen_usd": 67.1318,
+    "liq": 0.013888982837646547,
+    "objetivos_tocados": 0,
+    "pnl_usd": -10.7527,
+    "r": -1.0678,
+    "comisiones_usd": 0.3067,
+    "funding_usd": -0.2034,
+    "riesgo_pct": 4.514,
+    "pct_cuenta": -4.821
+   },
+   "gemela": {
+    "entrada": 0.012738,
+    "salida_px": 0.013126700069999999,
+    "salida": "stop",
+    "cerrada_ms": 1796069340000,
+    "apal": 5,
+    "margen_usd": 32.4488,
+    "liq": 0.013888982837646545,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.1974,
+    "r": -1.0678,
+    "comisiones_usd": 0.1482,
+    "funding_usd": -0.0983,
+    "riesgo_pct": 1.948,
+    "pct_cuenta": -2.08
+   },
+   "cerrada_ms": 1796069340000
+  },
+  {
+   "id": "AGR-WLFI-1796088600000",
+   "coin": "WLFI",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796089505381,
+   "precio_senal": 0.01415,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.013816,
+    "salida_px": 0.013809092,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796089680000,
+    "apal": 5,
+    "margen_usd": 65.4353,
+    "liq": 0.01228088888888889,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.5757,
+    "r": 0.0587,
+    "comisiones_usd": 0.2749,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.394,
+    "pct_cuenta": 0.258
+   },
+   "gemela": {
+    "entrada": 0.013816,
+    "salida_px": 0.013809092,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796089680000,
+    "apal": 5,
+    "margen_usd": 31.5778,
+    "liq": 0.01228088888888889,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.2777,
+    "r": 0.0586,
+    "comisiones_usd": 0.1327,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.896,
+    "pct_cuenta": 0.111
+   },
+   "cerrada_ms": 1796089680000
+  },
+  {
+   "id": "AGR-TRUMP-1796091300000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796092207987,
+   "precio_senal": 0.79364,
+   "stop_pct": 2.1111,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.79607,
+    "salida_px": 0.7956719650000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796092860000,
+    "apal": 10,
+    "margen_usd": 54.077,
+    "liq": 0.7541715789473684,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.4705,
+    "r": 0.0412,
+    "comisiones_usd": 0.4543,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.796,
+    "pct_cuenta": 0.198
+   },
+   "gemela": {
+    "entrada": 0.79607,
+    "salida_px": 0.7956719650000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796092860000,
+    "apal": 5,
+    "margen_usd": 46.6656,
+    "liq": 0.6703747368421052,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.2031,
+    "r": 0.0412,
+    "comisiones_usd": 0.196,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.918,
+    "pct_cuenta": 0.079
+   },
+   "cerrada_ms": 1796092860000
+  },
+  {
+   "id": "AGR-ZEC-1796076000000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796076903057,
+   "precio_senal": 810.62,
+   "stop_pct": 2.0173,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 813.1693442622952,
+    "salida_px": 862.3795502835242,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796093400000,
+    "apal": 10,
+    "margen_usd": 49.6033,
+    "liq": 770.4147321958586,
+    "objetivos_tocados": 5,
+    "pnl_usd": 15.9314,
+    "r": 1.5922,
+    "comisiones_usd": 0.3001,
+    "funding_usd": -0.0079,
+    "riesgo_pct": 4.713,
+    "pct_cuenta": 7.504
+   },
+   "gemela": {
+    "entrada": 813.145,
+    "salida_px": 862.3552060212289,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796093400000,
+    "apal": 5,
+    "margen_usd": 45.5361,
+    "liq": 684.7974586842105,
+    "objetivos_tocados": 5,
+    "pnl_usd": 7.4042,
+    "r": 1.6121,
+    "comisiones_usd": 0.1377,
+    "funding_usd": -0.0036,
+    "riesgo_pct": 1.877,
+    "pct_cuenta": 3.026
+   },
+   "cerrada_ms": 1796093400000
+  },
+  {
+   "id": "AGR-TRUMP-1796092200000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796093107803,
+   "precio_senal": 0.79493,
+   "stop_pct": 2.2477,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.8012852030735456,
+    "salida_px": 0.8008845604720088,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796094300000,
+    "apal": 10,
+    "margen_usd": 51.098,
+    "liq": 0.7590999699196421,
+    "objetivos_tocados": 2,
+    "pnl_usd": 2.8965,
+    "r": 0.2522,
+    "comisiones_usd": 0.399,
+    "funding_usd": 0.0045,
+    "riesgo_pct": 4.809,
+    "pct_cuenta": 1.213
+   },
+   "gemela": {
+    "entrada": 0.80127,
+    "salida_px": 0.800869365,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796094300000,
+    "apal": 5,
+    "margen_usd": 44.0057,
+    "liq": 0.6747413564815463,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.2472,
+    "r": 0.2522,
+    "comisiones_usd": 0.1718,
+    "funding_usd": 0.0019,
+    "riesgo_pct": 1.923,
+    "pct_cuenta": 0.485
+   },
+   "cerrada_ms": 1796094300000
+  },
+  {
+   "id": "AGR-WLFI-1796090400000",
+   "coin": "WLFI",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796091305527,
+   "precio_senal": 0.01436,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.014233,
+    "salida_px": 0.014225883500000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796098860000,
+    "apal": 5,
+    "margen_usd": 66.8752,
+    "liq": 0.012645443316003778,
+    "objetivos_tocados": 4,
+    "pnl_usd": 9.8015,
+    "r": 0.9771,
+    "comisiones_usd": 0.2222,
+    "funding_usd": 0.0258,
+    "riesgo_pct": 4.46,
+    "pct_cuenta": 4.358
+   },
+   "gemela": {
+    "entrada": 0.014233,
+    "salida_px": 0.014225883500000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796098860000,
+    "apal": 5,
+    "margen_usd": 32.1467,
+    "liq": 0.012645443316003778,
+    "objetivos_tocados": 4,
+    "pnl_usd": 4.7115,
+    "r": 0.9771,
+    "comisiones_usd": 0.1068,
+    "funding_usd": 0.0124,
+    "riesgo_pct": 1.925,
+    "pct_cuenta": 1.88
+   },
+   "cerrada_ms": 1796098860000
+  },
+  {
+   "id": "AGR-WLFI-1796135400000",
+   "coin": "WLFI",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796136305616,
+   "precio_senal": 0.014337,
+   "stop_pct": 2.8324,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.014255,
+    "salida_px": 0.014247872500000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796137980000,
+    "apal": 5,
+    "margen_usd": 70.4881,
+    "liq": 0.012668153201712223,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.6268,
+    "r": 0.0628,
+    "comisiones_usd": 0.2961,
+    "funding_usd": 0.0658,
+    "riesgo_pct": 4.224,
+    "pct_cuenta": 0.265
+   },
+   "gemela": {
+    "entrada": 0.014255,
+    "salida_px": 0.014247872500000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796137980000,
+    "apal": 5,
+    "margen_usd": 35.0445,
+    "liq": 0.012668153201712223,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3116,
+    "r": 0.0628,
+    "comisiones_usd": 0.1472,
+    "funding_usd": 0.0327,
+    "riesgo_pct": 1.938,
+    "pct_cuenta": 0.122
+   },
+   "cerrada_ms": 1796137980000
+  },
+  {
+   "id": "AGR-TRUMP-1796131800000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796132702721,
+   "precio_senal": 0.83369,
+   "stop_pct": 2.3312,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.83229,
+    "salida_px": 0.8904960154696365,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796138760000,
+    "apal": 10,
+    "margen_usd": 49.9624,
+    "liq": 0.7885076007894737,
+    "objetivos_tocados": 5,
+    "pnl_usd": 18.3275,
+    "r": 1.5736,
+    "comisiones_usd": 0.3026,
+    "funding_usd": -0.0075,
+    "riesgo_pct": 4.813,
+    "pct_cuenta": 7.574
+   },
+   "gemela": {
+    "entrada": 0.83229,
+    "salida_px": 0.8904960154696365,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796138760000,
+    "apal": 5,
+    "margen_usd": 42.6965,
+    "liq": 0.7008981271052631,
+    "objetivos_tocados": 5,
+    "pnl_usd": 7.8301,
+    "r": 1.5734,
+    "comisiones_usd": 0.1293,
+    "funding_usd": -0.0032,
+    "riesgo_pct": 1.925,
+    "pct_cuenta": 3.029
+   },
+   "cerrada_ms": 1796138760000
+  },
+  {
+   "id": "AGR-TRUMP-1796138100000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796139003477,
+   "precio_senal": 0.90228,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.9044,
+    "salida_px": 0.985796,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796140080000,
+    "apal": 10,
+    "margen_usd": 42.3169,
+    "liq": 0.8568,
+    "objetivos_tocados": 5,
+    "pnl_usd": 20.0581,
+    "r": 1.58,
+    "comisiones_usd": 0.2569,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.865,
+    "pct_cuenta": 7.687
+   },
+   "gemela": {
+    "entrada": 0.9044,
+    "salida_px": 0.985796,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796140080000,
+    "apal": 5,
+    "margen_usd": 34.5843,
+    "liq": 0.7615999999999999,
+    "objetivos_tocados": 5,
+    "pnl_usd": 8.1988,
+    "r": 1.5804,
+    "comisiones_usd": 0.105,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.945,
+    "pct_cuenta": 3.075
+   },
+   "cerrada_ms": 1796140080000
+  },
+  {
+   "id": "AGR-TRUMP-1796139900000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796140806670,
+   "precio_senal": 1.0241,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 1.0281,
+    "salida_px": 1.02758595,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796141280000,
+    "apal": 10,
+    "margen_usd": 44.0644,
+    "liq": 0.9739894736842105,
+    "objetivos_tocados": 2,
+    "pnl_usd": 3.4884,
+    "r": 0.2639,
+    "comisiones_usd": 0.3442,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.873,
+    "pct_cuenta": 1.286
+   },
+   "gemela": {
+    "entrada": 1.0281,
+    "salida_px": 1.02758595,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796141280000,
+    "apal": 5,
+    "margen_usd": 35.1816,
+    "liq": 0.8657684210526315,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.392,
+    "r": 0.2638,
+    "comisiones_usd": 0.1374,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.949,
+    "pct_cuenta": 0.514
+   },
+   "cerrada_ms": 1796141280000
+  },
+  {
+   "id": "AGR-TRUMP-1796141700000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796142605682,
+   "precio_senal": 1.0696,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 1.0663384038800705,
+    "salida_px": 1.0658052346781306,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796142720000,
+    "apal": 10,
+    "margen_usd": 48.3691,
+    "liq": 1.0102153299916456,
+    "objetivos_tocados": 2,
+    "pnl_usd": 3.8293,
+    "r": 0.2639,
+    "comisiones_usd": 0.3779,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.839,
+    "pct_cuenta": 1.277
+   },
+   "gemela": {
+    "entrada": 1.0663,
+    "salida_px": 1.0657668500000002,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796142720000,
+    "apal": 5,
+    "margen_usd": 36.4888,
+    "liq": 0.8979368421052631,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.4437,
+    "r": 0.2638,
+    "comisiones_usd": 0.1425,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.936,
+    "pct_cuenta": 0.511
+   },
+   "cerrada_ms": 1796142720000
+  },
+  {
+   "id": "AGR-WLFI-1796139000000",
+   "coin": "WLFI",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796139905272,
+   "precio_senal": 0.015688,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.01571,
+    "salida_px": 0.015702145,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796143740000,
+    "apal": 5,
+    "margen_usd": 84.2119,
+    "liq": 0.013960001075851554,
+    "objetivos_tocados": 4,
+    "pnl_usd": 12.4168,
+    "r": 0.983,
+    "comisiones_usd": 0.2798,
+    "funding_usd": 0.1072,
+    "riesgo_pct": 4.506,
+    "pct_cuenta": 4.43
+   },
+   "gemela": {
+    "entrada": 0.01571,
+    "salida_px": 0.015702145,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796143740000,
+    "apal": 5,
+    "margen_usd": 35.5926,
+    "liq": 0.013960001075851554,
+    "objetivos_tocados": 4,
+    "pnl_usd": 5.2481,
+    "r": 0.983,
+    "comisiones_usd": 0.1183,
+    "funding_usd": 0.0453,
+    "riesgo_pct": 1.944,
+    "pct_cuenta": 1.911
+   },
+   "cerrada_ms": 1796143740000
+  },
+  {
+   "id": "AGR-NEAR-1796302800000",
+   "coin": "NEAR",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796303702980,
+   "precio_senal": 3.2625,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 3.265063112005366,
+    "salida_px": 3.1655276630358826,
+    "salida": "stop",
+    "cerrada_ms": 1796304180000,
+    "apal": 10,
+    "margen_usd": 48.6821,
+    "liq": 3.093217685057715,
+    "objetivos_tocados": 0,
+    "pnl_usd": -15.2722,
+    "r": -1.0457,
+    "comisiones_usd": 0.4315,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.856,
+    "pct_cuenta": -5.078
+   },
+   "gemela": {
+    "entrada": 3.265001960784314,
+    "salida_px": 3.1654683760098044,
+    "salida": "stop",
+    "cerrada_ms": 1796304180000,
+    "apal": 5,
+    "margen_usd": 36.6333,
+    "liq": 2.749475335397317,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.7462,
+    "r": -1.0457,
+    "comisiones_usd": 0.1623,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.942,
+    "pct_cuenta": -2.031
+   },
+   "cerrada_ms": 1796304180000
+  },
+  {
+   "id": "AGR-TRUMP-1796306400000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796307305822,
+   "precio_senal": 0.83498,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.8324717905347685,
+    "salida_px": 0.8320555546395012,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796307900000,
+    "apal": 10,
+    "margen_usd": 48.7246,
+    "liq": 0.7886574857697807,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.8566,
+    "r": 0.0586,
+    "comisiones_usd": 0.4094,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.839,
+    "pct_cuenta": 0.284
+   },
+   "gemela": {
+    "entrada": 0.83247,
+    "salida_px": 0.8320537650000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796307900000,
+    "apal": 5,
+    "margen_usd": 36.5954,
+    "liq": 0.7010273684210526,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3212,
+    "r": 0.0585,
+    "comisiones_usd": 0.1538,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.936,
+    "pct_cuenta": 0.113
+   },
+   "cerrada_ms": 1796307900000
+  },
+  {
+   "id": "AGR-ZEC-1796305500000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796306403344,
+   "precio_senal": 765.76,
+   "stop_pct": 2.9177,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 777.99,
+    "salida_px": 846.0876432068411,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796308320000,
+    "apal": 10,
+    "margen_usd": 47.4574,
+    "liq": 737.0431578947369,
+    "objetivos_tocados": 5,
+    "pnl_usd": 22.1841,
+    "r": 1.6021,
+    "comisiones_usd": 0.2881,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.851,
+    "pct_cuenta": 7.771
+   },
+   "gemela": {
+    "entrada": 777.99,
+    "salida_px": 846.0876432068411,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796308320000,
+    "apal": 5,
+    "margen_usd": 35.7875,
+    "liq": 655.1494736842105,
+    "objetivos_tocados": 5,
+    "pnl_usd": 8.517,
+    "r": 1.6314,
+    "comisiones_usd": 0.1087,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.883,
+    "pct_cuenta": 3.073
+   },
+   "cerrada_ms": 1796308320000
+  },
+  {
+   "id": "AGR-NEAR-1796307300000",
+   "coin": "NEAR",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796308206318,
+   "precio_senal": 3.4383,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 3.4539,
+    "salida_px": 3.4521730500000003,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796308920000,
+    "apal": 10,
+    "margen_usd": 49.7016,
+    "liq": 3.272115789473684,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.8702,
+    "r": 0.0584,
+    "comisiones_usd": 0.4177,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.876,
+    "pct_cuenta": 0.285
+   },
+   "gemela": {
+    "entrada": 3.4539,
+    "salida_px": 3.4521730500000003,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796308920000,
+    "apal": 5,
+    "margen_usd": 37.0258,
+    "liq": 2.9085473684210523,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3247,
+    "r": 0.0585,
+    "comisiones_usd": 0.1556,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.949,
+    "pct_cuenta": 0.114
+   },
+   "cerrada_ms": 1796308920000
+  },
+  {
+   "id": "AGR-ZEC-1796308200000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796309102925,
+   "precio_senal": 858.93,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 851.93,
+    "salida_px": 851.504035,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796309220000,
+    "apal": 10,
+    "margen_usd": 49.4119,
+    "liq": 807.0915789473684,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.7888,
+    "r": 0.0532,
+    "comisiones_usd": 0.4167,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.783,
+    "pct_cuenta": 0.255
+   },
+   "gemela": {
+    "entrada": 851.93,
+    "salida_px": 851.504035,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796309220000,
+    "apal": 5,
+    "margen_usd": 35.7811,
+    "liq": 717.4147368421052,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.2879,
+    "r": 0.0536,
+    "comisiones_usd": 0.1508,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.873,
+    "pct_cuenta": 0.1
+   },
+   "cerrada_ms": 1796309220000
+  },
+  {
+   "id": "AGR-STRK-1796318100000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796319005487,
+   "precio_senal": 0.04148,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.04191081286238721,
+    "salida_px": 0.04063316173227734,
+    "salida": "stop",
+    "cerrada_ms": 1796319120000,
+    "apal": 5,
+    "margen_usd": 97.726,
+    "liq": 0.03725405587767752,
+    "objetivos_tocados": 0,
+    "pnl_usd": -15.3289,
+    "r": -1.0457,
+    "comisiones_usd": 0.4331,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.547,
+    "pct_cuenta": -4.755
+   },
+   "gemela": {
+    "entrada": 0.0419060850904609,
+    "salida_px": 0.0406285780864782,
+    "salida": "stop",
+    "cerrada_ms": 1796319120000,
+    "apal": 5,
+    "margen_usd": 38.0792,
+    "liq": 0.03724985341374302,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.973,
+    "r": -1.0457,
+    "comisiones_usd": 0.1687,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.962,
+    "pct_cuenta": -2.051
+   },
+   "cerrada_ms": 1796319120000
+  },
+  {
+   "id": "AGR-ZEC-1796322600000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796323507047,
+   "precio_senal": 920.8,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 913.1,
+    "salida_px": 912.64345,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796326080000,
+    "apal": 10,
+    "margen_usd": 48.3943,
+    "liq": 865.0542431578947,
+    "objetivos_tocados": 2,
+    "pnl_usd": 3.8532,
+    "r": 0.2654,
+    "comisiones_usd": 0.3786,
+    "funding_usd": -0.005,
+    "riesgo_pct": 4.738,
+    "pct_cuenta": 1.257
+   },
+   "gemela": {
+    "entrada": 913.1,
+    "salida_px": 912.64345,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796326080000,
+    "apal": 5,
+    "margen_usd": 36.524,
+    "liq": 768.9384536842106,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.4443,
+    "r": 0.2636,
+    "comisiones_usd": 0.1427,
+    "funding_usd": -0.0018,
+    "riesgo_pct": 1.923,
+    "pct_cuenta": 0.507
+   },
+   "cerrada_ms": 1796326080000
+  },
+  {
+   "id": "AGR-HYPE-1796308200000",
+   "coin": "HYPE",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796309102925,
+   "precio_senal": 63.865,
+   "stop_pct": 2.8509,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 63.723,
+    "salida_px": 63.6911385,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796326380000,
+    "apal": 10,
+    "margen_usd": 52.5715,
+    "liq": 60.35976151413979,
+    "objetivos_tocados": 2,
+    "pnl_usd": 3.9923,
+    "r": 0.2664,
+    "comisiones_usd": 0.4107,
+    "funding_usd": 0.0644,
+    "riesgo_pct": 4.845,
+    "pct_cuenta": 1.29
+   },
+   "gemela": {
+    "entrada": 63.723,
+    "salida_px": 63.6911385,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796326380000,
+    "apal": 5,
+    "margen_usd": 38.871,
+    "liq": 53.65207730361347,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.4759,
+    "r": 0.2664,
+    "comisiones_usd": 0.1518,
+    "funding_usd": 0.0238,
+    "riesgo_pct": 1.935,
+    "pct_cuenta": 0.515
+   },
+   "cerrada_ms": 1796326380000
+  },
+  {
+   "id": "AGR-ZEC-1796332500000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796333403564,
+   "precio_senal": 949.14,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 951.21,
+    "salida_px": 950.7343950000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796338380000,
+    "apal": 10,
+    "margen_usd": 48.5117,
+    "liq": 901.145271114779,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.8241,
+    "r": 0.0566,
+    "comisiones_usd": 0.4082,
+    "funding_usd": 0.0005,
+    "riesgo_pct": 4.808,
+    "pct_cuenta": 0.272
+   },
+   "gemela": {
+    "entrada": 951.21,
+    "salida_px": 950.7343950000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796338380000,
+    "apal": 5,
+    "margen_usd": 36.146,
+    "liq": 801.0179026937263,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.198,
+    "r": 0.0365,
+    "comisiones_usd": 0.1541,
+    "funding_usd": 0.0002,
+    "riesgo_pct": 1.912,
+    "pct_cuenta": 0.07
+   },
+   "cerrada_ms": 1796338380000
+  },
+  {
+   "id": "AGR-NEAR-1796332500000",
+   "coin": "NEAR",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796333403564,
+   "precio_senal": 3.4884,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 3.5069,
+    "salida_px": 3.50514655,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796338440000,
+    "apal": 10,
+    "margen_usd": 48.8862,
+    "liq": 3.3223722263157893,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.8498,
+    "r": 0.0579,
+    "comisiones_usd": 0.4109,
+    "funding_usd": -0.0061,
+    "riesgo_pct": 4.879,
+    "pct_cuenta": 0.283
+   },
+   "gemela": {
+    "entrada": 3.5069000000000004,
+    "salida_px": 3.5051465500000005,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796338440000,
+    "apal": 5,
+    "margen_usd": 36.7523,
+    "liq": 2.953224857894737,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3167,
+    "r": 0.0574,
+    "comisiones_usd": 0.1545,
+    "funding_usd": -0.0023,
+    "riesgo_pct": 1.949,
+    "pct_cuenta": 0.112
+   },
+   "cerrada_ms": 1796338440000
+  },
+  {
+   "id": "AGR-SOL-1796332500000",
+   "coin": "SOL",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796333403564,
+   "precio_senal": 69.269,
+   "stop_pct": 2.0295,
+   "apal_max_mercado": 20,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 69.315,
+    "salida_px": 69.2803425,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796339880000,
+    "apal": 20,
+    "margen_usd": 35.5239,
+    "liq": 67.53947758974358,
+    "objetivos_tocados": 2,
+    "pnl_usd": 3.5437,
+    "r": 0.2458,
+    "comisiones_usd": 0.5547,
+    "funding_usd": -0.0143,
+    "riesgo_pct": 4.784,
+    "pct_cuenta": 1.176
+   },
+   "gemela": {
+    "entrada": 69.315,
+    "salida_px": 69.2803425,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796339880000,
+    "apal": 5,
+    "margen_usd": 53.3726,
+    "liq": 56.87563143589743,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.331,
+    "r": 0.2458,
+    "comisiones_usd": 0.2084,
+    "funding_usd": -0.0054,
+    "riesgo_pct": 1.913,
+    "pct_cuenta": 0.47
+   },
+   "cerrada_ms": 1796339880000
+  },
+  {
+   "id": "AGR-ZEC-1796379300000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796380203536,
+   "precio_senal": 939.87,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 939.23,
+    "salida_px": 910.59757345,
+    "salida": "stop",
+    "cerrada_ms": 1796382000000,
+    "apal": 10,
+    "margen_usd": 49.7792,
+    "liq": 889.8089263157894,
+    "objetivos_tocados": 0,
+    "pnl_usd": -15.6225,
+    "r": -1.0461,
+    "comisiones_usd": 0.4412,
+    "funding_usd": -0.0061,
+    "riesgo_pct": 4.85,
+    "pct_cuenta": -5.074
+   },
+   "gemela": {
+    "entrada": 939.23,
+    "salida_px": 910.59757345,
+    "salida": "stop",
+    "cerrada_ms": 1796382000000,
+    "apal": 5,
+    "margen_usd": 35.6907,
+    "liq": 790.9426105263158,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.6005,
+    "r": -1.0461,
+    "comisiones_usd": 0.1582,
+    "funding_usd": -0.0022,
+    "riesgo_pct": 1.876,
+    "pct_cuenta": -1.962
+   },
+   "cerrada_ms": 1796382000000
+  },
+  {
+   "id": "AGR-STRK-1796386500000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796387403150,
+   "precio_senal": 0.03461,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.03461,
+    "salida_px": 0.03459269500000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796388720000,
+    "apal": 5,
+    "margen_usd": 87.6803,
+    "liq": 0.030764444444444445,
+    "objetivos_tocados": 3,
+    "pnl_usd": 7.4868,
+    "r": 0.5692,
+    "comisiones_usd": 0.3168,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.5,
+    "pct_cuenta": 2.562
+   },
+   "gemela": {
+    "entrada": 0.03461,
+    "salida_px": 0.03459269500000001,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796388720000,
+    "apal": 5,
+    "margen_usd": 36.2249,
+    "liq": 0.030764444444444445,
+    "objetivos_tocados": 3,
+    "pnl_usd": 3.093,
+    "r": 0.5692,
+    "comisiones_usd": 0.1309,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.942,
+    "pct_cuenta": 1.105
+   },
+   "cerrada_ms": 1796388720000
+  },
+  {
+   "id": "AGR-ZEC-1796410800000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796411703189,
+   "precio_senal": 956.67,
+   "stop_pct": 2.7766,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 953.8899999999999,
+    "salida_px": 926.9403768794023,
+    "salida": "stop",
+    "cerrada_ms": 1796414520000,
+    "apal": 10,
+    "margen_usd": 51.5101,
+    "liq": 903.6977035526314,
+    "objetivos_tocados": 0,
+    "pnl_usd": -15.0162,
+    "r": -1.0499,
+    "comisiones_usd": 0.457,
+    "funding_usd": -0.0064,
+    "riesgo_pct": 4.771,
+    "pct_cuenta": -5.009
+   },
+   "gemela": {
+    "entrada": 953.8900000000001,
+    "salida_px": 926.9403768794025,
+    "salida": "stop",
+    "cerrada_ms": 1796414520000,
+    "apal": 5,
+    "margen_usd": 38.1556,
+    "liq": 803.2882298684211,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.5616,
+    "r": -1.0499,
+    "comisiones_usd": 0.1693,
+    "funding_usd": -0.0024,
+    "riesgo_pct": 1.872,
+    "pct_cuenta": -1.966
+   },
+   "cerrada_ms": 1796414520000
+  },
+  {
+   "id": "AGR-ZEC-1796417100000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796418003020,
+   "precio_senal": 972.32,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 976.3402127659575,
+    "salida_px": 946.5764813797874,
+    "salida": "stop",
+    "cerrada_ms": 1796420760000,
+    "apal": 10,
+    "margen_usd": 45.888,
+    "liq": 924.9538857782755,
+    "objetivos_tocados": 0,
+    "pnl_usd": -14.3957,
+    "r": -1.0457,
+    "comisiones_usd": 0.4067,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.835,
+    "pct_cuenta": -5.056
+   },
+   "gemela": {
+    "entrada": 976.2966666666669,
+    "salida_px": 946.5342627833336,
+    "salida": "stop",
+    "cerrada_ms": 1796420760000,
+    "apal": 5,
+    "margen_usd": 35.1467,
+    "liq": 822.1445614035089,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.513,
+    "r": -1.0457,
+    "comisiones_usd": 0.1557,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.901,
+    "pct_cuenta": -1.988
+   },
+   "cerrada_ms": 1796420760000
+  },
+  {
+   "id": "AGR-STRK-1796429700000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796430602997,
+   "precio_senal": 0.035,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.03497,
+    "salida_px": 0.034952515,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796430840000,
+    "apal": 5,
+    "margen_usd": 81.0332,
+    "liq": 0.031084444444444446,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.713,
+    "r": 0.0587,
+    "comisiones_usd": 0.3404,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.496,
+    "pct_cuenta": 0.264
+   },
+   "gemela": {
+    "entrada": 0.03497,
+    "salida_px": 0.034952515,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796430840000,
+    "apal": 5,
+    "margen_usd": 35.1616,
+    "liq": 0.031084444444444446,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3093,
+    "r": 0.0586,
+    "comisiones_usd": 0.1477,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.94,
+    "pct_cuenta": 0.114
+   },
+   "cerrada_ms": 1796430840000
+  },
+  {
+   "id": "AGR-STRK-1796445900000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796446802955,
+   "precio_senal": 0.03886,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.03925,
+    "salida_px": 0.039230375000000005,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796448120000,
+    "apal": 5,
+    "margen_usd": 82.133,
+    "liq": 0.034888888888888886,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.7226,
+    "r": 0.0587,
+    "comisiones_usd": 0.3451,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.545,
+    "pct_cuenta": 0.267
+   },
+   "gemela": {
+    "entrada": 0.03925,
+    "salida_px": 0.039230375000000005,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796448120000,
+    "apal": 5,
+    "margen_usd": 35.5856,
+    "liq": 0.034888888888888886,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3131,
+    "r": 0.0587,
+    "comisiones_usd": 0.1495,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.961,
+    "pct_cuenta": 0.115
+   },
+   "cerrada_ms": 1796448120000
+  },
+  {
+   "id": "AGR-STRK-1796477400000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796478303032,
+   "precio_senal": 0.04125,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.041711289917837055,
+    "salida_px": 0.04546530601044239,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796481120000,
+    "apal": 5,
+    "margen_usd": 82.4449,
+    "liq": 0.03707518545535738,
+    "objetivos_tocados": 5,
+    "pnl_usd": 19.5501,
+    "r": 1.5809,
+    "comisiones_usd": 0.2503,
+    "funding_usd": 0.0135,
+    "riesgo_pct": 4.55,
+    "pct_cuenta": 7.193
+   },
+   "gemela": {
+    "entrada": 0.0417,
+    "salida_px": 0.045453,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796481120000,
+    "apal": 5,
+    "margen_usd": 35.6568,
+    "liq": 0.037065149972835554,
+    "objetivos_tocados": 5,
+    "pnl_usd": 8.4554,
+    "r": 1.5809,
+    "comisiones_usd": 0.1083,
+    "funding_usd": 0.0058,
+    "riesgo_pct": 1.963,
+    "pct_cuenta": 3.103
+   },
+   "cerrada_ms": 1796481120000
+  },
+  {
+   "id": "AGR-STRK-1796481000000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796481905846,
+   "precio_senal": 0.04671,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.04641,
+    "salida_px": 0.04499519115,
+    "salida": "stop",
+    "cerrada_ms": 1796482440000,
+    "apal": 5,
+    "margen_usd": 86.1546,
+    "liq": 0.041253333333333336,
+    "objetivos_tocados": 0,
+    "pnl_usd": -13.5139,
+    "r": -1.0457,
+    "comisiones_usd": 0.3818,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.471,
+    "pct_cuenta": -4.675
+   },
+   "gemela": {
+    "entrada": 0.04641,
+    "salida_px": 0.04499519115,
+    "salida": "stop",
+    "cerrada_ms": 1796482440000,
+    "apal": 5,
+    "margen_usd": 36.0197,
+    "liq": 0.041253333333333336,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.6499,
+    "r": -1.0457,
+    "comisiones_usd": 0.1596,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.929,
+    "pct_cuenta": -2.017
+   },
+   "cerrada_ms": 1796482440000
+  },
+  {
+   "id": "AGR-kPEPE-1796480100000",
+   "coin": "kPEPE",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796481006482,
+   "precio_senal": 0.002873,
+   "stop_pct": 2.6357,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.00286,
+    "salida_px": 0.0027832280172072938,
+    "salida": "stop",
+    "cerrada_ms": 1796484960000,
+    "apal": 10,
+    "margen_usd": 53.2792,
+    "liq": 0.0027090937032252633,
+    "objetivos_tocados": 0,
+    "pnl_usd": -14.7078,
+    "r": -1.0474,
+    "comisiones_usd": 0.4731,
+    "funding_usd": 0.0672,
+    "riesgo_pct": 4.834,
+    "pct_cuenta": -5.063
+   },
+   "gemela": {
+    "entrada": 0.00286,
+    "salida_px": 0.0027832280172072938,
+    "salida": "stop",
+    "cerrada_ms": 1796484960000,
+    "apal": 5,
+    "margen_usd": 41.1703,
+    "liq": 0.002408041071646316,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.6825,
+    "r": -1.0474,
+    "comisiones_usd": 0.1828,
+    "funding_usd": 0.026,
+    "riesgo_pct": 1.934,
+    "pct_cuenta": -2.025
+   },
+   "cerrada_ms": 1796484960000
+  },
+  {
+   "id": "AGR-STRK-1796483700000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796484607080,
+   "precio_senal": 0.04719,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.04697213583838667,
+    "salida_px": 0.046948649770467483,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796485140000,
+    "apal": 5,
+    "margen_usd": 80.4041,
+    "liq": 0.041753009634121485,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.7074,
+    "r": 0.0587,
+    "comisiones_usd": 0.3378,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.479,
+    "pct_cuenta": 0.263
+   },
+   "gemela": {
+    "entrada": 0.04696999999999999,
+    "salida_px": 0.046946514999999994,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796485140000,
+    "apal": 5,
+    "margen_usd": 35.0434,
+    "liq": 0.0417511111111111,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3083,
+    "r": 0.0586,
+    "comisiones_usd": 0.1472,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.933,
+    "pct_cuenta": 0.113
+   },
+   "cerrada_ms": 1796485140000
+  },
+  {
+   "id": "AGR-STRK-1796486400000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796487307364,
+   "precio_senal": 0.04873,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.04851236654475599,
+    "salida_px": 0.047033467050639106,
+    "salida": "stop",
+    "cerrada_ms": 1796487600000,
+    "apal": 5,
+    "margen_usd": 78.7909,
+    "liq": 0.04312210359533866,
+    "objetivos_tocados": 0,
+    "pnl_usd": -12.3589,
+    "r": -1.0457,
+    "comisiones_usd": 0.3492,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.48,
+    "pct_cuenta": -4.685
+   },
+   "gemela": {
+    "entrada": 0.04851,
+    "salida_px": 0.04703117265,
+    "salida": "stop",
+    "cerrada_ms": 1796487600000,
+    "apal": 5,
+    "margen_usd": 34.7817,
+    "liq": 0.04312,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.4557,
+    "r": -1.0457,
+    "comisiones_usd": 0.1541,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.933,
+    "pct_cuenta": -2.021
+   },
+   "cerrada_ms": 1796487600000
+  },
+  {
+   "id": "AGR-ENA-1796490900000",
+   "coin": "ENA",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796491803794,
+   "precio_senal": 0.089336,
+   "stop_pct": 2.994,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.088512,
+    "salida_px": 0.088467744,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796495220000,
+    "apal": 10,
+    "margen_usd": 41.2643,
+    "liq": 0.08385466875,
+    "objetivos_tocados": 2,
+    "pnl_usd": 3.2554,
+    "r": 0.2635,
+    "comisiones_usd": 0.3224,
+    "funding_usd": -0.0032,
+    "riesgo_pct": 4.852,
+    "pct_cuenta": 1.279
+   },
+   "gemela": {
+    "entrada": 0.088512,
+    "salida_px": 0.088467744,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796495220000,
+    "apal": 5,
+    "margen_usd": 34.4489,
+    "liq": 0.07453761611842105,
+    "objetivos_tocados": 2,
+    "pnl_usd": 1.3587,
+    "r": 0.2635,
+    "comisiones_usd": 0.1346,
+    "funding_usd": -0.0013,
+    "riesgo_pct": 1.94,
+    "pct_cuenta": 0.511
+   },
+   "cerrada_ms": 1796495220000
+  },
+  {
+   "id": "AGR-kPEPE-1796490900000",
+   "coin": "kPEPE",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796491803794,
+   "precio_senal": 0.002977,
+   "stop_pct": 2.7052,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.0029509733041087264,
+    "salida_px": 0.0029494978174566724,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796497200000,
+    "apal": 10,
+    "margen_usd": 44.9678,
+    "liq": 0.002794708748224583,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.7688,
+    "r": 0.0632,
+    "comisiones_usd": 0.3778,
+    "funding_usd": 0.11,
+    "riesgo_pct": 4.838,
+    "pct_cuenta": 0.306
+   },
+   "gemela": {
+    "entrada": 0.0029509365406214898,
+    "salida_px": 0.0029494610723511793,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796497200000,
+    "apal": 5,
+    "margen_usd": 37.8334,
+    "liq": 0.0024840490206449388,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3234,
+    "r": 0.0632,
+    "comisiones_usd": 0.1589,
+    "funding_usd": 0.0463,
+    "riesgo_pct": 1.935,
+    "pct_cuenta": 0.122
+   },
+   "cerrada_ms": 1796497200000
+  },
+  {
+   "id": "AGR-ZEC-1796506200000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796507106847,
+   "precio_senal": 862.61,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 864.41,
+    "salida_px": 838.05846115,
+    "salida": "stop",
+    "cerrada_ms": 1796511540000,
+    "apal": 10,
+    "margen_usd": 43.2205,
+    "liq": 818.9369688157894,
+    "objetivos_tocados": 0,
+    "pnl_usd": -13.5694,
+    "r": -1.0465,
+    "comisiones_usd": 0.3831,
+    "funding_usd": -0.0106,
+    "riesgo_pct": 4.833,
+    "pct_cuenta": -5.058
+   },
+   "gemela": {
+    "entrada": 864.41,
+    "salida_px": 838.05846115,
+    "salida": "stop",
+    "cerrada_ms": 1796511540000,
+    "apal": 5,
+    "margen_usd": 34.5764,
+    "liq": 727.9464425,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.4278,
+    "r": -1.0465,
+    "comisiones_usd": 0.1532,
+    "funding_usd": -0.0042,
+    "riesgo_pct": 1.911,
+    "pct_cuenta": -2.0
+   },
+   "cerrada_ms": 1796511540000
+  },
+  {
+   "id": "AGR-STRK-1796508000000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796508910757,
+   "precio_senal": 0.05426,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.05425,
+    "salida_px": 0.0591325,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796512260000,
+    "apal": 5,
+    "margen_usd": 79.0433,
+    "liq": 0.048221911511076666,
+    "objetivos_tocados": 5,
+    "pnl_usd": 18.7311,
+    "r": 1.5798,
+    "comisiones_usd": 0.24,
+    "funding_usd": 0.0004,
+    "riesgo_pct": 4.499,
+    "pct_cuenta": 7.108
+   },
+   "gemela": {
+    "entrada": 0.05425,
+    "salida_px": 0.0591325,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796512260000,
+    "apal": 5,
+    "margen_usd": 34.886,
+    "liq": 0.048221911511076666,
+    "objetivos_tocados": 5,
+    "pnl_usd": 8.2671,
+    "r": 1.5798,
+    "comisiones_usd": 0.1059,
+    "funding_usd": 0.0002,
+    "riesgo_pct": 1.941,
+    "pct_cuenta": 3.067
+   },
+   "cerrada_ms": 1796512260000
+  },
+  {
+   "id": "AGR-STRK-1796513400000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796514306509,
+   "precio_senal": 0.05988,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.06036,
+    "salida_px": 0.06032982,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796517480000,
+    "apal": 5,
+    "margen_usd": 81.9218,
+    "liq": 0.05365070640838889,
+    "objetivos_tocados": 4,
+    "pnl_usd": 11.9814,
+    "r": 0.975,
+    "comisiones_usd": 0.2722,
+    "funding_usd": 0.0064,
+    "riesgo_pct": 4.536,
+    "pct_cuenta": 4.423
+   },
+   "gemela": {
+    "entrada": 0.06036,
+    "salida_px": 0.06032982,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796517480000,
+    "apal": 5,
+    "margen_usd": 35.6522,
+    "liq": 0.05365070640838889,
+    "objetivos_tocados": 4,
+    "pnl_usd": 5.2144,
+    "r": 0.975,
+    "comisiones_usd": 0.1184,
+    "funding_usd": 0.0028,
+    "riesgo_pct": 1.957,
+    "pct_cuenta": 1.908
+   },
+   "cerrada_ms": 1796517480000
+  },
+  {
+   "id": "AGR-STRK-1796519700000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796520606417,
+   "precio_senal": 0.06883,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.06896,
+    "salida_px": 0.06892552,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796522580000,
+    "apal": 5,
+    "margen_usd": 85.4925,
+    "liq": 0.06129717569269111,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.7549,
+    "r": 0.0589,
+    "comisiones_usd": 0.3592,
+    "funding_usd": 0.0027,
+    "riesgo_pct": 4.508,
+    "pct_cuenta": 0.265
+   },
+   "gemela": {
+    "entrada": 0.06896,
+    "salida_px": 0.06892552,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796522580000,
+    "apal": 5,
+    "margen_usd": 36.1957,
+    "liq": 0.0612971756926911,
+    "objetivos_tocados": 1,
+    "pnl_usd": 0.3195,
+    "r": 0.0589,
+    "comisiones_usd": 0.1521,
+    "funding_usd": 0.0011,
+    "riesgo_pct": 1.945,
+    "pct_cuenta": 0.114
+   },
+   "cerrada_ms": 1796522580000
+  },
+  {
+   "id": "AGR-TRUMP-1796490900000",
+   "coin": "TRUMP",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796491803794,
+   "precio_senal": 0.73606,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.7298471968225949,
+    "salida_px": 0.7294822732241837,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796529060000,
+    "apal": 10,
+    "margen_usd": 41.3458,
+    "liq": 0.6914934678541973,
+    "objetivos_tocados": 3,
+    "pnl_usd": 7.0509,
+    "r": 0.5684,
+    "comisiones_usd": 0.2988,
+    "funding_usd": -0.0099,
+    "riesgo_pct": 4.813,
+    "pct_cuenta": 2.736
+   },
+   "gemela": {
+    "entrada": 0.7298432367972744,
+    "salida_px": 0.7294783151788757,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796529060000,
+    "apal": 5,
+    "margen_usd": 34.2734,
+    "liq": 0.6146641123778648,
+    "objetivos_tocados": 3,
+    "pnl_usd": 2.9206,
+    "r": 0.5681,
+    "comisiones_usd": 0.1238,
+    "funding_usd": -0.0041,
+    "riesgo_pct": 1.925,
+    "pct_cuenta": 1.094
+   },
+   "cerrada_ms": 1796529060000
+  },
+  {
+   "id": "AGR-STRK-1796549400000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796550305213,
+   "precio_senal": 0.06835,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.06799,
+    "salida_px": 0.06591732484999999,
+    "salida": "stop",
+    "cerrada_ms": 1796550540000,
+    "apal": 5,
+    "margen_usd": 86.248,
+    "liq": 0.06043555555555555,
+    "objetivos_tocados": 0,
+    "pnl_usd": -13.5286,
+    "r": -1.0457,
+    "comisiones_usd": 0.3822,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.476,
+    "pct_cuenta": -4.681
+   },
+   "gemela": {
+    "entrada": 0.06799,
+    "salida_px": 0.06591732484999999,
+    "salida": "stop",
+    "cerrada_ms": 1796550540000,
+    "apal": 5,
+    "margen_usd": 36.3257,
+    "liq": 0.06043555555555555,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.6979,
+    "r": -1.0457,
+    "comisiones_usd": 0.161,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.931,
+    "pct_cuenta": -2.02
+   },
+   "cerrada_ms": 1796550540000
+  },
+  {
+   "id": "AGR-XMR-1796545800000",
+   "coin": "XMR",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796546702730,
+   "precio_senal": 283.5,
+   "stop_pct": 2.3507,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 281.3,
+    "salida_px": 301.1372438382507,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796561160000,
+    "apal": 5,
+    "margen_usd": 83.4336,
+    "liq": 250.16787581343445,
+    "objetivos_tocados": 5,
+    "pnl_usd": 15.3536,
+    "r": 1.5657,
+    "comisiones_usd": 0.2527,
+    "funding_usd": -0.0917,
+    "riesgo_pct": 3.497,
+    "pct_cuenta": 5.475
+   },
+   "gemela": {
+    "entrada": 281.3,
+    "salida_px": 301.1372438382507,
+    "salida": "objetivo_5",
+    "cerrada_ms": 1796561160000,
+    "apal": 5,
+    "margen_usd": 45.4018,
+    "liq": 250.16787581343448,
+    "objetivos_tocados": 5,
+    "pnl_usd": 8.3592,
+    "r": 1.5665,
+    "comisiones_usd": 0.1375,
+    "funding_usd": -0.0499,
+    "riesgo_pct": 1.923,
+    "pct_cuenta": 3.013
+   },
+   "cerrada_ms": 1796561160000
+  },
+  {
+   "id": "AGR-ZEC-1796560200000",
+   "coin": "ZEC",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796561105670,
+   "precio_senal": 854.41,
+   "stop_pct": 2.3113,
+   "apal_max_mercado": 10,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 856.8299999999999,
+    "salida_px": 836.6076772136695,
+    "salida": "stop",
+    "cerrada_ms": 1796561640000,
+    "apal": 10,
+    "margen_usd": 58.2644,
+    "liq": 811.7336842105262,
+    "objetivos_tocados": 0,
+    "pnl_usd": -14.2694,
+    "r": -1.0596,
+    "comisiones_usd": 0.5182,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.794,
+    "pct_cuenta": -5.08
+   },
+   "gemela": {
+    "entrada": 856.83,
+    "salida_px": 836.6076772136696,
+    "salida": "stop",
+    "cerrada_ms": 1796561640000,
+    "apal": 5,
+    "margen_usd": 46.2688,
+    "liq": 721.541052631579,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.6658,
+    "r": -1.0596,
+    "comisiones_usd": 0.2058,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.914,
+    "pct_cuenta": -2.028
+   },
+   "cerrada_ms": 1796561640000
+  },
+  {
+   "id": "AGR-XMR-1796581800000",
+   "coin": "XMR",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796582702757,
+   "precio_senal": 301.48,
+   "stop_pct": 2.0303,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 300.89920480120037,
+    "salida_px": 294.6428860327059,
+    "salida": "stop",
+    "cerrada_ms": 1796593560000,
+    "apal": 5,
+    "margen_usd": 80.2197,
+    "liq": 267.5097556629892,
+    "objetivos_tocados": 0,
+    "pnl_usd": -8.7495,
+    "r": -1.0744,
+    "comisiones_usd": 0.3572,
+    "funding_usd": -0.0525,
+    "riesgo_pct": 3.039,
+    "pct_cuenta": -3.265
+   },
+   "gemela": {
+    "entrada": 300.8926279069767,
+    "salida_px": 294.6363124269294,
+    "salida": "stop",
+    "cerrada_ms": 1796593560000,
+    "apal": 5,
+    "margen_usd": 51.7535,
+    "liq": 267.5039095347904,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.6448,
+    "r": -1.0744,
+    "comisiones_usd": 0.2305,
+    "funding_usd": -0.0339,
+    "riesgo_pct": 1.914,
+    "pct_cuenta": -2.057
+   },
+   "cerrada_ms": 1796593560000
+  },
+  {
+   "id": "AGR-STRK-1796626800000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796627702772,
+   "precio_senal": 0.06703,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.06791,
+    "salida_px": 0.06583976365,
+    "salida": "stop",
+    "cerrada_ms": 1796627760000,
+    "apal": 5,
+    "margen_usd": 78.7905,
+    "liq": 0.06036444444444444,
+    "objetivos_tocados": 0,
+    "pnl_usd": -12.3588,
+    "r": -1.0457,
+    "comisiones_usd": 0.3492,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.559,
+    "pct_cuenta": -4.767
+   },
+   "gemela": {
+    "entrada": 0.06791,
+    "salida_px": 0.06583976365,
+    "salida": "stop",
+    "cerrada_ms": 1796627760000,
+    "apal": 5,
+    "margen_usd": 35.2507,
+    "liq": 0.06036444444444444,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.5293,
+    "r": -1.0457,
+    "comisiones_usd": 0.1562,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.967,
+    "pct_cuenta": -2.057
+   },
+   "cerrada_ms": 1796627760000
+  },
+  {
+   "id": "AGR-STRK-1796693400000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796694303215,
+   "precio_senal": 0.05604,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.05601,
+    "salida_px": 0.05430253515,
+    "salida": "stop",
+    "cerrada_ms": 1796694720000,
+    "apal": 5,
+    "margen_usd": 74.0228,
+    "liq": 0.04978666666666667,
+    "objetivos_tocados": 0,
+    "pnl_usd": -11.611,
+    "r": -1.0457,
+    "comisiones_usd": 0.328,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.498,
+    "pct_cuenta": -4.703
+   },
+   "gemela": {
+    "entrada": 0.056010000000000004,
+    "salida_px": 0.054302535150000004,
+    "salida": "stop",
+    "cerrada_ms": 1796694720000,
+    "apal": 5,
+    "margen_usd": 34.0597,
+    "liq": 0.049786666666666674,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.3425,
+    "r": -1.0457,
+    "comisiones_usd": 0.1509,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.941,
+    "pct_cuenta": -2.029
+   },
+   "cerrada_ms": 1796694720000
+  },
+  {
+   "id": "AGR-STRK-1796696100000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796697003156,
+   "precio_senal": 0.05722,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.057679475134986134,
+    "salida_px": 0.057650635397418645,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796700300000,
+    "apal": 5,
+    "margen_usd": 71.1453,
+    "liq": 0.05127146789776545,
+    "objetivos_tocados": 4,
+    "pnl_usd": 10.3971,
+    "r": 0.9743,
+    "comisiones_usd": 0.2364,
+    "funding_usd": -0.0027,
+    "riesgo_pct": 4.536,
+    "pct_cuenta": 4.419
+   },
+   "gemela": {
+    "entrada": 0.05767889041236761,
+    "salida_px": 0.05765005096716143,
+    "salida": "stop_entrada",
+    "cerrada_ms": 1796700300000,
+    "apal": 5,
+    "margen_usd": 33.6533,
+    "liq": 0.05127094814432676,
+    "objetivos_tocados": 4,
+    "pnl_usd": 4.9181,
+    "r": 0.9743,
+    "comisiones_usd": 0.1118,
+    "funding_usd": -0.0013,
+    "riesgo_pct": 1.957,
+    "pct_cuenta": 1.907
+   },
+   "cerrada_ms": 1796700300000
+  },
+  {
+   "id": "AGR-STRK-1796831100000",
+   "coin": "STRK",
+   "regla": "ruptura_15m",
+   "lado": 1,
+   "abierta_ms": 1796832003500,
+   "precio_senal": 0.04586,
+   "stop_pct": 3.0,
+   "apal_max_mercado": 5,
+   "etapa": 1,
+   "sin_agresiva": null,
+   "sin_gemela": null,
+   "agresiva": {
+    "entrada": 0.04552,
+    "salida_px": 0.0441323228,
+    "salida": "stop",
+    "cerrada_ms": 1796832960000,
+    "apal": 5,
+    "margen_usd": 73.1516,
+    "liq": 0.04046222222222222,
+    "objetivos_tocados": 0,
+    "pnl_usd": -11.4743,
+    "r": -1.0457,
+    "comisiones_usd": 0.3242,
+    "funding_usd": 0.0,
+    "riesgo_pct": 4.467,
+    "pct_cuenta": -4.671
+   },
+   "gemela": {
+    "entrada": 0.04552,
+    "salida_px": 0.0441323228,
+    "salida": "stop",
+    "cerrada_ms": 1796832960000,
+    "apal": 5,
+    "margen_usd": 33.7704,
+    "liq": 0.04046222222222222,
+    "objetivos_tocados": 0,
+    "pnl_usd": -5.2971,
+    "r": -1.0457,
+    "comisiones_usd": 0.1497,
+    "funding_usd": 0.0,
+    "riesgo_pct": 1.927,
+    "pct_cuenta": -2.015
+   },
+   "cerrada_ms": 1796832960000
   }
  ],
  "reinicios": [],
@@ -4968,17 +7483,9042 @@
    1795958882,
    237.034,
    248.0754
+  ],
+  [
+   1795959782,
+   237.034,
+   248.0754
+  ],
+  [
+   1795960682,
+   237.034,
+   246.5947
+  ],
+  [
+   1795961582,
+   237.034,
+   247.7481
+  ],
+  [
+   1795962482,
+   237.034,
+   250.9074
+  ],
+  [
+   1795963382,
+   237.034,
+   250.0
+  ],
+  [
+   1795964282,
+   237.034,
+   250.9249
+  ],
+  [
+   1795965182,
+   237.034,
+   251.83
+  ],
+  [
+   1795966082,
+   237.034,
+   252.7433
+  ],
+  [
+   1795966982,
+   237.034,
+   251.6497
+  ],
+  [
+   1795967882,
+   237.034,
+   251.2541
+  ],
+  [
+   1795968782,
+   237.034,
+   252.0758
+  ],
+  [
+   1795969682,
+   237.034,
+   251.4767
+  ],
+  [
+   1795970582,
+   237.034,
+   251.4476
+  ],
+  [
+   1795971482,
+   237.034,
+   250.3657
+  ],
+  [
+   1795972382,
+   237.034,
+   251.3034
+  ],
+  [
+   1795973282,
+   237.034,
+   251.8153
+  ],
+  [
+   1795974182,
+   237.034,
+   250.0528
+  ],
+  [
+   1795975082,
+   237.034,
+   250.7392
+  ],
+  [
+   1795975982,
+   237.034,
+   252.5872
+  ],
+  [
+   1795976882,
+   237.034,
+   253.2562
+  ],
+  [
+   1795977782,
+   237.034,
+   252.9958
+  ],
+  [
+   1795978682,
+   237.034,
+   253.2208
+  ],
+  [
+   1795979582,
+   237.034,
+   253.5335
+  ],
+  [
+   1795980482,
+   237.034,
+   253.5218
+  ],
+  [
+   1795981382,
+   237.034,
+   253.4133
+  ],
+  [
+   1795982282,
+   237.034,
+   253.2892
+  ],
+  [
+   1795983182,
+   237.034,
+   254.7057
+  ],
+  [
+   1795984082,
+   237.034,
+   254.444
+  ],
+  [
+   1795984982,
+   237.034,
+   254.6398
+  ],
+  [
+   1795985882,
+   237.034,
+   254.2598
+  ],
+  [
+   1795986782,
+   237.034,
+   253.6663
+  ],
+  [
+   1795987682,
+   237.034,
+   253.9572
+  ],
+  [
+   1795988582,
+   237.034,
+   253.4142
+  ],
+  [
+   1795989482,
+   237.034,
+   253.4899
+  ],
+  [
+   1795990382,
+   237.034,
+   253.5096
+  ],
+  [
+   1795991282,
+   237.034,
+   253.7249
+  ],
+  [
+   1795992182,
+   237.034,
+   253.8936
+  ],
+  [
+   1795993082,
+   237.034,
+   253.6919
+  ],
+  [
+   1795993982,
+   237.034,
+   253.9335
+  ],
+  [
+   1795994882,
+   237.034,
+   254.0634
+  ],
+  [
+   1795995782,
+   237.034,
+   254.8118
+  ],
+  [
+   1795996682,
+   237.034,
+   254.742
+  ],
+  [
+   1795997582,
+   237.034,
+   255.3978
+  ],
+  [
+   1795998482,
+   237.034,
+   255.3978
+  ],
+  [
+   1795999382,
+   237.034,
+   255.3978
+  ],
+  [
+   1796000282,
+   237.034,
+   255.3978
+  ],
+  [
+   1796001182,
+   237.034,
+   255.3978
+  ],
+  [
+   1796002082,
+   237.034,
+   255.3978
+  ],
+  [
+   1796002982,
+   237.034,
+   255.3978
+  ],
+  [
+   1796003882,
+   237.034,
+   255.3978
+  ],
+  [
+   1796004782,
+   237.034,
+   255.3978
+  ],
+  [
+   1796005682,
+   237.034,
+   255.3978
+  ],
+  [
+   1796006582,
+   237.034,
+   255.3978
+  ],
+  [
+   1796007482,
+   237.034,
+   255.3978
+  ],
+  [
+   1796008382,
+   237.034,
+   255.3978
+  ],
+  [
+   1796009282,
+   237.034,
+   255.3978
+  ],
+  [
+   1796010182,
+   237.034,
+   255.3978
+  ],
+  [
+   1796011082,
+   237.034,
+   255.3978
+  ],
+  [
+   1796011982,
+   237.034,
+   255.3978
+  ],
+  [
+   1796012882,
+   237.034,
+   255.3978
+  ],
+  [
+   1796013782,
+   237.034,
+   255.3978
+  ],
+  [
+   1796014682,
+   237.034,
+   255.3978
+  ],
+  [
+   1796015582,
+   237.034,
+   255.3978
+  ],
+  [
+   1796016482,
+   234.5288,
+   254.233
+  ],
+  [
+   1796017382,
+   232.0255,
+   253.0692
+  ],
+  [
+   1796018282,
+   225.8573,
+   250.2014
+  ],
+  [
+   1796019182,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796020082,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796020982,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796021882,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796022782,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796023682,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796024582,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796025482,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796026382,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796027282,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796028182,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796029082,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796029982,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796030882,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796031782,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796032682,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796033582,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796034482,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796035382,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796036282,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796037182,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796038082,
+   215.2424,
+   245.1277
+  ],
+  [
+   1796038982,
+   213.7547,
+   244.2752
+  ],
+  [
+   1796039882,
+   215.9015,
+   245.9003
+  ],
+  [
+   1796040782,
+   218.8079,
+   247.2326
+  ],
+  [
+   1796041682,
+   218.0351,
+   246.9902
+  ],
+  [
+   1796042582,
+   220.9799,
+   248.1661
+  ],
+  [
+   1796043482,
+   223.8123,
+   249.9692
+  ],
+  [
+   1796044382,
+   224.4243,
+   250.2553
+  ],
+  [
+   1796045282,
+   226.1884,
+   251.36
+  ],
+  [
+   1796046182,
+   234.0005,
+   255.4857
+  ],
+  [
+   1796047082,
+   236.693,
+   257.1161
+  ],
+  [
+   1796047982,
+   235.9857,
+   256.4582
+  ],
+  [
+   1796048882,
+   235.0869,
+   255.9257
+  ],
+  [
+   1796049782,
+   236.2471,
+   256.6022
+  ],
+  [
+   1796050682,
+   237.1654,
+   257.2069
+  ],
+  [
+   1796051582,
+   235.616,
+   256.2795
+  ],
+  [
+   1796052482,
+   235.7658,
+   256.3581
+  ],
+  [
+   1796053382,
+   235.1228,
+   255.6931
+  ],
+  [
+   1796054282,
+   234.7375,
+   255.4401
+  ],
+  [
+   1796055182,
+   234.311,
+   255.1598
+  ],
+  [
+   1796056082,
+   234.311,
+   255.1598
+  ],
+  [
+   1796056982,
+   234.311,
+   255.1598
+  ],
+  [
+   1796057882,
+   234.311,
+   255.1598
+  ],
+  [
+   1796058782,
+   234.311,
+   255.1598
+  ],
+  [
+   1796059682,
+   234.311,
+   255.1598
+  ],
+  [
+   1796060582,
+   234.311,
+   255.1598
+  ],
+  [
+   1796061482,
+   226.1685,
+   251.3501
+  ],
+  [
+   1796062382,
+   223.0594,
+   249.8724
+  ],
+  [
+   1796063282,
+   223.0594,
+   249.8724
+  ],
+  [
+   1796064182,
+   223.0594,
+   249.8724
+  ],
+  [
+   1796065082,
+   223.0594,
+   249.8724
+  ],
+  [
+   1796065982,
+   223.0594,
+   249.8724
+  ],
+  [
+   1796066882,
+   220.3787,
+   248.5767
+  ],
+  [
+   1796067782,
+   221.6435,
+   249.1881
+  ],
+  [
+   1796068682,
+   218.9294,
+   247.8761
+  ],
+  [
+   1796069582,
+   212.3067,
+   244.675
+  ],
+  [
+   1796070482,
+   212.3067,
+   244.675
+  ],
+  [
+   1796071382,
+   212.3067,
+   244.675
+  ],
+  [
+   1796072282,
+   212.3067,
+   244.675
+  ],
+  [
+   1796073182,
+   212.3067,
+   244.675
+  ],
+  [
+   1796074082,
+   212.3067,
+   244.675
+  ],
+  [
+   1796074982,
+   212.3067,
+   244.675
+  ],
+  [
+   1796075882,
+   212.3067,
+   244.675
+  ],
+  [
+   1796076782,
+   212.3067,
+   244.675
+  ],
+  [
+   1796077682,
+   218.7362,
+   247.6711
+  ],
+  [
+   1796078582,
+   217.3281,
+   247.0241
+  ],
+  [
+   1796079482,
+   219.0507,
+   247.8156
+  ],
+  [
+   1796080382,
+   223.9728,
+   250.074
+  ],
+  [
+   1796081282,
+   225.6409,
+   250.8819
+  ],
+  [
+   1796082182,
+   225.8272,
+   250.9679
+  ],
+  [
+   1796083082,
+   225.8216,
+   250.9653
+  ],
+  [
+   1796083982,
+   224.5501,
+   250.3785
+  ],
+  [
+   1796084882,
+   223.9833,
+   250.1169
+  ],
+  [
+   1796085782,
+   224.2654,
+   250.2471
+  ],
+  [
+   1796086682,
+   224.3694,
+   250.2951
+  ],
+  [
+   1796087582,
+   224.5136,
+   250.3617
+  ],
+  [
+   1796088482,
+   223.8649,
+   250.0623
+  ],
+  [
+   1796089382,
+   223.6335,
+   249.9555
+  ],
+  [
+   1796090282,
+   224.275,
+   250.2635
+  ],
+  [
+   1796091182,
+   224.8319,
+   250.5206
+  ],
+  [
+   1796092082,
+   234.6286,
+   255.1778
+  ],
+  [
+   1796092982,
+   239.5657,
+   257.5371
+  ],
+  [
+   1796093882,
+   249.8756,
+   262.0682
+  ],
+  [
+   1796094782,
+   243.833,
+   259.4084
+  ],
+  [
+   1796095682,
+   245.0266,
+   259.9822
+  ],
+  [
+   1796096582,
+   246.0604,
+   260.4792
+  ],
+  [
+   1796097482,
+   244.8104,
+   259.8783
+  ],
+  [
+   1796098382,
+   244.3719,
+   259.6675
+  ],
+  [
+   1796099282,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796100182,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796101082,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796101982,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796102882,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796103782,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796104682,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796105582,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796106482,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796107382,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796108282,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796109182,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796110082,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796110982,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796111882,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796112782,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796113682,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796114582,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796115482,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796116382,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796117282,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796118182,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796119082,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796119982,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796120882,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796121782,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796122682,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796123582,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796124482,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796125382,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796126282,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796127182,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796128082,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796128982,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796129882,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796130782,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796131682,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796132582,
+   241.9823,
+   258.5187
+  ],
+  [
+   1796133482,
+   239.4824,
+   257.4505
+  ],
+  [
+   1796134382,
+   242.9219,
+   258.9202
+  ],
+  [
+   1796135282,
+   242.4717,
+   258.7278
+  ],
+  [
+   1796136182,
+   235.4662,
+   255.7344
+  ],
+  [
+   1796137082,
+   252.0742,
+   262.4269
+  ],
+  [
+   1796137982,
+   261.1729,
+   266.8951
+  ],
+  [
+   1796138882,
+   260.9366,
+   266.6604
+  ],
+  [
+   1796139782,
+   279.2399,
+   274.1411
+  ],
+  [
+   1796140682,
+   273.5151,
+   271.6979
+  ],
+  [
+   1796141582,
+   300.218,
+   282.9018
+  ],
+  [
+   1796142482,
+   299.7838,
+   282.7183
+  ],
+  [
+   1796143382,
+   303.9186,
+   284.2912
+  ],
+  [
+   1796144282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796145182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796146082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796146982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796147882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796148782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796149682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796150582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796151482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796152382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796153282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796154182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796155082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796155982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796156882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796157782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796158682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796159582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796160482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796161382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796162282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796163182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796164082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796164982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796165882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796166782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796167682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796168582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796169482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796170382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796171282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796172182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796173082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796173982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796174882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796175782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796176682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796177582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796178482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796179382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796180282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796181182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796182082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796182982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796183882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796184782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796185682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796186582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796187482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796188382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796189282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796190182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796191082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796191982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796192882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796193782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796194682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796195582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796196482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796197382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796198282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796199182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796200082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796200982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796201882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796202782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796203682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796204582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796205482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796206382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796207282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796208182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796209082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796209982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796210882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796211782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796212682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796213582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796214482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796215382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796216282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796217182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796218082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796218982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796219882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796220782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796221682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796222582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796223482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796224382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796225282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796226182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796227082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796227982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796228882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796229782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796230682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796231582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796232482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796233382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796234282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796235182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796236082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796236982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796237882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796238782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796239682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796240582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796241482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796242382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796243282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796244182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796245082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796245982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796246882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796247782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796248682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796249582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796250482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796251382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796252282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796253182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796254082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796254982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796255882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796256782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796257682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796258582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796259482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796260382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796261282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796262182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796263082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796263982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796264882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796265782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796266682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796267582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796268482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796269382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796270282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796271182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796272082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796272982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796273882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796274782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796275682,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796276582,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796277482,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796278382,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796279282,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796280182,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796281082,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796281982,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796282882,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796283782,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796285398,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796286302,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796287202,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796288102,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796289002,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796289902,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796290802,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796291702,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796292602,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796293502,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796294402,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796295302,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796296202,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796297102,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796298002,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796298902,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796299802,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796300702,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796301602,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796302502,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796303402,
+   300.7293,
+   282.9431
+  ],
+  [
+   1796304302,
+   285.4571,
+   277.1969
+  ],
+  [
+   1796305202,
+   285.4571,
+   277.1969
+  ],
+  [
+   1796306102,
+   285.4571,
+   277.1969
+  ],
+  [
+   1796307002,
+   303.7295,
+   284.1947
+  ],
+  [
+   1796307902,
+   306.1646,
+   285.1172
+  ],
+  [
+   1796308802,
+   312.9831,
+   287.7061
+  ],
+  [
+   1796309702,
+   311.199,
+   287.033
+  ],
+  [
+   1796310602,
+   308.4199,
+   286.0056
+  ],
+  [
+   1796311502,
+   318.575,
+   289.7599
+  ],
+  [
+   1796312402,
+   321.7411,
+   290.9304
+  ],
+  [
+   1796313302,
+   322.547,
+   291.2283
+  ],
+  [
+   1796314202,
+   324.2483,
+   291.8573
+  ],
+  [
+   1796315102,
+   323.3722,
+   291.5334
+  ],
+  [
+   1796316002,
+   326.6016,
+   292.7273
+  ],
+  [
+   1796316902,
+   324.4166,
+   291.9196
+  ],
+  [
+   1796317802,
+   322.1872,
+   291.0954
+  ],
+  [
+   1796318702,
+   323.5435,
+   291.5968
+  ],
+  [
+   1796319602,
+   307.6438,
+   285.4128
+  ],
+  [
+   1796320502,
+   307.4226,
+   285.331
+  ],
+  [
+   1796321402,
+   305.5043,
+   284.6218
+  ],
+  [
+   1796322302,
+   302.5457,
+   283.528
+  ],
+  [
+   1796323202,
+   306.9992,
+   285.1745
+  ],
+  [
+   1796324102,
+   311.9158,
+   287.0459
+  ],
+  [
+   1796325002,
+   314.7337,
+   288.0914
+  ],
+  [
+   1796325902,
+   310.9506,
+   286.6771
+  ],
+  [
+   1796326802,
+   302.6734,
+   283.595
+  ],
+  [
+   1796327702,
+   302.6734,
+   283.595
+  ],
+  [
+   1796328602,
+   302.6734,
+   283.595
+  ],
+  [
+   1796329502,
+   302.6734,
+   283.595
+  ],
+  [
+   1796330402,
+   302.6734,
+   283.595
+  ],
+  [
+   1796331302,
+   302.6734,
+   283.595
+  ],
+  [
+   1796332202,
+   302.6734,
+   283.595
+  ],
+  [
+   1796333102,
+   302.6734,
+   283.595
+  ],
+  [
+   1796334002,
+   281.2286,
+   275.5691
+  ],
+  [
+   1796334902,
+   286.9716,
+   277.7282
+  ],
+  [
+   1796335802,
+   298.9405,
+   282.2022
+  ],
+  [
+   1796336702,
+   309.7011,
+   286.2321
+  ],
+  [
+   1796337602,
+   322.4525,
+   291.0191
+  ],
+  [
+   1796338502,
+   310.5398,
+   286.4356
+  ],
+  [
+   1796339402,
+   309.7349,
+   286.1333
+  ],
+  [
+   1796340302,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796341202,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796342102,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796343002,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796343902,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796344802,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796345702,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796346602,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796347502,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796348402,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796349302,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796350202,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796351102,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796352002,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796352902,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796353802,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796354702,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796355602,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796356502,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796357402,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796358302,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796359202,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796360102,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796361002,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796361902,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796362802,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796363702,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796364602,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796365502,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796366402,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796367302,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796368202,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796369102,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796370002,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796370902,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796371802,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796372702,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796373602,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796374502,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796375402,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796376302,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796377202,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796378102,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796379002,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796379902,
+   307.8909,
+   285.4407
+  ],
+  [
+   1796380802,
+   303.9251,
+   284.019
+  ],
+  [
+   1796381702,
+   295.9592,
+   281.1633
+  ],
+  [
+   1796382602,
+   292.2685,
+   279.8402
+  ],
+  [
+   1796383502,
+   292.2685,
+   279.8402
+  ],
+  [
+   1796384402,
+   292.2685,
+   279.8402
+  ],
+  [
+   1796385302,
+   292.2685,
+   279.8402
+  ],
+  [
+   1796386202,
+   292.2685,
+   279.8402
+  ],
+  [
+   1796387102,
+   292.2685,
+   279.8402
+  ],
+  [
+   1796388002,
+   290.6778,
+   279.183
+  ],
+  [
+   1796388902,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796389802,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796390702,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796391602,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796392502,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796393402,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796394302,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796395202,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796396102,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796397002,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796397902,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796398802,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796399702,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796400602,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796401502,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796402402,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796403302,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796404202,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796405102,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796406002,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796406902,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796407802,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796408702,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796409602,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796410502,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796411402,
+   299.7552,
+   282.9333
+  ],
+  [
+   1796412302,
+   292.4333,
+   280.2214
+  ],
+  [
+   1796413202,
+   290.1221,
+   279.3654
+  ],
+  [
+   1796414102,
+   298.3679,
+   282.4194
+  ],
+  [
+   1796415002,
+   284.739,
+   277.3717
+  ],
+  [
+   1796415902,
+   284.739,
+   277.3717
+  ],
+  [
+   1796416802,
+   284.739,
+   277.3717
+  ],
+  [
+   1796417702,
+   284.739,
+   277.3717
+  ],
+  [
+   1796418602,
+   281.3693,
+   276.089
+  ],
+  [
+   1796419502,
+   276.11,
+   274.0748
+  ],
+  [
+   1796420402,
+   279.2355,
+   275.2718
+  ],
+  [
+   1796421302,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796422202,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796423102,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796424002,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796424902,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796425802,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796426702,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796427602,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796428502,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796429402,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796430302,
+   270.3434,
+   271.8587
+  ],
+  [
+   1796431202,
+   271.0563,
+   272.168
+  ],
+  [
+   1796432102,
+   271.0563,
+   272.168
+  ],
+  [
+   1796433002,
+   271.0563,
+   272.168
+  ],
+  [
+   1796433902,
+   271.0563,
+   272.168
+  ],
+  [
+   1796434802,
+   271.0563,
+   272.168
+  ],
+  [
+   1796435702,
+   271.0563,
+   272.168
+  ],
+  [
+   1796436602,
+   271.0563,
+   272.168
+  ],
+  [
+   1796437502,
+   271.0563,
+   272.168
+  ],
+  [
+   1796438402,
+   271.0563,
+   272.168
+  ],
+  [
+   1796439302,
+   271.0563,
+   272.168
+  ],
+  [
+   1796440202,
+   271.0563,
+   272.168
+  ],
+  [
+   1796441102,
+   271.0563,
+   272.168
+  ],
+  [
+   1796442002,
+   271.0563,
+   272.168
+  ],
+  [
+   1796442902,
+   271.0563,
+   272.168
+  ],
+  [
+   1796443802,
+   271.0563,
+   272.168
+  ],
+  [
+   1796444702,
+   271.0563,
+   272.168
+  ],
+  [
+   1796445602,
+   271.0563,
+   272.168
+  ],
+  [
+   1796446502,
+   271.0563,
+   272.168
+  ],
+  [
+   1796447402,
+   278.7035,
+   275.4813
+  ],
+  [
+   1796448302,
+   271.779,
+   272.4811
+  ],
+  [
+   1796449202,
+   271.779,
+   272.4811
+  ],
+  [
+   1796450102,
+   271.779,
+   272.4811
+  ],
+  [
+   1796451002,
+   271.779,
+   272.4811
+  ],
+  [
+   1796451902,
+   271.779,
+   272.4811
+  ],
+  [
+   1796452802,
+   271.779,
+   272.4811
+  ],
+  [
+   1796453702,
+   271.779,
+   272.4811
+  ],
+  [
+   1796454602,
+   271.779,
+   272.4811
+  ],
+  [
+   1796455502,
+   271.779,
+   272.4811
+  ],
+  [
+   1796456402,
+   271.779,
+   272.4811
+  ],
+  [
+   1796457302,
+   271.779,
+   272.4811
+  ],
+  [
+   1796458202,
+   271.779,
+   272.4811
+  ],
+  [
+   1796459102,
+   271.779,
+   272.4811
+  ],
+  [
+   1796460182,
+   271.779,
+   272.4811
+  ],
+  [
+   1796461082,
+   271.779,
+   272.4811
+  ],
+  [
+   1796461982,
+   271.779,
+   272.4811
+  ],
+  [
+   1796462882,
+   271.779,
+   272.4811
+  ],
+  [
+   1796463782,
+   271.779,
+   272.4811
+  ],
+  [
+   1796464682,
+   271.779,
+   272.4811
+  ],
+  [
+   1796465582,
+   271.779,
+   272.4811
+  ],
+  [
+   1796466482,
+   271.779,
+   272.4811
+  ],
+  [
+   1796467382,
+   271.779,
+   272.4811
+  ],
+  [
+   1796468282,
+   271.779,
+   272.4811
+  ],
+  [
+   1796469182,
+   271.779,
+   272.4811
+  ],
+  [
+   1796470082,
+   271.779,
+   272.4811
+  ],
+  [
+   1796470982,
+   271.779,
+   272.4811
+  ],
+  [
+   1796471882,
+   271.779,
+   272.4811
+  ],
+  [
+   1796472782,
+   271.779,
+   272.4811
+  ],
+  [
+   1796473682,
+   271.779,
+   272.4811
+  ],
+  [
+   1796474582,
+   271.779,
+   272.4811
+  ],
+  [
+   1796475482,
+   271.779,
+   272.4811
+  ],
+  [
+   1796476382,
+   271.779,
+   272.4811
+  ],
+  [
+   1796477282,
+   271.779,
+   272.4811
+  ],
+  [
+   1796478182,
+   271.779,
+   272.4811
+  ],
+  [
+   1796479082,
+   268.8135,
+   271.2465
+  ],
+  [
+   1796479982,
+   285.5064,
+   278.4383
+  ],
+  [
+   1796480882,
+   290.6798,
+   280.6661
+  ],
+  [
+   1796481782,
+   290.1579,
+   280.484
+  ],
+  [
+   1796482682,
+   270.6827,
+   272.5308
+  ],
+  [
+   1796483582,
+   267.2104,
+   271.1892
+  ],
+  [
+   1796484482,
+   271.4951,
+   272.8447
+  ],
+  [
+   1796485382,
+   263.8148,
+   269.9123
+  ],
+  [
+   1796486282,
+   263.8148,
+   269.9123
+  ],
+  [
+   1796487182,
+   263.8148,
+   269.9123
+  ],
+  [
+   1796488082,
+   251.456,
+   264.4566
+  ],
+  [
+   1796488982,
+   251.456,
+   264.4566
+  ],
+  [
+   1796489882,
+   251.456,
+   264.4566
+  ],
+  [
+   1796490782,
+   251.456,
+   264.4566
+  ],
+  [
+   1796491682,
+   251.456,
+   264.4566
+  ],
+  [
+   1796492582,
+   274.5039,
+   274.0878
+  ],
+  [
+   1796493482,
+   272.3033,
+   273.1595
+  ],
+  [
+   1796494382,
+   270.2757,
+   272.3088
+  ],
+  [
+   1796495282,
+   268.5158,
+   271.5825
+  ],
+  [
+   1796496182,
+   260.347,
+   268.1697
+  ],
+  [
+   1796497082,
+   265.9096,
+   270.4731
+  ],
+  [
+   1796497982,
+   265.1385,
+   270.143
+  ],
+  [
+   1796498882,
+   263.0719,
+   269.2863
+  ],
+  [
+   1796499782,
+   262.0013,
+   268.8425
+  ],
+  [
+   1796500682,
+   265.5464,
+   270.312
+  ],
+  [
+   1796501582,
+   265.2951,
+   270.2079
+  ],
+  [
+   1796502482,
+   265.1082,
+   270.1304
+  ],
+  [
+   1796503382,
+   264.459,
+   269.8613
+  ],
+  [
+   1796504282,
+   263.7656,
+   269.5738
+  ],
+  [
+   1796505182,
+   266.2403,
+   270.5997
+  ],
+  [
+   1796506082,
+   268.7011,
+   271.6198
+  ],
+  [
+   1796506982,
+   268.6452,
+   271.596
+  ],
+  [
+   1796507882,
+   261.0076,
+   268.5292
+  ],
+  [
+   1796508782,
+   262.5979,
+   269.1742
+  ],
+  [
+   1796509682,
+   276.6886,
+   275.4427
+  ],
+  [
+   1796510582,
+   281.6689,
+   277.5442
+  ],
+  [
+   1796511482,
+   270.0273,
+   272.8034
+  ],
+  [
+   1796512382,
+   271.0086,
+   273.2745
+  ],
+  [
+   1796513282,
+   270.3447,
+   272.9991
+  ],
+  [
+   1796514182,
+   270.6597,
+   273.1298
+  ],
+  [
+   1796515082,
+   286.9019,
+   280.168
+  ],
+  [
+   1796515982,
+   283.3051,
+   278.5737
+  ],
+  [
+   1796516882,
+   286.8058,
+   280.1137
+  ],
+  [
+   1796517782,
+   284.1639,
+   278.9759
+  ],
+  [
+   1796518682,
+   284.1186,
+   278.9571
+  ],
+  [
+   1796519582,
+   284.2887,
+   279.0276
+  ],
+  [
+   1796520482,
+   284.7034,
+   279.1996
+  ],
+  [
+   1796521382,
+   287.8846,
+   280.5441
+  ],
+  [
+   1796522282,
+   288.9979,
+   281.031
+  ],
+  [
+   1796523182,
+   283.811,
+   278.8359
+  ],
+  [
+   1796524082,
+   282.1342,
+   278.1403
+  ],
+  [
+   1796524982,
+   282.669,
+   278.3621
+  ],
+  [
+   1796525882,
+   282.0481,
+   278.1045
+  ],
+  [
+   1796526782,
+   283.0,
+   278.4994
+  ],
+  [
+   1796527682,
+   282.8822,
+   278.4505
+  ],
+  [
+   1796528582,
+   282.1865,
+   278.1619
+  ],
+  [
+   1796529482,
+   280.429,
+   277.4325
+  ],
+  [
+   1796530382,
+   280.429,
+   277.4325
+  ],
+  [
+   1796531282,
+   280.429,
+   277.4325
+  ],
+  [
+   1796532182,
+   280.429,
+   277.4325
+  ],
+  [
+   1796533082,
+   280.429,
+   277.4325
+  ],
+  [
+   1796533982,
+   280.429,
+   277.4325
+  ],
+  [
+   1796534882,
+   280.429,
+   277.4325
+  ],
+  [
+   1796535782,
+   280.429,
+   277.4325
+  ],
+  [
+   1796536682,
+   280.429,
+   277.4325
+  ],
+  [
+   1796537582,
+   280.429,
+   277.4325
+  ],
+  [
+   1796538482,
+   280.429,
+   277.4325
+  ],
+  [
+   1796539382,
+   280.429,
+   277.4325
+  ],
+  [
+   1796540282,
+   280.429,
+   277.4325
+  ],
+  [
+   1796541182,
+   280.429,
+   277.4325
+  ],
+  [
+   1796542082,
+   280.429,
+   277.4325
+  ],
+  [
+   1796542982,
+   280.429,
+   277.4325
+  ],
+  [
+   1796543882,
+   280.429,
+   277.4325
+  ],
+  [
+   1796544782,
+   280.429,
+   277.4325
+  ],
+  [
+   1796545682,
+   280.429,
+   277.4325
+  ],
+  [
+   1796546582,
+   280.429,
+   277.4325
+  ],
+  [
+   1796547482,
+   279.8586,
+   277.1222
+  ],
+  [
+   1796548382,
+   286.0327,
+   280.4819
+  ],
+  [
+   1796549282,
+   286.282,
+   280.6176
+  ],
+  [
+   1796550182,
+   289.8238,
+   282.5482
+  ],
+  [
+   1796551082,
+   274.9896,
+   276.1403
+  ],
+  [
+   1796551982,
+   275.2509,
+   276.2824
+  ],
+  [
+   1796552882,
+   275.5283,
+   276.4333
+  ],
+  [
+   1796553782,
+   276.55,
+   276.9888
+  ],
+  [
+   1796554682,
+   278.0172,
+   277.7866
+  ],
+  [
+   1796555582,
+   279.8153,
+   278.7636
+  ],
+  [
+   1796556482,
+   278.9421,
+   278.2873
+  ],
+  [
+   1796557382,
+   279.5955,
+   278.6437
+  ],
+  [
+   1796558282,
+   277.962,
+   277.7527
+  ],
+  [
+   1796559182,
+   278.532,
+   278.0636
+  ],
+  [
+   1796560082,
+   279.6606,
+   278.6792
+  ],
+  [
+   1796560982,
+   281.4054,
+   279.6309
+  ],
+  [
+   1796561882,
+   267.9846,
+   274.428
+  ],
+  [
+   1796562782,
+   267.9846,
+   274.428
+  ],
+  [
+   1796563682,
+   267.9846,
+   274.428
+  ],
+  [
+   1796564582,
+   267.9846,
+   274.428
+  ],
+  [
+   1796565482,
+   267.9846,
+   274.428
+  ],
+  [
+   1796566382,
+   267.9846,
+   274.428
+  ],
+  [
+   1796567282,
+   267.9846,
+   274.428
+  ],
+  [
+   1796568182,
+   267.9846,
+   274.428
+  ],
+  [
+   1796569082,
+   267.9846,
+   274.428
+  ],
+  [
+   1796569982,
+   267.9846,
+   274.428
+  ],
+  [
+   1796570882,
+   267.9846,
+   274.428
+  ],
+  [
+   1796571782,
+   267.9846,
+   274.428
+  ],
+  [
+   1796572682,
+   267.9846,
+   274.428
+  ],
+  [
+   1796573582,
+   267.9846,
+   274.428
+  ],
+  [
+   1796574482,
+   267.9846,
+   274.428
+  ],
+  [
+   1796575382,
+   267.9846,
+   274.428
+  ],
+  [
+   1796576282,
+   267.9846,
+   274.428
+  ],
+  [
+   1796577182,
+   267.9846,
+   274.428
+  ],
+  [
+   1796578082,
+   267.9846,
+   274.428
+  ],
+  [
+   1796578982,
+   267.9846,
+   274.428
+  ],
+  [
+   1796579882,
+   267.9846,
+   274.428
+  ],
+  [
+   1796580782,
+   267.9846,
+   274.428
+  ],
+  [
+   1796581682,
+   267.9846,
+   274.428
+  ],
+  [
+   1796582582,
+   267.9846,
+   274.428
+  ],
+  [
+   1796583482,
+   269.4581,
+   275.3843
+  ],
+  [
+   1796584382,
+   270.1265,
+   275.8155
+  ],
+  [
+   1796585282,
+   268.9002,
+   275.0243
+  ],
+  [
+   1796586182,
+   263.9014,
+   271.7993
+  ],
+  [
+   1796587082,
+   264.3413,
+   272.0831
+  ],
+  [
+   1796587982,
+   264.3301,
+   272.0759
+  ],
+  [
+   1796588882,
+   261.7588,
+   270.417
+  ],
+  [
+   1796589782,
+   261.7588,
+   270.417
+  ],
+  [
+   1796590682,
+   265.1179,
+   272.5842
+  ],
+  [
+   1796591582,
+   265.2333,
+   272.6586
+  ],
+  [
+   1796592482,
+   262.1834,
+   270.6909
+  ],
+  [
+   1796593382,
+   261.2743,
+   270.1044
+  ],
+  [
+   1796594282,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796595182,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796596082,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796596982,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796597882,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796598782,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796599682,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796600582,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796601482,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796602382,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796603282,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796604182,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796605082,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796605982,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796606882,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796607782,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796608682,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796609582,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796610482,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796611382,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796612282,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796613182,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796614082,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796614982,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796615882,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796616782,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796617682,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796618582,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796619482,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796620382,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796621282,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796622182,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796623082,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796623982,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796624882,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796625782,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796626682,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796627582,
+   259.2352,
+   268.7832
+  ],
+  [
+   1796628482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796629382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796630282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796631182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796632082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796632982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796633882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796634782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796635682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796636582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796637482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796638382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796639282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796640182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796641082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796641982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796642882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796643782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796644682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796645582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796646482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796647382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796648282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796649182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796650082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796650982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796651882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796652782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796653682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796654582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796655482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796656382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796657282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796658182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796659082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796659982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796660882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796661782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796662682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796663582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796664482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796665382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796666282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796667182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796668082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796668982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796669882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796670782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796671682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796672582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796673482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796674382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796675282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796676182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796677082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796677982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796678882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796679782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796680682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796681582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796682482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796683382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796684282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796685182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796686082,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796686982,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796687882,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796688782,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796689682,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796690582,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796691482,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796692382,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796693282,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796694182,
+   246.8764,
+   263.2539
+  ],
+  [
+   1796695082,
+   235.2654,
+   257.9114
+  ],
+  [
+   1796695982,
+   235.2654,
+   257.9114
+  ],
+  [
+   1796696882,
+   235.2654,
+   257.9114
+  ],
+  [
+   1796697782,
+   235.1086,
+   257.8389
+  ],
+  [
+   1796698682,
+   241.4324,
+   260.8296
+  ],
+  [
+   1796699582,
+   249.974,
+   264.8693
+  ],
+  [
+   1796700482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796701382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796702282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796703182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796704082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796704982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796705882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796706782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796707682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796708582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796709482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796710382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796711282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796712182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796713082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796713982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796714882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796715782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796716682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796717582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796718482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796719382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796720282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796721182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796722082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796722982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796723882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796724782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796725682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796726582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796727482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796728382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796729282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796730182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796731082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796731982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796732882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796733782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796734682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796735582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796736482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796737382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796738282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796739182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796740082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796740982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796741882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796742782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796743682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796744582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796745482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796746382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796747282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796748182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796749082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796749982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796750882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796751782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796752682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796753582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796754482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796755382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796756282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796757182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796758082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796758982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796759882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796760782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796761682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796762582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796763482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796764382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796765282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796766182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796767082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796767982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796768882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796769782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796770682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796771582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796772482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796773382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796774282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796775182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796776082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796776982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796777882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796778782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796779682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796780582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796781482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796782382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796783282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796784182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796785082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796785982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796786882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796787782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796788682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796789582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796790482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796791382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796792282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796793182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796794082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796794982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796795882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796796782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796797682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796798582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796799482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796800382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796801282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796802182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796803082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796803982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796804882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796805782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796806682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796807582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796808482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796809382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796810282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796811182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796812082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796812982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796813882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796814782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796815682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796816582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796817482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796818382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796819282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796820182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796821082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796821982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796822882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796823782,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796824682,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796825582,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796826482,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796827382,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796828282,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796829182,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796830082,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796830982,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796831882,
+   245.6625,
+   262.8295
+  ],
+  [
+   1796832782,
+   237.7039,
+   259.1554
+  ],
+  [
+   1796833682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796834582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796835482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796836382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796837282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796838182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796839082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796839982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796840882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796841782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796842682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796843582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796844482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796845382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796846282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796847182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796848082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796848982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796849882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796850782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796851682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796852582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796853482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796854382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796855282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796856182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796857082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796857982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796858882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796859782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796860682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796861582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796862482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796863382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796864282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796865182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796866082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796866982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796867882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796868782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796869682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796870582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796871482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796872382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796873282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796874182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796875082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796875982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796876882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796877782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796878682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796879582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796880482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796881382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796882282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796883182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796884082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796884982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796885882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796886782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796887682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796888582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796889482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796890382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796891282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796892182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796893082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796893982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796894882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796895782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796896682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796897582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796898482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796899382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796900282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796901182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796902082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796902982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796903882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796904782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796905682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796906582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796907482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796908382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796909282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796910182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796911082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796911982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796912882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796913782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796914682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796915582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796916482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796917382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796918282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796919182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796920082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796920982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796921882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796922782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796923682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796924582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796925482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796926382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796927282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796928182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796929082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796929982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796930882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796931782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796932682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796933582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796934482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796935382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796936282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796937182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796938082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796938982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796939882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796940782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796941682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796942582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796943482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796944382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796945282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796946182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796947082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796947982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796948882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796949782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796950682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796951582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796952482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796953382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796954282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796955182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796956082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796956982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796957882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796958782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796959682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796960582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796961482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796962382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796963282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796964182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796965082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796965982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796966882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796967782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796968682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796969582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796970482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796971382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796972282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796973182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796974082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796974982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796975882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796976782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796977682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796978582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796979482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796980382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796981282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796982182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796983082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796983982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796984882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796985782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796986682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796987582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796988482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796989382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796990282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796991182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796992082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796992982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796993882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796994782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796995682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796996582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796997482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796998382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1796999282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797000182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797001082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797001982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797002882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797003782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797004682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797005582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797006482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797007382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797008282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797009182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797010082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797010982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797011882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797012782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797013682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797014582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797015482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797016382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797017282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797018182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797019082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797019982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797020882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797021782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797022682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797023582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797024482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797025382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797026282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797027182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797028082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797028982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797029882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797030782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797031682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797032582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797033482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797034382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797035282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797036182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797037082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797037982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797038882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797039782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797040682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797041582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797042482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797043382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797044282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797045182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797046082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797046982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797047882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797048782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797049682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797050582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797051482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797052382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797053282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797054182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797055082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797055982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797056882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797057782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797058682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797059582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797060482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797061382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797062282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797063182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797064082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797064982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797065882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797066782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797067682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797068582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797069482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797070382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797071282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797072182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797073082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797073982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797074882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797075782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797076682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797077582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797078482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797079382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797080282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797081182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797082082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797082982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797083882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797084782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797085682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797086582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797087482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797088382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797089282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797090182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797091082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797091982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797092882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797093782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797094682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797095582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797096482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797097382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797098282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797099182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797100082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797100982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797101882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797102782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797103682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797104582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797105482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797106382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797107282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797108182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797109082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797109982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797110882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797111782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797112682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797113582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797114482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797115382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797116282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797117182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797118082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797118982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797119882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797120782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797121682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797122582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797123482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797124382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797125282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797126182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797127082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797127982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797128882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797129782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797130682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797131582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797132482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797133382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797134282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797135182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797136082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797136982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797137882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797138782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797139682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797140582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797141482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797142382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797143282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797144182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797145082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797145982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797146882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797147782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797148682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797149582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797150482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797151382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797152282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797153182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797154082,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797154982,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797155882,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797156782,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797157682,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797158582,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797159482,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797160382,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797161282,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797162182,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797183087,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797184022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797184922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797185822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797186722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797187622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797188522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797189422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797190322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797191222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797192122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797193022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797193922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797194822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797195722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797196622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797197522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797198422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797199322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797200222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797201122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797202022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797202922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797203822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797204722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797205622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797206522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797207422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797208322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797209222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797210122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797211022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797211922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797212822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797213722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797214622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797215522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797216422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797217322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797218222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797219122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797220022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797220922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797221822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797222722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797223622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797224522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797225422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797226322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797227222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797228122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797229022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797229922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797230822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797231722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797232622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797233522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797234422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797235322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797236222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797237122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797238022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797238922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797239822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797240722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797241622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797242522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797243422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797244322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797245222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797246122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797247022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797247922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797248822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797249722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797250622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797251522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797252422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797253322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797254222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797255122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797256022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797256922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797257822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797258722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797259622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797260522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797261422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797262322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797263222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797264122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797265022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797265922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797266822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797267722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797268622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797269522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797270422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797271322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797272222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797273122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797274022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797274922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797275822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797276722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797277622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797278522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797279422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797280322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797281222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797282122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797283022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797283922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797284822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797285722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797286622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797287522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797288422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797289322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797290222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797291122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797292022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797292922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797293822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797294722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797295622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797296522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797297422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797298322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797299222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797300122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797301022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797301922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797302822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797303722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797304622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797305522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797306422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797307322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797308222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797309122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797310022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797310922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797311822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797312722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797313622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797314522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797315422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797316322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797317222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797318122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797319022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797319922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797320822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797321722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797322622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797323522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797324422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797325322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797326222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797327122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797328022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797328922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797329822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797330722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797331622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797332522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797333422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797334322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797335222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797336122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797337022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797337922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797338822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797339722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797340622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797341522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797342422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797343322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797344222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797345122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797346022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797346922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797347822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797348722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797349622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797350522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797351422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797352322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797353222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797354122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797355022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797355922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797356822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797357722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797358622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797359522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797360422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797361322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797362222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797363122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797364022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797364922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797365822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797366722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797367622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797368522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797369422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797370322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797371222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797372122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797373022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797373922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797374822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797375722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797376622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797377522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797378422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797379322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797380222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797381122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797382022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797382922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797383822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797384722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797385622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797386522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797387422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797388322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797389222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797390122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797391022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797391922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797392822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797393722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797394622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797395522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797396422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797397322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797398222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797399122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797400022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797400922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797401822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797402722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797403622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797404522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797405422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797406322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797407222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797408122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797409022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797409922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797410822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797411722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797412622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797413522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797414422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797415322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797416222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797417122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797418022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797418922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797419822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797420722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797421622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797422522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797423422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797424322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797425222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797426122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797427022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797427922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797428822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797429722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797430622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797431522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797432422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797433322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797434222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797435122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797436022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797436922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797437822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797438722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797439622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797440522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797441422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797442322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797443222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797444122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797445022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797445922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797446822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797447722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797448622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797449522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797450422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797451322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797452222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797453122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797454022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797454922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797455822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797456722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797457622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797458522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797459422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797460322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797461222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797462122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797463022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797463922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797464822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797465722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797466622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797467522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797468422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797469322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797470222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797471122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797472022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797472922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797473822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797474722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797475622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797476522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797477422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797478322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797479222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797480122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797481022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797481922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797482822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797483722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797484622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797485522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797486422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797487322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797488222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797489122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797490022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797490922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797491822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797492722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797493622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797494522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797495422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797496322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797497222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797498122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797499022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797499922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797500822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797501722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797502622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797503522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797504422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797505322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797506222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797507122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797508022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797508922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797509822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797510722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797511622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797512522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797513422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797514322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797515222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797516122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797517022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797517922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797518822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797519722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797520622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797521522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797522422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797523322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797524222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797525122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797526022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797526922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797527822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797528722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797529622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797530522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797531422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797532322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797533222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797534122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797535022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797535922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797536822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797537722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797538622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797539522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797540422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797541322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797542222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797543122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797544022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797544922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797545822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797546722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797547622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797548522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797549422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797550322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797551222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797552122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797553022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797553922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797554822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797555722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797556622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797557522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797558422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797559322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797560222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797561122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797562022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797562922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797563822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797564722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797565622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797566522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797567422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797568322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797569222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797570122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797571022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797571922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797572822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797573722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797574622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797575522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797576422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797577322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797578222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797579122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797580022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797580922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797581822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797582722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797583622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797584522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797585422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797586322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797587222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797588122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797589022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797589922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797590822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797591722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797592622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797593522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797594422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797595322,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797596222,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797597122,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797598022,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797598922,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797599822,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797600722,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797601622,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797602522,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797603422,
+   234.1882,
+   257.5324
+  ],
+  [
+   1797604322,
+   234.1882,
+   257.5324
   ]
  ],
  "contadores": {
-  "senales": 266,
-  "abiertas": 71,
-  "sin_hueco": 178,
-  "solo_gemela": 11,
+  "senales": 1380,
+  "abiertas": 126,
+  "sin_hueco": 182,
+  "solo_gemela": 12,
   "solo_agresiva": 0
  },
  "funding_h": 498788,
- "ultimo_bloque": 1995510,
+ "ultimo_bloque": 1997338,
  "cambios_reglas": [
   {
    "ts": 1795639839.6641948,
@@ -4994,6 +16534,193 @@
    "ts": 1795955484.9455774,
    "version": 4,
    "texto": "Estudio del 30/11/2026 (2021-2026, 241 165 señales): solo se opera con stop ≥ 2 % (monedas que se mueven mucho: con stops cortos las comisiones se comen el resultado), solo largos de ruptura_15m y cortos de retroceso_15m (giro_15m fuera). En la historia pierde −0,01 a −0,03 R por operación (antes −0,12): pierde poco, pero no gana."
+  },
+  {
+   "ts": 1796124402.7087657,
+   "version": 5,
+   "texto": "Decisión de Roberto del 01/12/2026: se apaga retroceso_15m (retroceso a la media) y queda ARCHIVADA por no pasar el filtro. En vivo, 24 cierres: cortos −0,01 R (16) y largos −0,53 R (8), −40,52 $ en total; en la historia pierde en las dos mitades. Solo se opera ruptura_15m en largo con stop ≥ 2 %. Las señales de retroceso se siguen detectando y se anotan como descartadas («regla archivada»), sin operarlas."
+  },
+  {
+   "ts": 1797183086.969495,
+   "version": 6,
+   "texto": "Auditoría integral del 12/12/2026 (F2-06; Roberto decidió seguir midiendo): el apalancamiento de la agresiva baja hasta que la liquidación quede al menos un 10 % más lejos que el stop (con 20x y stops del 2,6–3 % la liquidación llegaba antes, A1-G-111). Las reglas de entrada y el riesgo del 5 % no cambian. Se añaden dos controles que solo miden (lado contrario y moneda al azar, mismo stop) para saber si la señal aporta algo."
+  },
+  {
+   "ts": 1797575348.106386,
+   "version": 7,
+   "texto": "Simplificación del 17/12/2026 (decisión de Roberto, prerregistrada): ruptura_15m se opera en los DOS lados (antes solo largos) con stop ≥ 2 %; fuera la lista de reglas archivadas (retroceso_15m deja de anotarse). En sombra del 03 al 17/12: 149 señales a +0,063 R, sin evidencia (t por días 0,55). Riesgo del 5 %, frenos y resto de reglas sin cambios. Se juzga a las 200 operaciones y ≥ 30 días."
   }
- ]
+ ],
+ "referencias": {
+  "REF-DOGE-1797412500000": {
+   "id": "REF-DOGE-1797412500000",
+   "coin": "DOGE",
+   "regla": "ruptura_15m",
+   "lado": -1,
+   "t_senal": 1797412500000,
+   "stop_pct": 0.8905,
+   "pasa_filtros": false,
+   "filtro": "lado excluido",
+   "siguiente_ms": 1797420600000,
+   "p": {
+    "tipo": "referencia",
+    "lado": -1,
+    "entrada": 0.0435352215,
+    "sz0": 22969.907250845157,
+    "sz": 22969.907250845157,
+    "apal": 1,
+    "margen0": 1000.0,
+    "margen_extra": 0.0,
+    "mmr": 0.5,
+    "liq": 0.058046962,
+    "stop": 0.043923082739586,
+    "stop0": 0.043923082739586,
+    "objetivos": [
+     0.043341290880207,
+     0.043147360260414,
+     0.042953429640621,
+     0.042759499020828005,
+     0.042371637781242005
+    ],
+    "toc": 0,
+    "pnl_usd": -0.45,
+    "comisiones_usd": 0.45,
+    "funding_usd": 0.0,
+    "abierta_ms": 1797413402832,
+    "cerrada_ms": null,
+    "salida": null,
+    "salida_px": null,
+    "equity_entrada": 1000.0
+   }
+  },
+  "REF-LIT-1797545700000": {
+   "id": "REF-LIT-1797545700000",
+   "coin": "LIT",
+   "regla": "ruptura_15m",
+   "lado": -1,
+   "t_senal": 1797545700000,
+   "stop_pct": 1.1379,
+   "pasa_filtros": false,
+   "filtro": "lado excluido",
+   "siguiente_ms": 1797550200000,
+   "p": {
+    "tipo": "referencia",
+    "lado": -1,
+    "entrada": 2.4386800500000003,
+    "sz0": 410.05789176813084,
+    "sz": 328.04631341450465,
+    "apal": 1,
+    "margen0": 1000.0,
+    "margen_extra": 0.0,
+    "mmr": 0.5,
+    "liq": 3.2515734000000003,
+    "stop": 2.4386800500000003,
+    "stop0": 2.4664428088172166,
+    "objetivos": [
+     2.424798670591392,
+     2.410917291182784,
+     2.397035911774176,
+     2.383154532365568,
+     2.3553917735483516
+    ],
+    "toc": 1,
+    "pnl_usd": 0.6586046001007315,
+    "comisiones_usd": 0.4798292349247462,
+    "funding_usd": 0.0,
+    "abierta_ms": 1797546602765,
+    "cerrada_ms": null,
+    "salida": null,
+    "salida_px": null,
+    "equity_entrada": 1000.0
+   }
+  },
+  "REF-LIT-1797549300000": {
+   "id": "REF-LIT-1797549300000",
+   "coin": "LIT",
+   "regla": "ruptura_15m",
+   "lado": -1,
+   "t_senal": 1797549300000,
+   "stop_pct": 1.0967,
+   "pasa_filtros": false,
+   "filtro": "lado excluido",
+   "siguiente_ms": 1797550200000,
+   "p": {
+    "tipo": "referencia",
+    "lado": -1,
+    "entrada": 2.41948965,
+    "sz0": 413.3103028566375,
+    "sz": 413.3103028566375,
+    "apal": 1,
+    "margen0": 999.9999999999999,
+    "margen_extra": 0.0,
+    "mmr": 0.5,
+    "liq": 3.2259862,
+    "stop": 2.446038623105436,
+    "stop0": 2.446038623105436,
+    "objetivos": [
+     2.406215163447282,
+     2.3929406768945642,
+     2.379666190341846,
+     2.366391703789128,
+     2.339842730683692
+    ],
+    "toc": 0,
+    "pnl_usd": -0.44999999999999996,
+    "comisiones_usd": 0.44999999999999996,
+    "funding_usd": 0.0,
+    "abierta_ms": 1797550202724,
+    "cerrada_ms": null,
+    "salida": null,
+    "salida_px": null,
+    "equity_entrada": 1000.0
+   }
+  },
+  "REF-BTC-1797599700000": {
+   "id": "REF-BTC-1797599700000",
+   "coin": "BTC",
+   "regla": "ruptura_15m",
+   "lado": -1,
+   "t_senal": 1797599700000,
+   "stop_pct": 0.8,
+   "pasa_filtros": false,
+   "filtro": "stop corto",
+   "siguiente_ms": 1797604200000,
+   "p": {
+    "tipo": "referencia",
+    "lado": -1,
+    "entrada": 43954.012,
+    "sz0": 0.02275105171286753,
+    "sz": 0.02275105171286753,
+    "apal": 1,
+    "margen0": 1000.0,
+    "margen_extra": 0.0,
+    "mmr": 0.5,
+    "liq": 58605.34933333334,
+    "stop": 44305.644096,
+    "stop0": 44305.644096,
+    "objetivos": [
+     43778.195952,
+     43602.379904,
+     43426.563856,
+     43250.747808,
+     42899.115712
+    ],
+    "toc": 0,
+    "pnl_usd": -0.45,
+    "comisiones_usd": 0.45,
+    "funding_usd": 0.0,
+    "abierta_ms": 1797600602929,
+    "cerrada_ms": null,
+    "salida": null,
+    "salida_px": null,
+    "equity_entrada": 1000.0
+   }
+  }
+ },
+ "sesgo_disparo": {
+  "n": 0,
+  "marca_r": 0.0,
+  "binance_r": 0.0,
+  "n_binance": 0
+ }
 }

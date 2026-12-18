@@ -9,3 +9,9 @@
 {"ts": "20261119T121412Z", "duracion_min": 115.7, "codigo": 0, "log": "laboratorio_semanal_20261119T121412Z.log", "cambios": ["ℹ️ fuerza_1h: no_supera → sin evaluar", "ℹ️ funding_1h: no_supera → sin evaluar", "ℹ️ retroceso_1h: no_supera → sin evaluar", "ℹ️ reversion_1h: no_supera → sin evaluar", "ℹ️ ruptura_1h: no_supera → sin evaluar"], "superan": []}
 {"ts": "20261122T030001Z", "duracion_min": 316.9, "codigo": 0, "log": "laboratorio_semanal_20261122T030001Z.log", "cambios": [], "superan": []}
 {"ts": "20261129T030000Z", "duracion_min": 355.1, "codigo": 0, "log": "laboratorio_semanal_20261129T030000Z.log", "cambios": [], "superan": []}
+{"ts": "20261206T030001Z", "duracion_min": 720.0, "codigo": -1, "log": "laboratorio_semanal_20261206T030001Z.log", "cambios": [], "superan": []}
+{"ts": "20261213T030001Z", "duracion_min": 87.0, "codigo": 1, "log": "laboratorio_semanal_20261213T030001Z.log", "cambios": [], "superan": []}
+{"ts": "20261213T173659Z", "duracion_min": 38.8, "codigo": 1, "log": "laboratorio_semanal_20261213T173659Z.log", "cambios": [], "superan": []}
+{"ts": "20261213T185913Z", "duracion_min": 24.7, "codigo": 1, "log": "laboratorio_semanal_20261213T185913Z.log", "cambios": [], "superan": []}
+{"ts": "20261213T192941Z", "duracion_min": 26.2, "codigo": 1, "log": "laboratorio_semanal_20261213T192941Z.log", "cambios": [], "superan": []}
+{"ts": "20261214T155723Z", "duracion_min": 120.2, "codigo": 0, "log": "laboratorio_semanal_20261214T155723Z.log", "cambios": [], "superan": []}

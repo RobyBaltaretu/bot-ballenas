@@ -46,12 +46,12 @@
    "consultas": 2
   },
   "investigacion:1h": {
-   "visto_hasta": 1795829403.0686162,
-   "consultas": 39
+   "visto_hasta": 1797039002.5869725,
+   "consultas": 52
   },
   "investigacion:4h": {
-   "visto_hasta": 1795829403.0686162,
-   "consultas": 39
+   "visto_hasta": 1797039002.5869725,
+   "consultas": 52
   },
   "cerebro_cerebro_solo_hyperliquid_4h": {
    "visto_hasta": 1794081600.0,
@@ -70,5 +70,207 @@
    "consultas": 2
   }
  },
- "usos": {}
+ "usos": {},
+ "accesos": [
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796175003.3760066,
+   "ts": 1796175003.376021,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": null,
+   "hash": "e792b8e83cec55b55410d63b"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796175003.3760066,
+   "ts": 1796175003.3761148,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "e792b8e83cec55b55410d63b",
+   "hash": "68a2c404025db3cf64616cdb"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796261403.6442933,
+   "ts": 1796261403.6443186,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "68a2c404025db3cf64616cdb",
+   "hash": "fc7713b87e58aeb60452650b"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796261403.6442933,
+   "ts": 1796261403.644415,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "fc7713b87e58aeb60452650b",
+   "hash": "25b502fee1bd0fa67a04ffc5"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796347803.3665462,
+   "ts": 1796347803.3665645,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "25b502fee1bd0fa67a04ffc5",
+   "hash": "adc4452e2f0747a36476c4db"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796347803.3665462,
+   "ts": 1796347803.366629,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "adc4452e2f0747a36476c4db",
+   "hash": "b7d9c0d06b2485db3352c02e"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796434203.0259824,
+   "ts": 1796434203.026001,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "b7d9c0d06b2485db3352c02e",
+   "hash": "c6060da2f8bc7b7fbaf9abaf"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796434203.0259824,
+   "ts": 1796434203.0260696,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "c6060da2f8bc7b7fbaf9abaf",
+   "hash": "18ba41659be3dacb1d3dfffa"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796607002.5677621,
+   "ts": 1796607002.567774,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "18ba41659be3dacb1d3dfffa",
+   "hash": "0ce6e778eb49edfac55c97ce"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796607002.5677621,
+   "ts": 1796607002.5678213,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "0ce6e778eb49edfac55c97ce",
+   "hash": "ffa5929d9a20599ebca564f5"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796693402.7481437,
+   "ts": 1796693402.7481563,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "ffa5929d9a20599ebca564f5",
+   "hash": "69ca66c40b939c28805188cc"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796693402.7481437,
+   "ts": 1796693402.7482038,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "69ca66c40b939c28805188cc",
+   "hash": "a15b83be97495bb3b5e7cee5"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796779802.9910738,
+   "ts": 1796779802.9910872,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "a15b83be97495bb3b5e7cee5",
+   "hash": "a271bd6c6f42b062588048b4"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796779802.9910738,
+   "ts": 1796779802.9911606,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "a271bd6c6f42b062588048b4",
+   "hash": "d7eef371f6fb487a42ae5b16"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796866202.4811566,
+   "ts": 1796866202.48117,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "d7eef371f6fb487a42ae5b16",
+   "hash": "d501d4e54e27618cbc47b45a"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796866202.4811566,
+   "ts": 1796866202.481218,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "d501d4e54e27618cbc47b45a",
+   "hash": "85d9eed5f7d5c7a43677a3a7"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1796952602.0684109,
+   "ts": 1796952602.0684245,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "85d9eed5f7d5c7a43677a3a7",
+   "hash": "bb66d1fd8765508710e3e468"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1796952602.0684109,
+   "ts": 1796952602.0684724,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "bb66d1fd8765508710e3e468",
+   "hash": "2b3f1f5374ff32e827571ce4"
+  },
+  {
+   "clave": "investigacion:1h",
+   "hasta": 1797039002.5869725,
+   "ts": 1797039002.586986,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "2b3f1f5374ff32e827571ce4",
+   "hash": "1daae27703dcd081290d2ea7"
+  },
+  {
+   "clave": "investigacion:4h",
+   "hasta": 1797039002.5869725,
+   "ts": 1797039002.5870352,
+   "manifiesto": null,
+   "independiente": true,
+   "cambia_manifiesto": false,
+   "previo": "1daae27703dcd081290d2ea7",
+   "hash": "4e51745e0d643f91756c6d1f"
+  }
+ ]
 }

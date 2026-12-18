@@ -1,0 +1,495 @@
+{
+ "tipo": "mensual",
+ "ts": 1796116529.68801,
+ "nota": "solo evidencia: no cambia reglas, parámetros ni estados",
+ "referencias_operadas": {
+  "n_senales": 964,
+  "sin_resultado": 52,
+  "politica": {
+   "n": 43,
+   "r_total": -6.02,
+   "caida_max_r": 14.395
+  },
+  "referencias": {
+   "no_operar": {
+    "n": 0,
+    "r_total": 0.0,
+    "caida_max_r": 0.0,
+    "exceso_r_total": -6.02,
+    "exceso_r_medio": -0.006245,
+    "ic95_exceso_medio": [
+     -0.02078,
+     0.007688
+    ]
+   },
+   "todas_validas": {
+    "n": 964,
+    "r_total": 43.465,
+    "caida_max_r": 53.642,
+    "exceso_r_total": -49.485,
+    "exceso_r_medio": -0.051333,
+    "ic95_exceso_medio": [
+     -0.117461,
+     0.01618
+    ]
+   },
+   "regla_simple": {
+    "n": 0,
+    "r_total": 0.0,
+    "caida_max_r": 0.0,
+    "exceso_r_total": -6.02,
+    "exceso_r_medio": -0.006245,
+    "ic95_exceso_medio": [
+     -0.02078,
+     0.007688
+    ]
+   }
+  }
+ },
+ "uplift_cerebro": {
+  "n": 141,
+  "fuera": 0,
+  "r_incremental_total": -61.479,
+  "r_incremental_medio": -0.436,
+  "ic95_r_incremental_medio": [
+   -0.609957,
+   -0.256333
+  ],
+  "usd_incremental_total": null,
+  "caida_max_r": {
+   "cerebro": 6.884,
+   "operar_todas": 10.396
+  },
+  "cobertura": 0.2553,
+  "falsos_positivos": 16,
+  "falsos_negativos": 73,
+  "calibracion": [
+   {
+    "prediccion_media": -0.2097,
+    "r_real_medio": 0.4212,
+    "n": 35
+   },
+   {
+    "prediccion_media": -0.0884,
+    "r_real_medio": 0.624,
+    "n": 35
+   },
+   {
+    "prediccion_media": 0.003,
+    "r_real_medio": 0.634,
+    "n": 35
+   },
+   {
+    "prediccion_media": 0.221,
+    "r_real_medio": 0.4217,
+    "n": 35
+   },
+   {
+    "prediccion_media": 0.809,
+    "r_real_medio": -0.992,
+    "n": 1
+   }
+  ],
+  "nota": "uplift > 0 con IC por encima de 0 = el filtro añade valor; la exactitud por sí sola no dice nada"
+ },
+ "concentracion_operadas": {
+  "valor": "r_neto",
+  "n": 43,
+  "sin_valor": 8,
+  "total": -6.02,
+  "mejores": {
+   "1": 1.973,
+   "2": 3.709,
+   "5": 8.428
+  },
+  "total_sin_mejores": {
+   "1": -7.993,
+   "2": -9.729,
+   "5": -14.448
+  },
+  "herfindahl": 0.0299,
+  "n_efectivo": 33.4,
+  "por_lado": {
+   "L": {
+    "n": 20,
+    "total": -13.713,
+    "medio": -0.6856
+   },
+   "S": {
+    "n": 23,
+    "total": 7.693,
+    "medio": 0.3345
+   }
+  },
+  "por_regimen": {
+   "desconocido": {
+    "n": 43,
+    "total": -6.02,
+    "medio": -0.14
+   }
+  },
+  "por_moneda": {
+   "AAVE": {
+    "n": 1,
+    "total": 1.057,
+    "medio": 1.057
+   },
+   "AERO": {
+    "n": 1,
+    "total": 0.805,
+    "medio": 0.805
+   },
+   "ARB": {
+    "n": 1,
+    "total": 1.464,
+    "medio": 1.464
+   },
+   "CRV": {
+    "n": 1,
+    "total": 0.68,
+    "medio": 0.68
+   },
+   "ENA": {
+    "n": 2,
+    "total": 0.959,
+    "medio": 0.4795
+   },
+   "ETH": {
+    "n": 1,
+    "total": -1.148,
+    "medio": -1.148
+   },
+   "ETHFI": {
+    "n": 1,
+    "total": -1.082,
+    "medio": -1.082
+   },
+   "FARTCOIN": {
+    "n": 2,
+    "total": -1.219,
+    "medio": -0.6095
+   },
+   "HYPE": {
+    "n": 3,
+    "total": 0.712,
+    "medio": 0.2373
+   },
+   "LIT": {
+    "n": 1,
+    "total": -1.028,
+    "medio": -1.028
+   },
+   "NEAR": {
+    "n": 2,
+    "total": -1.068,
+    "medio": -0.534
+   },
+   "PAXG": {
+    "n": 3,
+    "total": -0.788,
+    "medio": -0.2627
+   },
+   "PUMP": {
+    "n": 2,
+    "total": -2.038,
+    "medio": -1.019
+   },
+   "SKY": {
+    "n": 1,
+    "total": 0.29,
+    "medio": 0.29
+   },
+   "SOL": {
+    "n": 1,
+    "total": 0.834,
+    "medio": 0.834
+   },
+   "STRK": {
+    "n": 1,
+    "total": -1.009,
+    "medio": -1.009
+   },
+   "TRX": {
+    "n": 2,
+    "total": -1.019,
+    "medio": -0.5095
+   },
+   "UNI": {
+    "n": 2,
+    "total": 1.506,
+    "medio": 0.753
+   },
+   "VVV": {
+    "n": 1,
+    "total": -1.005,
+    "medio": -1.005
+   },
+   "WLD": {
+    "n": 2,
+    "total": -1.533,
+    "medio": -0.7665
+   },
+   "WLFI": {
+    "n": 1,
+    "total": -1.006,
+    "medio": -1.006
+   },
+   "XMR": {
+    "n": 2,
+    "total": -1.144,
+    "medio": -0.572
+   },
+   "XRP": {
+    "n": 1,
+    "total": 1.732,
+    "medio": 1.732
+   },
+   "ZEC": {
+    "n": 3,
+    "total": 1.467,
+    "medio": 0.489
+   },
+   "ZRO": {
+    "n": 1,
+    "total": -1.071,
+    "medio": -1.071
+   },
+   "kBONK": {
+    "n": 1,
+    "total": -0.031,
+    "medio": -0.031
+   },
+   "kPEPE": {
+    "n": 3,
+    "total": -1.337,
+    "medio": -0.4457
+   }
+  },
+  "por_estrategia": {
+   "ballenas_1h": {
+    "n": 2,
+    "total": 3.109,
+    "medio": 1.5545
+   },
+   "cartera_funding_4h": {
+    "n": 3,
+    "total": -2.042,
+    "medio": -0.6807
+   },
+   "fuerza_1h": {
+    "n": 4,
+    "total": -4.297,
+    "medio": -1.0743
+   },
+   "funding_1h": {
+    "n": 2,
+    "total": -0.208,
+    "medio": -0.104
+   },
+   "momentum_4h": {
+    "n": 4,
+    "total": 5.387,
+    "medio": 1.3467
+   },
+   "retroceso_1h": {
+    "n": 4,
+    "total": -0.639,
+    "medio": -0.1598
+   },
+   "retroceso_4h": {
+    "n": 3,
+    "total": -3.047,
+    "medio": -1.0157
+   },
+   "ruptura_1h": {
+    "n": 8,
+    "total": -6.355,
+    "medio": -0.7944
+   },
+   "ruptura_4h": {
+    "n": 13,
+    "total": 2.072,
+    "medio": 0.1594
+   }
+  },
+  "por_mes": {
+   "2026-10": {
+    "n": 11,
+    "total": -9.166,
+    "medio": -0.8333
+   },
+   "2026-11": {
+    "n": 32,
+    "total": 3.146,
+    "medio": 0.0983
+   }
+  },
+  "depende_de_una": false
+ },
+ "presupuesto": [
+  {
+   "recurso": "experimentos_activos",
+   "limite": 3,
+   "consumo": 4,
+   "estado": "EXCEDIDO: requiere decisión de Roberto",
+   "detalle": "laboratorio_semanal, hipotesis:carry_realista, hipotesis:ruptura_4h_regimen, carry"
+  },
+  {
+   "recurso": "laboratorio_min_semana",
+   "limite": 240,
+   "consumo": 355.1,
+   "estado": "EXCEDIDO: requiere decisión de Roberto",
+   "detalle": "última ejecución del laboratorio semanal"
+  },
+  {
+   "recurso": "horas_roberto_mes",
+   "limite": 4,
+   "consumo": null,
+   "estado": "no medido",
+   "detalle": "no se mide todavía"
+  },
+  {
+   "recurso": "capital_real_usd",
+   "limite": 0,
+   "consumo": 0,
+   "estado": "dentro",
+   "detalle": "cerrojo de investigación puesto"
+  }
+ ],
+ "cuadro": {
+  "desde": 1793524529.68801,
+  "hasta": 1796116529.68801,
+  "cifras": {
+   "operaciones_cerradas": {
+    "valor": 35,
+    "fuente": "ledger (principal, FILL_REALISTA)"
+   },
+   "pnl_neto_usd": {
+    "valor": 29.81,
+    "fuente": "ledger"
+   },
+   "r_medio": {
+    "valor": 0.1037,
+    "fuente": "ledger"
+   },
+   "ic95_r_medio": {
+    "valor": [
+     -0.286823,
+     0.53429
+    ],
+    "fuente": "bootstrap (referencias.ic_bootstrap)"
+   },
+   "caida_max_r": {
+    "valor": 6.742069,
+    "fuente": "ledger"
+   },
+   "costes_sobre_bruto": {
+    "valor": 0.0092,
+    "fuente": "ledger (comisiones / |PnL bruto|)"
+   },
+   "n_efectivo": {
+    "valor": 24.65,
+    "fuente": "referencias.concentracion"
+   },
+   "depende_de_una_operacion": {
+    "valor": false,
+    "fuente": "referencias.concentracion"
+   },
+   "error_ejecucion_pct": {
+    "valor": {
+     "p50": null,
+     "p90": null,
+     "p99": null
+    },
+    "fuente": "ejecucion_publica (fill simulado frente a libro público)"
+   },
+   "uplift_cerebro_r_medio": {
+    "valor": -0.5078,
+    "fuente": "aprendizaje.json (referencias.uplift_cerebro)"
+   },
+   "uplift_cerebro_ic95": {
+    "valor": [
+     -0.705484,
+     -0.317595
+    ],
+    "fuente": "aprendizaje.json"
+   },
+   "carry_evaluaciones": {
+    "valor": {
+     "sin_oportunidad": 5
+    },
+    "fuente": "carry_estado.json"
+   },
+   "carry_cierres": {
+    "valor": 0,
+    "fuente": "carry_estado.json"
+   },
+   "incidentes_activos": {
+    "valor": 0,
+    "fuente": "incidentes.json"
+   },
+   "horas_roberto": {
+    "valor": null,
+    "fuente": "no medido"
+   },
+   "componentes_retirados": {
+    "valor": [
+     "Mesa",
+     "Sónar",
+     "analista IA",
+     "analista_ia.py",
+     "calendario_macro.py",
+     "cartera_funding.py",
+     "coinglass.py",
+     "estrategia:fuerza_1h",
+     "estrategia:fuerza_4h",
+     "estrategia:funding_1h",
+     "estrategia:funding_4h",
+     "estrategia:liquidaciones_1h",
+     "estrategia:momentum_4h",
+     "estrategia:retroceso_1h",
+     "estrategia:retroceso_4h",
+     "estrategia:reversion_1h",
+     "estrategia:reversion_4h",
+     "estrategia:ruptura_1h",
+     "panel clásico"
+    ],
+    "fuente": "supervisor.ARCHIVADOS + estados_estrategia.ARCHIVADAS + P09"
+   },
+   "presupuesto": {
+    "valor": [
+     {
+      "recurso": "experimentos_activos",
+      "limite": 3,
+      "consumo": 4,
+      "estado": "EXCEDIDO: requiere decisión de Roberto",
+      "detalle": "laboratorio_semanal, hipotesis:carry_realista, hipotesis:ruptura_4h_regimen, carry"
+     },
+     {
+      "recurso": "laboratorio_min_semana",
+      "limite": 240,
+      "consumo": 355.1,
+      "estado": "EXCEDIDO: requiere decisión de Roberto",
+      "detalle": "última ejecución del laboratorio semanal"
+     },
+     {
+      "recurso": "horas_roberto_mes",
+      "limite": 4,
+      "consumo": null,
+      "estado": "no medido",
+      "detalle": "no se mide todavía"
+     },
+     {
+      "recurso": "capital_real_usd",
+      "limite": 0,
+      "consumo": 0,
+      "estado": "dentro",
+      "detalle": "cerrojo de investigación puesto"
+     }
+    ],
+    "fuente": "experimentos.medir_presupuesto"
+   }
+  },
+  "nota": "sin puntuación compuesta: cada cifra se lee por separado, con su fuente"
+ }
+}

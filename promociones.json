@@ -1174,6 +1174,38 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "paper",
+          "huella": "4c48dad3046d6247c8a3",
+          "run_id": "op-20261126160220-6f8b7a",
+          "ts": "2026-12-01T16:02:47Z",
+          "resumen": {
+            "r_neto": 1.6758749290030133,
+            "r_bruto": 1.7884938902021457,
+            "pnl_neto": 6.196279410000001,
+            "datos_fills": "reales",
+            "ordenes_sin_confirmar": false,
+            "conciliacion_ok": true
+          },
+          "valida": true,
+          "motivo_invalida": null
+        },
+        {
+          "tipo": "paper",
+          "huella": "dee046dca341d19adba8",
+          "run_id": "op-20261203081359-2671de",
+          "ts": "2026-12-06T03:09:47Z",
+          "resumen": {
+            "r_neto": 0.017317210465134784,
+            "r_bruto": 0.006196754725393713,
+            "pnl_neto": 0.02175007,
+            "datos_fills": "reales",
+            "ordenes_sin_confirmar": false,
+            "conciliacion_ok": true
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
       "historial": [],
@@ -1312,6 +1344,42 @@
           "caida_max_r": 1.029016538952745,
           "primera_ts": 1795633656.2650816,
           "ultima_ts": 1795633656.2650816
+        },
+        "paper:4c48dad3046d6247c8a3": {
+          "n": 1,
+          "suma_r": 1.6758749290030133,
+          "suma_r2": 2.8085567776608547,
+          "ganadoras": 1,
+          "invalidas": 0,
+          "suma_pnl": 6.196279410000001,
+          "suma_coste_r": 0.1126189611991324,
+          "n_coste": 1,
+          "curva_r": 1.6758749290030133,
+          "pico_r": 1.6758749290030133,
+          "caida_max_r": 0.0,
+          "primera_ts": 1796140967.787342,
+          "ultima_ts": 1796140967.787342,
+          "dias": [
+            "2026-12-01"
+          ]
+        },
+        "paper:dee046dca341d19adba8": {
+          "n": 1,
+          "suma_r": 0.017317210465134784,
+          "suma_r2": 0.0002998857782937737,
+          "ganadoras": 1,
+          "invalidas": 0,
+          "suma_pnl": 0.02175007,
+          "suma_coste_r": -0.011120455739741072,
+          "n_coste": 1,
+          "curva_r": 0.017317210465134784,
+          "pico_r": 0.017317210465134784,
+          "caida_max_r": 0.0,
+          "primera_ts": 1796526587.5797627,
+          "ultima_ts": 1796526587.5797627,
+          "dias": [
+            "2026-12-06"
+          ]
         }
       }
     },
@@ -1927,9 +1995,79 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "paper",
+          "huella": "a60b5a9e1b6b2af024d8",
+          "run_id": "op-20261119040327-144a06",
+          "ts": "2026-12-03T00:04:20Z",
+          "resumen": {
+            "r_neto": 1.0972834235062718,
+            "r_bruto": 1.1135885570046231,
+            "pnl_neto": 1.12154436,
+            "datos_fills": "reales",
+            "ordenes_sin_confirmar": false,
+            "conciliacion_ok": true
+          },
+          "valida": true,
+          "motivo_invalida": null
+        },
+        {
+          "tipo": "paper",
+          "huella": "9eedf771bf1da7bed449",
+          "run_id": "op-20261217040323-c4982c",
+          "ts": "2026-12-17T21:44:19Z",
+          "resumen": {
+            "r_neto": -0.003375789755562808,
+            "r_bruto": 0.005615109749872385,
+            "pnl_neto": -0.008068069999999998,
+            "datos_fills": "reales",
+            "ordenes_sin_confirmar": false,
+            "conciliacion_ok": true
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
-      "historial": []
+      "historial": [],
+      "acumulado": {
+        "paper:a60b5a9e1b6b2af024d8": {
+          "n": 1,
+          "suma_r": 1.0972834235062718,
+          "suma_r2": 1.2040309115016443,
+          "ganadoras": 1,
+          "invalidas": 0,
+          "suma_pnl": 1.12154436,
+          "suma_coste_r": 0.016305133498351276,
+          "n_coste": 1,
+          "curva_r": 1.0972834235062718,
+          "pico_r": 1.0972834235062718,
+          "caida_max_r": 0.0,
+          "primera_ts": 1796256260.787929,
+          "ultima_ts": 1796256260.787929,
+          "dias": [
+            "2026-12-03"
+          ]
+        },
+        "paper:9eedf771bf1da7bed449": {
+          "n": 1,
+          "suma_r": -0.003375789755562808,
+          "suma_r2": 1.1395956473762804e-05,
+          "ganadoras": 0,
+          "invalidas": 0,
+          "suma_pnl": -0.008068069999999998,
+          "suma_coste_r": 0.008990899505435194,
+          "n_coste": 1,
+          "curva_r": -0.003375789755562808,
+          "pico_r": 0.0,
+          "caida_max_r": 0.003375789755562808,
+          "primera_ts": 1797543859.7791228,
+          "ultima_ts": 1797543859.7791228,
+          "dias": [
+            "2026-12-17"
+          ]
+        }
+      }
     },
     "momentum_4h": {
       "etapa": "investigacion",
@@ -2125,6 +2263,22 @@
           },
           "valida": true,
           "motivo_invalida": null
+        },
+        {
+          "tipo": "paper",
+          "huella": "fefa9a47fb4a3bd4d90a",
+          "run_id": "op-20261126040321-87ca08",
+          "ts": "2026-12-03T00:03:55Z",
+          "resumen": {
+            "r_neto": -0.4452134096433731,
+            "r_bruto": -0.44939844302901566,
+            "pnl_neto": -1.44689906,
+            "datos_fills": "reales",
+            "ordenes_sin_confirmar": false,
+            "conciliacion_ok": true
+          },
+          "valida": true,
+          "motivo_invalida": null
         }
       ],
       "historial": [],
@@ -2173,6 +2327,24 @@
           "caida_max_r": 0.0,
           "primera_ts": 1795046660.4096274,
           "ultima_ts": 1795046683.8267884
+        },
+        "paper:fefa9a47fb4a3bd4d90a": {
+          "n": 1,
+          "suma_r": -0.4452134096433731,
+          "suma_r2": 0.19821498012627792,
+          "ganadoras": 0,
+          "invalidas": 0,
+          "suma_pnl": -1.44689906,
+          "suma_coste_r": -0.004185033385642578,
+          "n_coste": 1,
+          "curva_r": -0.4452134096433731,
+          "pico_r": 0.0,
+          "caida_max_r": 0.4452134096433731,
+          "primera_ts": 1796256235.6578777,
+          "ultima_ts": 1796256235.6578777,
+          "dias": [
+            "2026-12-03"
+          ]
         }
       }
     },

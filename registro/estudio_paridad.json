@@ -1,20 +1,108 @@
 {
  "estudio": "paridad_simulado_laboratorio",
- "operaciones_cerradas": 27,
- "comparables_A": 27,
- "comparables_B": 26,
+ "operaciones_cerradas": 50,
+ "comparables_A": 38,
+ "comparables_B": 38,
+ "con_salida_de_la_operacion": 0,
  "A_salida": {
-  "diferencia_media_r": 0.055,
-  "diferencia_abs_media_r": 0.08,
-  "misma_causa_de_cierre_pct": 70.4
+  "diferencia_media_r": 0.031,
+  "diferencia_abs_media_r": 0.07,
+  "diferencia": {
+   "n": 38,
+   "media": 0.031,
+   "ic95": [
+    -0.015,
+    0.077
+   ]
+  },
+  "misma_causa_de_cierre_pct": 97.4,
+  "causa_normalizada": true
  },
  "B_entrada_laboratorio": {
-  "diferencia_media_r": 0.05,
-  "diferencia_abs_media_r": 0.065
+  "diferencia_media_r": 0.031,
+  "diferencia_abs_media_r": 0.05,
+  "diferencia": {
+   "n": 38,
+   "media": 0.031,
+   "ic95": [
+    -0.009,
+    0.071
+   ]
+  }
+ },
+ "por_causa": {
+  "stop-loss": {
+   "n": 19,
+   "r_vivo_medio": -1.094,
+   "r_reproduccion_media": -1.023,
+   "diferencia_A_menos_vivo": {
+    "n": 19,
+    "media": 0.071,
+    "ic95": [
+     -0.002,
+     0.143
+    ]
+   }
+  },
+  "tiempo máximo": {
+   "n": 14,
+   "r_vivo_medio": 0.829,
+   "r_reproduccion_media": 0.816,
+   "diferencia_A_menos_vivo": {
+    "n": 14,
+    "media": -0.013,
+    "ic95": [
+     -0.085,
+     0.059
+    ]
+   }
+  },
+  "stop sin pérdidas": {
+   "n": 5,
+   "r_vivo_medio": -0.005,
+   "r_reproduccion_media": -0.002,
+   "diferencia_A_menos_vivo": {
+    "n": 5,
+    "media": 0.004,
+    "ic95": [
+     -0.015,
+     0.022
+    ]
+   }
+  }
+ },
+ "ampliadas": {
+  "n": 5,
+  "diferencia_sin_ampliacion": {
+   "n": 4,
+   "media": -0.383,
+   "ic95": [
+    -1.016,
+    0.251
+   ]
+  },
+  "nota": "fuera de la comparación principal: se comparan con su resultado SIN ampliación (estimado; el funding de la parte añadida no se separa)"
  },
  "criterio": "≥ 30 comparables y |diferencia media A| < 0.1 R",
- "veredicto": "sin muestra suficiente para concluir",
+ "veredicto": "paridad aceptable",
  "filas": [
+  {
+   "trade_id": "op-20261023120105-55b133",
+   "moneda": "kPEPE",
+   "lado": "L",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "registro huérfano: la operación ya no existe en el bot (sus órdenes se cancelaron sin cierre)",
+   "r_vivo": null,
+   "r_vivo_sin_funding": null,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": -1.01,
+   "causa_A": "stop-loss",
+   "r_B": -1.014,
+   "causa_B": "stop-loss",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
   {
    "trade_id": "op-20261023120105-36f9d8",
    "moneda": "kPEPE",
@@ -24,10 +112,12 @@
    "r_vivo": -1.6635690133653622,
    "r_vivo_sin_funding": -1.6626765258500493,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.017,
    "causa_A": "stop-loss",
    "r_B": -1.024,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -39,10 +129,12 @@
    "r_vivo": -1.0236031012942681,
    "r_vivo_sin_funding": -1.0286995844760989,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.009,
    "causa_A": "stop-loss",
    "r_B": -1.012,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -54,10 +146,12 @@
    "r_vivo": -1.1477221442661576,
    "r_vivo_sin_funding": -1.1513859231692143,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.042,
    "causa_A": "stop-loss",
    "r_B": -1.057,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -69,10 +163,12 @@
    "r_vivo": -0.06322621164962208,
    "r_vivo_sin_funding": -0.05991737068326666,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -0.166,
    "causa_A": "tiempo máximo",
    "r_B": -0.072,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -84,10 +180,12 @@
    "r_vivo": -1.0258537628495916,
    "r_vivo_sin_funding": -1.0261249599046864,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.022,
    "causa_A": "stop-loss",
    "r_B": -1.022,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -99,10 +197,12 @@
    "r_vivo": -1.0752425029183235,
    "r_vivo_sin_funding": -1.0577305478404342,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.028,
    "causa_A": "stop-loss",
    "r_B": -1.028,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -114,10 +214,12 @@
    "r_vivo": -1.0053313079532267,
    "r_vivo_sin_funding": -1.0104386228346487,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.011,
    "causa_A": "stop-loss",
    "r_B": -1.015,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -129,10 +231,12 @@
    "r_vivo": 0.016676064419120017,
    "r_vivo_sin_funding": 0.019013137068692672,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -0.003,
    "causa_A": "stop sin pérdidas",
    "r_B": -0.001,
    "causa_B": "stop sin pérdidas",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -144,10 +248,12 @@
    "r_vivo": -0.14472451164903619,
    "r_vivo_sin_funding": -0.1411989937126125,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": 0.001,
    "causa_A": "tiempo máximo",
    "r_B": -0.157,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -159,10 +265,12 @@
    "r_vivo": 0.8339172200850387,
    "r_vivo_sin_funding": 0.8103077546061968,
    "exploracion_amplia": false,
-   "r_A": 0.755,
-   "causa_A": "tiempo máximo",
+   "ampliada": false,
+   "r_A": 0.444,
+   "causa_A": "stop sin pérdidas",
    "r_B": 0.8,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -174,10 +282,12 @@
    "r_vivo": -1.0414868417892675,
    "r_vivo_sin_funding": -1.0107998674332488,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.016,
    "causa_A": "stop-loss",
    "r_B": -1.016,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -189,10 +299,12 @@
    "r_vivo": -0.9919348139782895,
    "r_vivo_sin_funding": -1.0438175753393115,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.042,
    "causa_A": "stop-loss",
    "r_B": -1.042,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -204,10 +316,12 @@
    "r_vivo": 0.680150486927161,
    "r_vivo_sin_funding": 0.6794427741414285,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": 0.539,
    "causa_A": "tiempo máximo",
    "r_B": 0.694,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -219,10 +333,12 @@
    "r_vivo": -0.02703373664223262,
    "r_vivo_sin_funding": 0.0024218159694623506,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -0.002,
    "causa_A": "stop sin pérdidas",
-   "r_B": null,
-   "causa_B": null,
+   "r_B": -0.0,
+   "causa_B": "stop sin pérdidas",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -234,10 +350,12 @@
    "r_vivo": -1.0279603916180002,
    "r_vivo_sin_funding": -1.0285789533951673,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.009,
    "causa_A": "stop-loss",
    "r_B": -1.013,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -249,10 +367,12 @@
    "r_vivo": -0.0688663712893222,
    "r_vivo_sin_funding": -0.038949441244523264,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -0.003,
    "causa_A": "stop sin pérdidas",
    "r_B": 0.189,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -264,10 +384,12 @@
    "r_vivo": -1.0239044619569506,
    "r_vivo_sin_funding": -1.0228552231911625,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.017,
    "causa_A": "stop-loss",
    "r_B": -1.024,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -279,10 +401,12 @@
    "r_vivo": -1.0136476306934061,
    "r_vivo_sin_funding": -1.0147023956763008,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.011,
    "causa_A": "stop-loss",
    "r_B": -1.015,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -294,10 +418,12 @@
    "r_vivo": -1.3878079641945866,
    "r_vivo_sin_funding": -1.3859586579814958,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.025,
    "causa_A": "stop-loss",
    "r_B": -1.025,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -309,10 +435,12 @@
    "r_vivo": -0.016967130574748718,
    "r_vivo_sin_funding": -0.009221890703517574,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -0.0,
    "causa_A": "stop sin pérdidas",
    "r_B": -0.0,
    "causa_B": "stop sin pérdidas",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -324,10 +452,12 @@
    "r_vivo": -1.0620067431192681,
    "r_vivo_sin_funding": -1.049796636085629,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.016,
    "causa_A": "stop-loss",
    "r_B": -1.022,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -339,10 +469,12 @@
    "r_vivo": -1.1138743470482986,
    "r_vivo_sin_funding": -1.0809481216457941,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.058,
    "causa_A": "stop-loss",
    "r_B": -1.08,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -354,10 +486,12 @@
    "r_vivo": 1.0572785910159312,
    "r_vivo_sin_funding": 1.0526713893967095,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": 1.137,
    "causa_A": "tiempo máximo",
    "r_B": 1.051,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -369,10 +503,12 @@
    "r_vivo": -0.19314123918282944,
    "r_vivo_sin_funding": -0.19704806214040665,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -0.182,
    "causa_A": "tiempo máximo",
    "r_B": -0.223,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -384,10 +520,12 @@
    "r_vivo": 0.8052763976538233,
    "r_vivo_sin_funding": 0.7836763321288603,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": 1.007,
    "causa_A": "tiempo máximo",
    "r_B": 0.716,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -399,10 +537,46 @@
    "r_vivo": 1.7322243234850496,
    "r_vivo_sin_funding": 1.7255310087836033,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": 1.725,
    "causa_A": "tiempo máximo",
    "r_B": 1.691,
    "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261112000249-5fc153",
+   "moneda": "kPEPE",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "tiempo máximo (120 h)",
+   "r_vivo": 1.3510708420240867,
+   "r_vivo_sin_funding": 1.3520885975109977,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": 1.351,
+   "causa_A": "tiempo máximo",
+   "r_B": 1.327,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261112000251-84da06",
+   "moneda": "ARB",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "tiempo máximo (120 h)",
+   "r_vivo": 1.464264036006358,
+   "r_vivo_sin_funding": 1.4672778486832843,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": 1.456,
+   "causa_A": "tiempo máximo",
+   "r_B": 1.431,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
    "motivo": null
   },
   {
@@ -414,11 +588,354 @@
    "r_vivo": -1.0819808997891747,
    "r_vivo_sin_funding": -1.0813949440049537,
    "exploracion_amplia": false,
+   "ampliada": false,
    "r_A": -1.019,
    "causa_A": "stop-loss",
    "r_B": -1.026,
    "causa_B": "stop-loss",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261112040312-56bc49",
+   "moneda": "ENA",
+   "lado": "S",
+   "estrategia": "momentum_4h",
+   "causa_vivo": "tiempo máximo (164 h)",
+   "r_vivo": 1.9733272086929703,
+   "r_vivo_sin_funding": 1.975835234278667,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": 1.969,
+   "causa_A": "tiempo máximo",
+   "r_B": 1.972,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261112040309-2497cf",
+   "moneda": "UNI",
+   "lado": "S",
+   "estrategia": "momentum_4h",
+   "causa_vivo": "tiempo máximo (164 h)",
+   "r_vivo": 1.5228630003329395,
+   "r_vivo_sin_funding": 1.5315568893656908,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": 1.549,
+   "causa_A": "tiempo máximo",
+   "r_B": 1.525,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261118160214-ebaab4",
+   "moneda": "PAXG",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "objetivo o stop dinámico",
+   "r_vivo": 1.534835018726585,
+   "r_vivo_sin_funding": 1.5322201414897976,
+   "exploracion_amplia": true,
+   "ampliada": true,
+   "r_A": 1.499,
+   "causa_A": "stop dinámico",
+   "r_B": 1.546,
+   "causa_B": "stop dinámico",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261119040327-144a06",
+   "moneda": "BNB",
+   "lado": "S",
+   "estrategia": "fuerza_4h",
+   "causa_vivo": "tiempo máximo (332 h)",
+   "r_vivo": 1.0972834235062718,
+   "r_vivo_sin_funding": 1.0992936181037223,
+   "exploracion_amplia": true,
+   "ampliada": false,
+   "r_A": 1.036,
+   "causa_A": "tiempo máximo",
+   "r_B": 1.038,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261119183742-a7ea94",
+   "moneda": "HYPE",
+   "lado": "S",
+   "estrategia": "ballenas_1h",
+   "causa_vivo": "objetivo o stop dinámico",
+   "r_vivo": 2.4789100790513823,
+   "r_vivo_sin_funding": 2.4798800360585247,
+   "exploracion_amplia": true,
+   "ampliada": true,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia ballenas_1h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261119225043-d76a8e",
+   "moneda": "ZEC",
+   "lado": "S",
+   "estrategia": "ballenas_1h",
+   "causa_vivo": "tiempo máximo (8 h)",
+   "r_vivo": 1.3725616597510362,
+   "r_vivo_sin_funding": 1.3689356846473015,
+   "exploracion_amplia": true,
+   "ampliada": false,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia ballenas_1h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261121040317-153fc0",
+   "moneda": "STRK",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "stop-loss",
+   "r_vivo": -1.0090045666243264,
+   "r_vivo_sin_funding": -1.008119080543197,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": -1.01,
+   "causa_A": "stop-loss",
+   "r_B": -1.01,
+   "causa_B": "stop-loss",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261123000106-e21fc0",
+   "moneda": "VVV",
+   "lado": "S",
+   "estrategia": "cartera_funding_4h",
+   "causa_vivo": "stop-loss",
+   "r_vivo": -1.004690084342299,
+   "r_vivo_sin_funding": -1.0129937085639251,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia cartera_funding_4h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261123000106-768af1",
+   "moneda": "kBONK",
+   "lado": "L",
+   "estrategia": "cartera_funding_4h",
+   "causa_vivo": "tiempo máximo (168 h)",
+   "r_vivo": -0.030910066344107354,
+   "r_vivo_sin_funding": -0.04781665249876968,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia cartera_funding_4h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261123130132-ccb50a",
+   "moneda": "SKY",
+   "lado": "S",
+   "estrategia": "retroceso_1h",
+   "causa_vivo": "stop sin pérdidas",
+   "r_vivo": -0.3813241196565657,
+   "r_vivo_sin_funding": -0.3813241196565657,
+   "exploracion_amplia": true,
+   "ampliada": true,
+   "r_A": -1.017,
+   "causa_A": "stop-loss",
+   "r_B": 0.493,
+   "causa_B": "stop sin pérdidas",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261123140159-adcbf2",
+   "moneda": "ZEC",
+   "lado": "L",
+   "estrategia": "retroceso_1h",
+   "causa_vivo": "objetivo o stop dinámico",
+   "r_vivo": 1.0767740835464603,
+   "r_vivo_sin_funding": 1.0767740835464603,
+   "exploracion_amplia": true,
+   "ampliada": true,
+   "r_A": 0.83,
+   "causa_A": "stop dinámico",
+   "r_B": 0.489,
+   "causa_B": "stop sin pérdidas",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261123150145-6c01c9",
+   "moneda": "PUMP",
+   "lado": "L",
+   "estrategia": "retroceso_1h",
+   "causa_vivo": "stop-loss",
+   "r_vivo": -1.014491993067134,
+   "r_vivo_sin_funding": -1.0174179172989894,
+   "exploracion_amplia": true,
+   "ampliada": false,
+   "r_A": -1.024,
+   "causa_A": "stop-loss",
+   "r_B": -1.033,
+   "causa_B": "stop-loss",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261123150152-0ea92e",
+   "moneda": "ZRO",
+   "lado": "L",
+   "estrategia": "retroceso_1h",
+   "causa_vivo": "stop-loss",
+   "r_vivo": -1.0707208866453428,
+   "r_vivo_sin_funding": -1.070294382247102,
+   "exploracion_amplia": true,
+   "ampliada": false,
+   "r_A": -1.038,
+   "causa_A": "stop-loss",
+   "r_B": -1.038,
+   "causa_B": "stop-loss",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261125160201-d07196",
+   "moneda": "PAXG",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "stop-loss",
+   "r_vivo": -1.029016538952745,
+   "r_vivo_sin_funding": -1.0298148148148139,
+   "exploracion_amplia": true,
+   "ampliada": false,
+   "r_A": -1.027,
+   "causa_A": "stop-loss",
+   "r_B": -1.036,
+   "causa_B": "stop-loss",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261126040321-87ca08",
+   "moneda": "PAXG",
+   "lado": "S",
+   "estrategia": "momentum_4h",
+   "causa_vivo": "tiempo máximo (164 h)",
+   "r_vivo": -0.4452134096433731,
+   "r_vivo_sin_funding": -0.47235268777500783,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": -0.438,
+   "causa_A": "tiempo máximo",
+   "r_B": -0.463,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261126160220-6f8b7a",
+   "moneda": "XMR",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "tiempo máximo (120 h)",
+   "r_vivo": 1.6758749290030133,
+   "r_vivo_sin_funding": 1.7776550168499519,
+   "exploracion_amplia": false,
+   "ampliada": true,
+   "r_A": 1.488,
+   "causa_A": "tiempo máximo",
+   "r_B": 1.517,
+   "causa_B": "tiempo máximo",
+   "salida_de": "configuracion",
+   "motivo": null
+  },
+  {
+   "trade_id": "op-20261130000129-5c8b80",
+   "moneda": "WLFI",
+   "lado": "L",
+   "estrategia": "cartera_funding_4h",
+   "causa_vivo": "stop-loss",
+   "r_vivo": -1.006314211295908,
+   "r_vivo_sin_funding": -1.0107136900434124,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia cartera_funding_4h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261130000129-34ad5e",
+   "moneda": "TRUMP",
+   "lado": "L",
+   "estrategia": "cartera_funding_4h",
+   "causa_vivo": "tiempo máximo (169 h)",
+   "r_vivo": 0.3910867918246704,
+   "r_vivo_sin_funding": 0.2740680140640351,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia cartera_funding_4h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261130000130-039334",
+   "moneda": "PONS",
+   "lado": "S",
+   "estrategia": "cartera_funding_4h",
+   "causa_vivo": "tiempo máximo (169 h)",
+   "r_vivo": 1.7728103245326998,
+   "r_vivo_sin_funding": 1.7534526347298143,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": null,
+   "causa_A": null,
+   "r_B": null,
+   "causa_B": null,
+   "salida_de": null,
+   "motivo": "estrategia cartera_funding_4h sin módulo reproducible"
+  },
+  {
+   "trade_id": "op-20261203081359-2671de",
+   "moneda": "HYPE",
+   "lado": "S",
+   "estrategia": "ruptura_4h",
+   "causa_vivo": "stop sin pérdidas",
+   "r_vivo": 0.017317210465134784,
+   "r_vivo_sin_funding": -0.0002436344527779109,
+   "exploracion_amplia": false,
+   "ampliada": false,
+   "r_A": -0.001,
+   "causa_A": "stop sin pérdidas",
+   "r_B": -0.0,
+   "causa_B": "stop sin pérdidas",
+   "salida_de": "configuracion",
    "motivo": null
   }
- ]
+ ],
+ "generado": "2026-12-14T17:57:31+00:00"
 }

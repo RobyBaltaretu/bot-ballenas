@@ -1,0 +1,59 @@
+Eligiendo las monedas más líquidas...
+  BTC, ETH, HYPE, SOL, ZEC, NEAR, XRP, XMR, AAVE, MON, LIT, PUMP, UNI, DOGE, INIT, VVV, ENA, PONS, LTC, TRUMP, STRK, kPEPE, WLFI, BNB, FARTCOIN, WLD, ADA, ETC, JUP, CFX, SUI, XPL, AVAX, TAO, WIF, kBONK
+Descargando velas de 1 h y 4 h y funding (la primera vez tarda unos minutos)...
+  Historia ampliada con datos públicos de binance y bybit (6 años en 4 h, 4 en 1 h; Hyperliquid manda donde tiene datos)
+  [1/36] BTC · +8149 velas 4 h y +30065 de 1 h de binance
+  [2/36] ETH · +8149 velas 4 h y +30065 de 1 h de binance
+  [3/36] HYPE · +0 velas 4 h y +8497 de 1 h de binance
+  [4/36] SOL · +8149 velas 4 h y +30065 de 1 h de binance
+  [5/36] ZEC · +9526 velas 4 h y +30065 de 1 h de binance
+  [6/36] NEAR · +8149 velas 4 h y +30065 de 1 h de binance
+  [7/36] XRP · +8149 velas 4 h y +30065 de 1 h de binance
+  [8/36] XMR · +10155 velas 4 h y +30065 de 1 h de binance
+  [9/36] AAVE · +8149 velas 4 h y +30065 de 1 h de binance
+  [10/36] MON · +0 velas 4 h y +5308 de 1 h de binance
+  [11/36] LIT · +0 velas 4 h y +3522 de 1 h de binance
+  [12/36] PUMP · +0 velas 4 h y +7516 de 1 h de binance
+  [13/36] UNI · +8149 velas 4 h y +30065 de 1 h de binance
+  [14/36] DOGE · +8149 velas 4 h y +30065 de 1 h de binance
+  [15/36] INIT · +0 velas 4 h y +9557 de 1 h de binance
+  [16/36] VVV · +0 velas 4 h y +11403 de 1 h de binance
+  [17/36] ENA · +912 velas 4 h y +18647 de 1 h de binance
+  [18/36] PONS · +0 velas 4 h y +0 de 1 h de binance
+  [19/36] LTC · +8149 velas 4 h y +30065 de 1 h de binance
+  [20/36] TRUMP · +0 velas 4 h y +11662 de 1 h de binance
+  [21/36] STRK · +1163 velas 4 h y +19650 de 1 h de binance
+  [22/36] kPEPE · +2909 velas 4 h y +26635 de 1 h de binance
+  [23/36] WLFI · +0 velas 4 h y +6459 de 1 h de binance
+  [24/36] BNB · +8149 velas 4 h y +30065 de 1 h de binance
+  [25/36] FARTCOIN · +0 velas 4 h y +12353 de 1 h de binance
+  [26/36] WLD · +2430 velas 4 h y +24719 de 1 h de binance
+  [27/36] ADA · +8149 velas 4 h y +30065 de 1 h de binance
+  [28/36] ETC · +8149 velas 4 h y +30065 de 1 h de binance
+  [29/36] JUP · +1283 velas 4 h y +20130 de 1 h de binance
+  [30/36] CFX · +3354 velas 4 h y +28413 de 1 h de binance
+  [31/36] SUI · +2921 velas 4 h y +26683 de 1 h de binance
+  [32/36] XPL · +0 velas 4 h y +6482 de 1 h de binance
+  [33/36] AVAX · +8149 velas 4 h y +30065 de 1 h de binance
+  [34/36] TAO · +858 velas 4 h y +18429 de 1 h de binance
+  [35/36] WIF · +1362 velas 4 h y +20445 de 1 h de binance
+  [36/36] kBONK · +1704 velas 4 h y +21813 de 1 h de binance
+  Velas añadidas desde el archivo propio del bot: 4h: 0, 1h: 0
+  Historia externa aceptada en 36 de 36 monedas.
+  Monedas veteranas (historia completa): AAVE, ADA, AVAX, BNB, BTC, DOGE, ETC, ETH, LTC, NEAR, SOL, UNI, XMR, XRP, ZEC
+  Universo 1h en el tiempo: 0–32 monedas por día, 0 nunca entraron, huella 83d93c775ad4628a
+  Universo 4h en el tiempo: 0–32 monedas por día, 0 nunca entraron, huella e3ad5790ac4be04d
+Traceback (most recent call last):
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\laboratorio.py", line 2561, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\laboratorio.py", line 2010, in main
+    + versiones_datos.guardar(run_id, d, fin_ms))
+      ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\versiones_datos.py", line 43, in guardar
+    funding[m.moneda] = _regs_funding(m.funding)
+                        ~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\rober\Documents\bot-ballenas-v6\bot-ballenas\versiones_datos.py", line 28, in _regs_funding
+    return [{"time": int(round(t * 1000)), "fundingRate": repr(f / 100)} for t, f in zip(serie.t, serie.f)]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+MemoryError

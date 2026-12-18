@@ -1,0 +1,38 @@
+{
+ "ts": 1796083241.175612,
+ "dia": "2026-12-01",
+ "periodo": 3,
+ "periodo_id": "3@1795996800",
+ "hallazgos": [
+  "Últimos 7 días: 4 cerradas, -4.09 $ netos. La peor fue WLFI (cartera_funding_4h): -2.49 $.",
+  "Estrategias que superan el laboratorio de este periodo: 0."
+ ],
+ "ia": {
+  "estado": "ok",
+  "modelo": "openai/gpt-oss-120b",
+  "resumen": "Con menos de 30 operaciones en total no hay evidencia concluyente de ventaja; el carry muestra t positivo pero el R medio en vivo es negativo.",
+  "hallazgos": [
+   {
+    "texto": "R medio de la estrategia cartera_funding_4h en vivo es -0.519",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "t del carry es 7.44 (positivo)",
+    "verificacion": "no_verificado"
+   },
+   {
+    "texto": "n de operaciones en vivo para cartera_funding_4h es 2",
+    "verificacion": "no_verificado"
+   }
+  ],
+  "estrategias": [
+   {
+    "clave": "cartera_funding_4h",
+    "recomendacion": "vigilar",
+    "motivo": "R medio negativo (-0.519) y solo 2 ops en vivo, sin t negativo claro en laboratorio."
+   }
+  ],
+  "correcciones": [],
+  "ideas": []
+ }
+}

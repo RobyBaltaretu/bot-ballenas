@@ -523,29 +523,6 @@ class PanelYRiesgo(Base):
             for palabra in ("testnet", "real", "aprobar", "promocion", "promover", "liga", "wallet"):
                 self.assertNotIn(palabra, cmd.lower(), cmd)
 
-    def test_27b_la_vista_y_la_api_de_la_liga_solo_leen(self):
-        import panel
-        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        # La vista de la liga se retiró del panel el 18/12/2026 (simplificación); la API sigue y solo lee.
-        self.assertFalse(os.path.exists(os.path.join(raiz, "panel_web", "assets", "js", "vistas", "liga.js")))
-        fuente = leer_bytes(os.path.join(raiz, "panel.py")).decode("utf-8")
-        post = fuente[fuente.index("def do_POST"):]
-        self.assertNotIn("/api/liga", post)                   # solo GET
-        self.assertTrue(callable(panel.datos_liga))
-
-    def test_27c_el_panel_lee_la_politica_con_sus_valores_por_defecto(self):
-        import panel
-        from unittest import mock
-        capturado = {}
-
-        def falsa(raiz, cfg, ahora=None):
-            capturado["cfg"] = cfg
-            return {"filas": [], "eventos": []}
-        with mock.patch.object(liga, "tabla_guardada", falsa):
-            panel.datos_liga()
-        pol = capturado["cfg"]["liga"]["politica"]
-        self.assertEqual((pol["id"], pol["version"]), (lp.ID_POLITICA, lp.VERSION_POLITICA))
-        self.assertTrue(capturado["cfg"]["liga"]["autopromocion"])
 
     def test_informe_determinista_sin_ia(self):
         import veredicto

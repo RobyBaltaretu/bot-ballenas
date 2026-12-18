@@ -255,21 +255,6 @@ class Hilo(Base):
         h = cm.HiloCarry(self.raiz)
         self.assertFalse(h.resumen()["vivo"])                               # sin arrancar
 
-    def test_el_panel_muestra_si_el_hilo_esta_vivo(self):
-        import panel
-        self.escribir("carry_estado.json", {"ts": 1, "estado": "activo"})
-        self.escribir("panel_datos.json", {"carry": {"en_bot": True, "vivo": False, "estado": "fallo",
-                                                     "motivo": "no pude tomar carry.lock", "ts": 2, "cuenta": {}}})
-        viejo = panel.AQUI
-        try:
-            panel.AQUI = self.raiz
-            d = panel.datos_carry()
-        finally:
-            panel.AQUI = viejo
-        self.assertEqual(d["estado"], "activo")                             # la última pasada sigue ahí
-        self.assertEqual(d["hilo"], {"en_bot": True, "vivo": False, "estado": "fallo",
-                                     "motivo": "no pude tomar carry.lock", "ts": 2})
-
 
 class EnElBot(unittest.TestCase):
     def falso(self, modo="simulado", **carry):

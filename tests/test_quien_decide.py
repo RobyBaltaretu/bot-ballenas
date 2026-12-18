@@ -7,7 +7,6 @@ import unittest
 
 import bot
 import ledger
-import replica_piloto
 from ledger import Ledger, nuevo_trade_id, opinion_cerebro, via_decision
 from tests.comunes import ConCarpeta
 
@@ -56,11 +55,6 @@ class LaVia(ConCarpeta):
         self.assertEqual(opinion_cerebro(d), "se abstuvo")
         d["cerebro"] = {"abrir": False, "prediccion": -0.1}
         self.assertEqual(opinion_cerebro(d), "no entraría")
-
-    def test_replica_admite_la_via_del_real(self):
-        self.assertIn("configuracion", replica_piloto.VIAS_REAL)
-        self.assertIn("promocion", replica_piloto.VIAS_REAL)
-        self.assertNotIn("liga", replica_piloto.VIAS_REAL)
 
 
 class ElBot(unittest.TestCase):

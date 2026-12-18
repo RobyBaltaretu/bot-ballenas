@@ -105,20 +105,6 @@ class Panel(unittest.TestCase):
         self.assertEqual(cr["funding_minimo_neto_anual_pct"], round(logica.funding_minimo_neto_anual_pct(m.c), 1))
         self.assertEqual(cr["criterio_neto"], logica.CRITERIO_NETO["id"])
 
-    def test_el_panel_lleva_el_laboratorio_de_la_regla(self):
-        ro = {"estado": "no_evaluable", "motivo": "0 ciclos", "criterio": {"funding_minimo_neto_anual_pct": 124.1},
-              "fuera_de_muestra": {"n": 0}, "holdout": {"n": 0}}
-        datos = {"carry_estado.json": {"ts": 1}, "panel_datos.json": {},
-                 "estrategia_elegida.json": {"investigacion": {"carry_realista": {"regla_operada": ro}}}}
-        orig = panel.leer_json
-        panel.leer_json = lambda nombre, defecto=None: datos.get(nombre, defecto)
-        try:
-            d = panel.datos_carry()
-        finally:
-            panel.leer_json = orig
-        self.assertEqual(d["laboratorio"]["estado"], "no_evaluable")
-        self.assertEqual(d["laboratorio"]["criterio"]["funding_minimo_neto_anual_pct"], 124.1)
-
 
 if __name__ == "__main__":
     unittest.main()

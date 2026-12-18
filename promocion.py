@@ -68,15 +68,11 @@ ARCHIVOS_CODIGO = ("senales.py", "estrategia.py", "riesgo.py", "motor.py", "gest
 ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "informe.py", "compat.py",
                        "laboratorio_semanal.py", "investigacion.py", "instancia.py", "feed.py", "estudios.py", "paridad_lab.py",
                        "comprobar.py", "config_panel.py",
-                       # CoinGlass: solo investigación/observación; ninguna ruta de decisión lo usa. Si algún día
-                       # alimenta rasgos, pasa a ARCHIVOS_CODIGO.
-                       "coinglass.py", "diagnostico.py",
+                       "diagnostico.py",
                        # Solo leen y escriben informes; ninguna ruta de decisión los usa.
-                       "veredicto.py", "analista_ia.py",
+                       "veredicto.py",
                        # CP-A13: guarda y lee los datos de cada ejecución del laboratorio; no decide nada.
                        "versiones_datos.py",
-                       # 29/11/2026: réplica del piloto real en el panel; solo mide.
-                       "replica_piloto.py",
                        # CP-A14: conciliación del PnL atribuido frente al valor de la cuenta; solo avisa.
                        "conciliacion_pnl.py",
                        # Hipótesis prerregistradas: solo informe del laboratorio; no activa ni autoriza nada.

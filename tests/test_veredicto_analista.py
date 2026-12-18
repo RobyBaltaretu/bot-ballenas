@@ -5,7 +5,6 @@ import os
 import tempfile
 import unittest
 
-import analista_ia
 import investigacion
 import veredicto as vd
 
@@ -145,227 +144,9 @@ class Periodos(unittest.TestCase):
             self.assertEqual(len(vd.historial_labs(d)), 2)
 
 
-class Respuesta:
-    def __init__(self, contenido, codigo=200):
-        self.status_code, self.contenido = codigo, contenido
-
-    def json(self):
-        return {"choices": [{"message": {"content": self.contenido}}]}
-
-
-class Analista(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.dir = self.tmp.name
-        self.bot = {"ts": DENTRO, "modo": "simulado", "saldo": 230, "posiciones": []}
-        self.ver = vd.evaluar(lab(), [], ahora=DENTRO)
-
-    def clave(self, valor="clave-secreta-prueba"):
-        with open(os.path.join(self.dir, ".env"), "w", encoding="utf-8") as fh:
-            fh.write(f"GROQ_API_KEY={valor}\n")
-
-    def correr(self, post=None, ahora=DENTRO, extra=None):
-        def prohibido(*a, **k):
-            raise AssertionError("no debe llamar a la red")
-        return analista_ia.ejecutar(self.dir, self.bot, [], self.ver, ahora=ahora, post=post or prohibido, extra=extra)
-
-    def test_sin_clave_hay_informe_y_no_llama_a_nadie(self):
-        inf = self.correr()
-        self.assertEqual(inf["ia"]["estado"], "sin_clave")
-        self.assertTrue(inf["hallazgos"])
-        self.assertEqual(analista_ia.ultimo_informe(self.dir)["dia"], inf["dia"])
-
-    def test_un_periodo_nuevo_rehace_el_informe_del_dia(self):
-        inf = self.correr()
-        self.assertEqual(inf["periodo"], 1)
-        clave = analista_ia.clave_periodo(self.ver)
-        self.assertFalse(analista_ia.toca(self.dir, DENTRO, periodo=clave))
-        self.assertTrue(analista_ia.toca(self.dir, DENTRO, periodo="2@0"))   # mismo día, pero ya habla de otro periodo
-        self.assertTrue(analista_ia.toca(self.dir, DENTRO, periodo="1@123"))  # mismo número, otras fechas
-        self.assertIn("en este periodo", " ".join(analista_ia.hallazgos_fijos(
-            self.bot, [], {"en_vivo": {"x_4h": {"n": 5, "r_medio": -0.5}}}, DENTRO)))
-
-    def test_al_poner_la_clave_vuelve_a_tocar_sin_reiniciar(self):
-        self.correr()
-        self.assertFalse(analista_ia.toca(self.dir, DENTRO))
-        self.clave()
-        self.assertTrue(analista_ia.toca(self.dir, DENTRO))
-
-    def test_con_clave_filtra_la_respuesta_y_guarda_ideas_validas(self):
-        self.clave()
-        vistos = {}
-
-        def post(url, **k):
-            vistos.update(k, url=url)
-            return Respuesta(json.dumps({"resumen": "ok", "hallazgos": ["a", 3], "correcciones": ["x"],
-                                         "estrategias": [{"clave": "a_4h", "recomendacion": "retirar", "motivo": "m"},
-                                                         {"clave": "b", "recomendacion": "subir riesgo"}],
-                                         "ideas": [IDEA, {"disparador": {"tipo": "inventado"}}], "orden": "/cerrarbot"}))
-        inf = self.correr(post, ahora=LUNES)
-        self.assertEqual(inf["ia"]["estado"], "ok")
-        self.assertEqual(inf["ia"]["hallazgos"], [{"texto": "a", "verificacion": "no_verificado"}])
-        self.assertEqual([e["clave"] for e in inf["ia"]["estrategias"]], ["a_4h"])
-        self.assertEqual(inf["ia"]["ideas"], [IDEA])
-        self.assertNotIn("orden", inf["ia"])
-        self.assertIn("groq.com", vistos["url"])
-        self.assertNotIn("clave-secreta-prueba", json.dumps(vistos["json"]))
-        ruta = os.path.join(analista_ia.ruta_informes(self.dir), analista_ia.ARCHIVO_IDEAS)
-        self.assertEqual(len(investigacion.ideas_del_analista(set(), ruta)), 1)
-        self.assertFalse(os.path.exists(ruta))
-
-    def test_las_ideas_solo_se_guardan_los_lunes(self):
-        self.clave()
-        post = lambda u, **k: Respuesta(json.dumps({"resumen": "ok", "ideas": [IDEA]}))   # noqa: E731
-        self.assertEqual(analista_ia.datos_para_ia(self.bot, [], self.ver, DENTRO)["ideas_esta_semana"], False)
-        self.assertEqual(self.correr(post)["ia"]["ideas"], [])                              # DENTRO es jueves
-        self.assertFalse(os.path.exists(os.path.join(analista_ia.ruta_informes(self.dir), analista_ia.ARCHIVO_IDEAS)))
-        self.assertTrue(analista_ia.datos_para_ia(self.bot, [], self.ver, LUNES)["ideas_esta_semana"])
-
-    def test_retirar_se_rebaja_sin_base_y_se_respeta_con_ella(self):
-        self.clave()
-        self.ver["en_vivo"] = {"a_4h": {"n": 4, "r_medio": 0.8}, "b_4h": {"n": 6, "r_medio": -0.5}, "d_1h": {"n": 0, "r_medio": None}}
-        recs = [{"clave": c, "recomendacion": "retirar", "motivo": "m"} for c in ("a_4h", "b_4h", "c_1h", "d_1h")]
-        post = lambda u, **k: Respuesta(json.dumps({"estrategias": recs}))                  # noqa: E731
-        lab_filas = [{"clave": "c_1h", "oos_t": -3.1}, {"clave": "d_1h", "oos_t": -0.5}]
-        r = {e["clave"]: e["recomendacion"] for e in self.correr(post, extra={"laboratorio": lab_filas})["ia"]["estrategias"]}
-        self.assertEqual(r, {"a_4h": "vigilar", "b_4h": "retirar", "c_1h": "retirar", "d_1h": "vigilar"})
-
-    def test_un_error_no_filtra_la_clave_y_el_informe_sale(self):
-        self.clave()
-
-        def post(url, **k):
-            raise RuntimeError("fallo con clave-secreta-prueba")
-        inf = self.correr(post)
-        self.assertEqual(inf["ia"]["estado"], "error")
-        self.assertTrue(inf["hallazgos"])
-        with open(os.path.join(analista_ia.ruta_informes(self.dir), f"{inf['dia']}.json"), encoding="utf-8") as fh:
-            self.assertNotIn("clave-secreta-prueba", fh.read())
-
-    def test_tras_un_error_reintenta_al_cabo_de_una_hora(self):
-        self.clave()
-        self.correr(lambda u, **k: Respuesta("{}", 404))
-        self.assertFalse(analista_ia.toca(self.dir, DENTRO + 60))
-        self.assertTrue(analista_ia.toca(self.dir, DENTRO + analista_ia.REINTENTO_TRAS_ERROR))
-
-    def test_error_http_y_json_malo(self):
-        self.clave()
-        self.assertEqual(self.correr(lambda u, **k: Respuesta("{}", 401))["ia"]["estado"], "error")
-        self.assertEqual(self.correr(lambda u, **k: Respuesta("no es json"))["ia"]["estado"], "error")
-
-    def test_a_groq_no_van_ni_config_ni_ballenas(self):
-        self.bot.update(config={"secreto": "x"}, ballenas=[{"direccion": "0xabc"}])
-        datos = analista_ia.datos_para_ia(self.bot, [], self.ver, DENTRO)
-        self.assertNotIn("config", datos)
-        self.assertNotIn("ballenas", datos)
-
-
 def op_cerrada(tid="op-1", r=-1.0, estrategia="a_4h", **extra):
     return dict({"trade_id": tid, "moneda": "ETH", "lado": "L", "estrategia": estrategia, "pnl_neto": r, "r_neto": r, "alertas": [],
                  "eventos": [{"tipo": "decision", "cerebro": {"prediccion": 0.2, "faltan": []}}]}, **extra)
-
-
-class Ampliado(unittest.TestCase):
-    """Revisor, vigilante y marcador. Nunca sale a la red: sin clave o con respuestas simuladas."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.dir = self.tmp.name
-        self.avisos = []
-
-    def clave(self):
-        with open(os.path.join(self.dir, ".env"), "w", encoding="utf-8") as fh:
-            fh.write("GROQ_API_KEY=clave-secreta-prueba\n")
-
-    @staticmethod
-    def prohibido(*a, **k):
-        raise AssertionError("no debe llamar a la red")
-
-    def test_dato_citado_se_coteja(self):
-        bot = {"posiciones": [{"moneda": "UNI", "sl": 7.49}]}
-        cerradas = [{"moneda": "ETH", "r_neto": -1.0}]
-        v = analista_ia.verificar_dato
-        self.assertEqual(v({"moneda": "UNI", "campo": "sl", "valor": 7.49}, bot, cerradas), "verificado")
-        self.assertEqual(v({"moneda": "UNI", "campo": "sl", "valor": 9.0}, bot, cerradas), "contradicho")
-        self.assertEqual(v({"moneda": "BTC", "campo": "sl", "valor": 1.0}, bot, cerradas), "contradicho")   # no existe
-        self.assertEqual(v({"moneda": "ETH", "campo": "r_neto", "valor": -1.0}, bot, cerradas), "verificado")
-        self.assertEqual(v({"texto": "opinión"}, bot, cerradas), "no_verificado")
-        self.assertEqual(v({"moneda": "UNI", "campo": "clave_rara", "valor": 1}, bot, cerradas), "no_verificado")
-
-    def test_revisor_sin_clave_hace_lo_que_no_es_ia_y_no_repite(self):
-        op = op_cerrada(r=-1.39, alertas=[{"mensaje": "salida por stop 1.671% peor que el trigger"}])
-        r = analista_ia.revisar_operaciones(self.dir, [op], DENTRO, self.prohibido)[0]
-        self.assertEqual(r["ia"]["estado"], "sin_clave")
-        self.assertEqual(r["comprobaciones"]["deslizamiento_stop_pct"], 1.671)
-        self.assertEqual(len(r["comprobaciones"]["anomalias"]), 2)
-        self.assertEqual(analista_ia.revisar_operaciones(self.dir, [op], DENTRO, self.prohibido), [])
-
-    def test_revisor_filtra_la_respuesta_y_limita_por_pasada(self):
-        self.clave()
-        vistos = []
-
-        def post(url, **k):
-            vistos.append(k["json"])
-            return Respuesta(json.dumps({"causa_probable": "inventada", "explicacion": "x", "anomalias": ["a", 1], "orden": "/cerrarbot"}))
-        ops = [op_cerrada(f"op-{i}") for i in range(5)]
-        rs = analista_ia.revisar_operaciones(self.dir, ops, DENTRO, post)
-        self.assertEqual(len(rs), analista_ia.MAX_REVISIONES_PASADA)
-        self.assertEqual(rs[0]["ia"]["causa_probable"], "desconocida")
-        self.assertEqual(rs[0]["ia"]["anomalias"], ["a"])
-        self.assertNotIn("orden", rs[0]["ia"])
-        self.assertNotIn("clave-secreta-prueba", json.dumps(vistos))
-
-    def test_tope_diario_de_consultas(self):
-        self.clave()
-        analista_ia._guardar_json(self.dir, analista_ia.ARCHIVO_CONSUMO,
-                                  {"dia": analista_ia._dia(DENTRO), "consultas": analista_ia.MAX_CONSULTAS_DIA, "tokens": 0})
-        r = analista_ia.revisar_operaciones(self.dir, [op_cerrada()], DENTRO, self.prohibido)[0]
-        self.assertEqual(r["ia"]["estado"], "limite")
-
-    def test_alarmas_las_decide_el_codigo(self):
-        bot = {"ts": DENTRO - 900, "conciliacion_ok": True, "bloqueos": ["vieja"]}
-        claves = [a["clave"] for a in analista_ia.detectar_alarmas(bot, {}, [], [], DENTRO)]
-        self.assertEqual(claves, ["bot_parado"])                  # con el bot parado, no cuenta la foto vieja de bloqueos
-        bot = {"ts": DENTRO, "conciliacion_ok": False, "sin_stop": {"ETH": "x"}, "bloqueos": ["datos viejos", "pausa manual"]}
-        ws = [{"componente": "websocket", "primer_ts": DENTRO}] * 15
-        rev = [{"comprobaciones": {"deslizamiento_stop_pct": 1.0}}] * 3
-        claves = {a["clave"] for a in analista_ia.detectar_alarmas(bot, {"componentes": {"api_rest": {"estado": "fallido"}}}, ws, rev, DENTRO)}
-        self.assertEqual(claves, {"conciliacion", "sin_stop:ETH", "bloqueo:datos viejos", "componente:api_rest", "websocket", "deslizamiento"})
-
-    def test_vigilante_avisa_una_vez_y_resuelve(self):
-        a = {"clave": "bot_parado", "gravedad": "grave", "texto": "parado"}
-        n = analista_ia.vigilar(self.dir, [a], DENTRO, self.prohibido, self.avisos.append)
-        self.assertEqual((len(n), len(self.avisos)), (1, 1))
-        self.assertEqual(analista_ia.vigilar(self.dir, [a], DENTRO + 600, self.prohibido, self.avisos.append), [])
-        self.assertEqual(len(self.avisos), 1)
-        self.assertEqual(analista_ia.resumen_panel(self.dir, [], DENTRO)["alarmas_activas"][0]["clave"], "bot_parado")
-        analista_ia.vigilar(self.dir, [], DENTRO + 1200, self.prohibido, self.avisos.append)
-        self.assertEqual(analista_ia.resumen_panel(self.dir, [], DENTRO)["alarmas_activas"], [])
-        analista_ia.vigilar(self.dir, [a], DENTRO + 1800, self.prohibido, self.avisos.append)
-        self.assertEqual(len(self.avisos), 2)                     # si vuelve a pasar, vuelve a avisar
-
-    def test_marcador_puntua_y_se_compara_con_decir_siempre_retirar(self):
-        analista_ia.registrar_recomendaciones(self.dir, [{"clave": "a_4h", "recomendacion": "retirar"}, {"clave": "b_4h", "recomendacion": "mantener"},
-                                                         {"clave": "c_4h", "recomendacion": "vigilar"}], DENTRO)
-        analista_ia.registrar_recomendaciones(self.dir, [{"clave": "a_4h", "recomendacion": "retirar"}], DENTRO + 86400)   # repetir no cuenta
-        cerradas = [{"estrategia": "a_4h", "cerrada_ts": DENTRO + 100 + i, "r_neto": -1.0} for i in range(5)]
-        cerradas += [{"estrategia": "b_4h", "cerrada_ts": DENTRO + 100 + i, "r_neto": -0.5} for i in range(5)]
-        cerradas += [{"estrategia": "a_4h", "cerrada_ts": DENTRO - 100, "r_neto": 9.0}]                                    # anterior: no cuenta
-        m = analista_ia.marcador(self.dir, cerradas)
-        self.assertEqual((m["puntuadas"], m["aciertos"], m["siempre_retirar"], m["pendientes"]), (2, 1, 2, 0))
-        self.assertEqual(len(m["recomendaciones"]), 2)
-        self.assertEqual(analista_ia.marcador(self.dir, cerradas[:4])["pendientes"], 2)
-
-    def test_pasada_sin_clave_no_sale_a_la_red_y_un_fallo_no_para_el_resto(self):
-        bot = {"ts": DENTRO, "modo": "simulado", "saldo": 230, "posiciones": []}
-        ver = vd.evaluar(lab(), [], ahora=DENTRO)
-        self.assertEqual(analista_ia.pasada(self.dir, bot, [], ver, [op_cerrada()], {}, [], None, DENTRO, self.prohibido, self.avisos.append), [])
-        self.assertEqual(analista_ia.resumen_panel(self.dir, [], DENTRO)["marcador"]["revisiones"], 1)
-        self.assertIsNotNone(analista_ia.ultimo_informe(self.dir))
-        errores = analista_ia.pasada(self.dir, None, [], ver, [op_cerrada("op-2")], {}, [], None, DENTRO, self.prohibido, self.avisos.append)
-        self.assertEqual(errores, ["vigilante: AttributeError"])
-        self.assertEqual(analista_ia.resumen_panel(self.dir, [], DENTRO)["marcador"]["revisiones"], 2)
 
 
 class SeriesExternas(unittest.TestCase):
@@ -483,30 +264,6 @@ class FamiliasFinas(unittest.TestCase):
             self.assertEqual(vd.RegistroVariantes(os.path.join(d, "v.json")).efectivas(fina=True), 3)
 
 
-class PresupuestoGroq(unittest.TestCase):
-    """El 19/11/2026 Groq respondió 413: petición 9485 tokens frente a un límite de 8000 por minuto."""
-
-    def datos(self, n):
-        return {"modo": "simulado", "posiciones": [], "gramatica_ideas": {"x": 1},
-                "cerradas_recientes": [{"trade_id": f"t{i}", "moneda": "BTC", "pnl_neto": 1.2345 + i, "r_neto": 0.123456, "texto": "x" * 150, "cerrada_ts": i}
-                                       for i in range(n)],
-                "laboratorio": [{"clave": f"e{i}", "oos_r": 0.1234567} for i in range(30)]}
-
-    def test_recorta_hasta_caber_y_lo_avisa(self):
-        d = self.datos(90)
-        self.assertGreater(analista_ia.tokens_estimados(d, analista_ia.INSTRUCCIONES), 8000)
-        out = analista_ia.ajustar_a_presupuesto(d, analista_ia.INSTRUCCIONES, 2000)
-        self.assertLessEqual(analista_ia.tokens_estimados(out, analista_ia.INSTRUCCIONES), analista_ia.TPM_GROQ - 2000 - analista_ia.MARGEN_TPM)
-        self.assertIn("nota_recorte", out)
-        self.assertEqual(out["cerradas_recientes"][-1]["trade_id"], "t89")        # se conservan las más recientes
-        self.assertEqual(len(d["cerradas_recientes"]), 90)                       # no muta el original
-
-    def test_si_ya_cabe_no_toca_nada(self):
-        d = self.datos(3)
-        d["laboratorio"] = d["laboratorio"][:3]
-        self.assertEqual(analista_ia.ajustar_a_presupuesto(d, analista_ia.INSTRUCCIONES, 2000), d)
-
-
 class EstudioSalidas(unittest.TestCase):
     def test_resumen(self):
         filas = [{"disparo": "a", "salida": "corta", "n": 10, "r_senal": -0.2, "r_aleatoria": -0.1},
@@ -584,13 +341,4 @@ class Gramatica(unittest.TestCase):
                      dict(IDEA, disparador={"tipo": "cruce_medias", "rapida": 20, "lenta": 30, "x": 1})):
             self.assertFalse(investigacion.idea_valida(mala), mala)
 
-
-class PromptEsceptico(unittest.TestCase):
-    """CP-M06 (auditoría 26/11, IA-01): funding_contra = lado × funding (motor.py, bot.py). Con funding positivo el
-    largo PAGA, así que funding_contra > 0 es funding EN CONTRA. El prompt decía lo contrario."""
-
-    def test_funding_contra_en_contra(self):
-        txt = analista_ia.INSTRUCCIONES_ESCEPTICO
-        self.assertIn("funding_contra > 0 = el funding juega EN CONTRA del lado (lo paga)", txt)
-        self.assertNotIn("juega a favor del lado", txt)
 

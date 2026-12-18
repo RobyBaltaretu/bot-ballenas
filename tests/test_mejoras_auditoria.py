@@ -49,38 +49,6 @@ class DecisionEnElLedger(ConCarpeta):
         self.assertNotEqual(o["estado"], "rechazada")
 
 
-class ResumenPorVia(ConCarpeta):
-    def test_separa_vias_y_estrategias(self):
-        import panel
-        lg = Ledger(os.path.join(self.dir, "registro"))
-
-        def op(estr, plan, cer, pnl, r):
-            tid = nuevo_trade_id()
-            lg.registrar("decision", tid, "simulado", moneda="ETH", lado="L", estrategia=estr, aprobada=True,
-                         motivos=[], plan=plan, cerebro=cer)
-            lg.registrar("fill", tid, "simulado", moneda="ETH", lado="L", rol="entrada", px=100.0, sz=1.0,
-                         comision=0.0, fill_id=tid + "a", estimado=False)
-            lg.registrar("fill", tid, "simulado", moneda="ETH", lado="L", rol="salida", px=100.0 + pnl, sz=1.0,
-                         comision=0.0, pnl_cerrado=pnl, fill_id=tid + "b", estimado=False)
-            lg.registrar("cierre", tid, "simulado", moneda="ETH", lado="L", pnl_bruto=pnl, pnl_neto=pnl, r_neto=r,
-                         cierre_id=tid + ":c")
-        op("momentum_4h", {"explorando": True}, {"exploracion": True, "prediccion": 0.2}, 5.0, 1.0)
-        op("momentum_4h", {"explorando": True}, {"exploracion": True, "prediccion": 0.2}, -2.0, -0.4)
-        op("ballenas_1h", {"exploracion_amplia": True, "explorando": True}, {"prediccion": None}, 1.0, 0.5)
-        viejo_aqui, viejo_cache = panel.AQUI, panel.CACHE
-        try:
-            panel.AQUI = self.dir
-            panel.CACHE = panel.CacheLedger()
-            d = panel.resumen_vias("simulado")
-        finally:
-            panel.AQUI, panel.CACHE = viejo_aqui, viejo_cache
-        vias = {v["via"]: v for v in d["vias"]}
-        self.assertEqual(vias["cerebro_exploracion"]["n"], 2)
-        self.assertAlmostEqual(vias["cerebro_exploracion"]["pnl"], 3.0)
-        self.assertEqual(vias["exploracion_amplia"]["estrategias"][0]["estrategia"], "ballenas_1h")
-        self.assertEqual(d["total"]["n"], 3)
-
-
 class FundingEnDisco(ConCarpeta):
     def motor(self):
         from motor import Motor

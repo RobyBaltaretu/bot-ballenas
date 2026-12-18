@@ -42,9 +42,7 @@ from compat import consola_utf8, reemplazar
 from compat import leer_json as compat_leer_json
 import config_panel
 from configuracion import enmascarar_direccion, sin_secretos
-from feed import TIPOS as TIPOS_FEED
-from feed import LectorFeed, filtro_desde_parametros
-from ledger import VIAS, Ledger, estadistica_cerradas, resumen_cuenta, seleccion_cuenta, sumable_al_principal
+from ledger import Ledger, estadistica_cerradas, resumen_cuenta, seleccion_cuenta, sumable_al_principal
 from observabilidad import COMPONENTES, leer_logs_estructurados, ocultar_secretos
 import parada_experimental
 import veredicto
@@ -346,128 +344,6 @@ def _ultima_puesta_a_cero():
         return 0.0
 
 
-def _estadistica(filas):
-    """n, neto, R medio, t y % de ganadoras (F1-06: la misma cuenta que ledger.estadistica_cerradas). Un resultado
-    desconocido no cuenta como 0: va en n y en «desconocidas»."""
-    return estadistica_cerradas(filas)
-
-
-def resumen_vias(modo):
-    """Resultado de las operaciones cerradas SEPARADO por la vía que decidió abrirlas (ledger.via_decision) y, dentro
-    de cada vía, por estrategia. Desde ADR-001 (30/11/2026) la vía es el estado de la estrategia (configuración, liga o
-    promoción); antes, el cerebro, la exploración amplia, la cartera de funding o la memoria. Mezclarlas escondía qué
-    funciona. En simulado cuenta desde la última puesta a cero, como el saldo. Solo describe; no decide ni cambia nada."""
-    desde = _ultima_puesta_a_cero() if modo == "simulado" else 0.0
-    ops, _ = CACHE.obtener()
-    filas, _, _ = seleccion_cuenta(ops.values(), modo, desde)          # F1-06: la misma regla que Inicio e informe
-    vias = {}
-    for o in filas:
-        # 12/12/2026: lo abierto fuera de los mercados del piloto va en su propio grupo (no se mezcla con su vía).
-        vias.setdefault("fuera_piloto" if o.get("fuera_piloto") else (o.get("via") or "desconocida"), []).append(o)
-    salida = []
-    for v, lista in vias.items():
-        por_est = {}
-        for o in lista:
-            por_est.setdefault(o.get("estrategia") or "—", []).append(o)
-        salida.append(dict(_estadistica(lista), via=v, nombre=VIAS.get(v, "desconocida (sin decisión de entrada)"),
-                           estrategias=sorted(({"estrategia": k, **_estadistica(x)} for k, x in por_est.items()),
-                                              key=lambda e: -(e["n"] or 0))))
-    salida.sort(key=lambda x: -(x["n"] or 0))
-    return {"modo": modo, "desde": desde or None, "total": resumen_cuenta(ops.values(), modo, desde), "vias": salida}
-
-
-def resumen_piloto():
-    """Vista «Piloto real» (29/11/2026): de las operaciones del simulado, las que habría podido abrir el piloto real
-    (sus mercados, sus límites y sus vías). Solo mide (replica_piloto.py). Las promovidas salen de panel_datos.json,
-    donde el bot ya calculó la etapa vigente con la huella actual."""
-    import configuracion as conf
-    import replica_piloto
-    from riesgo import TECHOS_REAL
-    pd = leer_json("panel_datos.json", {})
-    try:
-        c, _ = conf.migrar(conf.cargar(ruta("config.json")))
-        piloto = c.get("piloto_real") or {}
-    except Exception:  # noqa: BLE001  (sin config legible no hay límites que replicar)
-        return {"error": "no se pudo leer config.json"}
-    promovidas = [e["clave"] for e in pd.get("estrategias") or []
-                  if e.get("etapa") == "real_habilitado" and not e.get("invalidada")]
-    ops, _ = CACHE.obtener()
-    datos = replica_piloto.calcular(list(ops.values()), piloto, TECHOS_REAL, promovidas, _ultima_puesta_a_cero(),
-                                    cfg=c)
-    datos["modo"] = pd.get("modo") or "simulado"
-    return datos
-
-
-def datos_liga():
-    """P13: tabla de la liga guardada por el bot (liga_estado.json + registro/liga_eventos.jsonl). Solo lectura."""
-    import liga
-    import manual
-    try:
-        # Con los valores por defecto aplicados (la política de la liga vive en DEFECTOS, no en config.json).
-        c = manual.cargar(ruta("config.json"))
-    except Exception:  # noqa: BLE001
-        c = {}
-    try:
-        import veredicto
-        t = liga.tabla_guardada(AQUI, c)
-        t["informe"] = veredicto.informe_liga(t)
-    except Exception as e:  # noqa: BLE001
-        return {"error": f"no se pudo leer la liga: {type(e).__name__}", "filas": []}
-    try:
-        anotar_operativa(t, estrategias_operativas())
-    except Exception:  # noqa: BLE001  # la tabla se enseña igual; solo falta la columna «¿opera?»
-        pass
-    return t
-
-
-def situacion_operativa(fila_op):
-    """Una palabra para lo que hace HOY una estrategia (03/12/2026, a petición de Roberto: la liga enseñaba «Sombra» a
-    ruptura y fuerza aunque operan en simulado por SU decisión). Sale de estrategias_operativas (las reglas del bot)."""
-    import estados_estrategia as ee
-    est, motivo = fila_op.get("estado"), fila_op.get("motivo") or ""
-    if fila_op.get("opera"):
-        return "opera_liga" if est in ee.NIVELES_SIMULADOS else "opera_decision"
-    if motivo.startswith("archivada"):
-        return "archivada"
-    if motivo.startswith("solo observación"):
-        return "observacion"
-    if not fila_op.get("activa"):
-        return "apagada"
-    return "sombra"
-
-
-def anotar_operativa(tabla_liga, operativas):
-    """Añade a cada fila de la liga «operativa» = {opera, situacion, estado, motivo}: el estado de la liga es su escalera
-    de EVIDENCIA; si la estrategia abre posiciones lo decide la configuración (estados_estrategia.estado_efectivo). Solo
-    informa: no cambia la liga ni lo que se opera."""
-    por_clave = {f["clave"]: f for f in (operativas or {}).get("filas") or []}
-    for f in tabla_liga.get("filas") or []:
-        op = por_clave.get(f.get("clave_operativa") or f.get("id"))
-        if not op or f.get("familia") not in (None, "direccional"):
-            continue
-        f["operativa"] = {"opera": bool(op.get("opera")), "situacion": situacion_operativa(op),
-                          "estado": op.get("estado"), "motivo": op.get("motivo")}
-        if op.get("opera"):
-            f["cuenta"] = "principal (simulada)"
-    return tabla_liga
-
-
-def datos_carry():
-    """carry_estado.json (lo escribe el motor en cada pasada) + el estado del hilo dentro del bot (panel_datos.carry,
-    con «vivo»: RA-09). Si el hilo murió, carry_estado.json se queda con la última pasada; «hilo» lo dice."""
-    d = leer_json("carry_estado.json", {}) or {}
-    hilo = (leer_json("panel_datos.json", {}) or {}).get("carry")
-    if isinstance(hilo, dict):
-        d = dict(d, hilo={k: hilo.get(k) for k in ("en_bot", "vivo", "estado", "motivo", "ts")})
-    # F2-05 (A1-Q-010): lo que dice el laboratorio de ESTA regla (criterio neto y 14 días), por día de calendario.
-    ro = (((leer_json("estrategia_elegida.json", {}) or {}).get("investigacion") or {}).get("carry_realista")
-          or {}).get("regla_operada")
-    if isinstance(ro, dict):
-        d = dict(d, laboratorio={k: ro.get(k) for k in ("estado", "motivo", "criterio", "fuera_de_muestra", "holdout",
-                                                         "descartes_entrada", "no_reproduce", "error")})
-    return d
-
-
 def _stats_r(rs):
     """n, R medio, acierto, R total y t (media / error típico) de una lista de R. Sin casos, solo n = 0."""
     rs = [float(r) for r in rs if r is not None]
@@ -608,117 +484,6 @@ def controles_agresiva(referencias, controles):
     out["nota"] = ("diferencia > 0 = la señal gana a su control; «concluyente» solo con 30 días distintos o más. "
                    "Solo mide: no cambia nada de la cuenta")
     return out
-
-
-def estrategias_operativas():
-    """Rediseño, fase 4: qué estrategias pueden ABRIR posiciones ahora (en el modo del bot) y cuáles solo se miden en
-    sombra, con el motivo. Mismas reglas que bot.procesar_candidatas: archivadas, módulos solo de observación,
-    apagadas, estados_estrategia.estado_efectivo (con los niveles simulados de la liga) y puede_operar. Solo informa:
-    no cambia ningún estado ni promociona nada."""
-    import estados_estrategia as ee
-    import liga
-    import manual
-    try:
-        c = manual.cargar(ruta("config.json"))
-    except Exception:  # noqa: BLE001
-        c = {}
-    bot = leer_json("panel_datos.json", {}) or {}
-    modo = bot.get("modo") or c.get("modo") or "simulado"
-    try:
-        niveles = liga.Liga(AQUI, c).estados_operativos() if modo != "real" else {}
-    except Exception:  # noqa: BLE001
-        niveles = {}
-    riesgo_niveles = (c.get("liga") or {}).get("riesgo_niveles") or {}
-    filas = []
-    for e in bot.get("estrategias") or []:
-        clave = e.get("clave")
-        if not clave:
-            continue
-        modulo = clave.rsplit("_", 1)[0]
-        est = ee.estado_efectivo(c, clave, modo, autorizada_real=False, liga=niveles)
-        if clave in ee.ARCHIVADAS:
-            opera, motivo = False, "archivada: no superó el laboratorio (sigue midiéndose en sombra)"
-        elif modulo in ee.MODULOS_SOLO_OBSERVACION:
-            opera, motivo = False, "solo observación hasta que una prueba demuestre que aporta"
-        elif not e.get("activa"):
-            opera, motivo = False, "apagada en la configuración (sigue midiéndose en sombra)"
-        elif modo == "real":
-            opera, motivo = False, "en real solo operan las estrategias promovidas por Roberto"
-        elif ee.puede_operar(est, modo):
-            r = (riesgo_niveles.get(est) or {}).get("riesgo_por_operacion_pct")
-            opera, motivo = True, (f"nivel {est} de la liga: {r} % por operación" if r is not None
-                                   else "la pusiste tú a operar (configuración): abre posiciones en la cuenta simulada "
-                                        "con los límites de la cuenta" if est == ee.SIMULADO_VALIDACION
-                                   else f"{est}: opera en {modo} con el riesgo normal")
-        else:
-            opera, motivo = False, f"{est}: solo sombra (no opera ni consume capital)"
-        filas.append({"clave": clave, "estado": est, "opera": opera, "motivo": motivo, "activa": bool(e.get("activa"))})
-    sim = c.get("simulado") or {}
-    mercados = ((c.get("piloto_real") or {}).get("mercados") or None) if sim.get("solo_mercados_piloto") else None
-    reg = (c.get("filtros_entrada") or {}).get("regimen_btc") or {}
-    return {"modo": modo, "filas": filas, "mercados": mercados, "regimen_btc": bool(reg.get("activo")),
-            # 12/12/2026 (Roberto): estrategias fuera del filtro de régimen y qué se hace fuera del piloto.
-            "regimen_excluidas": list(reg.get("excluir_estrategias") or []),
-            "regimen_validacion": validacion_regimen(),
-            "fuera_del_piloto": sim.get("fuera_del_piloto", "sombra") if mercados else None}
-
-
-def validacion_regimen(ruta=None):
-    """F2-03 (A1-Q-016): ¿está validado el filtro de régimen de BTC o es de criterio? Solo con el estudio
-    (`python investigacion.py --estudio-regimen`) que da un IC por bloques de días por encima de 0."""
-    ruta = ruta or os.path.join(AQUI, "registro", "estudio_regimen_btc.json")
-    est = leer_json(ruta, None) if os.path.exists(ruta) else None
-    if not isinstance(est, dict):
-        return {"estado": "criterio", "texto": "de criterio: no hay estudio del filtro"}
-    ic = est.get("ic_diferencia_dias")
-    f = str(est.get("fecha") or "")[:10]
-    fecha_est = f"{f[8:10]}/{f[5:7]}/{f[:4]}" if len(f) == 10 else (f or "?")
-    if ic and est.get("validado"):
-        return {"estado": "validado", "fecha": fecha_est, "ic": ic,
-                "texto": f"validado por el estudio del {fecha_est} (IC por días por encima de 0)"}
-    if ic:
-        return {"estado": "criterio", "fecha": fecha_est, "ic": ic,
-                "texto": f"de criterio: en el estudio del {fecha_est} el IC por días no queda por encima de 0"}
-    return {"estado": "criterio", "fecha": fecha_est,
-            "texto": f"de criterio: el estudio del {fecha_est} solo tiene una prueba de signos sobre pares que no son "
-                     "independientes; hace falta repetirlo (python investigacion.py --estudio-regimen)"}
-
-
-def resumen_ampliaciones():
-    """Prueba de «ampliar ganadoras» (SOLO simulado): cada operación ampliada con su resultado CON y SIN la parte
-    añadida (estimado al cerrar, gestor._separar_ampliacion) y el total. Las abiertas ampliadas, aparte."""
-    ops, _ = CACHE.obtener()
-    cerradas = []
-    for o in ops.values():
-        a = o.get("ampliacion")
-        if o.get("estado") != "cerrada" or not isinstance(a, dict):
-            continue
-        cerradas.append({"trade_id": o.get("trade_id"), "moneda": o.get("moneda"), "lado": o.get("lado"),
-                         "estrategia": o.get("estrategia"), "cerrada_ts": a_epoch(o.get("cerrada_ts")),
-                         "tam": a.get("tam"), "precio": a.get("precio"),
-                         "pnl_con": o.get("pnl_neto"), "r_con": o.get("r_neto"),
-                         "pnl_sin": a.get("pnl_sin_ampliacion"), "r_sin": a.get("r_sin_ampliacion"),
-                         "pnl_ampliacion": a.get("pnl_ampliacion"), "r_ampliacion": a.get("r_ampliacion")})
-    cerradas.sort(key=lambda x: x.get("cerrada_ts") or 0, reverse=True)
-    validas = [x for x in cerradas if x["pnl_con"] is not None and x["pnl_sin"] is not None]
-
-    def suma(k):
-        v = [x[k] for x in validas if x.get(k) is not None]
-        return round(sum(v), 4) if v else None
-
-    def media(k):
-        v = [x[k] for x in validas if x.get(k) is not None]
-        return round(sum(v) / len(v), 3) if v else None
-    bot = leer_json("panel_datos.json", {})
-    abiertas = [{"trade_id": p.get("trade_id"), "moneda": p.get("moneda"), "lado": p.get("lado"),
-                 "estrategia": p.get("estrategia"), **(p.get("ampliacion") or {})}
-                for p in bot.get("posiciones") or [] if p.get("ampliacion")]
-    cfg = leer_json("config.json", {}).get("piramide") or {}
-    return {"activa": bool(cfg.get("activa")) and bot.get("modo") == "simulado", "config": cfg,
-            "n": len(validas), "pnl_con": suma("pnl_con"), "pnl_sin": suma("pnl_sin"),
-            "aporte": suma("pnl_ampliacion"), "r_con_medio": media("r_con"), "r_sin_medio": media("r_sin"),
-            "ayudo": sum(1 for x in validas if (x.get("pnl_ampliacion") or 0) > 0),
-            "cerradas": cerradas[:100], "abiertas": abiertas}
 
 
 def _f(params, k, defecto=""):
@@ -881,34 +646,6 @@ def detalle_estrategia(clave):
                              "vigilancia": (panel.get("vigilancia") or {}).get(clave),
                              "factor": (panel.get("factor_estrategia") or {}).get(clave),
                              "aprendizaje": por_tipo, "operaciones": filas})
-
-
-def resumen_laboratorio():
-    lab = leer_json("estrategia_elegida.json", {})
-    filas = []
-    for k, r in (lab.get("resultados") or {}).items():
-        oos, ho = r.get("fuera_de_muestra") or r.get("validacion") or {}, r.get("holdout") or {}
-        pts = ((r.get("curva") or {}).get("puntos") or [])
-        paso = max(1, len(pts) // 30)
-        filas.append({"clave": k, "estado": r.get("estado_evaluacion") or ("supera" if r.get("supera") else "no_supera"),
-                      "motivo": (r.get("veredicto") or {}).get("motivo"), "oos_n": oos.get("n"),
-                      "oos_r": oos.get("r_medio"), "oos_t": oos.get("t"), "oos_fb": oos.get("factor_beneficio"),
-                      "oos_caida": oos.get("caida_max_r"), "oos_ganan": oos.get("ganan_pct"),
-                      "holdout_n": ho.get("n"), "holdout_r": ho.get("r_medio"),
-                      "variantes": r.get("variantes"),
-                      # Minigráfico de la curva de capital fuera de muestra (desde el laboratorio del 22/11/2026).
-                      "mini": [p[1] for p in pts[::paso]] + ([pts[-1][1]] if pts and (len(pts) - 1) % paso else [])})
-    return {"generado": lab.get("generado"), "run_id": lab.get("run_id"), "elegidos": lab.get("elegidos"),
-            "preregistro": lab.get("preregistro"),
-            "filas": sorted(filas, key=lambda x: -(x["oos_r"] if x["oos_r"] is not None else -9))}
-
-
-def detalle_caso(caso_id):
-    for nombre in ("aprendizaje.json", "aprendizaje_lab.json"):
-        for r in leer_json(nombre, {"registros": []})["registros"]:
-            if str(r.get("id")) == str(caso_id):
-                return _sin_direcciones(r)
-    return None
 
 
 def esquema_config():
@@ -1112,16 +849,6 @@ def filas_cerradas(modo):
              # P02-T01: en simulado/real solo cuenta lo que se puede sumar al principal (nunca lo hipotético).
              and (modo == "shadow" or sumable_al_principal(o))]
     return [f for f in filas if f["cerrada_ts"]]
-
-
-def filas_informe(modo, desde=None):
-    """F1-06: las cerradas que cuentan para el informe del día, con ledger.seleccion_cuenta (como Inicio y «Por vía»)."""
-    ops, _ = CACHE.obtener()
-    cuentan, _, _ = seleccion_cuenta(ops.values(), modo or "simulado", desde)
-    return [{"moneda": o.get("moneda"), "lado": o.get("lado"), "estrategia": o.get("estrategia"),
-             "causa": o.get("causa_salida"), "cerrada_ts": a_epoch(o.get("cerrada_ts")), "pnl_neto": o.get("pnl_neto"),
-             "r_neto": o.get("r_neto"), "pnl_bruto": o.get("pnl_bruto"), "comisiones": o.get("comisiones")}
-            for o in cuentan]
 
 
 def datos_veredicto():
@@ -1479,30 +1206,6 @@ def resumen_cuentas(pd=None, vivo=None):
 
 
 # ================================================================ feed «Señales en vivo»
-LECTOR_FEED = LectorFeed(os.path.join(AQUI, "registro"))
-SSE_DURACION_MAX = 300          # s: cada conexión SSE se cierra a los 5 min (el navegador reconecta solo, sin perder nada)
-SSE_INTERVALO = 1.0             # s entre comprobaciones de eventos nuevos
-SSE_LATIDO = 15                 # s entre comentarios de vida (para proxies/túneles)
-
-
-def datos_feed(q):
-    """Página incremental del feed. desde=<seq> -> eventos con seq mayor (orden creciente, sin duplicados).
-    Sin 'desde' -> los últimos 'limite' (carga inicial). Incluye la frescura del bot para mostrar 'obsoleto'."""
-    try:
-        desde = int(_f(q, "desde", "-1"))
-    except ValueError:
-        desde = -1
-    try:
-        limite = max(1, min(1000, int(_f(q, "limite", "200"))))
-    except ValueError:
-        limite = 200
-    evs, ultimo, primero, hay_mas = LECTOR_FEED.consulta(desde, limite, filtro_desde_parametros(q))
-    panel = leer_json("panel_datos.json", {})
-    return {"eventos": evs, "ultimo_seq": ultimo, "primer_seq_disponible": primero, "hay_mas": hay_mas,
-            "perdidos": bool(desde >= 0 and primero and desde < primero - 1),
-            "servidor_ts": time.time(), "bot_ts": panel.get("ts"),
-            "bot_antiguedad_seg": round(time.time() - panel["ts"], 1) if panel.get("ts") else None,
-            "obsoleto": not panel.get("ts") or time.time() - panel["ts"] > ANTIGUEDAD_MAX_DATOS}
 
 
 # ================================================================ servidor
@@ -1767,43 +1470,18 @@ class Manejador(BaseHTTPRequestHandler):
             elif url.path == "/api/operacion":
                 d = detalle_operacion(_f(q, "id"))
                 self._json(200 if d else 404, limpio(d) if d else {"error": "operación no encontrada"})
-            elif url.path == "/api/objetivo":
-                bot, ver = datos_veredicto()
-                # P01-T06: resumen calculado por código (sin IA), con su fuente.
-                desde = _ultima_puesta_a_cero() if bot.get("modo") == "simulado" else None
-                filas = filas_informe(bot.get("modo"), desde)                 # F1-06: la misma regla que Inicio
-                resumen = {"alarmas_activas": [], "revisiones": [], "marcador": None, "consumo": None,
-                           "max_consultas_dia": None, "esceptico": None}
-                pos = bot.get("posiciones") or []
-                latente = None if any(p.get("pnl_no_realizado") is None for p in pos) else sum(p["pnl_no_realizado"] for p in pos)
-                self._json(200, limpio(dict(resumen, veredicto=ver,
-                                            analista=veredicto.resumen_determinista(filas, desde=desde),
-                                            periodos=veredicto.historial(AQUI),
-                                            semanas=veredicto.semanas_desde(filas_cerradas(bot.get("modo")), latente))))
-            elif url.path == "/api/ampliaciones":
-                self._json(200, limpio(resumen_ampliaciones()))
             elif url.path == "/api/proceso":
                 self._json(200, limpio(resumen_proceso(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
-            elif url.path == "/api/vias":
-                self._json(200, limpio(resumen_vias(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
-            elif url.path == "/api/piloto":
-                self._json(200, limpio(resumen_piloto()))
             elif url.path == "/api/cuenta":      # 18/12/2026: una cuenta completa (principal, agresiva o tmi); solo lectura
                 id_ = _f(q, "id", "principal")
                 if id_ not in ("principal", "agresiva", "tmi"):
                     self._json(404, {"error": "cuenta desconocida"})
                 else:
                     self._json(200, limpio(cuenta_completa(id_)))
-            elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
-                self._json(200, limpio(datos_agresiva()))
             elif url.path == "/api/noticias":    # RSS públicos que descarga este proceso (bucle_noticias); solo lectura
                 self._json(200, limpio(datos_noticias()))
             elif url.path == "/api/inteligencia":   # acontecimientos, alertas, contexto en sombra y evaluación; solo lectura
                 self._json(200, limpio(datos_inteligencia()))
-            elif url.path == "/api/liga":        # P13: la escribe el bot; aquí solo se lee (ningún comando)
-                self._json(200, limpio(datos_liga()))
-            elif url.path == "/api/carry":       # lo escribe el motor del carry; aquí solo se lee
-                self._json(200, limpio(datos_carry()))
             elif url.path == "/api/velas":
                 d = velas_moneda(q)
                 self._json(200 if d else 400, d if d else {"error": "moneda o intervalo no válidos"})
@@ -1815,12 +1493,6 @@ class Manejador(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(diagnostico(), indent=1, ensure_ascii=False, default=str),
                              "application/json; charset=utf-8",
                              {"Content-Disposition": 'attachment; filename="diagnostico-bot.json"'})
-            elif url.path == "/api/feed":
-                self._json(200, datos_feed(q))
-            elif url.path == "/api/feed/tipos":
-                self._json(200, TIPOS_FEED)
-            elif url.path == "/api/feed/stream":
-                self._sse(q)
             elif url.path == "/api/config":
                 esq, _ = esquema_config()
                 esq["puede_editar"] = self.puede_mandar()
@@ -1830,11 +1502,6 @@ class Manejador(BaseHTTPRequestHandler):
             elif url.path == "/api/estrategia":
                 d = detalle_estrategia(_f(q, "clave"))
                 self._json(200, d) if d else self._json(404, {"error": "estrategia desconocida"})
-            elif url.path == "/api/laboratorio":
-                self._json(200, dict(resumen_laboratorio(), operativas=limpio(estrategias_operativas())))
-            elif url.path == "/api/caso":
-                d = detalle_caso(_f(q, "id"))
-                self._json(200, d) if d else self._json(404, {"error": "caso no encontrado"})
             elif url.path == "/api/glosario":
                 self._json(200, {k: {"titulo": t, "texto": x} for k, (t, x) in GLOSARIO.items()})
             elif url.path == "/api/resultado":
@@ -1844,58 +1511,8 @@ class Manejador(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             self._json(500, {"error": ocultar_secretos(str(e))})
 
-    sse_activas = 0
-    sse_max = 8
-    sse_bloqueo = threading.Lock()
 
-    def _sse(self, q):
-        with Manejador.sse_bloqueo:
-            if Manejador.sse_activas >= Manejador.sse_max:
-                return self._json(503, {"error": "demasiadas conexiones en vivo; usa el sondeo"})
-            Manejador.sse_activas += 1
-        try:
-            return self._sse_bucle(q)
-        finally:
-            with Manejador.sse_bloqueo:
-                Manejador.sse_activas -= 1
 
-    def _sse_bucle(self, q):
-        """Server-Sent Events: empuja los eventos nuevos en cuanto el bot los escribe (comprueba cada segundo).
-        Reanuda desde el cursor (?desde= o la cabecera Last-Event-ID) sin perder ni repetir eventos."""
-        try:
-            desde = int(self.headers.get("Last-Event-ID") or _f(q, "desde", "0"))
-        except ValueError:
-            desde = 0
-        filtro = filtro_desde_parametros(q)
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Accel-Buffering", "no")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.end_headers()
-        inicio = latido = time.time()
-        try:
-            self.wfile.write(b"retry: 3000\n\n")
-            self.wfile.flush()
-            while time.time() - inicio < SSE_DURACION_MAX:
-                evs, ultimo, _, _ = LECTOR_FEED.consulta(desde, 500, filtro)
-                for ev in evs:
-                    datos = json.dumps(ev, ensure_ascii=False, default=str)
-                    self.wfile.write(f"id: {ev['seq']}\nevent: evento\ndata: {datos}\n\n".encode("utf-8"))
-                    desde = ev["seq"]
-                if not evs and ultimo > desde:
-                    desde = ultimo           # hay eventos nuevos que no pasan el filtro: el cursor avanza igual
-                if evs:
-                    self.wfile.flush()
-                if time.time() - latido >= SSE_LATIDO:
-                    panel = leer_json("panel_datos.json", {})
-                    estado = {"servidor_ts": time.time(), "bot_ts": panel.get("ts"), "ultimo_seq": ultimo}
-                    self.wfile.write(f"event: estado\ndata: {json.dumps(estado)}\n\n".encode("utf-8"))
-                    self.wfile.flush()
-                    latido = time.time()
-                time.sleep(SSE_INTERVALO)
-        except (BrokenPipeError, ConnectionResetError, OSError):
-            return
 
     # ---------------------------------------------------- POST
     def puede_mandar(self):

@@ -1,4 +1,4 @@
-"""Rediseño del panel, fase 3 (03/12/2026): /api/agresiva añade «sombra» (referencias A-03 y señales descartadas) leyendo
+"""Rediseño del panel, fase 3 (03/12/2026): panel.datos_agresiva (antes /api/agresiva; hoy la usa /api/cuenta?id=agresiva) añade «sombra» (referencias A-03 y señales descartadas) leyendo
 papel_agresiva.json y registro/agresiva.jsonl. Solo lectura: no escribe nada ni cambia el estado del motor."""
 
 import json
@@ -40,7 +40,7 @@ class SombraAgresiva(Panel):
 
     def test_sombra_resume_referencias_y_descartes(self):
         self.preparar()
-        st, cuerpo, _ = self.get("/api/agresiva")
+        st, cuerpo = 200, json.dumps(panel.datos_agresiva(), default=str)
         self.assertEqual(st, 200)
         d = json.loads(cuerpo)
         self.assertEqual(d["agresiva"]["equity_usd"], 250)                # el estado del motor sigue igual
@@ -60,12 +60,12 @@ class SombraAgresiva(Panel):
 
     def test_motor_viejo_sin_referencias(self):
         self.preparar(con_referencias=False)
-        s = json.loads(self.get("/api/agresiva")[1])["sombra"]
+        s = panel.datos_agresiva()["sombra"]
         self.assertFalse(s["motor_mide_referencias"])
         self.assertEqual(s["n_referencias_abiertas"], 0)
 
     def test_sin_archivos_no_falla(self):
-        st, cuerpo, _ = self.get("/api/agresiva")
+        st, cuerpo = 200, json.dumps(panel.datos_agresiva(), default=str)
         self.assertEqual(st, 200)
         self.assertEqual(json.loads(cuerpo)["sombra"]["total"], {"n": 0})
 
@@ -82,32 +82,12 @@ class SombraAgresiva(Panel):
             for i, (pasa, r) in enumerate([(True, 1.0), (False, -1.0), (False, 0.5)]):
                 fh.write(json.dumps({"tipo": "referencia_cerrada", "id": f"v{i}", "lado": 1 if pasa else -1, "t_senal": t + i,
                                      "pasa_filtros": pasa, "filtro": None if pasa else "lado excluido", "r": r}) + "\n")
-        ref = json.loads(self.get("/api/agresiva")[1])["referencia"]
+        ref = panel.datos_agresiva()["referencia"]
         self.assertEqual((ref["n"], ref["operadas"]), (3, 1))                 # las de antes del cambio no cuentan
         self.assertAlmostEqual(ref["politica"]["r_media"], 1 / 3, places=3)   # 1, 0, 0
         self.assertAlmostEqual(ref["base"]["r_media"], 1 / 6, places=3)       # 1, −1, 0,5
         self.assertAlmostEqual(ref["uplift"]["r_media"], 1 / 6, places=3)     # 0, +1, −0,5
         self.assertEqual(len(ref["ic90"]), 2)
-
-
-class EstrategiasOperativas(Panel):
-    def test_distingue_lo_que_opera_de_lo_que_va_en_sombra(self):
-        with open(os.path.join(self.dir, "config.json"), "w", encoding="utf-8") as fh:
-            json.dump({"modo": "simulado", "estados_estrategia": {"por_defecto": "SOMBRA", "estrategias": {"ruptura_4h": "SIMULADO_VALIDACION"}},
-                       "simulado": {"limites": "piloto", "solo_mercados_piloto": True}, "piloto_real": {"mercados": ["BTC", "ETH"]}}, fh)
-        with open(os.path.join(self.dir, "panel_datos.json"), "w", encoding="utf-8") as fh:
-            json.dump({"modo": "simulado", "estrategias": [{"clave": "ruptura_4h", "activa": True}, {"clave": "fuerza_4h", "activa": True},
-                                                           {"clave": "momentum_4h", "activa": True}, {"clave": "ballenas_1h", "activa": True},
-                                                           {"clave": "ruptura_1h", "activa": False}]}, fh)
-        op = json.loads(self.get("/api/laboratorio")[1])["operativas"]
-        f = {x["clave"]: x for x in op["filas"]}
-        self.assertTrue(f["ruptura_4h"]["opera"])
-        self.assertFalse(f["momentum_4h"]["opera"])                          # sin estado configurado: sombra
-        self.assertIn("archivada", f["fuerza_4h"]["motivo"])                 # archivada de nuevo el 17/12/2026
-        self.assertIn("observación", f["ballenas_1h"]["motivo"])
-        self.assertEqual(op["mercados"], ["BTC", "ETH"])
-        self.assertTrue(os.path.exists(os.path.join(self.dir, "config.json")))
-        self.assertFalse(os.path.exists(os.path.join(self.dir, "liga_estado.json")))   # solo lee: no crea nada
 
 
 del Panel           # sus pruebas ya se ejecutan en su módulo

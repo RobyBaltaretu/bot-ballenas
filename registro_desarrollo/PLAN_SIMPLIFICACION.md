@@ -642,3 +642,33 @@ cuenta: la carpeta del bot avanzó a `1e6e646` (avance directo; ningún archivo 
 los relanzaron (09:07); panel reiniciado (09:07, responde 200 en `/` y en `/api/cuenta` de las tres). Comprobado:
 simulado y sin bloqueos, `limites` ya sin `operaciones_hoy`, los cuatro prerregistros «acumulando» (TMI 2/150) y el
 resumen nuevo con datos en vivo.
+
+## 17. Fase 4, primera parte: lo que ya no usa nadie (18/12/2026, rama `desarrollo/fase4-limpieza`)
+
+Roberto: «Deja pausado el carry pero sigue con lo demás que me has dicho». El carry no se toca.
+
+La fase 4 tiene dos partes de riesgo muy distinto:
+
+- **Primera parte, hecha ahora:** quitar lo que ya no usa ninguna pantalla ni ningún proceso. No cambia ninguna
+  decisión del bot (solo `panel.py`, el frontal, `promocion.py` y archivos que nadie importaba). Como `promocion.py`
+  está en la huella (solo cambia su lista de archivos «sin efecto»), la huella de código cambia una vez más; hoy no
+  hay nada promovible. Pruebas: 1842 OK.
+  - **Panel:** fuera 12 rutas de la API que no llamaba ninguna pantalla tras el panel de tres cuentas (`/api/objetivo`,
+    `/api/ampliaciones`, `/api/vias`, `/api/piloto`, `/api/agresiva`, `/api/liga`, `/api/carry`, `/api/feed`,
+    `/api/feed/tipos`, `/api/feed/stream` (SSE), `/api/laboratorio` y `/api/caso`) y las funciones que solo servían a
+    ellas. Menos superficie expuesta por el túnel.
+  - **Operaciones:** la pestaña «Diagnóstico» (por vía, ampliaciones, réplica del piloto, proceso) pasa a una sola,
+    «Ejecución» (la nota de proceso: deslizamiento, stop verificado, costes en R). Las vías ya son todas
+    «configuración», la piramidación está apagada y el real queda lejos.
+  - **Módulos borrados** (siguen en la historia de git): `replica_piloto.py`, `analista_ia.py` (archivado desde P01),
+    `coinglass.py` (no lo importaba nadie) y la carpeta `copias/` (código de antes de la auditoría del 28/10).
+    Con sus pruebas.
+- **Segunda parte, al cumplirse las 4 semanas estables (hacia el 15/01/2027):** archivar en `archivo/complejo` lo que
+  está apagado pero sigue cableado en el código que decide: liga (`liga*.py`, `referencias.py`), cerebro y memoria
+  (`cerebro*.py`, `mercado_unificado.py`), ballenas (`ballenas.py`, `seleccion.py`), contexto de Binance y Bybit
+  (`contexto_externo.py`), investigación nocturna, cartera de funding y piramidación. Son ~4 400 líneas de módulos más
+  sus ramas en `bot.py`, `gestor.py`, `laboratorio.py` y `promocion.py`. Cambia la huella de código y toca el bucle del
+  bot, así que se hace cuando haya 4 semanas de funcionamiento estable que comparar, como dice el §8.
+
+**Al aplicar** (necesita el permiso de Roberto): fusión a la carpeta del bot, `/aplicarconfig` (por `promocion.py`) y
+reiniciar el panel. La agresiva y el TMI no cambian.

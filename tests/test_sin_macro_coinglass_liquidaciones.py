@@ -38,11 +38,11 @@ class FueraDelRuntime(unittest.TestCase):
         self.assertNotIn("fuentes_opcionales", res)
 
     def test_los_estudios_se_conservan(self):
-        for nombre in ("calendario_macro.py", "coinglass.py", "mercado.py", "investigacion.py"):
+        for nombre in ("calendario_macro.py", "mercado.py", "investigacion.py"):
             self.assertTrue(os.path.exists(os.path.join(RAIZ, nombre)), nombre)
         self.assertIn("def senales_liquidaciones", leer("mercado.py"))
         self.assertIn("def estudio_macro", leer("investigacion.py"))
-        self.assertTrue(re.search(r"\bcoinglass\.py\b", leer("promocion.py")))
+        self.assertFalse(os.path.exists(os.path.join(RAIZ, "coinglass.py")))   # borrado el 18/12/2026 (fase 4)
 
 
 if __name__ == "__main__":

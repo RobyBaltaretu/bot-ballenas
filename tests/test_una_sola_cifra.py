@@ -63,18 +63,15 @@ class UnaSolaCifra(Panel):
         self.neto_esperado = round(-1.05 + 4.98, 4)
         self.saldo_menos_inicial = round(self.neto_esperado + 1.5, 4)
 
-    def test_las_cuatro_vistas_dan_lo_mismo_y_cuadran_con_el_saldo(self):
+    def test_las_vistas_dan_lo_mismo_y_cuadran_con_el_saldo(self):
         inicio = json.loads(self.get("/api/datos")[1])["cerradas"]["Todo"]
-        vias = json.loads(self.get("/api/vias")[1])["total"]
-        informe = json.loads(self.get("/api/objetivo")[1])["analista"]
         hist = json.loads(self.get("/api/operaciones?origen=simulado&ambito=puesta&solo_ejecutadas=1")[1])["resumen"]
-        ns = {"inicio": inicio["n"], "vias": vias["n"], "informe": informe["cerradas"], "historial": hist["cerradas"]}
-        netos = {"inicio": inicio["pnl"], "vias": vias["pnl"], "informe": informe["total"]["pnl_usd"],
-                 "historial": hist["pnl_neto"]}
+        ns = {"inicio": inicio["n"], "historial": hist["cerradas"]}
+        netos = {"inicio": inicio["pnl"], "historial": hist["pnl_neto"]}
         self.assertEqual(set(ns.values()), {3}, ns)                        # op-1, op-xmr y la de resultado desconocido
         for k, v in netos.items():
             self.assertAlmostEqual(v, self.neto_esperado, places=2, msg=k)
-        self.assertEqual((inicio["desconocidas"], vias["desconocidas"], hist["desconocidas"]), (1, 1, 1))
+        self.assertEqual((inicio["desconocidas"], hist["desconocidas"]), (1, 1))
         self.assertEqual((inicio["no_ejecutadas"], hist["no_ejecutadas"]), (1, 1))
         self.assertEqual((inicio["hipoteticas"], inicio["pnl_hipotetico"]), (1, 1.5))
         self.assertAlmostEqual(inicio["pnl"] + inicio["pnl_hipotetico"], self.saldo_menos_inicial, places=4)
@@ -95,8 +92,6 @@ class UnaSolaCifra(Panel):
         fila = next(f for f in json.loads(self.get("/api/operaciones?origen=simulado")[1])["filas"]
                     if f["trade_id"] == "op-xmr")
         self.assertAlmostEqual(fila["precio_entrada_original"], 453.35)
-        import replica_piloto
-        self.assertAlmostEqual(replica_piloto._distancia_stop(op), 2.7 / (453.35 * 0.081))
 
     def test_estados_de_la_vista(self):
         filas = {f["trade_id"]: f for f in json.loads(self.get("/api/operaciones?origen=simulado")[1])["filas"]}

@@ -16,7 +16,6 @@ import unittest
 import requests
 
 import promocion
-import replica_piloto
 from riesgo import TECHOS_REAL, dimensionar, limites_efectivos
 from tests import RedProhibida
 import tests
@@ -65,32 +64,6 @@ class BarrerasDelCarry(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.reg.aprobar("carry", etapa, "Roberto", self.huella)
         self.assertNotIn("carry", self.reg.d["estrategias"])
-
-
-class ReplicaPilotoMargen(unittest.TestCase):
-    """RA-03 (arreglado el 30/11/2026: la réplica dimensiona con riesgo.dimensionar en modo real): con un stop del 1 %, el real (riesgo.dimensionar en modo real) no puede pasar del margen máximo por
-    operación (35 % × 2× = 70 % del capital de nocional, ≈ 0,7 % de riesgo); la réplica le asigna el 1 % entero."""
-
-    def test_riesgo_de_la_replica_no_supera_lo_que_dimensiona_el_real(self):
-        c = config()
-        c["modo"] = "real"
-        c["piloto_real"] = {"capital_max_usd": 232, "riesgo_por_operacion_pct": 1.0, "riesgo_abierto_max_pct": 3.0,
-                            "max_posiciones_abiertas": 3, "perdida_max_usd": 46, "apalancamiento_max": 2,
-                            "mercados": ["BTC", "ETH", "SOL"]}
-        lim = limites_efectivos(c)
-        capital, distancia = 232.0, 0.01
-        dim = dimensionar(capital, capital, 100.0, distancia * 100, 4, 40, c, limites=lim)
-        self.assertTrue(dim["ok"], dim)
-        riesgo_real_pct = dim["riesgo_stop_usd"] / capital * 100            # lo que se pierde al saltar el stop
-
-        op = {"origen": "simulado", "trade_id": "op-x", "moneda": "BTC", "lado": "L", "estrategia": "ruptura_4h",
-              "via": "cerebro", "estado": "cerrada", "abierta_ts": 1_800_000_000, "cerrada_ts": 1_800_010_000,
-              "r_neto": -1.0, "pnl_neto": -1.0, "precio_medio_entrada": 100.0, "tam_entrada": 1.0,
-              "riesgo_inicial_usd": 100.0 * distancia}
-        res = replica_piloto.calcular([op], c["piloto_real"], copy.deepcopy(TECHOS_REAL))
-        riesgo_replica_pct = res["con_limites"]["operaciones"][0]["riesgo_pct"]
-        self.assertLessEqual(riesgo_replica_pct, riesgo_real_pct * 1.05,
-                             f"la réplica arriesga {riesgo_replica_pct:.2f} % y el real solo {riesgo_real_pct:.2f} %")
 
 
 if __name__ == "__main__":

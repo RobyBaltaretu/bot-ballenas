@@ -77,11 +77,16 @@ class PanelWeb(Panel):
 
     def test_todos_los_endpoints_existentes_siguen_respondiendo(self):
         for ruta in ("/api/datos", "/api/operaciones", "/api/operaciones?formato=csv", "/api/operacion?id=op-1",
-                     "/api/observabilidad", "/api/diagnostico", "/api/feed", "/api/feed/tipos", "/api/config",
-                     "/api/config/historial", "/api/laboratorio", "/api/glosario", "/api/resultado?id=x", "/api/taller", "/api/agresiva"):
+                     "/api/observabilidad", "/api/diagnostico", "/api/config", "/api/config/historial", "/api/glosario",
+                     "/api/resultado?id=x", "/api/taller", "/api/cuenta?id=agresiva", "/api/proceso"):
             self.assertEqual(self.get(ruta)[0], 200, ruta)
         self.assertEqual(self.get("/api/estrategia?clave=nada")[0], 404)
-        self.assertEqual(self.get("/api/caso?id=nada")[0], 404)
+
+    def test_las_rutas_retiradas_el_18_12_ya_no_existen(self):
+        """Fase 4 (18/12/2026): ninguna pantalla las usaba tras el panel de tres cuentas; menos superficie expuesta."""
+        for ruta in ("/api/objetivo", "/api/ampliaciones", "/api/vias", "/api/piloto", "/api/agresiva", "/api/liga",
+                     "/api/carry", "/api/feed", "/api/feed/tipos", "/api/feed/stream", "/api/laboratorio", "/api/caso"):
+            self.assertEqual(self.get(ruta)[0], 404, ruta)
 
 
 del Panel           # sus pruebas ya se ejecutan en su módulo

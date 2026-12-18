@@ -672,3 +672,9 @@ La fase 4 tiene dos partes de riesgo muy distinto:
 
 **Al aplicar** (necesita el permiso de Roberto): fusión a la carpeta del bot, `/aplicarconfig` (por `promocion.py`) y
 reiniciar el panel. La agresiva y el TMI no cambian.
+
+**Aplicada el 18/12/2026** (Roberto: «Si»): con 0 posiciones abiertas en las tres cuentas, avance rápido de `main` a
+`7e77a97`, `/aplicarconfig` a las 13:50 UTC (el bot volvió a las 13:51, en simulado y sin bloqueos) y panel
+reiniciado. Comprobado: `/`, `/api/cuenta` de las tres cuentas y `/api/proceso` responden 200; `/api/piloto` y
+`/api/liga` dan 404; la pestaña «Ejecución» de Operaciones carga con datos y sin errores en la consola; agresiva y TMI
+siguen escribiendo su estado; ningún error nuevo en `bot.log`.

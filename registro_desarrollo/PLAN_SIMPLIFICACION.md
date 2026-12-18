@@ -444,7 +444,7 @@ agresiva con el TMI siguen siendo los procesos del 13/12, porque no cambian en e
 
 Con el reinicio se cargaron también los 3 commits del 14/12 que ya estaban en `main` y aún no corrían.
 
-## 14. Fase 2: reglas nuevas, cuentas separadas y prerregistros (preparada el 17/12/2026, sin aplicar)
+## 14. Fase 2: reglas nuevas, cuentas separadas y prerregistros (preparada el 17/12/2026, aplicada el 18/12/2026)
 
 Rama `desarrollo/simplificacion-fase2`. Roberto: «Sigue con la fase 2».
 
@@ -488,3 +488,20 @@ saltado. El TMI no tiene cortacircuitos propio; sus frenos de cuenta ya existen.
 
 Cambia la huella (senales, motor, bot, estados_estrategia, configuracion, preregistro y config): la evidencia para
 promoción empieza de nuevo.
+
+**Aplicada el 18/12/2026** (Roberto: «Si, aplícala»), entre las 06:25 y las 06:31 UTC:
+1. La carpeta del bot avanzó a `99f4e29` (avance directo, sin cambios locales en los archivos tocados).
+2. **El primer `/aplicarconfig` fue rechazado:** el bot en marcha validó la configuración nueva con su código viejo, en el
+   que `momentum_4h` seguía archivada. No cambió nada. Se hizo en dos pasos, los dos válidos: `config.json` sin
+   momentum → `/aplicarconfig` (el bot arrancó con el código nuevo a las 06:26) → `config.json` devuelto a la versión
+   del commit → `/aplicarconfig` (06:27). Momentum estuvo un minuto en sombra. Lección: cuando una fase cambia a la vez
+   el código que valida y la configuración, el reinicio necesita estos dos pasos (o `INICIAR.bat`).
+3. Agresiva parada justo después de una pasada; su vigilante la relanzó a las 06:29 con la v7 (evento `cambio_reglas`
+   versión 7) y sin el TMI.
+4. Vigilante del TMI arrancado a mano (`vigilar_tmi.ps1`, oculto). Al no ser hijo del lanzador del 13/12, cerrar la
+   ventana del bot no lo para: se para con `herramientas\parar-para-migrar.bat` o con el siguiente `INICIAR.bat`.
+5. Panel reiniciado (`panel.py`, responde 200).
+
+Comprobado: `panel_datos.json → prerregistros` (ruptura_4h_v2 y momentum_4h_v3, 0/300, «acumulando»),
+`agresiva_estado.json → prerregistro` (agresiva_v7 desde las 06:29, 0/200) y `tmi_estado.json` (activo,
+tmi_original 1/150). `config.json` queda igual que en el commit.

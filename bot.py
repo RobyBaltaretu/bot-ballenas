@@ -1651,7 +1651,9 @@ class Bot:
         """Estado de los prerregistros en vivo de la cuenta principal (17/12/2026). Solo informa."""
         try:
             regs = self.memoria.datos["registros"]
-            return {k: preregistro.estado_vivo(k, preregistro.ops_principal(regs, k), time.time())
+            precios = liga_mod.PreciosArchivo(DIR_ARCHIVO)       # solo se lee al llegar a la muestra
+            ref = preregistro.referencia_mercado(precios, precios.monedas())
+            return {k: preregistro.estado_vivo(k, preregistro.ops_principal(regs, k), time.time(), referencia_fn=ref)
                     for k, p in preregistro.PRERREGISTROS_VIVOS.items() if p["cuenta"] == "principal"}
         except Exception as e:  # noqa: BLE001  (solo informa)
             return {"error": f"{type(e).__name__}: {e}"}
@@ -2143,7 +2145,9 @@ class Bot:
                 "dia": {"valor_pct": (eq / ini_d - 1) * 100 if eq and ini_d else None, "limite_pct": -lim["perdida_diaria_max_pct"]},
                 "semana": {"valor_pct": (eq / ini_s - 1) * 100 if eq and ini_s else None, "limite_pct": -lim["perdida_semanal_max_pct"]},
                 "caida": {"valor_pct": -(1 - eq / mx) * 100 if eq and mx else None, "limite_pct": -lim["drawdown_max_pct"]},
-                "operaciones_hoy": {"valor": e.get("ops_hoy", 0), "limite": lim["max_operaciones_dia"]},
+                # Fase 3: con reglas simples (simulado) el máximo de operaciones del día ya no se aplica: no se enseña.
+                **({} if self._reglas_simples() else
+                   {"operaciones_hoy": {"valor": e.get("ops_hoy", 0), "limite": lim["max_operaciones_dia"]}}),
                 "riesgo_abierto": {"valor_pct": expo["riesgo_abierto_pct"], "limite_pct": lim["riesgo_abierto_max_pct"]},
             }
             estrategias = []

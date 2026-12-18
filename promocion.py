@@ -92,6 +92,8 @@ ARCHIVOS_SIN_EFECTO = ("panel.py", "notificaciones.py", "observabilidad.py", "in
                        # 05/12/2026: centro de inteligencia de noticias (acontecimientos, alertas, evaluación) en MODO
                        # OBSERVACIÓN; corre en el proceso del panel y ninguna decisión lo usa (prueba).
                        "inteligencia.py",
+                       # 18/12/2026: las tres cuentas con un mismo modelo para el panel (solo lectura).
+                       "cuentas_panel.py",
                        # Manifiesto de datos del laboratorio (huecos, funding, historia cambiada): solo informa.
                        "manifiesto_datos.py",
                        # Curva de valor diaria (CP-M17): solo escribe un informe.

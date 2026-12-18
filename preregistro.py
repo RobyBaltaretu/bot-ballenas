@@ -443,17 +443,51 @@ def huella_vivo(clave):
 
 def ops_principal(registros, clave):
     """Operaciones de la cuenta principal de ese prerregistro (aprendizaje.json → registros): tipo real, misma
-    estrategia y versión del módulo. Devuelve [{"t", "cierre_ts", "r"}]."""
+    estrategia y versión del módulo. Devuelve [{"t", "cierre_ts", "r", "costes_r", "lado", "sl_pct"}]."""
     p = PRERREGISTROS_VIVOS[clave]
-    return [{"t": r.get("ts"), "cierre_ts": r.get("cierre_ts"), "r": r.get("resultado_r")}
+    return [{"t": r.get("ts"), "cierre_ts": r.get("cierre_ts"), "r": r.get("resultado_r"), "costes_r": r.get("costes_r"),
+             "lado": r.get("lado"), "sl_pct": r.get("sl_pct")}
             for r in registros or [] if r.get("tipo") == "real" and r.get("modulo") == p["estrategia"]
             and str(r.get("version")) == str(p["version"]) and r.get("ts") is not None]
 
 
-def estado_vivo(clave, ops, ahora_ts, desde_ts=None, estres_r=None, referencia_r=None):
-    """Estado de un prerregistro en vivo. ops: [{"t": apertura (s), "cierre_ts": cierre (s), "r"}]. desde_ts: si la
-    cuenta empezó a aplicar la definición DESPUÉS del registro (p. ej. la migración a la v7), desde entonces.
-    estres_r / referencia_r: R de la muestra con costes al doble / de su referencia, si se tienen."""
+def costes_r(comisiones_usd, funding_usd, riesgo_usd):
+    """Costes de UNA operación en R (18/12/2026, para «> 0 con costes al doble»): comisiones (con el deslizamiento ya
+    dentro del precio) más el funding PAGADO. El funding cobrado no cuenta: doblar los costes nunca puede mejorar el
+    resultado. None si falta el riesgo."""
+    if not riesgo_usd or comisiones_usd is None:
+        return None
+    pagado = max(0.0, -(funding_usd or 0.0))
+    return round((abs(comisiones_usd) + pagado) / abs(riesgo_usd), 6)
+
+
+def referencia_mercado(precios, monedas):
+    """Referencia de las estrategias de la principal («mercado en el mismo lado y las mismas fechas»): para cada
+    operación, el R de operar el universo entero en su lado y su ventana con su misma distancia al stop y sus mismos
+    costes (liga.referencia_mercado_r, velas de 1 h archivadas; sin red). None si faltan datos."""
+    import liga                                         # aquí: liga importa módulos que importan este
+
+    def ref(o):
+        lado = "L" if o.get("lado") in ("L", "largo", 1, "1") else "C"
+        return liga.referencia_mercado_r({"ts_entrada": o.get("t"), "cierre_ts": o.get("cierre_ts"),
+                                          "sl_pct": o.get("sl_pct"), "lado": lado,
+                                          "adicionales_r": o.get("costes_r") or 0.0}, precios, monedas)
+    return ref
+
+
+MIN_REFERENCIAS = 30                    # señales de la regla base en la ventana para comparar la agresiva con ella
+
+
+def estado_vivo(clave, ops, ahora_ts, desde_ts=None, estres_r=None, referencia_r=None, referencia_fn=None,
+                referencias=None):
+    """Estado de un prerregistro en vivo. ops: [{"t": apertura (s), "cierre_ts": cierre (s), "r", "costes_r"?}].
+    desde_ts: si la cuenta empezó a aplicar la definición DESPUÉS del registro (p. ej. la migración a la v7), desde
+    entonces. Las dos últimas comprobaciones (18/12/2026):
+      - costes al doble: estres_r (R de la muestra con los costes otra vez) o, si no, r − costes_r de cada operación;
+      - referencia: referencia_r (R de la referencia por operación), o referencia_fn(op) para cada una (principal:
+        el mercado), o «referencias» [{"t", "r"}] (agresiva: señales de la regla base sin filtros abiertas en la
+        ventana de la muestra, ≥ MIN_REFERENCIAS); el TMI se compara con no operar.
+    Si falta el dato de alguna operación, esa comprobación queda sin decidir («incompleto», nunca «funciona»)."""
     p = PRERREGISTROS_VIVOS[clave]
     desde = max(registro_ts(p), desde_ts or 0)
     validas = sorted((o for o in ops or [] if o.get("t") is not None and o["t"] >= desde and o.get("cierre_ts")
@@ -477,8 +511,20 @@ def estado_vivo(clave, ops, ahora_ts, desde_ts=None, estres_r=None, referencia_r
         dias_m = [int(o["t"] // 86400) for o in validas[:p["muestra"]]]
         ic = vd.ic_por_bloques(m, dias_m, nivel=0.90)
         media = sum(m) / len(m)
+        ops_m = validas[:p["muestra"]]
+        if estres_r is None and all(o.get("costes_r") is not None for o in ops_m):
+            estres_r = [float(o["r"]) - float(o["costes_r"]) for o in ops_m]
+        if referencia_r is None and referencia_fn is not None:
+            refs = [referencia_fn(o) for o in ops_m]
+            referencia_r = refs if all(x is not None for x in refs) else None
         me = sum(estres_r[:len(m)]) / len(m) if estres_r and len(estres_r) >= len(m) else None
         mref = sum(referencia_r[:len(m)]) / len(m) if referencia_r and len(referencia_r) >= len(m) else None
+        if mref is None and referencias is not None:
+            referencias = referencias() if callable(referencias) else referencias
+            fin = ops_m[-1]["cierre_ts"]
+            en = [float(x["r"]) for x in referencias if x.get("r") is not None and x.get("t") is not None
+                  and desde <= x["t"] <= fin]
+            mref = sum(en) / len(en) if len(en) >= MIN_REFERENCIAS else None
         if p["cuenta"] == "tmi":
             mref = 0.0                                 # su referencia es no operar
         comp = [{"regla": "R medio > 0", "cumple": media > 0, "valor": round(media, 4)},

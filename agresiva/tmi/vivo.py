@@ -404,7 +404,8 @@ class MotorTMI:
         el TMI no tiene cortacircuitos propio (sus frenos de cuenta ya existen). Un fallo aquí no para nada."""
         try:
             import preregistro
-            ops = [{"t": f["t_entrada"] / 1000, "cierre_ts": f["t_salida"] / 1000, "r": f.get("r")}
+            ops = [{"t": f["t_entrada"] / 1000, "cierre_ts": f["t_salida"] / 1000, "r": f.get("r"),
+                    "costes_r": preregistro.costes_r(f.get("comisiones_usd"), f.get("funding_usd"), f.get("riesgo_usd"))}
                    for f in self.cuenta.d.get("cerradas") or [] if f.get("t_entrada") and f.get("t_salida")]
             return preregistro.estado_vivo("tmi_original", ops, ahora_s)
         except Exception as e:             # noqa: BLE001

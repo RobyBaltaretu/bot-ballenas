@@ -568,3 +568,70 @@ a `bda21ea` y `/aplicarconfig` reinició el bot a la primera (el código viejo a
 Queda por ver: ninguna propuesta ha pasado aún por las reglas nuevas (la primera llegará en un cierre de 4 h). Detalle
 pendiente: la portada sigue enseñando el «máximo de operaciones del día (12)» en los límites vigentes, aunque en
 simulado ya no se aplica.
+
+## 16. Panel de tres cuentas y veredicto completo de los prerregistros (preparado el 18/12/2026, sin aplicar)
+
+Rama `desarrollo/simplificacion-panel`. Roberto: «sigue con los desarrollos que queden y además adapta el front al
+nuevo funcionamiento del bot. Desmonta lo que no aporta valor, muestra solo la información que verdaderamente aporte
+valor ver en pantalla y separa las cuentas para verlas completas por separado, puedes inspirarte en internet para hacer
+un restyling completo».
+
+### Panel
+
+**Qué hay ahora.** Cinco destinos (barra inferior en el móvil y menú lateral en escritorio):
+
+| Destino | Qué enseña |
+|---|---|
+| **Resumen** (`#/inicio`) | La «carrera»: el % de cada cuenta desde su dinero inicial en un mismo gráfico (compara, no suma). Debajo, una columna por cuenta (valor, resultado, hoy, abiertas, cerradas, R medio, caída, barra de su prerregistro, frenos en aviso) y «Requiere atención» |
+| **Principal / Agresiva / TMI** (`#/cuenta/<id>`) | La cuenta completa y con el mismo orden en las tres: valor y estado, índice fijo, evolución con la caída «bajo el agua», frenos (lo que falta para que deje de abrir), abiertas (carril stop · entrada · objetivo y, en agresiva y TMI, velas), historial (25 por página), estrategias con su prerregistro, por qué no entra (7 días), en sombra, reglas y, solo en la principal, los controles de siempre (pausar, reanudar, cerrar todo) |
+| **Noticias** | Sin cambios (`noticias.js` / `inteligencia.js`) |
+| Salud del sistema, Configuración | Sin cambios; en el lateral y al pie del resumen |
+
+La ficha de una operación (`#/operacion/<id>`) y el historial con filtros de la principal (`#/operaciones/historial`)
+siguen como estaban.
+
+**Qué se ha desmontado** (vistas borradas; sus rutas redirigen para que un marcador antiguo no quede en blanco):
+Actividad, Agresiva y su pestaña TMI (ahora páginas de cuenta), Aprendizaje, Ballenas, Carry, Estrategias y ficha de
+estrategia (ahora dentro de cada cuenta), Liga (apagada desde la fase 2), Más, Objetivo y analista, la cinta de eventos
+de la cabecera y la tira de contadores. También `modelo_cuenta.js`. Las API siguen (solo lectura); lo que no se ve ya
+no se pinta.
+
+**Datos.** `cuentas_panel.py` («sin efecto», en `promocion.ARCHIVOS_SIN_EFECTO`) reúne las tres cuentas en un mismo
+modelo; `GET /api/cuenta?id=principal|agresiva|tmi` devuelve una completa y `/api/datos` añade `cuentas` (el resumen de
+las tres). Solo lee `panel_datos.json`, el ledger, `registro/curva_valor.jsonl`, `agresiva_estado.json` y
+`tmi_estado.json`. La curva de la principal empieza en la curva diaria (CP-M17) y sigue con `historial_saldo`; las
+curvas se reducen por tiempo, no por número de puntos, y terminan en la misma cifra que se enseña. En «Por qué no
+entra», los rechazos de antes de la fase 3 se juntan con los nuevos del mismo motivo («regla N · …»).
+
+**Estilo.** Fuentes: https://adminlte.io/blog/trading-dashboard-design-examples/,
+https://lollypop.design/blog/2026/may/investment-dashboard-ux-design-guide/ y paneles de bots de cripto publicados. Se
+tomó lo común: oscuro por defecto, el color solo con significado, la curva con su caída como pieza central, cifras
+compactas y las posiciones abiertas con su resultado. Cada cuenta tiene una bandera de color que la identifica en todo
+el panel (principal cobalto, agresiva fucsia, TMI lavanda); verde gana, rojo pierde, ámbar avisa, y lo hipotético
+(sombra) va en gris con trazo discontinuo. Cifras y títulos en Bahnschrift (viene con Windows), texto en la sans del
+sistema. Tema claro con el botón del sol. Sin recursos externos (CSP).
+
+**Backend que cambia para el panel:**
+- `bot.py`: en simulado con `reglas_simples`, `panel_datos.limites` ya no lleva `operaciones_hoy` (no se aplica y la
+  portada lo enseñaba).
+- `panel.py`: `cuenta_completa`, `resumen_cuentas` y la ruta `/api/cuenta`.
+
+### Veredicto de los prerregistros (lo que faltaba de la fase 2)
+
+`preregistro.estado_vivo` ya calcula las dos comprobaciones que quedaban sin dato:
+- **> 0 con costes al doble:** cada operación guarda sus costes en R al cerrarse (`preregistro.costes_r`: comisiones +
+  funding PAGADO, sobre 1 R; el cobrado no cuenta). Principal: `gestor` → `Memoria.cerrar_real(costes_r=)`. Agresiva:
+  la fila cerrada guarda `riesgo_usd`. TMI: ya tenía comisiones, funding y riesgo.
+- **Mejor que su referencia:** principal, el mercado en el mismo lado y fechas con los mismos costes
+  (`preregistro.referencia_mercado` → `liga.referencia_mercado_r`, velas de 1 h archivadas); agresiva, el R medio de
+  las señales de la regla base sin filtros (eventos `referencia_cerrada`) abiertas en la ventana de la muestra (≥ 30);
+  TMI, no operar (R = 0).
+Las referencias solo se leen al completar la muestra. Si a una operación le falta el dato, esa comprobación queda sin
+decidir y el veredicto es «incompleto» (nunca «funciona»). Las operaciones cerradas antes de este cambio no tienen
+`costes_r`: hoy no hay ninguna en la muestra (empezó el 18/12 a las 00:00 UTC).
+
+**Al aplicar** (necesita el permiso de Roberto): fusión a la carpeta del bot, `/aplicarconfig` (cambia `bot.py`,
+`gestor.py` y `aprendizaje.py`; no hay cambios de configuración), reiniciar la agresiva y el TMI (cambian
+`agresiva/cuenta.py`, `agresiva/motor.py` y `agresiva/tmi/vivo.py`; sus vigilantes los relanzan) y reiniciar el panel.
+Cambia la huella de código (bot, gestor, aprendizaje, preregistro): la evidencia para promoción empieza de nuevo. Los
+prerregistros no cambian de huella. La liga está apagada, así que tocar la agresiva no reinicia ninguna muestra.

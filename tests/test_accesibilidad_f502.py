@@ -57,13 +57,8 @@ class Contraste(unittest.TestCase):
         kpis = regla(self.css, ".kpis .info-btn")
         self.assertNotRegex(kpis, r"width:\s*1\dpx", "los ⓘ de los KPI no vuelven a 15 px")
 
-    def test_meses_sin_opacidad_y_con_la_cifra_escrita(self):
-        js = leer("js", "vistas", "estrategias.js")
-        meses = js[js.index("function meses("):]
-        meses = meses[:meses.index("\n}\n")]
-        self.assertNotIn("opacity", meses)
-        self.assertIn("mes-r", meses)
-        self.assertIn("conSigno(x.r", meses.split("mes-r", 1)[1])
+    def test_meses_sin_opacidad(self):
+        # La vista de estrategias se retiró el 18/12/2026 (simplificación); la regla de .mes sigue sin opacidad.
         self.assertNotIn("opacity", regla(self.css, ".mes") or "")
 
     def test_resumen_obsoleto_sin_opacidad(self):
@@ -71,19 +66,20 @@ class Contraste(unittest.TestCase):
         cuerpo = re.search(r"\.resumen\.obsoleto \{([^}]*)\}", self.css).group(1)
         self.assertNotIn("opacity", cuerpo)
 
-    def test_estrategias_apagadas_sin_opacidad(self):
-        self.assertNotIn("opacity", re.search(r"\.regleta-fila\.apagada \{([^}]*)\}", self.css).group(1))
+    def test_cuentas_sin_opacidad_para_dar_significado(self):
+        # Simplificación (18/12/2026): en la página de cada cuenta lo hipotético (sombra) va con trazo discontinuo,
+        # no atenuado, y los frenos con barra y texto.
+        for sel in (".sombra", ".freno-barra > span", ".estrategia"):
+            self.assertNotIn("opacity", regla(self.css, sel) or "", sel)
 
 
 class Movimiento(unittest.TestCase):
-    def test_cinta_se_para_con_un_toque_y_se_recuerda(self):
+    def test_sin_cinta_en_movimiento(self):
+        # La cinta de eventos se retiró el 18/12/2026 (simplificación): no hay nada que se mueva solo en la cabecera.
         html = open(os.path.join(RAIZ, "panel_web", "index.html"), encoding="utf-8").read()
-        self.assertRegex(html, r'<button id="pausar-cinta" type="button"[^>]*aria-pressed=')
-        marco = leer("js", "marco.js")
-        self.assertIn('localStorage.getItem("panel.cinta")', marco)
-        self.assertIn('localStorage.setItem("panel.cinta"', marco)
-        self.assertIn('addEventListener("click"', marco[marco.index("pausar-cinta"):])
-        self.assertIn("animation-play-state: paused", regla(leer("app.css"), ".cinta.pausada .rodillo"))
+        self.assertNotIn("pausar-cinta", html)
+        self.assertNotIn("rodillo", leer("js", "marco.js"))
+        self.assertNotIn(".rodillo", leer("app.css"))
 
     def test_pestanas_segun_apg(self):
         dom = leer("js", "dom.js")
@@ -128,12 +124,14 @@ class Desplegables(unittest.TestCase):
         self.assertIn("d.dataset.clave", dom)
 
     def test_las_vistas_que_se_sondean_repintan_con_reemplazar(self):
-        for vista in ("agresiva.js", "liga.js", "carry.js"):
+        for vista in ("cuenta.js", "inicio.js"):
             js = leer("js", "vistas", vista)
             self.assertNotIn(".replaceChildren(", js, vista)
             self.assertIn("reemplazar(raiz", js, vista)
-        # Las fichas de las cerradas de la agresiva tienen una clave propia (su resumen cambia de texto).
-        self.assertIn('"data-clave": `op-', leer("js", "vistas", "agresiva.js"))
+        # Los desplegables de la página de cuenta tienen clave propia (su resumen lleva cifras que cambian).
+        cuenta = leer("js", "vistas", "cuenta.js")
+        for d in re.findall(r'h\("details", \{[^}]*\}', cuenta):
+            self.assertIn('"data-clave"', d)
 
 
 if __name__ == "__main__":

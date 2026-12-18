@@ -154,7 +154,8 @@ class CodigoDelNavegador(PanelWeb.__mro__[2]):         # unittest.TestCase (sin 
                 rutas |= set(re.findall(r"enviar\(\s*['\"]([^'\"]+)['\"]", fh.read()))
         self.assertTrue(rutas <= {"/api/comando", "/api/incidente", "/api/config", "/api/config/restaurar"}, rutas)
         codigo = ""
-        for vista in ("inicio.js", "operaciones.js"):
+        # 18/12/2026: los controles de la principal (pausar, reanudar, cerrar todo) viven en su página (cuenta.js).
+        for vista in ("inicio.js", "cuenta.js", "operaciones.js"):
             with open(os.path.join(WEB, "assets", "js", "vistas", vista), encoding="utf-8") as fh:
                 codigo += fh.read()
         # Comandos literales ({cmd: "/pausa"}) y los de ajuste manual del stop/objetivo de UNA operación (14/11/2026,

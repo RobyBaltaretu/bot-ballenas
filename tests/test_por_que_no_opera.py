@@ -84,7 +84,10 @@ class PorQueNoOpera(unittest.TestCase):
             ini = fh.read()
         with open(os.path.join(raiz, "operaciones.js"), encoding="utf-8") as fh:
             ops = fh.read()
-        self.assertIn("porQueNo(d), posiciones(d)", ini)          # en la pestaña que se abre por defecto
+        self.assertIn("atenciones(d)", ini)                         # 18/12/2026: «Requiere atención» del resumen
+        with open(os.path.join(raiz, "cuenta.js"), encoding="utf-8") as fh:
+            cuenta = fh.read()
+        self.assertIn('"Por qué no entra"', cuenta)                 # y, por cuenta, sus descartes de 7 días
         with open(os.path.join(os.path.dirname(raiz), "atenciones.js"), encoding="utf-8") as fh:
             self.assertIn("pq?.aviso", fh.read())                   # F5-01: la lista de avisos, en su propio módulo
         self.assertIn("cabeceraDescartes(cargar)", ops)

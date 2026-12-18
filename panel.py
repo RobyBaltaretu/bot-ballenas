@@ -1428,7 +1428,54 @@ def todos_los_datos():
         "por_que_no": _por_que_no_cache(bot, edad is not None and edad < ANTIGUEDAD_MAX_DATOS),
         "limites_vigentes": limites_vigentes(bot.get("modo")),
         "resultados_comandos": leer_json("comandos_resultado.json", {}),
+        "cuentas": resumen_cuentas(bot, edad is not None and edad < ANTIGUEDAD_MAX_DATOS),
     })
+
+
+def cuenta_completa(id_, pd=None, vivo=None):
+    """Simplificación (18/12/2026): una cuenta con el modelo común de cuentas_panel (principal, agresiva o TMI).
+    Cada cuenta es SEPARADA: nunca se suman sus saldos. Solo lectura."""
+    import cuentas_panel
+    if id_ == "agresiva":
+        return cuentas_panel.agresiva(datos_agresiva())
+    if id_ == "tmi":
+        return cuentas_panel.tmi(leer_json("tmi_estado.json", {}))
+    pd = leer_json("panel_datos.json", {}) if pd is None else pd
+    if vivo is None:
+        vivo = bool(pd.get("ts")) and time.time() - pd["ts"] < ANTIGUEDAD_MAX_DATOS
+    modo = pd.get("modo") or "simulado"
+    ops, _ = CACHE.obtener()
+    desde = _ultima_puesta_a_cero() if modo == "simulado" else 0.0
+    cerradas, _, _ = seleccion_cuenta(ops.values(), modo, desde)
+    pd = dict(pd, limites_vigentes=limites_vigentes(modo))
+    diaria = []
+    try:
+        with open(ruta(os.path.join("registro", "curva_valor.jsonl")), encoding="utf-8") as fh:
+            for linea in fh:
+                try:
+                    diaria.append(json.loads(linea))
+                except ValueError:
+                    continue
+    except OSError:
+        pass
+    return cuentas_panel.principal(pd, cerradas, _por_que_no_cache(pd, vivo), leer_json("config.json", {}),
+                                   bot_vivo=vivo, curva_diaria=diaria)
+
+
+def resumen_cuentas(pd=None, vivo=None):
+    """Las tres tarjetas de la portada (sin la historia completa). Una cuenta que falla no tumba las otras."""
+    import cuentas_panel
+    salida = []
+    for id_ in ("principal", "agresiva", "tmi"):
+        try:
+            if id_ == "agresiva":           # la portada no necesita la sombra (registro): basta el estado del motor
+                c = cuentas_panel.agresiva(leer_json("agresiva_estado.json", {}))
+            else:
+                c = cuenta_completa(id_, pd, vivo)
+            salida.append(cuentas_panel.resumen(c))
+        except Exception as e:  # noqa: BLE001
+            salida.append({"id": id_, "nombre": cuentas_panel.NOMBRES[id_][0], "error": str(e)[:200]})
+    return salida
 
 
 # ================================================================ feed «Señales en vivo»
@@ -1741,6 +1788,12 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json(200, limpio(resumen_vias(leer_json("panel_datos.json", {}).get("modo") or "simulado")))
             elif url.path == "/api/piloto":
                 self._json(200, limpio(resumen_piloto()))
+            elif url.path == "/api/cuenta":      # 18/12/2026: una cuenta completa (principal, agresiva o tmi); solo lectura
+                id_ = _f(q, "id", "principal")
+                if id_ not in ("principal", "agresiva", "tmi"):
+                    self._json(404, {"error": "cuenta desconocida"})
+                else:
+                    self._json(200, limpio(cuenta_completa(id_)))
             elif url.path == "/api/agresiva":    # lo escribe el motor de la cuenta agresiva (proceso aparte); aquí solo se lee
                 self._json(200, limpio(datos_agresiva()))
             elif url.path == "/api/noticias":    # RSS públicos que descarga este proceso (bucle_noticias); solo lectura

@@ -117,12 +117,17 @@ class UnaSolaCifra(Panel):
             fmt = fh.read()
         with open(os.path.join(raiz, "grafico.js"), encoding="utf-8") as fh:
             gra = fh.read()
-        with open(os.path.join(raiz, "vistas", "inicio.js"), encoding="utf-8") as fh:
-            ini = fh.read()
+        with open(os.path.join(raiz, "vistas", "cuenta.js"), encoding="utf-8") as fh:
+            cuenta = fh.read()
         self.assertIn("Math.abs(Number(v)) < 0.5 * 10 ** -dec", fmt)
         self.assertIn("rangoMin > 0 && max - min < rangoMin", gra)
-        self.assertIn("Math.round(Number(b.saldo) * 100) / 100", ini)
-        self.assertIn("rangoMin:", ini)
+        self.assertIn("rangoMin:", cuenta)
+        # 18/12/2026: la curva de cada cuenta termina en la cifra que se enseña (cuentas_panel._cuenta).
+        import cuentas_panel
+        c = cuentas_panel.principal({"ts": 1000, "saldo": 269.814, "saldo_inicial": 232,
+                                     "historial_saldo": [[100, 268.0], [900, 269.80]]}, [])
+        self.assertEqual(c["curva"][-1], [1000, 269.81])
+        self.assertEqual(c["valor"], 269.81)
 
 
 if __name__ == "__main__":

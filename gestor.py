@@ -1886,8 +1886,11 @@ class Gestor:
         if self.memoria is not None and op.get("id_mem") and res["r_neto"] is not None:
             # La memoria aprende de la SEÑAL: con ampliación se le pasa el resultado sin ella (comparable con el resto).
             sin = (ampliacion or {}).get("r_sin_ampliacion")
+            import preregistro                 # solo el cálculo de costes en R (no decide nada)
             self.memoria.cerrar_real(op["id_mem"], sin if sin is not None else res["r_neto"], causa,
-                                     pnl_usd=(ampliacion or {}).get("pnl_sin_ampliacion", res["pnl_neto"]))
+                                     pnl_usd=(ampliacion or {}).get("pnl_sin_ampliacion", res["pnl_neto"]),
+                                     costes_r=preregistro.costes_r(res.get("comisiones"), res.get("funding"),
+                                                                   res.get("riesgo_inicial_usd")))
             self.memoria.guardar()
         if self.al_cerrar:
             try:

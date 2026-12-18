@@ -98,13 +98,8 @@ class LosTextos(unittest.TestCase):
                 self.assertIsNone(re.search(patron, s), f"{archivo}: «{patron}»")
 
     def test_los_iconos_de_mas_existen(self):
-        s = leer("panel_web", "assets", "js", "vistas", "mas.js")
-        bloque = s[s.index("const ICONOS = {"):s.index("};", s.index("const ICONOS = {"))]
-        definidos = set(re.findall(r"^\s+(\w+):", bloque, re.M))
-        usados = set(re.findall(r'enlace\("#/[^"]*", "(\w+)"', s)) | set(re.findall(r'icono\("(\w+)"\)', s))
-        self.assertTrue(usados)
-        self.assertLessEqual(usados, definidos, f"faltan: {usados - definidos}")
-
+        # La vista «Más» se retiró el 18/12/2026 (simplificación); su ruta redirige al resumen.
+        self.assertFalse(os.path.exists(os.path.join(AQUI, "panel_web", "assets", "js", "vistas", "mas.js")))
 
 if __name__ == "__main__":
     unittest.main()

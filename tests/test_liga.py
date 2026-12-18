@@ -526,9 +526,8 @@ class PanelYRiesgo(Base):
     def test_27b_la_vista_y_la_api_de_la_liga_solo_leen(self):
         import panel
         raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        js = leer_bytes(os.path.join(raiz, "panel_web", "assets", "js", "vistas", "liga.js")).decode("utf-8")
-        self.assertNotIn("enviar(", js)                       # ningún comando desde la vista
-        self.assertNotIn("innerHTML", js)
+        # La vista de la liga se retiró del panel el 18/12/2026 (simplificación); la API sigue y solo lee.
+        self.assertFalse(os.path.exists(os.path.join(raiz, "panel_web", "assets", "js", "vistas", "liga.js")))
         fuente = leer_bytes(os.path.join(raiz, "panel.py")).decode("utf-8")
         post = fuente[fuente.index("def do_POST"):]
         self.assertNotIn("/api/liga", post)                   # solo GET

@@ -1,13 +1,12 @@
-// Cada cuenta conserva su propio endpoint y URL. Nunca se suman saldos de cuentas distintas.
+// Cada cuenta tiene su propia página (#/cuenta/<id>). Nunca se suman saldos de cuentas distintas.
 import {h} from "./dom.js";
 
 export const CUENTAS = {principal: "Principal", agresiva: "Agresiva", tmi: "TMI"};
 export const cuentaDeRuta = (arg) => Object.hasOwn(CUENTAS, arg) ? arg : "principal";
-export const rutaInicio = (cuenta) => cuenta === "principal" ? "#/inicio" : `#/inicio/${cuenta}`;
+export const rutaInicio = (cuenta) => `#/cuenta/${cuentaDeRuta(cuenta)}`;
 export const rutaOperaciones = (cuenta, seccion = "") => cuenta === "principal"
-  ? `#/operaciones${seccion ? `/${seccion === "historial" ? "historial-24h" : seccion}` : ""}` : cuenta === "tmi"
-    ? `#/tmi/${seccion === "descartes" ? "senales" : "cerradas"}`
-    : `#/agresiva/${seccion === "descartes" ? "juego" : "cerradas"}`;
+  ? `#/operaciones${seccion ? `/${seccion === "historial" ? "historial-24h" : seccion}` : ""}`
+  : `#/cuenta/${cuentaDeRuta(cuenta)}/${seccion === "descartes" ? "descartes" : "historial"}`;
 
 export function selectorCuenta(cuenta, destino = "inicio") {
   const select = h("select", {"aria-label": "Cuenta que estás viendo", onChange: (e) => {

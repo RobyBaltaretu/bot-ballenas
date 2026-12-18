@@ -532,11 +532,39 @@ class MotorAgresiva:
             d = self.cuenta.d
             v7 = [x["ts"] for x in d.get("cambios_reglas") or [] if x.get("version") == 7]
             desde = min(v7) if v7 else (d.get("creado") if d.get("version") == 7 else None)
-            ops = [{"t": f["abierta_ms"] / 1000, "cierre_ts": f["cerrada_ms"] / 1000, "r": (f.get("agresiva") or {}).get("r")}
-                   for f in d.get("cerradas") or [] if f.get("abierta_ms") and f.get("cerrada_ms")]
-            return preregistro.estado_vivo("agresiva_v7", ops, ahora, desde_ts=desde)
+            ops = []
+            for f in d.get("cerradas") or []:
+                a = f.get("agresiva") or {}
+                if not (f.get("abierta_ms") and f.get("cerrada_ms")):
+                    continue
+                r = a.get("r")
+                unidad = a.get("riesgo_usd") or (abs(a["pnl_usd"] / r) if r and a.get("pnl_usd") else None)   # 1 R en $
+                ops.append({"t": f["abierta_ms"] / 1000, "cierre_ts": f["cerrada_ms"] / 1000, "r": r,
+                            "costes_r": preregistro.costes_r(a.get("comisiones_usd"), a.get("funding_usd"), unidad)})
+            return preregistro.estado_vivo("agresiva_v7", ops, ahora, desde_ts=desde,
+                                           referencias=self._referencias_cerradas)
         except Exception as e:             # noqa: BLE001
             return {"estado": "error", "motivo": f"{type(e).__name__}: {e}"}
+
+    def _referencias_cerradas(self):
+        """Referencia del prerregistro de la v7: las señales de la regla base sin filtros (piernas REF-, eventos
+        «referencia_cerrada» del registro) con su R. Solo se lee cuando la muestra está completa (preregistro la llama
+        entonces); los controles CTR-/AZA- no cuentan."""
+        out = []
+        try:
+            with open(self.registro.ruta, encoding="utf-8") as fh:
+                for linea in fh:
+                    if '"referencia_cerrada"' not in linea:
+                        continue
+                    try:
+                        e = json.loads(linea)
+                    except ValueError:
+                        continue
+                    if e.get("tipo") == "referencia_cerrada" and e.get("t_senal") and e.get("r") is not None:
+                        out.append({"t": e["t_senal"] / 1000, "r": e["r"]})
+        except OSError:
+            pass
+        return out
 
     def _guardar(self):
         _escribir_json(self.ruta_cuenta, self.cuenta.d)

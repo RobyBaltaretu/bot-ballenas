@@ -376,6 +376,7 @@ class Cuenta:
                 "apal": p["apal"], "margen_usd": round(p["margen0"], 4), "liq": p["liq"], "objetivos_tocados": p["toc"],
                 "pnl_usd": round(p["pnl_usd"], 4), "r": round(logica.resultado_r(p), 4),
                 "comisiones_usd": round(p["comisiones_usd"], 4), "funding_usd": round(p["funding_usd"], 4),
+                "riesgo_usd": round(logica.riesgo_inicial(p), 4),
                 "riesgo_pct": round(logica.riesgo_inicial(p) / p["equity_entrada"] * 100, 3) if p["equity_entrada"] else None,
                 "pct_cuenta": round(p["pnl_usd"] / p["equity_entrada"] * 100, 3) if p["equity_entrada"] else None}
         fila["cerrada_ms"] = max((fila[k]["cerrada_ms"] or 0) for k in ("agresiva", "gemela") if fila[k])

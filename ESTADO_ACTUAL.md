@@ -1,54 +1,37 @@
 # Estado actual
 
-Lo que es verdad hoy en esta versión del bot (P13, las correcciones P13-F del 02/12/2026 y las fases 0 a 6 de la
-auditoría integral de diciembre, 12–13/12/2026). Es breve a propósito. La historia y el detalle técnico están en `LEEME.md`,
-en `CLAUDE.md` y en `registro_desarrollo/`. Si algo de esos documentos contradice este manual, **manda este**.
+Lo que es verdad hoy en esta versión del bot (simplificación del 17–18/12/2026, sobre P13 y la auditoría integral de
+diciembre). Es breve a propósito. La historia y el detalle técnico están en `LEEME.md`, en `CLAUDE.md` y en
+`registro_desarrollo/` (sobre todo `PLAN_SIMPLIFICACION.md`). Si algo de esos documentos contradice este manual,
+**manda este**.
 
 ## En una frase
 
-El bot mide todo en **sombra** y, desde el 02/12/2026 (decisión de Roberto), opera en **simulado** solo `ruptura_4h` y
-`fuerza_4h`, con los límites del piloto real y solo en las 10 monedas del piloto. Ninguna estrategia ha demostrado
-ventaja, y el dinero real está bloqueado por diseño.
-
-> **Auditoría integral (12/12/2026), pendiente de desplegar.** La cuenta principal no abría nada desde el 03/12:
-> `ruptura_4h` pedía stops del 13–25 % con `sl_max` 12 %; el resto iba contra el régimen de BTC o fuera del piloto.
-> Roberto decidió (12/12): `sl_max` 25 %, `fuerza_4h` sin filtro de régimen y abrir también fuera de los 10 mercados,
-> **marcado aparte**. Rama `claude/awesome-heisenberg-0gfa2a`: entra en vigor al fusionarla y aplicar (`/aplicarconfig`
-> y reiniciar el panel). Detalle: `registro_desarrollo/CORRECCIONES_AUDITORIA.md`.
-
-> **En vigor desde el 03/12/2026, 07:42 UTC** (arranque manual con `INICIAR.bat`): P13-F, las decisiones del 02/12 y el
-> rediseño del panel. La agresiva mide desde entonces su regla base sin filtros, que incluye los cortos que no opera.
+Tres cuentas **simuladas** operan a la vez, cada una con su dinero ficticio (232 $ al empezar), sus reglas y un
+**prerregistro** con la muestra fijada de antemano: la **principal** (`ruptura_4h` v2 y `momentum_4h` v3), la
+**agresiva** (`ruptura_15m` v7) y la **TMI** (The Mathematical Indicator, preset ORIGINAL). Ninguna estrategia ha
+demostrado ventaja, y el dinero real está bloqueado por diseño.
 
 ## Qué opera y qué no
 
-- **Operan en simulado `ruptura_4h` y `fuerza_4h`** (`SIMULADO_VALIDACION` en `config.json`, decisión de Roberto del
-  02/12/2026; `fuerza_4h` salió del archivo para ello). Con los límites del piloto real (`simulado.limites = "piloto"`:
-  1 % por operación, 3 % abierto, 3 posiciones, 2x) y **solo en los mercados del piloto**
-  (`simulado.solo_mercados_piloto`): BTC, ETH, SOL, HYPE, ZEC, TRUMP, NEAR, XMR, WLFI y XRP, las 10 de más volumen
-  el 02/12. Fuera de ellas, la señal se sigue en sombra. En real no cambia nada: sin promoción, sombra.
-  **Con la auditoría de diciembre** (al desplegar): `sl_max` 25 % (antes 12 %; la auditoría lo desaconsejaba: el tramo
-  de stops anchos es el peor del backtest), `fuerza_4h` sin el filtro de régimen de BTC y, fuera de los 10 mercados,
-  también se abre en simulado marcado «fuera_piloto» (`simulado.fuera_del_piloto: "marcado"`): no cuenta como
-  evidencia de promoción y va en su propio grupo del panel.
-- **`fuerza_4h`** (F2-04, Roberto 12/12): opera la fase 0 del rebalanceo; las otras 5 solo se miden en sombra
-  (`fuerza_fase14_4h`…`70`) y en `estudio_fases`. Ritmo esperado ~9,5 operaciones al año (auditoría).
-- **El resto están en `SOMBRA`** (ADR-001): generan señales, se registran y se siguen «en papel». Otra solo puede
-  operar en simulado si se pone a mano en `SIMULADO_VALIDACION` o si la **liga** la promociona (ver abajo).
-- **Archivadas** (`RECHAZADO`, sin vuelta por configuración): retroceso, reversión, funding y momentum de 4 h, y
-  todas las de 1 h. Nunca operan; se siguen en sombra (marcadas «solo_liga») para que la liga tenga evidencia
-  comparable, pero no pueden promocionarse.
-- **El cerebro, la memoria y la exploración amplia solo miden**: su opinión queda registrada, pero no abre, ni veta,
-  ni cambia tamaños.
-- **Las ballenas y Binance/Bybit solo observan.**
-- **Retirados:** la cartera direccional de funding, el analista de IA, macro, CoinGlass y las liquidaciones inferidas.
-  **Única IA (Roberto, 03/12):** `noticias_ia.py`, en el panel: traduce titulares públicos y opina; desde el 05/12 es un
-  **centro de inteligencia en observación** (`inteligencia.py`, `inteligencia_mercado/INFORME.md`) que agrupa, puntúa
-  con reglas escritas y mide si acertó. No ve la cuenta y ningún módulo de decisión lo lee.
-- **La investigación nocturna está congelada** (ADR-002). El laboratorio de los domingos sigue.
-- **La cuenta agresiva sigue** como experimento SIMULADO independiente (ADR-003 y ADR-005, Roberto 01/12/2026): cuenta,
-  capital, registro y riesgo propios; no suma al PnL principal.
+- **Principal** (`config.json → estados_estrategia`, decisión de Roberto del 17/12/2026): `ruptura_4h` v2 (1 % por
+  operación, salida solo por stop o tiempo) y `momentum_4h` v3 (0,5 %), en las 10 monedas del piloto y a favor del
+  régimen de BTC. Con las **7 reglas de riesgo** (`riesgo.reglas_simples`, solo simulado; `riesgo.REGLAS_SIMPLES`):
+  riesgo fijo, 3 posiciones, 3 % de riesgo abierto, una posición por moneda, stop verificado entre 0,25 % y 8 %, frenos
+  −3 % día / −6 % semana / −20 % caída y datos y libro en orden. Cada rechazo dice qué regla lo paró. `fuerza_4h`
+  volvió al archivo. En real no cambia nada: sin promoción, nada.
+- **Agresiva** (`agresiva/`, proceso propio): v7, `ruptura_15m` en los dos lados con stop ≥ 2 %, 5 % de riesgo hasta el
+  stop, como mucho 3 abiertas; mide además su regla base sin filtros (referencias REF-).
+- **TMI** (`agresiva/tmi/`, proceso propio con su vigilante desde el 18/12): 0,5 % por operación, ≤ 10×.
+- **Prerregistros en vivo** (`preregistro.PRERREGISTROS_VIVOS`, desde el 18/12/2026 00:00 UTC): «acumulando» hasta la
+  revisión de las 50, que solo da la dirección; veredicto UNA vez a la muestra (300 / 300 / 200 / 150): R medio > 0,
+  IC al 90 % por días > 0, > 0 con costes al doble y mejor que su referencia (mercado / regla base sin filtros / no
+  operar). En la principal y la agresiva hay cortacircuitos que PARA la estrategia si el R medio cae del límite.
+- **El resto, en `SOMBRA` o archivado** (estado por defecto de una estrategia sin decisión expresa). La liga, la autopromoción y el cerebro decidiendo están apagados; el cerebro, la
+  memoria y las ballenas solo miden. La investigación nocturna sigue congelada; el laboratorio de los domingos sigue.
+- **Única IA:** `noticias_ia.py` en el panel (noticias e inteligencia, en observación); ningún módulo de decisión la lee.
 
-## Liga de estrategias (P13)
+## Liga de estrategias (P13) — APAGADA desde el 18/12/2026 (`liga.activa: false`); se conserva por si vuelve
 
 - **Qué es una sombra:** la estrategia propone, el bot sigue la operación «en papel» con precios reales y los mismos
   costes, pero no toca dinero, posiciones ni margen. Es un resultado **hipotético**.
@@ -87,15 +70,17 @@ ventaja, y el dinero real está bloqueado por diseño.
 - **La cuenta simulada usa los límites del piloto:** 1 %, 3 %, 2x y 3 posiciones.
 - **El panel por el túnel sin contraseña es de solo lectura** (ADR-004).
 
-## Cómo se lee el panel (desde la auditoría)
+## Cómo se lee el panel (desde el 18/12/2026)
 
-- Una sola cifra de resultado (`ledger.resumen_cuenta`, solo lo ejecutado), una zona horaria (UTC) y coma decimal.
-- La cabecera de todas las vistas dice saldo, resultado, abiertas n/máx, riesgo x/límite, última entrada, problemas y
-  si el dato del bot está retrasado (2–10 min) u obsoleto.
-- «¿Por qué opera o no?» en la portada y en Descartes, con los motivos de 24 h y 7 días.
-- «Quién decidió»: configuración, liga o promoción (desde ADR-001); el cerebro solo da su opinión («el cerebro habría
-  dicho…»).
-- Restaurar una copia de la configuración solo cambia lo que el panel puede cambiar; lo demás se dice y no se toca.
+- **Resumen:** la «carrera» (el % de cada cuenta desde su inicio, en un mismo gráfico: compara, no suma), una columna
+  por cuenta y «Requiere atención».
+- **Una página por cuenta** (`#/cuenta/principal`, `agresiva`, `tmi`), igual en las tres: valor y estado, evolución con
+  la caída, frenos, abiertas, historial, estrategias con su prerregistro, por qué no entra, sombra y reglas. Cada cuenta
+  tiene su color (principal cobalto, agresiva fucsia, TMI lavanda); verde gana, rojo pierde, ámbar avisa.
+- Además: Noticias, Salud del sistema y Configuración. Una sola cifra de resultado, UTC y coma decimal; si los datos
+  de una cuenta tienen más de 10 min, la página lo dice.
+- Los controles de la principal (pausar, reanudar, cerrar todo) están al final de su página; ninguna pantalla aprueba
+  nada.
 
 ## Laboratorio, cerebro y simulado (fases 2 a 4 de la auditoría, al desplegar)
 

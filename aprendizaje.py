@@ -177,12 +177,15 @@ class Memoria:
     def registrar_real(self, moneda, lado, rasgos, ballenas, plan, ts=None):
         return self._nuevo("real", moneda, lado, rasgos, ballenas, plan, [], ts or time.time())["id"]
 
-    def cerrar_real(self, id_reg, resultado_r, motivo, ts=None, pnl_usd=None):
+    def cerrar_real(self, id_reg, resultado_r, motivo, ts=None, pnl_usd=None, costes_r=None):
+        """costes_r (18/12/2026): comisiones y funding pagado en R, para el «costes al doble» de los prerregistros."""
         for r in self.datos["registros"]:
             if r["id"] == id_reg:
                 r["resultado_r"], r["cierre"], r["cierre_ts"] = round(resultado_r, 3), motivo, ts or time.time()
                 if pnl_usd is not None:
                     r["pnl_usd"] = round(pnl_usd, 4)
+                if costes_r is not None:
+                    r["costes_r"] = round(costes_r, 6)
                 return
 
     def hay_sombra_abierta(self, moneda, lado, modulo=None):

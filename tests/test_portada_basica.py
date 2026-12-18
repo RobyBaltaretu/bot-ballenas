@@ -106,17 +106,18 @@ class FrontalEstatico(unittest.TestCase):
                 for m in re.finditer(r"new Intl\.DateTimeFormat\([^)]*\)", s):
                     self.assertIn("timeZone", m.group(0), f"{a}: formateador de fechas sin zona")
 
-    def test_cabecera_con_la_tira_y_embudo_en_estrategias(self):
+    def test_cabecera_con_las_tres_cuentas(self):
+        # Simplificación (18/12/2026): la cabecera ya no lleva la tira de contadores de la principal ni el embudo; en
+        # su lugar, el valor de cada una de las tres cuentas (enlace a su página) y el estado del bot.
         marco = leer("marco.js")
+        self.assertIn("function chipCuenta(", marco)
+        self.assertIn("#/cuenta/${c.id}", marco)
         self.assertNotIn('contador("Variantes"', marco)
         self.assertNotIn('contador("Listón t"', marco)
-        for etiqueta in ('"Saldo"', '"Abiertas"', '"Riesgo"', '"Última entrada"', '"Problemas"', "Resultado desde"):
-            self.assertIn(etiqueta, marco)
-        self.assertNotIn("function embudo(", leer("vistas", "inicio.js"))
-        self.assertIn("function embudo(", leer("vistas", "estrategias.js"))
-        with open(os.path.join(AQUI, "panel_web", "assets", "app.css"), encoding="utf-8") as fh:
-            css = fh.read()
-        self.assertNotIn(".contadores { display: none; }", css)
+        for raiz, _, archivos in os.walk(JS):
+            for a in archivos:
+                with open(os.path.join(raiz, a), encoding="utf-8") as fh:
+                    self.assertNotIn("function embudo(", fh.read(), a)
 
     def test_normalizador_conectado(self):
         self.assertIn("vigilarNumeros()", leer("app.js"))

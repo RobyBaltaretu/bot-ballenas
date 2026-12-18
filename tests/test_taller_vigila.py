@@ -161,14 +161,16 @@ class PortadaConDatosViejos(unittest.TestCase):
         self.assertIsNone(veredicto.resumen_determinista([], ahora=1.0)["datos_ts"])
 
     def test_portada_no_dice_permitidas_con_datos_viejos(self):
-        ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "panel_web", "assets", "js", "vistas", "inicio.js")
-        with open(ruta, encoding="utf-8") as fh:
+        # 18/12/2026: el informe del día ya no está en el resumen; cada cuenta dice si su foto es vieja.
+        vistas = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              "panel_web", "assets", "js", "vistas")
+        with open(os.path.join(vistas, "cuenta.js"), encoding="utf-8") as fh:
             js = fh.read()
-        self.assertIn('viejo ? "Sin datos recientes"', js)
-        self.assertIn('"obsoleto"', js)
-        self.assertIn("inf?.datos_ts", js)
-        self.assertNotIn("informe completo (${fecha(inf.ts)})", js)
+        self.assertIn("viejos(c) ?", js)
+        self.assertIn('"aviso obsoleto"', js)
+        self.assertIn("Sin datos recientes", js)
+        with open(os.path.join(vistas, "inicio.js"), encoding="utf-8") as fh:
+            self.assertNotIn("informe completo (${fecha(inf.ts)})", fh.read())
 
 
 if __name__ == "__main__":

@@ -506,7 +506,7 @@ Comprobado: `panel_datos.json → prerregistros` (ruptura_4h_v2 y momentum_4h_v3
 `agresiva_estado.json → prerregistro` (agresiva_v7 desde las 06:29, 0/200) y `tmi_estado.json` (activo,
 tmi_original 1/150). `config.json` queda igual que en el commit.
 
-## 15. Fase 3: riesgo simple (preparada el 18/12/2026, sin aplicar)
+## 15. Fase 3: riesgo simple (preparada y aplicada el 18/12/2026)
 
 Roberto: «Sigue y fusiona a main». Interruptor `riesgo.reglas_simples` (por defecto `false`; `true` en `config.json`).
 **Solo en simulado y shadow** (`bot._reglas_simples`): en real no tiene efecto y siguen todos los controles de siempre,
@@ -561,3 +561,10 @@ validación). No toca la agresiva, el TMI ni el panel; el panel solo hay que rei
 Cambia la huella (bot, riesgo, ledger, laboratorio, configuracion y config): la evidencia para promoción empieza de
 nuevo. Los prerregistros no cambian de huella (`preregistro.huella_vivo` solo mira su propia definición).
 
+**Aplicada el 18/12/2026** (Roberto: «Si hazlo»), a las 07:35 UTC, sin posiciones abiertas: la carpeta del bot avanzó
+a `bda21ea` y `/aplicarconfig` reinició el bot a la primera (el código viejo aceptó la configuración). Panel reiniciado
+(responde 200). Comprobado en `panel_datos.json`: simulado, sin bloqueos ni parada, y frenos −3 % día, −6 % semana y
+−20 % caída. La agresiva y el TMI siguieron en marcha sin tocarlos.
+Queda por ver: ninguna propuesta ha pasado aún por las reglas nuevas (la primera llegará en un cierre de 4 h). Detalle
+pendiente: la portada sigue enseñando el «máximo de operaciones del día (12)» en los límites vigentes, aunque en
+simulado ya no se aplica.

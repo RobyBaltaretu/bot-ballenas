@@ -512,7 +512,8 @@ def aplicar(op, ev):
                                                           "motivos": ev.get("motivos")})
     elif t == "decision":
         op["decision"] = {"aprobada": ev.get("aprobada"), "motivos": ev.get("motivos"), "plan": ev.get("plan"),
-                          "cerebro": ev.get("cerebro"), "aprendizaje": ev.get("aprendizaje")}
+                          "cerebro": ev.get("cerebro"), "aprendizaje": ev.get("aprendizaje"),
+                          "regla": ev.get("regla")}          # fase 3: qué regla simple la paró (o None)
         op["parametros"] = ev.get("parametros")
         op["estado"] = "aprobada" if ev.get("aprobada") else "rechazada"
         op["via"] = via_decision(op["decision"])

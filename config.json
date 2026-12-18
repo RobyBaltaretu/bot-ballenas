@@ -265,7 +265,11 @@
     "sl_max_pct": 8,
     "max_mismo_lado": 4,
     "riesgo_abierto_max_pct": 9.0,
-    "minutos_pausa_tras_racha": 120
+    "minutos_pausa_tras_racha": 120,
+    "perdida_diaria_max_pct": 3,
+    "perdida_semanal_max_pct": 6,
+    "drawdown_max_pct": 20,
+    "reglas_simples": true
   },
   "exploracion_amplia": {
     "activa": false,

@@ -327,6 +327,10 @@ class FiltroProduccion:
         self.media = int(reg.get("media", 200))
         self.funding_max = f.get("funding_max_en_contra_pct")
         self.vol_max = r.get("volatilidad_extrema_atr", 4)
+        if r.get("reglas_simples") and c.get("modo") != "real":
+            # Simplificación, fase 3 (18/12/2026): en simulado el bot ya no filtra por funding en contra ni por
+            # volatilidad extrema (bot._reglas_simples); la población de producción tampoco.
+            self.funding_max, self.vol_max = None, 0
         mercados = list((c.get("piloto_real") or {}).get("mercados") or [])
         self.todo = "*" in mercados
         self.piloto = {str(m).upper() for m in mercados}

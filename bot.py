@@ -94,6 +94,7 @@ from riesgo import (
     costes_fraccion,
     comprobar_salto,
     riesgo_salto,
+    regla_de,
 )
 from seleccion import URL_LEADERBOARD, elegir_ballenas, monedas_liquidas
 from senales import btc_alcista_en
@@ -770,7 +771,8 @@ class Bot:
                 out[("huerfana", p.get("moneda", "?"))] = f"posición que el bot no reconoce en {p.get('moneda')}"
             for o in inf.get("ordenes_externas", []):
                 out.setdefault(("huerfana", o.get("moneda", "?")), f"orden que el bot no reconoce en {o.get('moneda')}")
-        lim = bloqueos_duros(self.estado, eq, self.c, limites_efectivos(self.c), time.time()) if eq else []
+        lim = bloqueos_duros(self.estado, eq, self.c, limites_efectivos(self.c), time.time(),
+                             simple=self._reglas_simples()) if eq else []
         if lim:
             out[("limite", "")] = "; ".join(lim)
         if self.ej.degradado:
@@ -806,6 +808,13 @@ class Bot:
                 self._alerta_cond.pop(k)
                 al.resolver(k[0], k[1])
 
+    def _reglas_simples(self):
+        """Simplificación, fase 3 (18/12/2026, Roberto): en simulado/shadow con riesgo.reglas_simples la entrada pasa
+        solo las 7 reglas de riesgo.REGLAS_SIMPLES y la regla de la estrategia. En real, NUNCA: siguen todos los
+        controles (funding en contra, volatilidad, avance, enfriamiento, exposición, correlación, salto conjunto,
+        parada experimental, factor de capital...) hasta que Roberto decida otra cosa con promoción."""
+        return self.modo != "real" and bool((self.c.get("riesgo") or {}).get("reglas_simples"))
+
     def bloqueos_entrada(self, equity):
         motivos = []
         if self.estado.get("pausa_manual"):
@@ -831,7 +840,7 @@ class Bot:
         if self.reloj_desfase is not None and abs(self.reloj_desfase) > 10:
             motivos.append(f"reloj desfasado {self.reloj_desfase:.0f} s respecto al exchange")
         lim = limites_efectivos(self.c)
-        motivos += bloqueos_duros(self.estado, equity, self.c, lim, time.time())
+        motivos += bloqueos_duros(self.estado, equity, self.c, lim, time.time(), simple=self._reglas_simples())
         if self.modo == "real":
             perdida = (self.estado.get("saldo_inicial") or 0) - (equity or 0)
             if perdida >= self.c["piloto_real"]["perdida_max_usd"]:
@@ -849,9 +858,10 @@ class Bot:
         sl_pct = cand["sl_pct"]
         if not (r["sl_min_pct"] <= sl_pct <= r["sl_max_pct"]):
             fallos.append(f"stop {sl_pct:.2f}% fuera de límites ({r['sl_min_pct']}–{r['sl_max_pct']}%)")
+        simple = self._reglas_simples()
         if precio is None:
             fallos.append("sin precio actual")
-        else:
+        elif not simple:        # fase 3: el avance desde la señal ya no es un muro en simulado
             avance_r = s * (precio - cand["precio_senal"]) / cand["precio_senal"] * 100 / sl_pct
             if avance_r > self.c["motor"]["persecucion_max_r"]:
                 fallos.append(f"el precio ya avanzó {avance_r:.2f} R desde la señal")
@@ -874,12 +884,14 @@ class Bot:
         except Exception:  # noqa: BLE001
             fallos.append("no pude leer el libro de órdenes")
             profundidad, niveles = None, None
-        caro = costes_excesivos(self.c, sl_pct, spread or 0.0)
+        # Fase 3 de la simplificación (solo simulado, riesgo.reglas_simples): costes frente al riesgo, funding en contra
+        # y volatilidad extrema dejan de ser muros (PLAN_SIMPLIFICACION §5.3; los prerregistros ya los excluyen).
+        caro = None if simple else costes_excesivos(self.c, sl_pct, spread or 0.0)
         if caro:
             fallos.append(caro)
-        if cand["rasgos"].get("funding_contra", 0) > self.f["funding_max_en_contra_pct"]:
+        if not simple and cand["rasgos"].get("funding_contra", 0) > self.f["funding_max_en_contra_pct"]:
             fallos.append(f"funding {cand['rasgos']['funding_contra']:.4f}%/h en contra")
-        ctx = self.motor.contextos.get((moneda, "1h"))
+        ctx = None if simple else self.motor.contextos.get((moneda, "1h"))
         if ctx and ctx[1].atr[-1]:
             c1 = ctx[1]
             rango = (c1.h[-1] - c1.l[-1]) / c1.atr[-1]
@@ -894,7 +906,10 @@ class Bot:
         dur = min(cand["duracion_min"], r["duracion_max_global_h"] * 60)
         plan = {"moneda": moneda, "lado": lado, "precio": precio, "sl_pct": sl_pct, "duracion_min": dur, "duracion_estrategia_min": cand["duracion_min"],
                 "salida": cand["salida"], "estrategia": cand["estrategia"], "modulo": cand["modulo"],
-                "version": cand.get("version"), "motivo": cand["motivo"], "precio_ref": cand["precio_senal"],
+                "version": cand.get("version"), "motivo": cand["motivo"],
+                # Fase 3 (simulado): sin el muro del avance, la persecución del gestor (ordenes.persecucion_max_pct) se
+                # mide desde el precio de AHORA, no desde el de la señal; así solo protege del deslizamiento al ejecutar.
+                "precio_ref": precio if (simple and precio) else cand["precio_senal"], "precio_senal": cand["precio_senal"],
                 "origen": self.origen, "profundidad_usd": profundidad, "_niveles": niveles,
                 "libro_publico": libro_publico}
         return fallos, plan, spread
@@ -1021,7 +1036,9 @@ class Bot:
     def procesar_candidatas(self, candidatas):
         eq, libre = self.equity()
         bloqueos = self.bloqueos_entrada(eq)
-        parada = self._parada_experimental(eq)                      # P08-T03
+        simple = self._reglas_simples()
+        # Fase 3 (simulado): la parada experimental la sustituyen los frenos de pérdida de la regla 6 (bloqueos_duros).
+        parada = {"activa": False, "motivos": {}} if simple else self._parada_experimental(eq)   # P08-T03
         # F1-02 (A2-E-014): la parada se publica como bloqueo (antes el panel decía «operando» y «sin bloqueos»). Solo
         # se añade a lo PUBLICADO: las candidatas se rechazan por la parada igual que antes, más abajo.
         self.bloqueos = bloqueos + self._bloqueo_parada(parada)
@@ -1166,8 +1183,8 @@ class Bot:
                     fallos = [f"{moneda} congelado: {self.ej.congelados[moneda]['motivo']}"]
                 elif ocupada:
                     fallos = ["ya hay una posición en esa moneda"]
-                elif time.time() < self.estado["enfriamiento"].get(moneda, 0):
-                    fallos = ["enfriamiento tras cerrar en esa moneda"]
+                elif not simple and time.time() < self.estado["enfriamiento"].get(moneda, 0):
+                    fallos = ["enfriamiento tras cerrar en esa moneda"]   # fase 3: fuera en simulado
             dim = None
             lim_op = lim
             if not fallos and estado_e in estados_estrategia.NIVELES_SIMULADOS:
@@ -1183,9 +1200,13 @@ class Bot:
                 lim_op = dict(lim_op, riesgo_por_operacion_pct=min(lim_op["riesgo_por_operacion_pct"], float(tope_e)))
                 plan["riesgo_max_estrategia_pct"] = float(tope_e)
             if not fallos:
-                f_cap, motivos_cap = self.factor_capital(eq)
-                factor = min(1.0, (val or {}).get("factor", 1.0) * f_cap)
-                factor *= self.estado.get("factor_estrategia", {}).get(clave, 1.0)   # vigilancia: solo reduce
+                if simple:
+                    # Fase 3 (regla 1): riesgo fijo por operación; sin factores de caída, defensa ni vigilancia.
+                    f_cap, motivos_cap, factor = 1.0, [], 1.0
+                else:
+                    f_cap, motivos_cap = self.factor_capital(eq)
+                    factor = min(1.0, (val or {}).get("factor", 1.0) * f_cap)
+                    factor *= self.estado.get("factor_estrategia", {}).get(clave, 1.0)   # vigilancia: solo reduce
                 fund = funding_adverso_frac((cand.get("rasgos") or {}).get("funding_contra"),
                                             cand.get("duracion_min") or plan.get("duracion_min"))
                 plan["funding_previsto_pct"] = round(fund * 100, 4)
@@ -1196,6 +1217,8 @@ class Bot:
                     fallos = [dim["motivo"]]
                 elif plan.get("profundidad_usd") is not None and plan["profundidad_usd"] < 3 * dim["notional"]:
                     fallos = [f"liquidez insuficiente: {plan['profundidad_usd']:.0f} USD en el libro"]
+                elif simple:
+                    pass        # fase 3 (§5.2): «el libro absorbe la orden» (profundidad × 3) es la única de liquidez
                 else:
                     # Impacto real del tamaño en el libro (entrada) y el mismo supuesto a la salida: entra en los
                     # costes del tamaño. Si el libro no cubre el tamaño, no se entra.
@@ -1222,6 +1245,8 @@ class Bot:
                                                           "cartera_funding", "estado_estrategia", "libro_publico",
                                                           "nivel_liga", "fuera_piloto", "riesgo_max_estrategia_pct")},
                         "aprendizaje": (val or {}).get("texto"), "tamano": dim,
+                        # Fase 3: qué regla simple la paró (riesgo.REGLAS_SIMPLES); None fuera del modo simple.
+                        "reglas_simples": simple, "regla": regla_de(fallos[0]) if (simple and fallos) else None,
                         # P01-T03: lo que las ballenas HABRÍAN hecho (no cambia nada; para la ablación).
                         "observado": {"veto_ballenas_hipotetico": bool(cand["rasgos"].get("veto_ballenas_hipotetico"))},
                         # F1-07: «abrir» es lo que el cerebro HABRÍA hecho (solo mide desde ADR-001); quién decidió es
@@ -1251,15 +1276,20 @@ class Bot:
                         for p in (self.gestor.ultimo_informe or {}).get("externas", [])] if self.gestor else []
             betas = self.betas([moneda] + [a["moneda"] for a in abiertas + externas])
             motivos = comprobar_agregados({"moneda": moneda, "lado": lado, "notional": plan["notional"],
-                                           "riesgo_usd": plan["riesgo_usd"]}, abiertas, externas, eq, self.c, lim, betas)
-            # Desplome conjunto: TODAS las posiciones de ese lado (también las de exploración) + la nueva.
-            s = 1 if lado == "L" else -1
-            salto_nueva = riesgo_salto({"tam": plan.get("tam"), "entrada": plan.get("precio"), "lado": lado,
-                                        "sl": (plan.get("precio") or 0) * (1 - s * (plan.get("sl_pct") or 0) / 100)}, self.c)
-            motivos += self._motivos_salto(lado, salto_nueva, eq, lim)
-            corr = self.correlada(moneda, lado)
-            if corr:
-                motivos.append(corr)
+                                           "riesgo_usd": plan["riesgo_usd"]}, abiertas, externas, eq, self.c, lim, betas,
+                                          simple=simple)
+            if not simple:
+                # Desplome conjunto: TODAS las posiciones de ese lado (también las de exploración) + la nueva.
+                # Fase 3 (simulado): con 3 huecos al 1 % ya no puede saltar (PLAN_SIMPLIFICACION §5.2); tampoco la
+                # correlación.
+                s = 1 if lado == "L" else -1
+                salto_nueva = riesgo_salto({"tam": plan.get("tam"), "entrada": plan.get("precio"), "lado": lado,
+                                            "sl": (plan.get("precio") or 0) * (1 - s * (plan.get("sl_pct") or 0) / 100)},
+                                           self.c)
+                motivos += self._motivos_salto(lado, salto_nueva, eq, lim)
+                corr = self.correlada(moneda, lado)
+                if corr:
+                    motivos.append(corr)
             if moneda in self.estado["posiciones"] or \
                     any(d.get("moneda") == moneda for d in self.estado["shadow_abiertas"].values()):
                 # Dos estrategias pueden proponer la misma moneda en el mismo ciclo: solo entra la primera (la mejor).
@@ -1275,7 +1305,7 @@ class Bot:
                         f"{x['moneda']} ({x['motivo']})" for x in heredadas) if m.startswith("máximo de posiciones") else m
                         for m in motivos]
                     decision["huecos_heredados"] = heredadas
-                decision.update(aprobada=False, motivos=motivos)
+                decision.update(aprobada=False, motivos=motivos, regla=regla_de(motivos[0]) if simple else None)
                 self.ledger.registrar("decision", tid, self.origen, moneda=moneda, lado=lado, estrategia=plan["estrategia"],
                                       **decision)
                 log_op.info("DESCARTADA %s [%s]: %s", nombre_op(lado, moneda), plan["estrategia"], "; ".join(motivos))

@@ -18,9 +18,9 @@ Generado por `python manual.py` a partir de `config.json` y del validador del bo
 | max_posiciones_abiertas | 3 | piloto_real (simulado confirmatorio, P08-T01) |
 | max_mismo_lado | 4 | riesgo |
 | apalancamiento_max | 2 | piloto_real (simulado confirmatorio, P08-T01) |
-| perdida_diaria_max_pct | 6 | riesgo |
-| perdida_semanal_max_pct | 12 | riesgo |
-| drawdown_max_pct | 25 | riesgo |
+| perdida_diaria_max_pct | 3 | riesgo |
+| perdida_semanal_max_pct | 6 | riesgo |
+| drawdown_max_pct | 20 | riesgo |
 | duracion_max_global_h | 336 | riesgo |
 
 ## Techos del dinero real (fijos en el código)

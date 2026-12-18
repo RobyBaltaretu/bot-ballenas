@@ -1079,7 +1079,11 @@ def por_que_no_opera(modo, ops=None, ahora=None, operando=None, vivo=True):
             if not t or t < desde:
                 continue
             if o.get("estado") == "rechazada":
-                grupo, frases = clasificar_descarte((o.get("decision") or {}).get("motivos"))
+                dec = o.get("decision") or {}
+                grupo, frases = clasificar_descarte(dec.get("motivos"))
+                if grupo == "operable" and isinstance(dec.get("regla"), int) and frases:
+                    # Simplificación, fase 3: la decisión dice qué regla simple la paró (riesgo.REGLAS_SIMPLES).
+                    frases = [f"regla {dec['regla']} · {frases[0]}"] + frases[1:]
                 destino = sombra if grupo == "sombra" else cuenta
                 if grupo == "operable":
                     n_rech += 1

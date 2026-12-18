@@ -505,3 +505,59 @@ promoción empieza de nuevo.
 Comprobado: `panel_datos.json → prerregistros` (ruptura_4h_v2 y momentum_4h_v3, 0/300, «acumulando»),
 `agresiva_estado.json → prerregistro` (agresiva_v7 desde las 06:29, 0/200) y `tmi_estado.json` (activo,
 tmi_original 1/150). `config.json` queda igual que en el commit.
+
+## 15. Fase 3: riesgo simple (preparada el 18/12/2026, sin aplicar)
+
+Roberto: «Sigue y fusiona a main». Interruptor `riesgo.reglas_simples` (por defecto `false`; `true` en `config.json`).
+**Solo en simulado y shadow** (`bot._reglas_simples`): en real no tiene efecto y siguen todos los controles de siempre,
+porque el real solo cambia con promoción y la aprobación de Roberto. El código de los muros sigue ahí hasta la fase 4.
+
+**Las 7 reglas** (`riesgo.REGLAS_SIMPLES`, con la 0 para la regla de la estrategia):
+
+| # | Regla | Qué la aplica |
+|---|---|---|
+| 0 | Regla de la estrategia: estado, cortacircuitos del prerregistro, régimen de BTC, mercados del piloto | `bot.procesar_candidatas` (sin cambios) |
+| 1 | Riesgo por operación fijo: 1 % (0,5 % momentum) y orden mínima | `riesgo.dimensionar`, sin factores de capital, defensa ni vigilancia |
+| 2 | Máximo de 3 posiciones | `riesgo.comprobar_agregados(simple=True)` |
+| 3 | Riesgo abierto máximo del 3 % (el riesgo desconocido bloquea) | ídem |
+| 4 | Una posición por moneda (y moneda congelada) | `bot.procesar_candidatas` |
+| 5 | Stop obligatorio: dentro de 0,25–8 %, puesto y verificado | `bot.evaluar`, `bot.bloqueos_entrada` |
+| 6 | Frenos: día −3 % y semana −6 % (pausa hasta la siguiente), caída del 20 % desde el máximo (parada hasta revisarla), y la pausa manual | `riesgo.bloqueos_duros(simple=True)`, valores en `config.json` |
+| 7 | Datos frescos, cuenta conciliada, reloj, horquilla máxima y libro que absorbe la orden (profundidad × 3) | `bot.bloqueos_entrada`, `bot.evaluar` |
+
+Una señal válida pasa estas comprobaciones, una vez cada una: estado, cortacircuitos, régimen, piloto, stop, cuenta en
+orden (reglas 5–7, un solo bloque), moneda libre, libro y horquilla, tamaño, profundidad × 3, posiciones y riesgo
+abierto. Son 12.
+
+**Fuera de la decisión en simulado:**
+- funding en contra, volatilidad extrema, «el precio ya avanzó R desde la señal», enfriamiento tras cerrar en una moneda
+  y costes frente al riesgo (`bot.evaluar`);
+- misma dirección, exposición por mercado, bruta, neta y beta (`riesgo.comprobar_agregados`), correlación y desplome
+  conjunto;
+- parada experimental (la sustituye la regla 6), máximo de operaciones al día y pausa por racha;
+- factor de capital (caída, modo defensa, pérdida del día o la semana) y factor de vigilancia: el tamaño es siempre el
+  1 % (o el 0,5 %);
+- el impacto en el libro: queda solo la profundidad × 3.
+
+**Otros cambios:**
+- **Referencia del precio:** en simulado, la persecución del gestor (`ordenes.persecucion_max_pct`, 0,5 %) se mide
+  desde el precio de la decisión y no desde el de la señal. Si no, el muro del avance seguía escondido en la ejecución.
+  El plan guarda también `precio_senal`. El deslizamiento de entrada del ledger sigue midiéndose frente a la señal.
+- **Qué regla paró cada propuesta:** la decisión del ledger lleva `reglas_simples` y `regla` (`riesgo.regla_de`). La
+  portada («¿Por qué no entra nada?») lo enseña como «regla N · motivo».
+- **Laboratorio:** `laboratorio.FiltroProduccion` sigue al bot: con `reglas_simples` no filtra por funding ni por
+  volatilidad. El régimen y el piloto siguen.
+- **Lo que no cambia:** el cálculo del tamaño sigue contando el funding previsto dentro del 1 % (no es un muro: no
+  bloquea).
+
+**Qué cabe esperar:** más entradas que hoy, las que antes paraban los muros: unas 6 % por funding, 4,5 % por avance,
+2,7 % por volatilidad, más el enfriamiento y la exposición. También más pérdidas posibles en simulado; los frenos de la
+regla 6 las acotan. Es lo que ya decían los prerregistros de la fase 2 («Filtros que ya no se aplican»): hasta aplicar
+la fase 3, el bot en marcha seguía aplicándolos.
+
+**Al aplicar** (necesita el permiso de Roberto): fast-forward de la carpeta del bot y `/aplicarconfig`. Esta vez el
+código viejo acepta la configuración nueva (`reglas_simples` es una clave nueva de `riesgo`, y lo comprueba la prueba de
+validación). No toca la agresiva, el TMI ni el panel; el panel solo hay que reiniciarlo para ver «regla N».
+Cambia la huella (bot, riesgo, ledger, laboratorio, configuracion y config): la evidencia para promoción empieza de
+nuevo. Los prerregistros no cambian de huella (`preregistro.huella_vivo` solo mira su propia definición).
+

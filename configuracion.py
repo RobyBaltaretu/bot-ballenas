@@ -108,6 +108,9 @@ DEFECTOS = {
         "mantenimiento_max_fraccion_equity": 0.5,   # margen de mantenimiento usado / valor de cuenta: por encima, no se entra
         "cuenta_max_antiguedad_seg": 90,        # lectura de la cuenta más vieja que esto = no se entra (equity no reconciliada)
         "politica_riesgo_desconocido": "bloquear",  # posiciones (del bot o externas) sin liquidación conocida en real
+        # Simplificación, fase 3 (18/12/2026, Roberto): en simulado/shadow la entrada pasa SOLO las 7 reglas del plan
+        # (riesgo.REGLAS_SIMPLES) y la regla de la estrategia. En real no tiene efecto: siguen todos los controles.
+        "reglas_simples": False,
     },
     "comisiones": {"maker_pct": 0.015, "taker_pct": 0.045, "fuente": "config"},
     "ordenes": {"entrada_limite": True, "espera_limite_seg": 20, "entrada_sin_bloqueo": True, "reserva_a_mercado": True,
@@ -526,6 +529,7 @@ def validar(c, entorno=None, modulos=None):
     _num(c, r + ("beta_desconocida",), 0, 10, errores=errores, minimo_excl=True)
     _num(c, r + ("mantenimiento_max_fraccion_equity",), 0, 1, errores=errores, minimo_excl=True)
     _num(c, r + ("cuenta_max_antiguedad_seg",), 15, 3600, errores=errores)
+    _bool(c, r + ("reglas_simples",), errores)
     if c["riesgo"].get("politica_riesgo_desconocido") not in ("bloquear", "avisar"):
         errores.append('riesgo.politica_riesgo_desconocido debe ser "bloquear" o "avisar"')
     ivl = c["laboratorio"].get("intervalos_estrategias")

@@ -20,6 +20,7 @@ mercado, con posible deslizamiento. Por eso se exige que la liquidación quede b
 """
 
 import math
+import re
 import time
 from datetime import datetime, timezone
 
@@ -373,16 +374,18 @@ def comprobar_salto(nueva, posiciones, equity, cfg, limites=None):
     return []
 
 
-def comprobar_agregados(nueva, abiertas, externas, equity, cfg, limites=None, betas=None):
+def comprobar_agregados(nueva, abiertas, externas, equity, cfg, limites=None, betas=None, simple=False):
     """nueva = {"moneda", "lado", "notional", "riesgo_usd"}; abiertas = las del bot; externas = posiciones de la
     cuenta que no son del bot (cuentan como exposición aunque el bot no pueda tocarlas).
     betas: {moneda: beta frente a BTC} para el límite de exposición ponderada (si se da).
+    simple (fase 3 de la simplificación, solo simulado): únicamente las reglas 2 y 3 (máximo de posiciones y riesgo
+    abierto, con el riesgo desconocido bloqueando); sin misma dirección, exposición por mercado, bruta, neta ni beta.
     Devuelve la lista de motivos de bloqueo (vacía si se puede)."""
     r = limites or cfg["riesgo"]
     motivos = []
     if len(abiertas) >= r["max_posiciones_abiertas"]:
         motivos.append(f"máximo de posiciones abiertas ({r['max_posiciones_abiertas']})")
-    if sum(1 for a in abiertas if a["lado"] == nueva["lado"]) >= r["max_mismo_lado"]:
+    if not simple and sum(1 for a in abiertas if a["lado"] == nueva["lado"]) >= r["max_mismo_lado"]:
         motivos.append(f"máximo de posiciones en la misma dirección ({r['max_mismo_lado']})")
     if not equity or equity <= 0:
         return motivos + ["valor de la cuenta desconocido"]
@@ -394,6 +397,8 @@ def comprobar_agregados(nueva, abiertas, externas, equity, cfg, limites=None, be
     riesgo_total = sum(x for _, x in riesgos if x is not None) + nueva["riesgo_usd"]
     if riesgo_total > equity * r["riesgo_abierto_max_pct"] / 100 + 1e-12:
         motivos.append(f"riesgo abierto total {riesgo_total / equity * 100:.1f}% > {r['riesgo_abierto_max_pct']}%")
+    if simple:
+        return motivos
     todas = abiertas + externas + [nueva]
     en_mercado = sum(a["notional"] for a in todas if a["moneda"] == nueva["moneda"])
     if en_mercado > equity * r["exposicion_max_mercado_pct"] / 100:
@@ -495,8 +500,10 @@ def rebasar_capital(estado, nuevo_inicial, ts_cambio=None):
     return delta
 
 
-def bloqueos_duros(estado, equity, cfg, limites=None, ahora=None):
-    """Límites que IMPIDEN nuevas entradas (no reducen tamaño: paran). Devuelve lista de motivos."""
+def bloqueos_duros(estado, equity, cfg, limites=None, ahora=None, simple=False):
+    """Límites que IMPIDEN nuevas entradas (no reducen tamaño: paran). Devuelve lista de motivos.
+    simple (fase 3, solo simulado): solo la regla 6, pérdida del día y de la semana (pausa hasta la siguiente) y caída
+    desde el máximo (parada hasta revisarla); sin máximo de operaciones al día ni pausa por racha."""
     r = limites or cfg["riesgo"]
     motivos = []
     if not equity or equity <= 0:
@@ -509,6 +516,8 @@ def bloqueos_duros(estado, equity, cfg, limites=None, ahora=None):
     mx = estado.get("saldo_maximo")
     if mx and (1 - equity / mx) * 100 >= r["drawdown_max_pct"]:
         motivos.append(f"caída desde el máximo {(1 - equity / mx) * 100:.1f}% (límite {r['drawdown_max_pct']}%)")
+    if simple:
+        return motivos
     if estado.get("ops_hoy", 0) >= r["max_operaciones_dia"]:
         motivos.append(f"máximo de operaciones del día ({r['max_operaciones_dia']})")
     if (ahora or 0) < estado.get("pausa_hasta", 0):
@@ -526,6 +535,44 @@ def suelo_emergencia(estado, equity, cfg):
     # lo no realizado) en esa pérdida se cierra todo. El stop no garantiza el precio: un salto puede pasarse.
     p = cfg.get("piloto_real") or {}
     return cfg.get("modo") == "real" and p.get("perdida_max_usd") is not None and ini - equity >= p["perdida_max_usd"]
+
+
+# ============================================================ reglas simples (simplificación, fase 3, 18/12/2026)
+# Las 7 reglas de riesgo del plan (registro_desarrollo/PLAN_SIMPLIFICACION.md, §4.1 y §5.2) más la regla propia de la
+# estrategia (0). Solo en simulado/shadow con riesgo.reglas_simples; en real siguen todos los controles de siempre.
+REGLAS_SIMPLES = {
+    0: "regla de la estrategia (estado, prerregistro, régimen de BTC, mercados del piloto)",
+    1: "riesgo por operación (1 %; 0,5 % la estrategia a prueba) y orden mínima",
+    2: "máximo de posiciones abiertas",
+    3: "riesgo abierto máximo",
+    4: "una posición por moneda",
+    5: "stop obligatorio: dentro de sus límites, puesto y verificado",
+    6: "frenos de pérdida: día, semana y caída máxima (y pausa manual)",
+    7: "datos frescos, cuenta conciliada, horquilla máxima y libro que absorbe la orden",
+}
+_PATRONES_REGLA = (
+    (5, r"stop .*fuera de límites|sin stop verificado"),
+    (6, r"pausa manual|pérdida del día|pérdida de la semana|caída desde el máximo|pérdida del piloto"),
+    (4, r"ya hay una posición|congelado"),
+    (2, r"máximo de posiciones"),
+    (3, r"riesgo abierto total|riesgo desconocido"),
+    (7, r"datos de precios|ejecución degradada|conciliación|lectura de la cuenta|reloj desfasado|horquilla|libro|"
+        r"liquidez|sin precio actual|liquidación"),
+    (0, r"régimen de BTC|piloto|estado |sombra|archivada|prerregistro|cortacircuitos|solo investigación|"
+        r"solo observación|fase \d+ del rebalanceo|apagada|promoción"),
+)
+
+
+def regla_de(motivo):
+    """Número de la regla simple (REGLAS_SIMPLES) que explica un motivo de descarte; 1 si es del tamaño y None si no
+    encaja en ninguna. Solo texto: no decide nada (lo usan la decisión del ledger y la portada)."""
+    t = str(motivo or "")
+    for n, patron in _PATRONES_REGLA:
+        if re.search(patron, t, re.I):
+            return n
+    if re.search(r"tamaño|riesgo|apalancamiento|margen|mínim", t, re.I):
+        return 1
+    return None
 
 
 APALANCAMIENTO_MAX_PILOTO = 3
